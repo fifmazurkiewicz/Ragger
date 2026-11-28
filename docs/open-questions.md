@@ -327,7 +327,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-22 · Router: jak łączę Twoje odpowiedzi na Q-17 i Q-18?
 - Zakres: MVP
 - Obszar: Router
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** W Q-17 wskazałeś klasy: rozbicie pytania z wieloma intencjami (decomposition), zwykłe wyszukiwanie (retrieve) i zwykłą rozmowę (odpowiedź urwała się na „jak emo…”, bo pole miało limit 500 znaków, już podniesiony). W Q-18: zawsze BM25 + kNN, a klasy „wyszukaj, doprecyzuj, odmów” jako bramka przed jedną ścieżką wyszukiwania. Chcę mieć pewność, że łączę to dobrze.
 
@@ -337,12 +337,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **3 klasy: retrieve, decompose, chitchat** — doprecyzowanie i odmowa robi LLM w odpowiedzi, bez osobnej klasy.
 3. **4 klasy: retrieve, decompose, clarify, refuse** — zwykła rozmowa traktowana jak refuse.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: 5 klas: retrieve, decompose, clarify, chitchat, refuse (2026-11-28)
 
 ## Q-23 · Router w MVP czy w P1?
 - Zakres: MVP
 - Obszar: Router
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Według Q-01 warstwa agentowa miała trafić do P1, ale piszesz, że router ma „aktualnie” 3 klasy. Decomposition to element agentic RAG i wydłuża MVP.
 
@@ -352,7 +352,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Cały router z decomposition w MVP** — pełny flow od początku, dłużej do pierwszego działania.
 3. **Router w całości w P1** — MVP zawsze szuka.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Bramka w MVP, decomposition w P1 (2026-11-28)
 
 ## Q-24 · Decomposition: jak składamy odpowiedź z kilku podpytań?
 - Zakres: P1
@@ -372,7 +372,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-25 · Kiedy Ragger mówi „nie wiem”?
 - Zakres: MVP
 - Obszar: Generowanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Lepsze uczciwe „nie wiem” niż zmyślona opłata. Zbyt częste „nie wiem” zniechęca jednak do korzystania.
 
@@ -382,12 +382,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Zawsze decyduje LLM** — prościej; wywołujemy LLM nawet przy pustym kontekście.
 3. **Tylko bramka** — LLM zawsze odpowiada, gdy ma kontekst.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Bramka + LLM: brak kandydatów po Drex Max lub niski score Cohere → „nie wiem” bez wywołania LLM; inaczej LLM może jeszcze odmówić (2026-11-28)
 
 ## Q-26 · Pytania z kontekstem rozmowy („a w banku B?”)
 - Zakres: MVP
 - Obszar: API
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** W playgroundzie i w SimplyBot pytania często nawiązują do poprzednich. Bez kontekstu „a w banku B?” nie da się wyszukać.
 
@@ -397,12 +397,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Sesje w Raggerze (`conversation_id`)** — wygodniej dla UI, Ragger przechowuje rozmowy.
 3. **Bez kontekstu** — każde pytanie musi być samodzielne.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: SimplyBot korzysta z Raggera jako z wyszukiwarki, Sam w sobie Ragger jest aplikacją RAG z llm czyli chat botem. Do omówienia frontend ale tak musi być historia rozmowy, musi być na pewno możliwość wypowiedzenia zapytania i konwersacji przez ui Raggera (2026-11-28)
 
 ## Q-27 · Potwierdzenie zastosowania Langfuse (D-52)
 - Zakres: MVP
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** D-52 ma status „do potwierdzenia”, a tablica nie pozwala potwierdzać decyzji, tylko odpowiadać na pytania.
 
@@ -412,12 +412,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Bez sędziego online** — oceny LLM tylko w benchmarku, bez kosztu na prawdziwych zapytaniach.
 3. **Tylko tracing, prompty i eksperymenty** — bez kolejek adnotacji i dashboardów na start.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Wszystko co możemy to logujemy i sprawdzamy możliwości Langfuse'a (2026-11-28)
 
 ## Q-28 · Jak ustalamy próg Drex Max?
 - Zakres: MVP
 - Obszar: Wyszukiwanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Za wysoki próg wycina dobre dokumenty, a wtedy Cohere ich nie zobaczy. Za niski nic nie filtruje i nie oszczędza.
 
@@ -427,12 +427,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Stałe 0,5** — prosto, bez kalibracji.
 3. **Bez progu, stała liczba** — zawsze top 10 wg P(tak) do Cohere.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Próg 0,75 z jeva (2026-11-28)
 
 ## Q-29 · Domyślny rozmiar chunka
 - Zakres: MVP
 - Obszar: Ingest
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Za małe chunki gubią kontekst, np. nagłówek tabeli. Za duże rozmywają trafność i zwiększają koszt Cohere i LLM.
 
@@ -442,12 +442,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Mniejsze, ~250 tokenów** — precyzyjniej dla lookupów z tabel, więcej chunków.
 3. **Większe, ~1000 tokenów** — więcej kontekstu, mniej trafień na konkretne liczby.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Zarekomenduj najlepszą liczbę - w tym procesie moglibyśmy wykorzystać llm do indeksacji. dODATKOwo jakie są najlepsze praktyki? (2026-11-28)
 
 ## Q-30 · Styl odpowiedzi: UI vs SimplyBot (głos)
 - Zakres: MVP
 - Obszar: Generowanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** W playgroundzie chcesz pełnej odpowiedzi z cytatami. Bot głosowy potrzebuje 1–2 krótkich zdań bez markdown i z kwotami do odczytu.
 
@@ -457,12 +457,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Ragger zawsze `text`, SimplyBot skraca sam** — prostszy Ragger, dodatkowa latencja w rozmowie.
 3. **SimplyBot używa `/search` i generuje odpowiedź sam** — Ragger nie odpowiada botowi.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: SimplyBot zawsze /search, endpoint /answer zwraca odpowiedz na podstawie promptu Raggera. SimpltyBot w ustawieniach powinien mieć głos jaki wybieramy z elhvenlabsa oraz tempo odpowiedzi oraz jak chcemy generować odpowiedz i swój własny prompt (2026-11-28)
 
 ## Q-31 · Zakres wyszukiwania: w czym szukamy domyślnie?
 - Zakres: MVP
 - Obszar: Uprawnienia
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Użytkownik ma swój katalog i kilka grup. W playgroundzie możesz chcieć zawęzić pytanie do jednego zestawu dokumentów, np. tylko TOiP.
 
@@ -472,4 +472,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Domyślnie tylko mój katalog** — grupy trzeba wybrać jawnie.
 3. **Zawsze trzeba wybrać zakres** — bez domyślnego.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Domyślnie wszystko, do czego mam dostęp, z opcjonalnym zawężeniem `scope` (2026-11-28)

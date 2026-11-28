@@ -151,6 +151,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | RT-04 | Ścieżka `lookup` (waga BM25 ↑, chunki-tabele) | Planned | P1 · RT-02 |
 | RT-05 | Ścieżka `comparison` (rozbicie na podzapytania per encja) | Planned | P1 · RT-02 |
 | RT-06 | Ścieżki `procedural` i `overview` | Planned | P1 · RT-02 |
+| RT-07 | (Pomysł, P2) Sugestia zakresu: Drex Max `choice` nad grupami i katalogami użytkownika (opisy grup jako opcje) → podpowiedź „szukaj w…” obok pola pytania; wymaga opisów grup | Planned | P2 · RT-02 (D-73) |
 
 ### AG — warstwa agentowa / R-M6
 
