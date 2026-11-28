@@ -700,3 +700,19 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 3. **Osobna kolejka dla dużych plików** — małe pliki nie czekają na duże.
 
 **Odpowiedź:** opcja 2: 2 joby równolegle (2026-11-28)
+
+## Q-47 · Budżet latencji `/v1/search` dla SimplyBota
+- Zakres: MVP
+- Obszar: API
+- Status: Otwarte
+
+**Biznes:** SimplyBot to rozmowa głosowa: cisza dłuższa niż ok. 1,5 s brzmi jak zawieszenie. Budżet mówi, kiedy Ragger rezygnuje z wolniejszego etapu (Drex Max, Cohere), żeby zdążyć — kosztem nieco gorszej kolejności fragmentów.
+
+**Technika:** ADR 0001 (`docs/adr/0001-stack-and-service-boundaries.md`) proponuje budżety per etap i fallbacki; każdy fallback trafia do pola `degraded` i trace'u. Benchmark (QA-16) pokaże, ile jakości kosztuje pominięcie etapu.
+
+1. **p95 ≤ 1,2 s, p50 ≤ 0,8 s (rekomendowane)** — Drex Max 500 ms, Cohere 300 ms, po przekroczeniu fallback; mieści się w naturalnej pauzie rozmowy.
+2. **p95 ≤ 2 s** — więcej czasu na Drex Max i Cohere, mniej fallbacków; SimplyBot musi grać „chwileczkę” przy dłuższych zapytaniach.
+3. **Bez twardego budżetu w MVP** — mierzymy latencję w Langfuse i ustalamy budżet po pierwszym benchmarku.
+
+**Odpowiedź:**
+

@@ -44,7 +44,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | SH-01 | Repo + agent-toolkit `init/install/setup/check` (backend) | Done | 2026-11-28; `check: clean` |
 | SH-02 | Zbudować indeks Graft (`npx -y @nanonets/graft build`) | Blocked | Wymaga uruchomienia przez właściciela |
 | SH-03 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, budujemy od nowa |
-| SH-04 | `problem-framing` + ADR: stack, granice serwisu, budżet latencji, kontrakt API | Ready | MVP |
+| SH-04 | `problem-framing` + ADR: stack, granice serwisu, budżet latencji, kontrakt API | In progress | MVP · szkic: `docs/adr/0001-stack-and-service-boundaries.md`, `docs/api/search.openapi.yaml`; czeka na potwierdzenie ADR i Q-47 |
 | SH-05 | Szkielet monorepo: `backend/` (uv, Python 3.12, FastAPI, src layout, ruff/mypy/pytest) + `frontend/` (React + Vite + Tailwind) | Planned | MVP · SH-04 (D-27) |
 | SH-06 | CI: Gitleaks + lint/format/type/test dla backendu i frontendu; diagnoza: GitHub nie tworzy żadnych runów (0 runów, brak check suite github-actions) — do sprawdzenia billing/blokada Actions na koncie | Blocked | MVP · SH-05; właściciel sprawdza github.com/settings/billing |
 | SH-07 | `docker-compose`: Qdrant (przypięta wersja, wolumen, dashboard tylko na localhost:6333) + backend + frontend | Planned | MVP · SH-05 (D-16, D-53) |
