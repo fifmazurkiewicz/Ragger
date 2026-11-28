@@ -261,3 +261,32 @@ def test_ids_already_in_golden_set_are_not_reused(corpus: Corpus) -> None:
         reserved_ids={"table_lookup-ing-toip-001"},
     )
     assert result.added[0].case.id == "table_lookup-ing-toip-002"
+
+
+def test_single_bank_plan_spreads_comparison_share_over_other_kinds() -> None:
+    quotas = plan_quotas(150, banks=1)
+    assert sum(quotas.values()) == 150
+    assert Kind.COMPARISON not in quotas
+    assert quotas[Kind.ABSTAIN] == plan_quotas(150)[Kind.ABSTAIN]  # must_abstain stays ~15%
+    assert quotas[Kind.TABLE_LOOKUP] > plan_quotas(150)[Kind.TABLE_LOOKUP]
+
+
+def test_cost_estimate_uses_real_prompts_and_caps_at_call_budget(corpus: Corpus) -> None:
+    from ragger_bench.generate import estimate_cost
+
+    quotas = {Kind.TABLE_LOOKUP: 8, Kind.PROSE: 4}
+    est = estimate_cost(
+        corpus.docs, corpus.pages, quotas, per_call=4, max_calls=3, price_in=1e-6, price_out=0.0
+    )
+    assert est is not None
+    assert est.expected_calls == 3  # 5 needed at 60% yield, capped by the budget
+    assert est.avg_input_tokens > 100  # page text is part of the prompt
+    assert est.worst_usd == pytest.approx(3 * est.avg_input_tokens * 1e-6, rel=0.01)
+
+
+def test_cost_estimate_needs_page_text(corpus: Corpus) -> None:
+    from ragger_bench.generate import estimate_cost
+
+    for f in corpus.paths.pages_dir.iterdir():
+        f.unlink()
+    assert estimate_cost(corpus.docs, corpus.pages, {Kind.PROSE: 4}) is None

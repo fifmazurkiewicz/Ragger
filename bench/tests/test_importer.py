@@ -1,4 +1,4 @@
-"""Import of the download agent's manifest (dane/manifest.yaml format)."""
+"""Import of the download agent's manifest (dane/<Bank>/manifest.yaml format)."""
 
 from __future__ import annotations
 

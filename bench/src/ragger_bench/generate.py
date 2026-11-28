@@ -90,8 +90,20 @@ class OpenRouterLLM:
             raise LLMError("OpenRouter: nieoczekiwany format odpowiedzi") from None
 
 
-def plan_quotas(total: int, mix: dict[Kind, float] = DEFAULT_MIX) -> dict[Kind, int]:
-    """Split ``total`` by ``mix`` with largest remainders so the counts sum to ``total``."""
+def plan_quotas(
+    total: int, mix: dict[Kind, float] = DEFAULT_MIX, banks: int = 2
+) -> dict[Kind, int]:
+    """Split ``total`` by ``mix`` with largest remainders so the counts sum to ``total``.
+
+    With a single-bank corpus comparisons are impossible (golden v1 = PKO BP only, D-98), so
+    their share is spread over the other kinds instead of shrinking the set.
+    """
+    if banks < 2 and Kind.COMPARISON in mix:
+        total_w = sum(mix.values())
+        keep = mix.get(Kind.ABSTAIN, 0.0)  # abstain keeps its share of the set (~15%)
+        others = {k: v for k, v in mix.items() if k not in (Kind.COMPARISON, Kind.ABSTAIN)}
+        scale = (total_w - keep) / sum(others.values())
+        mix = {k: v * scale for k, v in others.items()} | ({Kind.ABSTAIN: keep} if keep else {})
     weight = sum(mix.values())
     exact = {k: total * v / weight for k, v in mix.items()}
     quotas = {k: int(x) for k, x in exact.items()}
@@ -358,3 +370,65 @@ def generate(
 
 
 _ALLOWED_ITEM_KEYS = {"query", "expected_evidence", "expected_facts", "reference_answer", "tags"}
+
+
+# --- cost estimate (dry run) ----------------------------------------------------------------
+
+# OpenRouter list price for google/gemini-3.8-flash, USD per token (checked 2026-11-29).
+PRICE_IN = 0.825e-6
+PRICE_OUT = 4.125e-6
+CHARS_PER_TOKEN = 3.5  # rough average for Polish text; real tokenizer counts may differ
+OUTPUT_TOKENS_PER_CANDIDATE = 250
+ASSUMED_YIELD = 0.6  # share of requested candidates that survive validation and dedup
+
+
+@dataclass(frozen=True)
+class CostEstimate:
+    expected_calls: int
+    max_calls: int
+    avg_input_tokens: int
+    expected_usd: float
+    worst_usd: float
+
+
+def estimate_cost(
+    docs: list[ManifestEntry],
+    pages: PageLookup,
+    quotas: dict[Kind, int],
+    *,
+    per_call: int = 4,
+    max_calls: int = 80,
+    samples: int = 20,
+    seed: int = 0,
+    price_in: float = PRICE_IN,
+    price_out: float = PRICE_OUT,
+) -> CostEstimate | None:
+    """Estimate spend from real prompts built on the page cache; None when there are no pages."""
+    pool = load_source_pages(docs, pages)
+    if not pool:
+        return None
+    rng = random.Random(seed)
+    calls: dict[Kind, int] = {}
+    input_tokens: dict[Kind, float] = {}
+    for kind, n in quotas.items():
+        if n <= 0:
+            continue
+        calls[kind] = -(-n // max(1, round(per_call * ASSUMED_YIELD)))  # ceil
+        sizes = [
+            sum(
+                len(m["content"])
+                for m in build_messages(kind, pick_sources(kind, pool, rng), per_call)
+            )
+            for _ in range(samples)
+        ]
+        input_tokens[kind] = sum(sizes) / len(sizes) / CHARS_PER_TOKEN
+    expected = min(sum(calls.values()), max_calls)
+    avg_in = sum(input_tokens[k] * calls[k] for k in calls) / max(1, sum(calls.values()))
+    per_call_usd = avg_in * price_in + per_call * OUTPUT_TOKENS_PER_CANDIDATE * price_out
+    return CostEstimate(
+        expected_calls=expected,
+        max_calls=max_calls,
+        avg_input_tokens=round(avg_in),
+        expected_usd=expected * per_call_usd,
+        worst_usd=max_calls * per_call_usd,
+    )

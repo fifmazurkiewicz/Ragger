@@ -1,4 +1,4 @@
-"""Import a per-bank download manifest (e.g. dane/manifest.yaml) into bench/corpus/manifest.yaml.
+"""Import a per-bank download manifest (dane/<Bank>/manifest.yaml) into bench/corpus/manifest.yaml.
 
 The download agent writes one manifest per bank with Polish free-text dates; the bench manifest
 needs stable ids, a bank slug, a document type and paths relative to bench/corpus/.

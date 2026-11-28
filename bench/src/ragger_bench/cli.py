@@ -75,20 +75,39 @@ def _golden_ids(paths: Paths) -> set[str]:
 
 
 def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
-    from .generate import DEFAULT_MODEL, LLMError, OpenRouterLLM, generate, plan_quotas
+    from .generate import (
+        DEFAULT_MODEL,
+        LLMError,
+        OpenRouterLLM,
+        estimate_cost,
+        generate,
+        plan_quotas,
+    )
 
     manifest = load_manifest(paths.manifest)
     existing = load_candidates(paths.candidates)
-    quotas = plan_quotas(args.total)
-    print("Plan:", ", ".join(f"{k.value}={v}" for k, v in quotas.items()))
     banks = sorted({d.bank for d in manifest.documents})
+    quotas = plan_quotas(args.total, banks=len(banks))
+    print("Plan:", ", ".join(f"{k.value}={v}" for k, v in quotas.items()))
     print(
         f"Model: {args.model or DEFAULT_MODEL}; maks. wywołań: {args.max_calls}; "
         f"banki: {', '.join(banks) or '—'}; istniejących kandydatów: {len(existing)}"
     )
     if len(banks) < 2:
-        print("Uwaga: jeden bank w korpusie — pytania comparison zostaną pominięte.")
+        print("Jeden bank w korpusie: bez pytań comparison (golden v1 = PKO BP, D-98).")
     if args.dry_run:
+        est = estimate_cost(
+            manifest.documents, PageCache(paths.pages_dir), quotas, max_calls=args.max_calls
+        )
+        if est is None:
+            print("Szacunek kosztu: brak tekstu stron — najpierw `ragger-bench extract`.")
+        else:
+            print(
+                f"Szacunek kosztu ({args.model or DEFAULT_MODEL}, cennik z 2026-11-29): "
+                f"~{est.expected_calls} wywołań × ~{est.avg_input_tokens} tok. wejścia "
+                f"≈ ${est.expected_usd:.2f}; maksimum przy {est.max_calls} wywołaniach "
+                f"≈ ${est.worst_usd:.2f} (orientacyjnie: ~3,5 znaku/token, 250 tok./kandydata)"
+            )
         return 0
     try:
         llm = OpenRouterLLM(
@@ -184,7 +203,7 @@ def build_parser() -> argparse.ArgumentParser:
     v.add_argument("--schema-only", action="store_true", help="bez sprawdzania cytatów (CI)")
 
     i = sub.add_parser(
-        "import", help="dołącz manifest pobranego korpusu (np. ../dane/manifest.yaml)"
+        "import", help="dołącz manifest banku z katalogu danych (np. ../dane/PKOBP/manifest.yaml)"
     )
     i.add_argument("source")
     i.add_argument("--bank-id", default=None, help="slug banku, np. pko (domyślnie z pola bank)")

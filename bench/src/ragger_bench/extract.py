@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 from pathlib import Path
+from typing import Any
 
 from .models import ManifestEntry
 from .store import save_pages
@@ -27,12 +29,17 @@ def verify_pdf(entry: ManifestEntry, corpus_dir: Path) -> Path:
     return path
 
 
-def docling_pages(pdf: Path, page_count: int) -> dict[int, str]:  # pragma: no cover - heavy
+@functools.cache
+def _converter() -> Any:  # pragma: no cover - heavy; one instance keeps models loaded
     try:
         from docling.document_converter import DocumentConverter
     except ImportError as exc:
         raise RuntimeError("Docling nie jest zainstalowany: uv sync --extra extract") from exc
-    doc = DocumentConverter().convert(str(pdf)).document
+    return DocumentConverter()
+
+
+def docling_pages(pdf: Path, page_count: int) -> dict[int, str]:  # pragma: no cover - heavy
+    doc = _converter().convert(str(pdf)).document
     return {n: doc.export_to_markdown(page_no=n) for n in range(1, page_count + 1)}
 
 

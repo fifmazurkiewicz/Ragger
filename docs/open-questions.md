@@ -684,7 +684,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** własna: jeszcze nie wiem (2026-11-28)
 
-**Aktualizacja (2026-11-29):** właściciel wybrał mieszankę tabel i prozy z 3–5 banków (żeby były pytania porównawcze). Pobrany korpus PKO BP: 119 PDF w `dane/`. Zweryfikowane kandydatury mBank i ING: `.agent/context/changes/golden-set-v1/research.md`.
+**Aktualizacja (2026-11-29):** mieszanka tabel i prozy; **golden v1 = tylko PKO BP** (`dane/PKOBP/`, 119 PDF). Pytania porównawcze między bankami wracają, gdy dojdzie drugi bank (np. `dane/VeloBank/`, QA-21) — D-98.
 
 ## Q-46 · Bez limitów uploadu: jak pracuje kolejka?
 - Zakres: MVP

@@ -1,7 +1,7 @@
 # ADR 0001 — Stack, granice serwisu, budżet latencji, kontrakt `/search`
 
 - Status: **Proponowana** (2026-11-29) — czeka na potwierdzenie właściciela (Q-47)
-- Roadmapa: SH-04; odblokowuje SH-05…SH-08, API-01
+- Roadmapa: SH-04; SH-05, SH-07, SH-08 zrealizował ragger-codex (zgodność niżej); API-11 (R0), API-01 (R3)
 - Źródła: `docs/vision.md` (D-02, D-04, D-09, D-12, D-13, D-16, D-17, D-27, D-44–D-50,
   D-71, D-75, D-77, D-80), `docs/quality-vision.md`, `docs/ingest-api.md`
 
@@ -99,3 +99,10 @@ schemat z tym plikiem, więc zmiana bez aktualizacji dokumentu nie przejdzie CI.
 - **Qdrant RRF w Query API** — odrzucone (D-49): brak pozycji per lista w trace'ie.
 - **Postgres zamiast SQLite** — później, przy wielu instancjach (D-04).
 - **Domyślny stack toolkitu (Vercel/Render/Supabase)** — sprzeczne z D-16/D-17.
+
+## Zgodność implementacji
+
+Skeleton `feat/skeleton` (8219623) jest implementacją zgodną z tym ADR; lista
+rozbieżności (bez przepisywania) w `.agent/context/changes/sh-04-adr/research.md`.
+Roadmapa: przyrosty R0–R7 (D-110) — `/v1/search` roboczy w R0 (API-11), stabilny
+kontrakt dla SimplyBota w R3 (API-01).

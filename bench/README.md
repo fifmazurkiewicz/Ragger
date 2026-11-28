@@ -1,12 +1,14 @@
 # ragger-bench — golden set
 
+Golden v1 = tylko PKO BP (D-98): bez pytań porównawczych, dopóki nie dojdzie drugi bank.
+
 Samodzielny pakiet (uv, Python 3.12) do budowy i walidacji golden setu Raggera
 (QA-03, QA-04). Format case'u: `docs/quality-vision.md` §2; decyzje D-105–D-109.
 
 ```bash
 cd bench
 uv sync                                   # + `--extra extract` dla Doclinga
-uv run ragger-bench import ../dane/manifest.yaml --bank-id pko   # manifest pobranego korpusu
+uv run ragger-bench import ../dane/PKOBP/manifest.yaml --bank-id pko   # jeden manifest na bank: dane/<Bank>/
 uv run ragger-bench extract               # Docling → corpus/pages/<doc>.json (sprawdza sha256)
 uv run ragger-bench generate --dry-run    # plan kwot, bez kosztów
 uv run ragger-bench generate              # PŁATNE: OpenRouter, wymaga OPENROUTER_API_KEY; zapis po każdym wywołaniu, stop przy 401/402/429
@@ -20,7 +22,7 @@ Pliki:
 | Ścieżka | W repo | Zawartość |
 |---|---|---|
 | `corpus/manifest.yaml` | tak | `id`, `file` (względem `corpus/`), `url`, `bank`, `type`, `version_date`, `sha256`, `pages` |
-| `../dane/`, `corpus/pdf/` | nie | PDF-y korpusu (i manifest agenta pobierającego) |
+| `../dane/<Bank>/`, `corpus/pdf/` | nie | PDF-y i manifest banku (np. `dane/PKOBP/`); katalog `dane/` poza repo |
 | `corpus/pages/` | nie | tekst stron z Doclinga (markdown, tabele z `|`) |
 | `golden/candidates.yaml` | tak | kandydaci z generatora + status przeglądu |
 | `golden/golden-v1.yaml` | tak | zaakceptowane case'y |

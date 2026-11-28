@@ -138,7 +138,7 @@ def parse(md: str) -> tuple[list[dict], list[dict]]:
         elif line.startswith("### "):
             head = line[4:].strip()
             track = head.split()[0]
-            m = re.search(r"/\s*((?:R-)?M\d+)", head)
+            m = re.search(r"/\s*((?:R-)?M\d+|R\d+)", head)
             milestone = m.group(1) if m else ""
         elif line.startswith("|") and not re.match(r"^\|\s*(ID|-+)\s*\|", line):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
