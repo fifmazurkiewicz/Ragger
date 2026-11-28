@@ -74,11 +74,11 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | MVP · ING-03 (D-22) |
 | ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Planned | MVP · ING-03 |
 | ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | MVP · ING-03 |
-| ING-07 | Profile chunkowania: struktura+small-to-big (domyślny), stały rozmiar, contextual retrieval LLM; wybór przy uploadzie i ponowny chunking istniejącego dokumentu | Planned | MVP · ING-03 (D-88, Q-42) |
+| ING-07 | Profile chunkowania: struktura+small-to-big (aktywny domyślny), stały rozmiar, contextual retrieval LLM; warianty do porównania tworzone na żądanie w osobnych kolekcjach | Planned | MVP · ING-03 (D-88, D-101) |
 | ING-08 | Ślad kroków ingestu per job: etap, czas, liczby (strony, tabele, chunki, tokeny), ostrzeżenia (strony bez tekstu → sugestia OCR), koszt embeddingów | Planned | MVP · ING-05 (D-53) |
 | ING-09 | Wersje dokumentu: stabilne `doc_id`, wykrycie tej samej nazwy w tym samym miejscu, hash → no-op, ingest obok + atomowa podmiana chunków, historia wersji | Planned | MVP · ING-05 (D-56) |
 | ING-10 | Kosz: `deleted_at` + wykluczenie z wyszukiwania, przywracanie bez ingestu, sprzątanie po 30 dniach (plik, metadane, chunki); testy na brak osieroconych chunków | Planned | MVP · ING-05 (D-55, D-61) |
-| ING-11 | Kolejka ingestu bez limitów: przetwarzanie po kolei, postęp, anulowanie joba, ostrzeżenie przy bardzo dużych plikach | Planned | MVP · ING-01 (D-95, Q-46) |
+| ING-11 | Kolejka ingestu bez limitów: 2 joby równolegle, postęp, anulowanie joba | Planned | MVP · ING-01 (D-95, D-104) |
 
 ### IDX — wyszukiwanie / R-M2
 
@@ -101,7 +101,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | API-02 | `POST /answer` (SSE: najpierw cytowane fragmenty, potem tokeny) — `google/gemini-3.8-flash`, cytaty [n] + lista źródeł, jawne „nie wiem” | Planned | MVP · API-01 (D-26, D-28) |
 | API-08 | „Nie wiem” bez LLM: brak kandydatów po Drex Max albo niski score Cohere; próg na case'ach `must_abstain` | Planned | MVP · API-02 (Q-25) |
 | API-09 | Historia rozmowy: zapis rozmów w SQLite, pole `history` (ostatnie 5 tur) i przepisanie pytania na samodzielne | Planned | MVP · API-02 (D-75, D-92) |
-| API-10 | Rozszerzanie kontekstu LLM: chunki sąsiednie ±N / sekcja-rodzic / cały krótki dokument (domyślne w Q-43), deduplikacja nakładających się fragmentów | Planned | MVP · API-02 (D-89) |
+| API-10 | Kontekst LLM: sekcja-rodzic znalezionych chunków (small-to-big), bez sąsiadów; warianty ±1 sąsiad i cały krótki dokument w benchmarku | Planned | MVP · API-02 (D-102) |
 | API-03 | API indeksowania wg `docs/ingest-api.md`: `POST/PUT /v1/documents` (wiele plików, `target`, `external_id`), katalog, chunki, ślad ingestu, kosz/przywrócenie/purge, joby + SSE, `Idempotency-Key` | Planned | MVP · ING-08, ING-09, ING-10 (D-60) |
 | API-04 | Egzekwowanie sesji i kluczy API na wszystkich endpointach | Planned | MVP (sesje) / P1 (klucze) · AUTH-02 |
 | API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | Planned | P1 · API-02, AUTH-06 (D-13) |
@@ -121,8 +121,8 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | UI-07 | Katalog: moje dokumenty i dokumenty moich grup (admin: wszystkie); status, wersja, chunki, data; usuwanie z potwierdzeniem do kosza, zakładka „Kosz” z przywracaniem | Planned | MVP · API-03, ING-10 (D-54, D-61) |
 | UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Planned | MVP · ING-08, UI-07 (D-53) |
 | UI-09 | Czat Raggera jak ChatGPT: lista rozmów, powrót i usuwanie, odpowiedzi strumieniowane z cytatami, lejek etapów dla każdej odpowiedzi | Planned | MVP · API-09 (D-92) |
-| UI-10 | Porównanie strategii chunkowania dla dokumentu: chunki obok siebie, statystyki, wyniki benchmarku per strategia | Planned | MVP · ING-07, UI-08 (D-88) |
-| UI-11 | Rozmowa głosowa w UI Raggera (ElevenLabs STT/TTS, przerywanie) — moduł w Q-44 | Planned | P1 · UI-09 (D-90) |
+| UI-10 | UI chunkowania: strategie dokumentu obok siebie, statystyki, wyniki benchmarku; wybór profilu głównego | Planned | MVP · ING-07, UI-08 (D-101) |
+| UI-11 | Rozmowa głosowa w UI Raggera: własna implementacja (ElevenLabs STT/TTS, przerywanie) | Planned | P1 · UI-09 (D-90, D-103) |
 
 ### QA — jakość i ewaluacja / R-M4
 

@@ -627,7 +627,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-42 · Jak przechowujemy kilka strategii chunkowania dokumentu?
 - Zakres: MVP
 - Obszar: Ingest
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Chcesz wybierać strategię chunkowania dla dokumentu i porównywać strategie (D-88). Trzeba ustalić, czy dokument ma naraz kilka wersji chunków, czy tylko jedną aktywną.
 
@@ -637,12 +637,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tylko jeden wariant; porównanie jako podgląd na próbę bez indeksowania** — mniejszy indeks, brak benchmarku wariantów.
 3. **Wszystkie profile zawsze zindeksowane** — zmiana profilu bez ponownego ingestu, kilkukrotnie większy indeks i koszt embeddingów.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Aktywny profil w wyszukiwaniu + warianty do porównania w osobnych kolekcjach, tworzone na żądanie — w ui chunkowania widzę strategie i na bazie tego mogę wybrać która będzie główną lub na którą zmienimy. Aktualnie wybieramy jeden profil i tak działamy (2026-11-28)
 
 ## Q-43 · Jaki kontekst trafia do LLM: chunk, sąsiedzi, sekcja czy cały dokument?
 - Zakres: MVP
 - Obszar: Generowanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Słusznie zauważyłeś, że jeden chunk często nie oddaje całości: tabela bez wiersza nagłówka, instrukcja bez poprzedniego kroku.
 
@@ -652,12 +652,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Domyślnie chunk ±1 sąsiad** — mniej tokenów, dobre dla tabel i krótkich instrukcji.
 3. **Do wyboru w zapytaniu / profilu dokumentu** — bez stałego domyślnego.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: na razie bez sąsiadów, ale zrobimy benchmark z tym (2026-11-28)
 
 ## Q-44 · Głos w Raggerze: wspólny moduł z SimplyBotem?
 - Zakres: P1
 - Obszar: Głos
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Rozmowa głosowa ma być i w Raggerze (D-90), i w SimplyBot. Dwa osobne wdrożenia to podwójna praca i dwa zestawy błędów.
 
@@ -667,12 +667,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Osobna implementacja w Raggerze** — niezależność projektów, dubel pracy.
 3. **Ragger bez własnego głosu: przycisk „rozmawiaj” otwiera SimplyBota z grupą Raggera**
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 2: Osobna implementacja w Raggerze (2026-11-28)
 
 ## Q-45 · Jakie dokumenty zbierasz do pierwszego golden setu?
 - Zakres: MVP
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Golden set czeka na Twoje dokumenty (D-94, QA-20 zablokowane). Żeby przygotować generator przypadków, dobrze wiedzieć, jakiego typu będą dokumenty.
 
@@ -682,12 +682,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tylko tabele opłat (TOiP)** — najprostsze pytania z jednoznacznymi odpowiedziami.
 3. **Tylko proza (regulaminy, FAQ)**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: jeszcze nie wiem (2026-11-28)
 
 ## Q-46 · Bez limitów uploadu: jak pracuje kolejka?
 - Zakres: MVP
 - Obszar: Ingest
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Bez limitów (Q-41) jeden ogromny PDF może na długo zablokować indeksowanie kolejnych plików.
 
@@ -697,4 +697,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **2 joby równolegle** — szybciej przy wielu małych plikach, większe obciążenie.
 3. **Osobna kolejka dla dużych plików** — małe pliki nie czekają na duże.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 2: 2 joby równolegle (2026-11-28)
