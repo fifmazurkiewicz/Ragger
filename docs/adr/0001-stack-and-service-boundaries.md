@@ -1,6 +1,6 @@
 # ADR 0001 — Stack, granice serwisu, budżet latencji, kontrakt `/search`
 
-- Status: **Proponowana** (2026-11-29) — czeka na potwierdzenie właściciela (Q-47)
+- Status: **Proponowana** (2026-11-29) — czeka na akceptację właściciela; budżet latencji rozstrzygnięty (Q-47 → D-111)
 - Roadmapa: SH-04; SH-05, SH-07, SH-08 zrealizował ragger-codex (zgodność niżej); API-11 (R0), API-01 (R3)
 - Źródła: `docs/vision.md` (D-02, D-04, D-09, D-12, D-13, D-16, D-17, D-27, D-44–D-50,
   D-71, D-75, D-77, D-80), `docs/quality-vision.md`, `docs/ingest-api.md`
@@ -53,21 +53,24 @@ MCP (P1) ────┤                                                      �
 - **Wersjonowanie:** wszystkie ścieżki pod `/v1` (spójnie z `docs/ingest-api.md`).
   Zmiana niekompatybilna = `/v2`; nowe pola opcjonalne nie łamią `/v1`.
 
-### Budżet latencji `/v1/search` (propozycja, Q-47)
+### Budżet latencji `/v1/search` (D-111: p95 ≤ 2 s)
 
-Cel dla SimplyBota: **p95 ≤ 1,2 s** do pełnej listy fragmentów, p50 ≤ 0,8 s
-(lokalnie, ciepły proces). Budżet per etap i zachowanie po przekroczeniu:
+Cel dla SimplyBota (decyzja właściciela, Q-47): **p95 ≤ 2 s** do pełnej listy
+fragmentów (lokalnie, ciepły proces); p50 zmierzymy w Langfuse. Budżet per etap i
+zachowanie po przekroczeniu:
 
 | Etap | Budżet p95 | Po przekroczeniu |
 |---|---|---|
-| Router (reguły + Drex Max `choice`) | 250 ms | `retrieve` (D-65) |
-| Embedding zapytania (bge-m3) | 200 ms | tylko BM25, flaga `degraded` |
-| Qdrant: BM25 ‖ kNN batch | 80 ms | błąd 503 (bez tego nie ma wyniku) |
+| Router (reguły + Drex Max `choice`) | 300 ms | `retrieve` (D-65) |
+| Embedding zapytania (bge-m3) | 250 ms | tylko BM25, flaga `degraded` |
+| Qdrant: BM25 ‖ kNN batch | 100 ms | błąd 503 (bez tego nie ma wyniku) |
 | RRF w kodzie | 5 ms | — |
-| Drex Max `noul` × 30 | 500 ms | pomijamy filtr, Cohere na top 30 (quality-vision §1) |
-| Cohere `rerank-5-fast` | 300 ms | kolejność Drex Max albo RRF |
+| Drex Max `noul` × 30 | 900 ms | pomijamy filtr, Cohere na top 30 (quality-vision §1) |
+| Cohere `rerank-5-fast` | 400 ms | kolejność Drex Max albo RRF |
 | Narzut (ACL, serializacja, Langfuse async) | 50 ms | Langfuse nigdy nie blokuje odpowiedzi |
 
+Suma ścieżki krytycznej (router ‖ embedding) ≈ 1,75 s, zapas ok. 0,25 s.
+SimplyBot przy dłuższych zapytaniach gra „chwileczkę” (D-111).
 Router i embedding startują równolegle. Każdy fallback trafia do trace'u i do
 pola `degraded` odpowiedzi. `/v1/answer`: czas do pierwszego tokenu p95 ≤ 2,5 s.
 
@@ -90,7 +93,7 @@ schemat z tym plikiem, więc zmiana bez aktualizacji dokumentu nie przejdzie CI.
 - (+) SH-05 ma jednoznaczny układ; SimplyBot może zacząć integrację na makiecie
   kontraktu przed gotowym pipeline'em.
 - (+) Budżet wyznacza timeouty klientów OpenRouter i warunki fallbacków.
-- (−) Ścisłe 1,2 s może wymusić pominięcie Drex Max na wolnym łączu; benchmark
+- (−) Nawet 2 s może wymusić pominięcie Drex Max na wolnym łączu; benchmark
   pokaże koszt jakości (QA-16).
 - (−) Kontrakt pod `/v1` oznacza dyscyplinę wersjonowania od pierwszego dnia.
 

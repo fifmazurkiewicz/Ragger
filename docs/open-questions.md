@@ -704,7 +704,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-47 · Budżet latencji `/v1/search` dla SimplyBota
 - Zakres: MVP
 - Obszar: API
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** SimplyBot to rozmowa głosowa: cisza dłuższa niż ok. 1,5 s brzmi jak zawieszenie. Budżet mówi, kiedy Ragger rezygnuje z wolniejszego etapu (Drex Max, Cohere), żeby zdążyć — kosztem nieco gorszej kolejności fragmentów.
 
@@ -714,5 +714,5 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **p95 ≤ 2 s** — więcej czasu na Drex Max i Cohere, mniej fallbacków; SimplyBot musi grać „chwileczkę” przy dłuższych zapytaniach.
 3. **Bez twardego budżetu w MVP** — mierzymy latencję w Langfuse i ustalamy budżet po pierwszym benchmarku.
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 2: p95 ≤ 2 s (2026-11-29)
 
