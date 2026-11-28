@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "ok": false,
+  "ok": true,
   "command": "finalize",
-  "status": "fail",
+  "status": "pass",
   "type": "architecture",
   "quality": "showcase",
   "specification": {
@@ -19,31 +19,12 @@
     "validate": "pass",
     "deliver": "pass",
     "check": "pass",
-    "browser-check": "fail"
+    "browser-check": "pass"
   },
-  "failedStage": "browser-check",
-  "diagnostics": [
-    {
-      "code": "viewer/evidence-path-conflict",
-      "severity": "error",
-      "message": "browser-check will not replace the existing unowned evidence path \"/Users/Filip/dev/Ragger/docs/architecture/overview.browser-check.json\".",
-      "subject": {
-        "artifact": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-        "evidencePath": "/Users/Filip/dev/Ragger/docs/architecture/overview.browser-check.json"
-      },
-      "evidence": {
-        "reason": {
-          "code": "ownership-artifact-mismatch"
-        }
-      },
-      "supportedFixes": [
-        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
-      ]
-    }
-  ],
+  "diagnostics": [],
   "diagnosticSummary": {
-    "total": 1,
-    "shown": 1,
+    "total": 0,
+    "shown": 0,
     "truncated": false
   },
   "evidence": {
@@ -64,5 +45,5 @@
     "eventKey": "archify@sha256:932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea"
   },
   "visualReview": "not-requested",
-  "durationMs": 963
+  "durationMs": 2047
 }

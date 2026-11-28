@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "87acb320-f787-4e23-94c3-8135d0aed4f4",
+  "deliveryReceiptId": "a97c0298-6275-4478-9c2d-f94d2a6b9106",
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-    "sha256": "faf31b54ca2bc3f65f0e45efdd0360f75eac7eda41756caf8d5c842880ad1899",
-    "bytes": 777810
+    "sha256": "bac95314c268ca5011eac608dbe279774ae0607989e37ad780a4390840c830f4",
+    "bytes": 777860
   },
   "state": {
     "detail": "read",
