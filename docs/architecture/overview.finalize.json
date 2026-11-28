@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-11-28T20:24:58.389Z",
+  "startedAt": "2026-11-28T20:49:07.240Z",
   "specification": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
-    "sha256": "1f896ab44bac7bc6e7a8eda770a86b23f2420ecb92581594f1709c3e47390ae2",
-    "bytes": 5350
+    "sha256": "63b0124dc8ef5ff095d24af33753025b387f7dcd9320aafd72d48961f2711e97",
+    "bytes": 5346
   },
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-    "sha256": "bac95314c268ca5011eac608dbe279774ae0607989e37ad780a4390840c830f4",
-    "bytes": 777860
+    "sha256": "61cac3dd77f43399d990c3d316ff417f1602ffa42b2021359654fe67be735b97",
+    "bytes": 777844
   },
   "stages": {
     "validate": {
@@ -38,8 +38,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "1f896ab44bac7bc6e7a8eda770a86b23f2420ecb92581594f1709c3e47390ae2",
-          "bytes": 5350
+          "sha256": "63b0124dc8ef5ff095d24af33753025b387f7dcd9320aafd72d48961f2711e97",
+          "bytes": 5346
         },
         "validation": {
           "checksPassed": 9,
@@ -54,7 +54,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 664,
+      "durationMs": 498,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
@@ -68,19 +68,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "a97c0298-6275-4478-9c2d-f94d2a6b9106",
+        "receiptId": "34fb048f-83ff-47ee-b905-58274f79233d",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
         "input": "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
         "output": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
         "specification": {
-          "sha256": "1f896ab44bac7bc6e7a8eda770a86b23f2420ecb92581594f1709c3e47390ae2",
-          "bytes": 5350
+          "sha256": "63b0124dc8ef5ff095d24af33753025b387f7dcd9320aafd72d48961f2711e97",
+          "bytes": 5346
         },
         "artifact": {
-          "sha256": "bac95314c268ca5011eac608dbe279774ae0607989e37ad780a4390840c830f4",
-          "bytes": 777860
+          "sha256": "61cac3dd77f43399d990c3d316ff417f1602ffa42b2021359654fe67be735b97",
+          "bytes": 777844
         },
         "validation": {
           "checksPassed": 9,
@@ -106,7 +106,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 225,
+      "durationMs": 283,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
@@ -118,8 +118,8 @@
         "ok": true,
         "file": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
         "artifact": {
-          "sha256": "bac95314c268ca5011eac608dbe279774ae0607989e37ad780a4390840c830f4",
-          "bytes": 777860
+          "sha256": "61cac3dd77f43399d990c3d316ff417f1602ffa42b2021359654fe67be735b97",
+          "bytes": 777844
         },
         "checks": [
           {
@@ -247,13 +247,13 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "a97c0298-6275-4478-9c2d-f94d2a6b9106"
+        "deliveryReceiptId": "34fb048f-83ff-47ee-b905-58274f79233d"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1020,
+      "durationMs": 995,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
@@ -271,11 +271,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "a97c0298-6275-4478-9c2d-f94d2a6b9106",
+        "deliveryReceiptId": "34fb048f-83ff-47ee-b905-58274f79233d",
         "artifact": {
           "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-          "sha256": "bac95314c268ca5011eac608dbe279774ae0607989e37ad780a4390840c830f4",
-          "bytes": 777860
+          "sha256": "61cac3dd77f43399d990c3d316ff417f1602ffa42b2021359654fe67be735b97",
+          "bytes": 777844
         },
         "state": {
           "detail": "read",
@@ -993,8 +993,8 @@
     "browserCheckReceipt": "/Users/Filip/dev/Ragger/docs/architecture/overview.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-11-28T20:25:00.437Z",
-  "durationMs": 2047,
+  "finishedAt": "2026-11-28T20:49:09.239Z",
+  "durationMs": 1999,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

@@ -84,10 +84,10 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | IDX-01 | Kolekcja Qdrant z named vectors `dense` + `sparse` i indeksami payload pod filtry | Planned | SH-07 |
-| IDX-02 | Dense: text-embedding-3-large przez OpenRouter na start; bge-m3 i e5 jako kandydaci w benchmarku | Planned | IDX-01 (D-14) |
+| IDX-02 | Dense: `baai/bge-m3` przez OpenRouter na start; `text-embedding-3-large` jako wariant w benchmarku | Planned | IDX-01 (D-46) |
 | IDX-03 | Sparse: BM25 (Qdrant/fastembed, IDF modifier) lub bge-m3 sparse; obsługa polskiej fleksji | Planned | IDX-01 |
 | IDX-04 | Query API: prefetch dense i sparse → fuzja RRF (porównać z DBSF) | Planned | IDX-02, IDX-03 |
-| IDX-05 | Reranker przez OpenRouter (LLM listwise albo natywny rerank, jeśli dostępny); `retrieve_k` → `top_k`; lokalny bge-reranker jako kandydat w benchmarku | Planned | IDX-04 (D-08, D-25) |
+| IDX-05 | Reranker `cohere/rerank-5-fast` przez `/api/v1/rerank`; `retrieve_k` → `top_k`; warianty: `rerank-5-pro`, Jev `noul` | Planned | IDX-04 (D-45) |
 | IDX-06 | Dobór hiperparametrów z benchmarku (chunk size, k, wagi fuzji, próg score) | Planned | BEN-03 |
 | IDX-07 | Cache embeddingów zapytań + timeouty; degradacja do samego sparse przy awarii embeddera | Planned | IDX-04 |
 
