@@ -2,52 +2,428 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Ragger — pipeline wyszukiwania, ingest i pętla jakości",
+    "title": "Ragger — pipeline wyszukiwania, ingest i ewaluacja per etap",
     "output": "docs/architecture/overview.html",
     "quality_profile": "showcase"
   },
   "components": [
-    { "id": "clients", "type": "external", "label": "Klienci", "sublabel": "SimplyBot · Ragger UI · MCP", "pos": [20, 260], "size": [150, 64] },
-    { "id": "api", "type": "backend", "label": "Ragger API", "sublabel": "/search · /answer · /ingest", "pos": [320, 260], "size": [150, 64], "tag": "SSE" },
-    { "id": "acl", "type": "security", "label": "Logowanie + ACL", "sublabel": "sesja / klucz API → grupy", "pos": [320, 70], "size": [150, 64] },
-    { "id": "router", "type": "backend", "label": "Router zapytań", "sublabel": "Jev choice (OpenRouter)", "pos": [620, 260], "size": [150, 64] },
-    { "id": "hybrid", "type": "backend", "label": "Hybrid retrieval", "sublabel": "BM25 (lematy) ‖ kNN → RRF", "pos": [880, 260], "size": [160, 64] },
-    { "id": "embed", "type": "cloud", "label": "Embeddingi", "sublabel": "baai/bge-m3 (OpenRouter)", "pos": [880, 70], "size": [160, 64] },
-    { "id": "qdrant", "type": "database", "label": "Qdrant", "sublabel": "dense + sparse + payload ACL", "pos": [880, 460], "size": [160, 64] },
-    { "id": "rerank", "type": "cloud", "label": "Pre-filter + rerank", "sublabel": "Drex Max noul → Cohere", "pos": [1140, 260], "size": [160, 64], "tag": "wariant" },
-    { "id": "answer", "type": "cloud", "label": "Generowanie", "sublabel": "Gemini Flash · cytaty [n]", "pos": [1400, 260], "size": [160, 64] },
-    { "id": "langfuse", "type": "cloud", "label": "Langfuse Cloud", "sublabel": "trace'y · prompty · datasety", "pos": [1400, 70], "size": [160, 64] },
-    { "id": "ingest", "type": "backend", "label": "Kolejka ingestu", "sublabel": "w procesie · postęp SSE", "pos": [320, 460], "size": [150, 64] },
-    { "id": "sqlite", "type": "database", "label": "SQLite", "sublabel": "konta, grupy, dokumenty, joby", "pos": [320, 640], "size": [150, 64] },
-    { "id": "docling", "type": "backend", "label": "Docling + chunking", "sublabel": "sekcje, tabele w całości", "pos": [620, 460], "size": [150, 64], "tag": "bez OCR" },
-    { "id": "golden", "type": "database", "label": "Golden set", "sublabel": "50–100 case'ów", "pos": [1140, 640], "size": [160, 64] },
-    { "id": "bench", "type": "backend", "label": "ragger bench + promptfoo", "sublabel": "woła /search i /answer", "pos": [1400, 640], "size": [160, 64], "tag": "werdykt" }
+    {
+      "id": "clients",
+      "type": "external",
+      "label": "Klienci",
+      "sublabel": "Ragger UI · SimplyBot · MCP",
+      "pos": [
+        20,
+        260
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "Ragger API",
+      "sublabel": "/search · /answer (SSE)",
+      "pos": [
+        240,
+        260
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "trace_id"
+    },
+    {
+      "id": "acl",
+      "type": "security",
+      "label": "Logowanie + ACL",
+      "sublabel": "sesja / klucz API → grupy",
+      "pos": [
+        240,
+        70
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "bm25",
+      "type": "database",
+      "label": "BM25 (sparse)",
+      "sublabel": "lematy spaCy · top 50",
+      "pos": [
+        480,
+        150
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "knn",
+      "type": "database",
+      "label": "kNN (dense)",
+      "sublabel": "bge-m3 · top 50",
+      "pos": [
+        480,
+        370
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "embed",
+      "type": "cloud",
+      "label": "Embeddingi",
+      "sublabel": "baai/bge-m3 · OpenRouter",
+      "pos": [
+        720,
+        460
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "rrf",
+      "type": "backend",
+      "label": "RRF w kodzie",
+      "sublabel": "k=60 · top 30",
+      "pos": [
+        720,
+        260
+      ],
+      "size": [
+        140,
+        64
+      ]
+    },
+    {
+      "id": "drex",
+      "type": "cloud",
+      "label": "Drex Max",
+      "sublabel": "noul na kandydata · próg",
+      "pos": [
+        930,
+        260
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "Decisions API"
+    },
+    {
+      "id": "cohere",
+      "type": "cloud",
+      "label": "Cohere rerank",
+      "sublabel": "rerank-5-fast · wszyscy ocaleli",
+      "pos": [
+        1190,
+        260
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "cloud",
+      "label": "Odpowiedź LLM",
+      "sublabel": "gemini-3.8-flash · cytaty [n]",
+      "pos": [
+        1420,
+        260
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "langfuse",
+      "type": "cloud",
+      "label": "Langfuse Cloud",
+      "sublabel": "trace · prompty · eksperymenty",
+      "pos": [
+        1190,
+        440
+      ],
+      "size": [
+        160,
+        64
+      ]
+    },
+    {
+      "id": "ingest",
+      "type": "backend",
+      "label": "Kolejka ingestu",
+      "sublabel": "upload PDF · postęp SSE",
+      "pos": [
+        240,
+        460
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "docling",
+      "type": "backend",
+      "label": "Docling + chunking",
+      "sublabel": "sekcje, tabele w całości",
+      "pos": [
+        480,
+        560
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "tag": "bez OCR"
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "SQLite",
+      "sublabel": "konta, grupy, joby",
+      "pos": [
+        20,
+        460
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "golden",
+      "type": "database",
+      "label": "Golden set",
+      "sublabel": "80–100 case'ów · repo",
+      "pos": [
+        930,
+        620
+      ],
+      "size": [
+        150,
+        64
+      ]
+    },
+    {
+      "id": "bench",
+      "type": "backend",
+      "label": "ragger bench",
+      "sublabel": "ślad dowodu per etap",
+      "pos": [
+        1190,
+        620
+      ],
+      "size": [
+        160,
+        64
+      ],
+      "tag": "werdykt"
+    }
   ],
   "boundaries": [
-    { "kind": "region", "label": "Ragger (localhost, docker-compose)", "wraps": ["api", "acl", "router", "hybrid", "qdrant", "ingest", "sqlite", "docling", "golden", "bench"] },
-    { "kind": "security-group", "label": "Kontrola dostępu", "wraps": ["acl"] }
+    {
+      "kind": "region",
+      "label": "Qdrant — jedno zapytanie batch, filtr ACL",
+      "wraps": [
+        "bm25",
+        "knn"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "OpenRouter",
+      "wraps": [
+        "drex",
+        "cohere",
+        "llm"
+      ]
+    },
+    {
+      "kind": "security-group",
+      "label": "Kontrola dostępu",
+      "wraps": [
+        "acl"
+      ]
+    }
   ],
   "connections": [
-    { "id": "c-api", "from": "clients", "to": "api", "label": "HTTP + klucz API", "variant": "emphasis" },
-    { "id": "api-acl", "from": "api", "to": "acl", "label": "kto pyta?", "variant": "security" },
-    { "id": "api-router", "from": "api", "to": "router", "label": "zapytanie + grupy", "variant": "emphasis" },
-    { "id": "router-hybrid", "from": "router", "to": "hybrid", "label": "ścieżka", "variant": "emphasis" },
-    { "id": "hybrid-embed", "from": "hybrid", "to": "embed", "label": "wektor zapytania" },
-    { "id": "hybrid-qdrant", "from": "hybrid", "to": "qdrant", "label": "prefetch + filtr ACL" },
-    { "id": "hybrid-rerank", "from": "hybrid", "to": "rerank", "label": "RRF top 30", "variant": "emphasis" },
-    { "id": "rerank-answer", "from": "rerank", "to": "answer", "label": "top 5", "variant": "emphasis" },
-    { "id": "answer-langfuse", "from": "langfuse", "to": "answer", "label": "prompt @production", "variant": "dashed" },
-    { "id": "api-ingest", "from": "api", "to": "ingest", "label": "upload PDF" },
-    { "id": "ingest-sqlite", "from": "ingest", "to": "sqlite", "label": "status jobu" },
-    { "id": "ingest-docling", "from": "ingest", "to": "docling", "label": "parsuj" },
-    { "id": "docling-qdrant", "from": "docling", "to": "qdrant", "label": "chunki + wektory" },
-    { "id": "golden-bench", "from": "golden", "to": "bench", "label": "case'y" },
-    { "id": "bench-langfuse", "from": "bench", "to": "langfuse", "label": "eksperyment", "variant": "dashed" }
+    {
+      "id": "c-api",
+      "from": "clients",
+      "to": "api",
+      "label": "pytanie",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-acl",
+      "from": "api",
+      "to": "acl",
+      "label": "kto pyta?",
+      "variant": "security"
+    },
+    {
+      "id": "api-bm25",
+      "from": "api",
+      "to": "bm25",
+      "label": "lematy"
+    },
+    {
+      "id": "api-knn",
+      "from": "api",
+      "to": "knn",
+      "label": "wektor"
+    },
+    {
+      "id": "knn-embed",
+      "from": "knn",
+      "to": "embed",
+      "label": "embedding zapytania",
+      "variant": "dashed"
+    },
+    {
+      "id": "bm25-rrf",
+      "from": "bm25",
+      "to": "rrf",
+      "label": "pozycje",
+      "variant": "emphasis"
+    },
+    {
+      "id": "knn-rrf",
+      "from": "knn",
+      "to": "rrf",
+      "label": "pozycje",
+      "variant": "emphasis"
+    },
+    {
+      "id": "rrf-drex",
+      "from": "rrf",
+      "to": "drex",
+      "label": "top 30",
+      "variant": "emphasis"
+    },
+    {
+      "id": "drex-cohere",
+      "from": "drex",
+      "to": "cohere",
+      "label": "P(tak) ≥ próg",
+      "variant": "emphasis"
+    },
+    {
+      "id": "cohere-llm",
+      "from": "cohere",
+      "to": "llm",
+      "label": "top 5",
+      "variant": "emphasis"
+    },
+    {
+      "id": "lf-llm",
+      "from": "langfuse",
+      "to": "llm",
+      "label": "prompt @production",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-lf",
+      "from": "api",
+      "to": "langfuse",
+      "label": "span na każdy etap",
+      "variant": "dashed"
+    },
+    {
+      "id": "api-ingest",
+      "from": "api",
+      "to": "ingest",
+      "label": "upload PDF"
+    },
+    {
+      "id": "ingest-sqlite",
+      "from": "ingest",
+      "to": "sqlite",
+      "label": "status jobu"
+    },
+    {
+      "id": "ingest-docling",
+      "from": "ingest",
+      "to": "docling",
+      "label": "parsuj"
+    },
+    {
+      "id": "docling-knn",
+      "from": "docling",
+      "to": "knn",
+      "label": "chunki + wektory"
+    },
+    {
+      "id": "golden-bench",
+      "from": "golden",
+      "to": "bench",
+      "label": "case'y"
+    },
+    {
+      "id": "bench-lf",
+      "from": "bench",
+      "to": "langfuse",
+      "label": "eksperyment",
+      "variant": "dashed"
+    }
   ],
   "cards": [
-    { "dot": "emerald", "title": "Ścieżka zapytania", "items": ["ACL: user widzi swoje i swoich grup, admin wszystko", "Router: 5 klas zapytań → różne ścieżki (do decyzji)", "BM25 na lematach spaCy ‖ kNN → fuzja RRF", "Drex Max: próg P(tak) na 30 kandydatach, Cohere rankuje wszystkich ocalałych", "Odpowiedź ze streamingiem albo „nie wiem”"] },
-    { "dot": "cyan", "title": "Ingest", "items": ["PDF przez Docling, bez OCR (OCR jako wariant)", "Chunking strukturalny, tabele nie są rozcinane", "Kolejka w procesie, joby w SQLite, postęp SSE"] },
-    { "dot": "amber", "title": "Pętla jakości", "items": ["Każdy etap to span w Langfuse", "Prompty: staging → testy → production", "Golden set → metryki per etap → poprawa / regresja"] },
-    { "dot": "rose", "title": "Uruchamianie", "items": ["Lokalna pokazówka: login + hasło, admin resetuje hasła", "Usługi AI przez OpenRouter, Langfuse w chmurze", "Warstwa decyzyjna: Jev przez OpenRouter, bez lokalnych modeli"] }
+    {
+      "dot": "emerald",
+      "title": "Pipeline (MVP)",
+      "items": [
+        "BM25 ‖ kNN po 50, jedno zapytanie batch z filtrem ACL",
+        "RRF w kodzie: Σ 1/(60 + pozycja) → top 30",
+        "Drex Max: noul na fragment, odpada P(tak) < próg",
+        "Cohere rankuje wszystkich ocalałych, do LLM top 5",
+        "Odpowiedź z cytatami albo „nie wiem”, streaming SSE"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Ewaluacja per etap",
+      "items": [
+        "Golden case: czy dowód jest w BM25, kNN, RRF?",
+        "Czy przepuścił go Drex Max, na którym miejscu u Cohere?",
+        "Czy trafił do kontekstu LLM i czy jest zacytowany?",
+        "hit@1/5/10, recall@k, MRR, nDCG + RAGAS/DeepEval",
+        "Werdykt per etap: poprawa / bez zmian / regresja"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Langfuse",
+      "items": [
+        "Span na etap z kandydatami, czasem i kosztem",
+        "Golden set jako dataset, przebieg = eksperyment",
+        "Prompty: staging → testy → production",
+        "Sędzia online na ~10% zapytań, kolejki adnotacji"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Zasady i P1",
+      "items": [
+        "Lokalnie: login + hasło, admin resetuje hasła",
+        "Wszystkie modele przez OpenRouter, bez lokalnych",
+        "P1: router klas zapytań (Drex Max choice), grupy, MCP"
+      ]
+    }
   ]
 }

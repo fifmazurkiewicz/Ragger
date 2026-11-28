@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
-    "sha256": "35c89203ca9b320e943ef3de55fb79e2b995abc4a10a8f7b46cad0961106d935",
-    "bytes": 5383
+    "sha256": "242b4c1242ed54205e3de352d2070afaab1c86e5e55b89c9387315141118f1e3",
+    "bytes": 8247
   },
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-    "sha256": "b42eb059eefd9a30ec51b3b418dacb0f8cce801cfe2f98212789b06326918f7e",
-    "bytes": 777897
+    "sha256": "51cc8565ac00cd971335ecc651975165ea62cdb1ab89956260802d53043de110",
+    "bytes": 783383
   },
   "gates": {
     "validate": "pass",
@@ -45,5 +45,131 @@
     "eventKey": "archify@sha256:932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea"
   },
   "visualReview": "not-requested",
-  "durationMs": 2058
+  "durationMs": 2220,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "resolvedCrossovers": 3,
+      "routesOverSuggestedBends": 2,
+      "routesOverSuggestedStretch": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [
+        {
+          "left": {
+            "id": "api-bm25",
+            "from": "api",
+            "to": "bm25",
+            "label": "lematy",
+            "collectionIndex": 2,
+            "artifactIndex": 3
+          },
+          "right": {
+            "id": "api-lf",
+            "from": "api",
+            "to": "langfuse",
+            "label": "span na każdy etap",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            435,
+            278
+          ],
+          "sharedNode": "api"
+        },
+        {
+          "left": {
+            "id": "bm25-rrf",
+            "from": "bm25",
+            "to": "rrf",
+            "label": "pozycje",
+            "collectionIndex": 5,
+            "artifactIndex": 6
+          },
+          "right": {
+            "id": "api-lf",
+            "from": "api",
+            "to": "langfuse",
+            "label": "span na każdy etap",
+            "collectionIndex": 11,
+            "artifactIndex": 12
+          },
+          "point": [
+            717,
+            182
+          ]
+        },
+        {
+          "left": {
+            "id": "drex-cohere",
+            "from": "drex",
+            "to": "cohere",
+            "label": "P(tak) ≥ próg",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "right": {
+            "id": "bench-lf",
+            "from": "bench",
+            "to": "langfuse",
+            "label": "eksperyment",
+            "collectionIndex": 17,
+            "artifactIndex": 18
+          },
+          "point": [
+            1176.1999999999998,
+            292
+          ]
+        }
+      ],
+      "detours": [
+        {
+          "relationship": {
+            "id": "docling-knn",
+            "from": "docling",
+            "to": "knn",
+            "label": "chunki + wektory",
+            "collectionIndex": 15,
+            "artifactIndex": 16
+          },
+          "bends": 3,
+          "stretch": 1
+        },
+        {
+          "relationship": {
+            "id": "bench-lf",
+            "from": "bench",
+            "to": "langfuse",
+            "label": "eksperyment",
+            "collectionIndex": 17,
+            "artifactIndex": 18
+          },
+          "bends": 4,
+          "stretch": 1.44,
+          "directCorridorBlockers": [
+            {
+              "id": "cohere",
+              "label": "Cohere rerank",
+              "box": [
+                1190,
+                260,
+                160,
+                64
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "api → bm25 and api → langfuse cross next to api: move node bm25 or langfuse so the two reach api from different sides (for example one level with it, one directly above or below it).",
+      "bm25 → rrf crosses api → langfuse: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "drex → cohere crosses bench → langfuse: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
+      "docling → knn needs 3 bends: move node docling or knn so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
 }
