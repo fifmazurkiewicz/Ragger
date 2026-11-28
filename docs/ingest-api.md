@@ -1,7 +1,7 @@
 # Ragger — API indeksowania (projekt)
 
 Status: projekt do implementacji (API-03, API-06, API-07). Decyzje: D-54–D-56,
-D-58–D-60 w `docs/vision.md`. Kontrakt docelowo w OpenAPI generowanym przez
+D-58–D-61 w `docs/vision.md`. Kontrakt docelowo w OpenAPI generowanym przez
 FastAPI. Ten dokument opisuje zachowanie.
 
 ## Zasady
