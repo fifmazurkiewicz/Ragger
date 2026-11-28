@@ -65,7 +65,7 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | SH-06 | CI: rozszerzyć Gitleaks o lint/format/type/test | Planned | SH-05 |
 | SH-07 | `docker-compose`: Qdrant (przypięta wersja, wolumen) + Ragger | Planned | SH-05 |
 | SH-08 | `docs/testing-strategy.md` (`test-strategy`) z abuse case: injection w dokumentach | Planned | SH-04 |
-| SH-09 | Diagram Archify `docs/architecture/overview.*` | Planned | SH-04 |
+| SH-09 | Diagram Archify `docs/architecture/overview.*` | Done | 2026-11-28, wersja wstępna; aktualizować po decyzjach |
 
 ### ING — ingestion / R-M1
 

@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ragger — pipeline wyszukiwania, ingest i pętla jakości",
+    "output": "docs/architecture/overview.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "clients", "type": "external", "label": "Klienci", "sublabel": "SimplyBot · Ragger UI · MCP", "pos": [20, 260], "size": [150, 64] },
+    { "id": "api", "type": "backend", "label": "Ragger API", "sublabel": "/search · /answer · /ingest", "pos": [320, 260], "size": [150, 64], "tag": "SSE" },
+    { "id": "acl", "type": "security", "label": "Logowanie + ACL", "sublabel": "sesja / klucz API → grupy", "pos": [320, 70], "size": [150, 64] },
+    { "id": "router", "type": "backend", "label": "Router zapytań", "sublabel": "Basal choice ‖ LLM", "pos": [620, 260], "size": [150, 64] },
+    { "id": "hybrid", "type": "backend", "label": "Hybrid retrieval", "sublabel": "BM25 (lematy) ‖ kNN → RRF", "pos": [880, 260], "size": [160, 64] },
+    { "id": "embed", "type": "cloud", "label": "Embeddingi", "sublabel": "text-embedding-3-large", "pos": [880, 70], "size": [160, 64] },
+    { "id": "qdrant", "type": "database", "label": "Qdrant", "sublabel": "dense + sparse + payload ACL", "pos": [880, 460], "size": [160, 64] },
+    { "id": "rerank", "type": "cloud", "label": "Pre-filter + rerank", "sublabel": "OpenRouter ‖ Basal rank", "pos": [1140, 260], "size": [160, 64], "tag": "wariant" },
+    { "id": "answer", "type": "cloud", "label": "Generowanie", "sublabel": "Gemini Flash · cytaty [n]", "pos": [1400, 260], "size": [160, 64] },
+    { "id": "langfuse", "type": "cloud", "label": "Langfuse Cloud", "sublabel": "trace'y · prompty · datasety", "pos": [1400, 70], "size": [160, 64] },
+    { "id": "ingest", "type": "backend", "label": "Kolejka ingestu", "sublabel": "w procesie · postęp SSE", "pos": [320, 460], "size": [150, 64] },
+    { "id": "sqlite", "type": "database", "label": "SQLite", "sublabel": "konta, grupy, dokumenty, joby", "pos": [320, 640], "size": [150, 64] },
+    { "id": "docling", "type": "backend", "label": "Docling + chunking", "sublabel": "sekcje, tabele w całości", "pos": [620, 460], "size": [150, 64], "tag": "bez OCR" },
+    { "id": "golden", "type": "database", "label": "Golden set", "sublabel": "50–100 case'ów", "pos": [1140, 640], "size": [160, 64] },
+    { "id": "bench", "type": "backend", "label": "ragger bench + promptfoo", "sublabel": "woła /search i /answer", "pos": [1400, 640], "size": [160, 64], "tag": "werdykt" }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Ragger (localhost, docker-compose)", "wraps": ["api", "acl", "router", "hybrid", "qdrant", "ingest", "sqlite", "docling", "golden", "bench"] },
+    { "kind": "security-group", "label": "Kontrola dostępu", "wraps": ["acl"] }
+  ],
+  "connections": [
+    { "id": "c-api", "from": "clients", "to": "api", "label": "HTTP + klucz API", "variant": "emphasis" },
+    { "id": "api-acl", "from": "api", "to": "acl", "label": "kto pyta?", "variant": "security" },
+    { "id": "api-router", "from": "api", "to": "router", "label": "zapytanie + grupy", "variant": "emphasis" },
+    { "id": "router-hybrid", "from": "router", "to": "hybrid", "label": "ścieżka", "variant": "emphasis" },
+    { "id": "hybrid-embed", "from": "hybrid", "to": "embed", "label": "wektor zapytania" },
+    { "id": "hybrid-qdrant", "from": "hybrid", "to": "qdrant", "label": "prefetch + filtr ACL" },
+    { "id": "hybrid-rerank", "from": "hybrid", "to": "rerank", "label": "top 30", "variant": "emphasis" },
+    { "id": "rerank-answer", "from": "rerank", "to": "answer", "label": "top 5", "variant": "emphasis" },
+    { "id": "answer-langfuse", "from": "langfuse", "to": "answer", "label": "prompt @production", "variant": "dashed" },
+    { "id": "api-ingest", "from": "api", "to": "ingest", "label": "upload PDF" },
+    { "id": "ingest-sqlite", "from": "ingest", "to": "sqlite", "label": "status jobu" },
+    { "id": "ingest-docling", "from": "ingest", "to": "docling", "label": "parsuj" },
+    { "id": "docling-qdrant", "from": "docling", "to": "qdrant", "label": "chunki + wektory" },
+    { "id": "golden-bench", "from": "golden", "to": "bench", "label": "case'y" },
+    { "id": "bench-langfuse", "from": "bench", "to": "langfuse", "label": "eksperyment", "variant": "dashed" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Ścieżka zapytania", "items": ["ACL: user widzi swoje i swoich grup, admin wszystko", "Router: 5 klas zapytań → różne ścieżki (do decyzji)", "BM25 na lematach spaCy ‖ kNN → fuzja RRF", "Rerank przez OpenRouter; Basal rank jako wariant", "Odpowiedź ze streamingiem albo „nie wiem”"] },
+    { "dot": "cyan", "title": "Ingest", "items": ["PDF przez Docling, bez OCR (OCR jako wariant)", "Chunking strukturalny, tabele nie są rozcinane", "Kolejka w procesie, joby w SQLite, postęp SSE"] },
+    { "dot": "amber", "title": "Pętla jakości", "items": ["Każdy etap to span w Langfuse", "Prompty: staging → testy → production", "Golden set → metryki per etap → poprawa / regresja"] },
+    { "dot": "rose", "title": "Uruchamianie", "items": ["Lokalna pokazówka: login + hasło, admin resetuje hasła", "Usługi AI przez OpenRouter, Langfuse w chmurze", "Basal lokalnie na Macu (MLX)"] }
+  ]
+}

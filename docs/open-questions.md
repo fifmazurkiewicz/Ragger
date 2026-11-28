@@ -207,7 +207,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-14 · Langfuse: self-hosted czy Cloud?
 - Zakres: MVP
 - Obszar: Infrastruktura
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Ragger to lokalna pokazówka (D-17). Dokumenty są publiczne albo fikcyjne, więc ryzyko wysłania trace'ów do chmury jest małe, ale samodzielność lokalnego demo też ma wartość.
 
@@ -217,7 +217,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Langfuse Cloud (darmowy plan)** — zero infrastruktury; trace'y i prompty u dostawcy.
 3. **Self-hosted, ale osobny compose** — Langfuse współdzielony przez Ragger i SimplyBot.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 2: Langfuse Cloud (darmowy plan) (2026-11-28)
 
 ## Q-15 · Kryteria werdyktu „poprawa / regresja”
 - Zakres: MVP
@@ -237,7 +237,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-16 · Co rozumiemy przez „Basal”?
 - Zakres: MVP
 - Obszar: Wyszukiwanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** „Basal” ma posłużyć do routingu zapytań i jako etap przed rerankerem albo zamiast niego, w Raggerze i w SimplyBot.
 
@@ -247,7 +247,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Modele BAAI (bge)** — bge-m3 jako sparse/dense i bge-reranker jako tańszy etap rankingu.
 3. **Konkretne narzędzie** — podam nazwę/link w polu „Inna odpowiedź”.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Basal (https://basal.si5.pl, github.com/rkinas/basal, Apache 2.0): lokalny model decyzyjny PL/EN (rodzina basal-2.0 na bazie Bielika: mini 1.5B, 4.5B, max 11B), serwer basal-serve z endpointami /v1/decisions i /v1/basal oraz MCP. Zwraca wybór z opcji podanych w zapytaniu, z prawdopodobieństwami i skalibrowaną pewnością; NIE generuje tekstu i NIE jest klasycznym rerankerem. W Mac działa przez MLX/MPS. (2026-11-28)
 
 ## Q-17 · Jak implementujemy router zapytań?
 - Zakres: MVP
@@ -279,18 +279,18 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** —
 
-## Q-19 · Etap przed rerankerem (filtr małym modelem)
+## Q-19 · Etap przed rerankerem / zamiast rerankera (Basal `rank`)
 - Zakres: P1
 - Obszar: Wyszukiwanie
 - Status: Otwarte
 
-**Biznes:** Reranker przez OpenRouter (D-25) jest najdroższy i najwolniejszy. Tańszy filtr może obniżyć koszt i latencję bez utraty jakości albo zastąpić reranker.
+**Biznes:** Reranker przez OpenRouter (D-25) jest najdroższy i najwolniejszy. Lokalny Basal może być tańszym filtrem albo go zastąpić, bez kosztu per zapytanie.
 
-**Technika:** Mały model ocenia trafność ~30 kandydatów i przepuszcza ~10. Benchmark porównuje 4 warianty: brak / filtr / reranker / filtr + reranker, na recall@5, nDCG@5, latencji i koszcie.
+**Technika:** Basal ma eksperymentalny typ pytania `rank` w swoim lokalnym API (`POST /v1/basal`): zapytanie + do 10 000 kandydatów, zwraca ranking ze score. Działa jako tak/nie per kandydat w paczkach po 50, potem wybór spośród top 20. Autor nie podaje metryk jakości (nDCG, recall) ani latencji `rank`. Na Macu (MLX) pojedyncza decyzja modelu 4.5B to rząd ~90–590 ms zależnie od wersji i trybu, więc 30 kandydatów trzeba zmierzyć.
 
-1. **4 warianty w benchmarku, wybór z liczb (rekomendowane)** — domyślnie reranker (D-25) do czasu wyniku.
-2. **Od razu filtr + reranker** — zakładamy zysk, mierzymy potem.
-3. **Filtr zamiast rerankera** — najtańsza ścieżka; ryzyko spadku precyzji.
+1. **Benchmark 4 wariantów: OpenRouter / Basal rank / Basal → OpenRouter / brak (rekomendowane)** — domyślnie OpenRouter (D-25) do czasu wyniku; wybór z recall@5, nDCG@5, latencji i kosztu.
+2. **Od razu Basal rank zamiast OpenRoutera** — zero kosztu per zapytanie, wszystko lokalnie; ryzyko braku publicznych metryk jakości.
+3. **Basal jako filtr 30 → 10 przed OpenRouterem** — mniejszy koszt rerankera, dodatkowa latencja lokalna.
 
 **Odpowiedź:** —
 
