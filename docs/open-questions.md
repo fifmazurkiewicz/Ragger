@@ -357,7 +357,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-24 · Decomposition: jak składamy odpowiedź z kilku podpytań?
 - Zakres: P1
 - Obszar: Router
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Przykład z Q-17: „Podaj liczbę kont w banku i jaka jest jutro pogoda”. Jedna część jest w dokumentach, druga nie. Użytkownik powinien dostać odpowiedź na to, co się da, i jasną informację, czego nie ma.
 
@@ -367,7 +367,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Wspólna pula kandydatów i jedna synteza** — krótsza odpowiedź, trudniej ocenić, która część zawiodła.
 3. **Tylko rozbicie i doprecyzowanie** — bot pyta, od której części zacząć.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Każde podpytanie osobno, odpowiedź w sekcjach, maks. 3 podpytania (2026-11-28)
 
 ## Q-25 · Kiedy Ragger mówi „nie wiem”?
 - Zakres: MVP

@@ -8,13 +8,13 @@ otwarte pytania: `docs/open-questions.md`).
 ```
 zapytanie + grupy
   │
-  ├─ (P1) router zapytań ──► ścieżka (sekcja 6)
+  ├─ router (bramka, MVP) ──► retrieve / clarify / chitchat / refuse (sekcja 6)
   │
   ├─ BM25 (sparse, lematy spaCy)      top 50 ┐
   ├─ kNN (dense, baai/bge-m3)         top 50 ┤  jedno zapytanie batch do Qdrant, filtr ACL
   │                                          ▼
   ├─ RRF w kodzie Raggera  ──────────────► top 30 kandydatów
-  ├─ Drex Max `noul` na kandydata ───────► wszyscy z P(tak) ≥ próg (min 5, max 30)
+  ├─ Drex Max `noul` na kandydata ───────► wszyscy z P(tak) ≥ 0,75 (max 30)
   ├─ Cohere rerank-5-fast na WSZYSTKICH ocalałych ─► ranking
   ├─ kontekst LLM: top 5 po Cohere
   └─ google/gemini-3.8-flash ───────────► odpowiedź z cytatami [n] albo „nie wiem”
@@ -48,11 +48,11 @@ RRF(d) = Σ_listy  w_lista / (k + rank_lista(d))      rank liczony od 1, brak na
 ### Drex Max → Cohere
 
 - Drex Max dostaje stan „pytanie + 30 fragmentów (klucz = ID fragmentu)” i
-  30 pytań `noul` w jednym wywołaniu. Odpada wszystko z P(tak) < próg
-  (start 0,5, kalibracja na golden secie).
+  30 pytań `noul` w jednym wywołaniu. Odpada wszystko z P(tak) < 0,75
+  (stały próg, D-77; benchmark raportuje, ile dowodów odpada).
 - **Cohere rankuje wszystkich, którzy przeszli przez Drex Max**, bez sztywnego
-  „top 10”. Jeśli przejdzie mniej niż 5, dobieramy do 5 najlepszych po P(tak),
-  żeby reranker zawsze miał materiał.
+  „top 10”. Gdy nie przejdzie nikt, Ragger odpowiada „nie wiem” bez wywołania
+  LLM (Q-25); zachowanie przy 1–4 ocalałych w Q-34.
 - Awarie: gdy Drex Max nie odpowie w budżecie czasu, pomijamy filtr (Cohere na
   top 30). Gdy nie odpowie Cohere, używamy kolejności Drex Max albo RRF. Każdy
   taki fallback jest oznaczony w trace'ie.
@@ -152,37 +152,23 @@ promptami pobieranymi z Langfuse (`langfuse://answer@staging`) i providerem HTTP
 Raggera. Wyniki ogląda się w `promptfoo view`, a werdykt pipeline'u daje
 `ragger bench`.
 
-## 6. Router zapytań i klasy (propozycja, P1)
+## 6. Router zapytań (bramka w MVP, decomposition w P1)
 
-**Po co:** różne typy pytań potrzebują innej strategii wyszukiwania. Pytanie o
-konkretną opłatę najlepiej łapie BM25 na liczbach i nazwach z tabeli. Pytanie
-„jak zrobić X” najlepiej łapie kNN na większych sekcjach. Pytanie
-porównujące dwa banki trzeba rozbić na dwa wyszukiwania. Jedna ścieżka dla
-wszystkich to kompromis.
+Decyzje: D-62, D-63, Q-22–Q-24. Każda klasa, która szuka, używa **tej samej
+ścieżki** BM25 ‖ kNN → RRF → Drex Max → Cohere. Router nie zmienia sposobu
+wyszukiwania, decyduje tylko, *czy* i *ile razy* szukać.
 
-**Klasa zapytania** to typ potrzeby informacyjnej, nie temat (nie „karty” czy
-„kredyty”, bo tematy załatwiają grupy i filtry). Proponowane klasy:
-
-| Klasa | Przykład | Ścieżka |
+| Klasa | Przykład | Co robimy |
 |---|---|---|
-| `lookup` | „Ile kosztuje przelew natychmiastowy w banku A?” | Waga BM25 ↑ (liczby, nazwy), preferencja chunków-tabel, kontekst top 3 |
-| `procedural` | „Jak zastrzec kartę w aplikacji?” | Waga kNN ↑, sąsiednie chunki tej samej sekcji dołączane do kontekstu |
-| `comparison` | „Który bank ma tańsze prowadzenie konta?” | Rozbicie na podzapytania per encja (bank / produkt), wyszukiwanie osobno, kontekst złożony |
-| `overview` | „Co jest w regulaminie konta?” / „Jakie mam dokumenty o kartach?” | Wyszukiwanie po metadanych i nagłówkach dokumentu, odpowiedź jako lista, bez syntezy szczegółów |
-| `clarify` | „A ile to kosztuje?” (bez kontekstu) | Bez wyszukiwania: prośba o doprecyzowanie |
-| `out_of_scope` | „Jaka będzie pogoda?” | Bez wyszukiwania i bez LLM: grzeczna odmowa |
+| `retrieve` | „Ile kosztuje przelew krajowy?” | Zwykły pipeline |
+| `decompose` | „Podaj liczbę kont w banku i jaka jest jutro pogoda” | P1: maks. 3 podpytania, każde z własną klasą i pełnym pipeline'em, odpowiedź w sekcjach. W MVP traktowane jak `retrieve` |
+| `clarify` | „A ile to kosztuje?” (bez historii) | Prośba o doprecyzowanie, bez wyszukiwania |
+| `chitchat` | „Cześć, jak się masz?” | Krótka odpowiedź bez wyszukiwania |
+| `refuse` | „Jaka będzie pogoda?” | Grzeczna odmowa, bez wyszukiwania i bez LLM |
 
-**Jak klasyfikujemy:** jedno wywołanie **Drex Max `choice`** (ten sam model, który
-już filtruje kandydatów, ok. 0,25 s), z opisem każdej klasy w `criteria`.
-Przy pewności poniżej progu wybieramy **bezpieczną ścieżkę domyślną**
-(obecny pipeline hybrid), a nie drugie wywołanie LLM. Reguły przed
-modelem łapią tylko oczywistości (puste zapytanie, jedno słowo).
+Klasyfikacja to jedno wywołanie **Drex Max `choice`** z opisem klas, a reguły
+łapią oczywistości. Przy niskiej pewności domyślnie `retrieve`. Trafność
+routera mierzymy na `query_class` z golden setu (RT-03).
 
-**Wdrożenie stopniowe:** najpierw router tylko loguje klasę (bez zmiany ścieżki),
-a benchmark mierzy trafność klasy na `query_class` z golden setu. Każdą ścieżkę
-włączamy, dopiero gdy benchmark pokaże zysk na jej klasie bez regresji gdzie
-indziej. Kolejność: `out_of_scope` i `clarify` (oszczędzają koszt) → `lookup` →
-`comparison` → `procedural` → `overview`.
-
-SimplyBot ma osobny router intencji bankowych (flow vs Ragger vs eskalacja).
-Do Raggera wysyła zapytanie i grupy, a Ragger routuje sam (D-34).
+SimplyBot ma osobny router intencji bankowych i do Raggera woła `/search`
+(D-29, Q-30).
