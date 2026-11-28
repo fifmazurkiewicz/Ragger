@@ -8,3 +8,7 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 qdrant_storage/
+
+node_modules/
+dist/
+*.egg-info/
