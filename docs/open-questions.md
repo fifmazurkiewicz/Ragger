@@ -132,7 +132,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-09 · Jak Ragger łączy się z Rag_benchmark?
 - Zakres: P1
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Benchmark ma mierzyć dokładnie to, co pokazujemy, a nie osobną kopię pipeline'u.
 
@@ -142,12 +142,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Moduł benchmarku w Raggerze** — metryki i golden set w tym repo, bez Rag_benchmark.
 3. **Wspólna biblioteka komponentów** — Ragger importuje adaptery z Rag_benchmark; najmocniejsze sprzężenie.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Na razie benchmark nie będzie osobną aplikacją; forma (moduł w Raggerze, CLI, integracja z Rag_benchmark) do omówienia w kolejnych krokach — patrz Q-13. (2026-11-28)
 
 ## Q-10 · Kto może wrzucać dokumenty do grupy?
 - Zakres: P1
 - Obszar: Uprawnienia
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Grupami zarządza tylko admin (D-03), ale nie ustaliliśmy, kto dodaje dokumenty grupowe.
 
@@ -157,7 +157,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tylko admin** — pełna kontrola, user ma tylko prywatne dokumenty.
 3. **Rola edytor w grupie** — admin nadaje wybranym członkom prawo uploadu.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Każdy członek grupy (2026-11-28)
 
 ## Q-11 · Układ repozytorium
 - Zakres: MVP
@@ -188,3 +188,18 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 3. **Tylko lista źródeł pod odpowiedzią** — bez przypisania zdań do źródeł.
 
 **Odpowiedź:** opcja 1: Numery [1] + lista źródeł z dokumentem i stroną (2026-11-28)
+
+## Q-13 · Jaką formę ma benchmark w Raggerze?
+- Zakres: P1
+- Obszar: Jakość
+- Status: Otwarte
+
+**Biznes:** Benchmark ma pokazać, że wyszukiwanie jest dobre, i pilnować, żeby zmiany go nie psuły. Według D-30 nie będzie osobną aplikacją. Do omówienia w kolejnych krokach.
+
+**Technika:** Golden set budujemy w playgroundzie (D-21). Metryki retrieval (hit_rate@k, MRR, nDCG) liczą się bez LLM, a metryki odpowiedzi (faithfulness) wymagają LLM-sędziego. Z Rag_benchmark można przenieść metryki i pomysł z cache'owaniem wyników po hashu konfiguracji.
+
+1. **Moduł w Raggerze: CLI + zakładka w UI (rekomendowane)** — `ragger bench` uruchamia golden set na wybranych wariantach pipeline'u, a wyniki i porównanie widać w zakładce playgroundu. Mały podzbiór działa jako bramka w CI.
+2. **Tylko CLI i raport** — skrypt generuje raport HTML/Markdown, bez UI.
+3. **Rag_benchmark jako zewnętrzne narzędzie** — Ragger tylko wystawia API, a porównania robimy w Rag_benchmark.
+
+**Odpowiedź:** —
