@@ -19,7 +19,7 @@ polskich banków i FAQ. Ragger nie zna jednak domeny bankowej na sztywno.
 
 Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 Ścieżki: `SH` wspólne · `ING` ingestion · `IDX` indeks i hybrid search ·
-`AG` warstwa agentowa · `API` API/MCP · `BEN` benchmark · `OPS` utrzymanie.
+`AG` warstwa agentowa · `API` API/MCP · `AUTH` konta i uprawnienia · `UI` frontend · `BEN` benchmark · `OPS` utrzymanie.
 
 ## Architektura docelowa (do potwierdzenia w R-SH-04)
 
@@ -84,7 +84,7 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | IDX-01 | Kolekcja Qdrant z named vectors `dense` + `sparse` i indeksami payload pod filtry | Planned | SH-07 |
-| IDX-02 | Dense embedder wielojęzyczny: kandydaci bge-m3, multilingual-e5-large, text-embedding-3-large | Planned | IDX-01 |
+| IDX-02 | Dense: text-embedding-3-large przez OpenRouter na start; bge-m3 i e5 jako kandydaci w benchmarku | Planned | IDX-01 (D-14) |
 | IDX-03 | Sparse: BM25 (Qdrant/fastembed, IDF modifier) lub bge-m3 sparse; obsługa polskiej fleksji | Planned | IDX-01 |
 | IDX-04 | Query API: prefetch dense i sparse → fuzja RRF (porównać z DBSF) | Planned | IDX-02, IDX-03 |
 | IDX-05 | Reranker: bge-reranker-v2-m3 lokalnie vs Cohere Rerank; `retrieve_k` → `top_k` | Planned | IDX-04 |
@@ -110,7 +110,7 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | API-01 | `POST /search`: fragmenty + cytaty + score + `trace_id`; OpenAPI jako kontrakt dla SimplyBot | Planned | IDX-05 |
 | API-02 | `POST /ingest`, `GET/DELETE /collections`, `GET /documents` | Planned | ING-06 |
 | API-03 | `POST /agentic-search`, `POST /answer` | Planned | AG-05 |
-| API-04 | Auth: klucz API per klient (SimplyBot, webhook ElevenLabs), rate limit | Planned | API-01 |
+| API-04 | Egzekwowanie klucza API i sesji użytkownika na wszystkich endpointach | Planned | API-01, AUTH-05 |
 | API-05 | Serwer MCP (`search`, `answer`), żeby agenci kodujący i Claude mogli używać Raggera | Planned | API-03 |
 | API-06 | Kształt odpowiedzi pod narzędzie webhook ElevenLabs (krótki tekst + cytaty) | Planned | API-01 |
 
@@ -127,6 +127,27 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | BEN-07 | Bramka regresji w CI na małym podzbiorze (blokuje merge przy spadku) | Planned | BEN-05, SH-06 |
 | BEN-08 | (opcj.) Qdrant vs pgvector na tym samym golden secie | Planned | BEN-04 |
 
+### AUTH — konta, grupy, uprawnienia / R-M2
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| AUTH-01 | Schemat SQLite: users, groups, memberships, documents, api_keys, ingest_jobs; migracje | Planned | SH-05 (D-04) |
+| AUTH-02 | Rejestracja i logowanie e-mail + hasło (argon2), weryfikacja maila, reset hasła, sesje | Planned | AUTH-01 (D-01) |
+| AUTH-03 | Role: admin / user; admin zakłada grupy i przypisuje użytkowników | Planned | AUTH-02 (D-03) |
+| AUTH-04 | ACL: dokument prywatny albo grupowy; filtr owner/group w każdym zapytaniu do Qdrant | Planned | AUTH-03, IDX-01 (D-02) |
+| AUTH-05 | Klucze API per aplikacja przypisane do grup: tworzenie, rotacja, odwołanie, rate limit | Planned | AUTH-03 (D-12) |
+| AUTH-06 | Testy abuse: user nie widzi cudzych dokumentów przez search/answer/MCP ani przez klucz API | Planned | AUTH-04, AUTH-05 |
+
+### UI — frontend testowy / R-M2
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| UI-01 | React + Vite + Tailwind: logowanie, rejestracja, reset hasła | Planned | AUTH-02 (D-11) |
+| UI-02 | Upload PDF + lista dokumentów ze statusem ingestu i widocznością (prywatny/grupa) | Planned | API-02 |
+| UI-03 | Playground: pytanie → odpowiedź z cytatami + fragmenty ze score każdego etapu (BM25, kNN, RRF, rerank) | Planned | API-01, API-03 |
+| UI-04 | Panel admina: użytkownicy, grupy, klucze API | Planned | AUTH-03, AUTH-05 |
+| UI-05 | Ocena wyniku w playgroundzie (dobry/zły + oczekiwany fragment) → zasila golden set | Planned | UI-03, BEN-02 |
+
 ### OPS — utrzymanie / R-M5
 
 | ID | Zadanie | Status | Zależności / uwagi |
@@ -135,3 +156,11 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | OPS-02 | Sentry SDK + test braku treści zapytań i dokumentów w eventach | Planned | SH-05 |
 | OPS-03 | Snapshoty i backup kolekcji Qdrant; aliasy kolekcji do podmiany bez przestoju | Planned | IDX-01 |
 | OPS-04 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, re-benchmark przed zmianą modelu | Planned | SH-01 |
+
+## Komentarze
+
+Najprościej: `python scripts/roadmap_server.py` i przycisk „+ komentarz” na karcie. Ręcznie: dopisuj komentarze do zadań poniżej, jeden na linię, w formacie
+`- **ID-ZADANIA** (data, autor): treść`. Tablica pokaże je na karcie zadania.
+
+- **BEN-01** (2026-11-28, Claude): przykładowy komentarz — format działa, można usunąć.
+- **SH-03** (2026-11-28, Filip): nie mam żadnego projektu - budujemy od nowa Raggera

@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "roadmap.md"
+VISION = ROOT / "docs" / "vision.md"
 OUT = ROOT / "docs" / "roadmap-kanban.html"
 
 STATUSES = ["Planned", "Ready", "In progress", "Blocked", "Done"]
@@ -21,9 +22,50 @@ TRACKS = {
     "IDX": "Hybrid search",
     "AG": "Agentic",
     "API": "API / MCP",
+    "AUTH": "Konta",
+    "UI": "Frontend",
     "BEN": "Benchmark",
     "OPS": "Utrzymanie",
 }
+
+
+COMMENT_RE = re.compile(r"^-\s+\*\*([A-Z]+-[A-Z0-9-]+)\*\*\s*(?:\(([^)]*)\))?\s*:?\s*(.+)$")
+
+
+def parse_comments(md: str) -> dict[str, list[tuple[str, str]]]:
+    comments: dict[str, list[tuple[str, str]]] = {}
+    in_section = False
+    for line in md.splitlines():
+        if line.startswith("## "):
+            in_section = line[3:].strip().lower().startswith("komentarze")
+        elif in_section and (m := COMMENT_RE.match(line.strip())):
+            comments.setdefault(m.group(1), []).append((m.group(2) or "", m.group(3)))
+    return comments
+
+
+def parse_decisions(md: str) -> list[dict]:
+    out: list[dict] = []
+    in_section = False
+    for line in md.splitlines():
+        if line.startswith("## "):
+            in_section = line[3:].strip().lower().startswith("kluczowe decyzje")
+        elif in_section and line.startswith("|") and not re.match(r"^\|\s*(ID|-+)\s*\|", line):
+            c = [x.strip() for x in line.strip().strip("|").split("|")]
+            if len(c) >= 6:
+                out.append(dict(id=c[0], area=c[1], text=c[2], status=c[3], date=c[4], why=c[5]))
+    return out
+
+
+def decisions_html(decisions: list[dict]) -> str:
+    if not decisions:
+        return ""
+    rows = "".join(
+        f'<li class="dec d-{d["status"].split()[0].lower()}"><span class="did">{d["id"]} · {html.escape(d["area"])}</span>'
+        f'<b>{inline(d["text"])}</b><span class="dst">{html.escape(d["status"])} · {d["date"]}</span>'
+        f'<span class="dwhy">{inline(d["why"])}</span></li>'
+        for d in decisions
+    )
+    return f'<h2 class="sect">Kluczowe decyzje <span class="chip">{len(decisions)}</span></h2><ul class="dec-list">{rows}</ul>'
 
 
 def parse(md: str) -> tuple[list[dict], list[dict]]:
@@ -55,18 +97,25 @@ def inline(text: str) -> str:
     return re.sub(r"`([^`]+)`", r"<code>\1</code>", html.escape(text))
 
 
-def card(t: dict) -> str:
+def card(t: dict, comments: list[tuple[str, str]]) -> str:
+    notes = ""
+    if comments:
+        items = "".join(
+            f'<li><span class="cmeta">{html.escape(meta)}</span> {inline(text)}</li>' for meta, text in comments
+        )
+        notes = f'<details class="comments"><summary>Komentarze ({len(comments)})</summary><ul>{items}</ul></details>'
     state = {"Blocked": "blocked", "Done": "done"}.get(t["status"], "")
     deps = "" if t["deps"] in ("—", "") else f'<p class="deps">{inline(t["deps"])}</p>'
     return (
-        f'<article class="card {state}" data-track="{t["track"]}">'
+        f'<article class="card {state}" data-track="{t["track"]}" data-id="{t["id"]}">'
         f'<header><span class="id">{t["id"]}</span>'
         f'<span class="tag t-{t["track"]}">{TRACKS.get(t["track"], t["track"])} · {t["milestone"]}</span></header>'
-        f'<h3>{inline(t["title"])}</h3>{deps}</article>'
+        f'<h3>{inline(t["title"])}</h3>{deps}{notes}'
+        f'<button type="button" class="add" aria-label="Dodaj komentarz do {t["id"]}">+ komentarz</button></article>'
     )
 
 
-def render(milestones: list[dict], tasks: list[dict]) -> str:
+def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[tuple[str, str]]]) -> str:
     today = dt.date.today().isoformat()
     ms = "".join(
         f'<li class="ms s-{m["status"].replace(" ", "-").lower()}"><b>{m["id"]}</b> {inline(m["title"])}'
@@ -81,10 +130,10 @@ def render(milestones: list[dict], tasks: list[dict]) -> str:
         items = [t for t in tasks if t["status"] == s]
         cols += (
             f'<section class="col" aria-label="{s}"><h2>{s} <span class="chip">{len(items)}</span></h2>'
-            + "".join(card(t) for t in items)
+            + "".join(card(t, comments.get(t["id"], [])) for t in items)
             + "</section>"
         )
-    return TEMPLATE.format(today=today, ms=ms, filters=filters, cols=cols, n=len(tasks))
+    return TEMPLATE.format(today=today, ms=ms, dec=decisions_html(DECISIONS), filters=filters, cols=cols, n=len(tasks))
 
 
 TEMPLATE = """<!doctype html>
@@ -93,9 +142,9 @@ TEMPLATE = """<!doctype html>
 <title>Ragger Roadmap</title>
 <style>
 :root{{--paper:#f5f5f5;--card:#fff;--ink:#2d3142;--muted:#4f5d75;--rule:rgba(45,49,66,.14);--accent:#eb6c36;--soft:rgba(45,49,66,.04);
---t-SH:#4f5d75;--t-RAG:#2f7d6d;--t-ING:#6a5acd;--t-IDX:#2f7d6d;--t-AG:#b5493b;--t-API:#2a6fb0;--t-BEN:#8a6d1f;--t-OPS:#666}}
+--t-SH:#4f5d75;--t-RAG:#2f7d6d;--t-ING:#6a5acd;--t-IDX:#2f7d6d;--t-AG:#b5493b;--t-API:#2a6fb0;--t-BEN:#8a6d1f;--t-AUTH:#a04070;--t-UI:#3a7a3a;--t-OPS:#666}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--paper:#1f2230;--card:#2d3142;--ink:#f5f5f5;--muted:#bfc0c0;--rule:rgba(245,245,245,.14);--accent:#f08a59;--soft:rgba(245,245,245,.04);
---t-SH:#9aa6c2;--t-RAG:#6cc3b0;--t-ING:#a99cf0;--t-IDX:#6cc3b0;--t-AG:#f0907f;--t-API:#79b4ef;--t-BEN:#d8b75e;--t-OPS:#aaa}}}}
+--t-SH:#9aa6c2;--t-RAG:#6cc3b0;--t-ING:#a99cf0;--t-IDX:#6cc3b0;--t-AG:#f0907f;--t-API:#79b4ef;--t-BEN:#d8b75e;--t-AUTH:#e08ab0;--t-UI:#8fd18f;--t-OPS:#aaa}}}}
 *{{box-sizing:border-box}}body{{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Geist,ui-sans-serif,system-ui,-apple-system,sans-serif}}
 main{{max-width:1500px;margin:0 auto;padding:24px 16px 48px}}
 h1{{font-size:22px;margin:0 0 4px}}.meta{{color:var(--muted);font:12px ui-monospace,Menlo,monospace;margin:0 0 20px}}
@@ -104,6 +153,11 @@ code{{font:12px ui-monospace,Menlo,monospace}}
 .ms{{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;font-size:13px}}
 .ms span{{display:block;color:var(--muted);font:11px ui-monospace,Menlo,monospace;margin-top:2px}}
 .ms.s-in-progress{{border-left:4px solid var(--accent)}}
+.sect{{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin:20px 0 8px;display:flex;gap:8px;align-items:center}}
+.dec-list{{list-style:none;padding:0;margin:0 0 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}}
+.dec{{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:13px}}
+.dec .did,.dec .dst{{color:var(--muted);font:11px ui-monospace,Menlo,monospace}}.dec .dwhy{{color:var(--muted);font-size:12px}}
+.d-przyjęta{{border-left:4px solid var(--t-IDX)}}.d-do{{border-left:4px dashed var(--muted)}}
 .filters{{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}}
 .filters button{{min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:2px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}}
 .filters button[aria-pressed="true"]{{background:var(--ink);color:var(--paper)}}
@@ -119,12 +173,22 @@ code{{font:12px ui-monospace,Menlo,monospace}}
 .card .deps{{color:var(--muted);font-size:12px;margin:4px 0 0}}
 .tag{{white-space:nowrap}}{tagcss}
 .card.blocked{{border:1px dashed var(--accent);box-shadow:inset 4px 0 0 var(--accent)}}
+.comments{{margin-top:6px;font-size:12px}}.comments summary{{cursor:pointer;color:var(--muted);min-height:24px}}.comments ul{{margin:4px 0 0;padding-left:16px}}.cmeta{{color:var(--muted);font:11px ui-monospace,Menlo,monospace}}
+.add{{margin-top:6px;min-height:32px;padding:0 8px;border:1px dashed var(--rule);border-radius:2px;background:transparent;color:var(--muted);font:12px inherit;cursor:pointer}}
+.add:hover,.add:focus-visible{{color:var(--ink);border-color:var(--ink);outline:none}}
+.cform{{margin-top:6px;display:flex;flex-direction:column;gap:6px}}.cform textarea,.cform input{{font:13px inherit;padding:6px;border:1px solid var(--rule);border-radius:4px;background:var(--paper);color:var(--ink)}}
+.cform .row{{display:flex;gap:6px}}.cform button{{min-height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:2px;background:var(--ink);color:var(--paper);cursor:pointer}}.cform button.cancel{{background:transparent;color:var(--ink)}}
+.cmsg{{font-size:12px;color:var(--muted)}}
+#mode{{font:12px ui-monospace,Menlo,monospace;color:var(--muted);margin:0 0 12px}}
 .card.done{{opacity:.7}}.card[hidden]{{display:none}}
 footer{{margin-top:24px;color:var(--muted);font-size:12px}}
 </style></head><body><main>
 <h1>Ragger — roadmap</h1>
-<p class="meta">Widok pochodny · źródło: docs/roadmap.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py</p>
+<p class="meta">Widok pochodny · źródła: docs/roadmap.md, docs/vision.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py</p>
+{dec}
+<h2 class="sect">Kamienie milowe</h2>
 <ul class="ms-list" aria-label="Kamienie milowe">{ms}</ul>
+<p id="mode"></p>
 <div class="filters" role="group" aria-label="Filtr ścieżki">{filters}</div>
 <div class="board">{cols}</div>
 <footer>Zmiany statusu wprowadzaj w docs/roadmap.md, potem regeneruj tablicę.</footer>
@@ -136,6 +200,37 @@ document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('clic
   document.querySelectorAll('.card').forEach(c=>c.hidden=!(f==='all'||c.dataset.track===f));
   document.querySelectorAll('.col').forEach(col=>col.querySelector('.chip').textContent=col.querySelectorAll('.card:not([hidden])').length);
 }}));
+const live=location.protocol.startsWith('http');
+document.getElementById('mode').textContent=live
+  ? 'Komentarze: zapis bezpośrednio do docs/roadmap.md (serwer lokalny).'
+  : 'Komentarze: widok z pliku. Przycisk skopiuje linię do schowka; aby zapisywać od razu, uruchom: python scripts/roadmap_server.py';
+document.querySelectorAll('.card .add').forEach(btn=>btn.addEventListener('click',()=>{{
+  const card=btn.closest('.card'); if(card.querySelector('.cform')) return;
+  const id=card.dataset.id;
+  const f=document.createElement('form'); f.className='cform';
+  f.innerHTML='<label class="cmsg" for="c-'+id+'">Komentarz do '+id+'</label><textarea id="c-'+id+'" rows="3" maxlength="1000" required></textarea>'+
+    '<input aria-label="Autor" maxlength="40" placeholder="autor">'+
+    '<div class="row"><button type="submit">Zapisz</button><button type="button" class="cancel">Anuluj</button></div><p class="cmsg" role="status"></p>';
+  const ta=f.querySelector('textarea'), au=f.querySelector('input'), msg=f.querySelector('[role=status]');
+  try{{au.value=localStorage.getItem('roadmap-author')||'';}}catch(e){{}}
+  f.querySelector('.cancel').onclick=()=>{{f.remove();btn.hidden=false;btn.focus();}};
+  f.onsubmit=async ev=>{{
+    ev.preventDefault();
+    const text=ta.value.trim().replace(/\s+/g,' '), author=au.value.trim()||'Filip';
+    try{{localStorage.setItem('roadmap-author',author);}}catch(e){{}}
+    if(!text) return;
+    if(live){{
+      msg.textContent='Zapisuję…';
+      const r=await fetch('/comment',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{id,text,author}})}});
+      if(r.ok){{location.reload();}} else {{const e=await r.json().catch(()=>({{}}));msg.textContent='Błąd: '+(e.error||r.status);}}
+    }} else {{
+      const line='- **'+id+'** ('+new Date().toISOString().slice(0,10)+', '+author+'): '+text;
+      try{{await navigator.clipboard.writeText(line);msg.textContent='Skopiowano. Wklej na koniec docs/roadmap.md (sekcja Komentarze).';}}
+      catch(e){{msg.textContent=line;}}
+    }}
+  }};
+  btn.hidden=true; btn.after(f); ta.focus();
+}}));
 </script></body></html>
 """
 TEMPLATE = TEMPLATE.replace(
@@ -143,5 +238,7 @@ TEMPLATE = TEMPLATE.replace(
 )
 
 if __name__ == "__main__":
-    OUT.write_text(render(*parse(SRC.read_text(encoding="utf-8"))), encoding="utf-8")
+    md = SRC.read_text(encoding="utf-8")
+    DECISIONS = parse_decisions(VISION.read_text(encoding="utf-8")) if VISION.exists() else []
+    OUT.write_text(render(*parse(md), parse_comments(md)), encoding="utf-8")
     print(f"wrote {OUT.relative_to(ROOT)}")
