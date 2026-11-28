@@ -183,3 +183,4 @@ Najprościej: `python scripts/roadmap_server.py` i przycisk „+ komentarz” na
 `- **ID-ZADANIA** (data, autor): treść`. Tablica pokaże je na karcie zadania.
 
 - **SH-03** (2026-11-28, Filip): nie mam żadnego projektu - budujemy od nowa Raggera
+- **QA-20** (2026-11-28, Filip): Dokumenty do pierwszego golden setu właściciel zaraz ogarnie (typ dokumentów jeszcze nieustalony, Q-45). Po dostarczeniu: ingest do grupy, generacja kandydatów (QA-04), weryfikacja.
