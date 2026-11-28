@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "34fb048f-83ff-47ee-b905-58274f79233d",
+  "receiptId": "378a8821-79e3-4b1c-aeb6-7129fdd13f0e",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
   "input": "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
   "output": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
   "specification": {
-    "sha256": "63b0124dc8ef5ff095d24af33753025b387f7dcd9320aafd72d48961f2711e97",
-    "bytes": 5346
+    "sha256": "8f18127965a3977d8c25ed9681c19683cf5d08990592faf2582ab32ec53d6e43",
+    "bytes": 5370
   },
   "artifact": {
-    "sha256": "61cac3dd77f43399d990c3d316ff417f1602ffa42b2021359654fe67be735b97",
-    "bytes": 777844
+    "sha256": "e437641f41822e30208800a964b554b9afa1f11bb10e8f0fea28d0a13a8f33b1",
+    "bytes": 777880
   }
 }
