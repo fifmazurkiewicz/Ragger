@@ -2,7 +2,7 @@
 
 Usage: python scripts/roadmap_server.py   ->  http://127.0.0.1:8765
 
-Serves docs/roadmap-kanban.html and accepts POST /comment. Comments are
+Serves docs/roadmap-kanban.html and accepts POST /comment and POST /decide. Comments are
 appended to the `## Komentarze` section of docs/roadmap.md (the canonical
 source), then the board is re-rendered. Binds to localhost only.
 """
@@ -26,10 +26,39 @@ SECTION = "## Komentarze"
 
 
 def rerender() -> None:
-    md = board.SRC.read_text(encoding="utf-8")
-    decisions = board.parse_decisions(board.VISION.read_text(encoding="utf-8")) if board.VISION.exists() else []
-    board.DECISIONS = decisions
-    board.OUT.write_text(board.render(*board.parse(md), board.parse_comments(md)), encoding="utf-8")
+    board.OUT.write_text(board.build(), encoding="utf-8")
+
+
+def decide(qid: str, option: int, note: str) -> None:
+    md = board.QUESTIONS.read_text(encoding="utf-8")
+    q = next((x for x in board.parse_questions(md) if x["id"] == qid), None)
+    if q is None:
+        raise ValueError(f"nieznane pytanie: {qid}")
+    if not q["status"].lower().startswith("otwarte"):
+        raise ValueError(f"{qid} jest już rozstrzygnięte")
+    opt = next((o for o in q["options"] if o["n"] == option), None)
+    if opt is None:
+        raise ValueError("nieznana opcja")
+    note = " ".join(note.split())[:500].replace("|", "/")
+    today = dt.date.today().isoformat()
+    answer = f"opcja {option}: {opt['label']}" + (f" — {note}" if note else "") + f" ({today})"
+    start = md.index(f"## {qid} ")
+    end = md.find("\n## ", start + 1)
+    end = len(md) if end == -1 else end
+    section = md[start:end].replace("- Status: Otwarte", "- Status: Rozstrzygnięte", 1)
+    section = re.sub(r"\*\*Odpowiedź:\*\*.*", lambda _: f"**Odpowiedź:** {answer}", section, count=1)
+    board.QUESTIONS.write_text(md[:start] + section + md[end:], encoding="utf-8")
+
+    vision = board.VISION.read_text(encoding="utf-8")
+    ids = [int(n) for n in re.findall(r"^\| D-(\d+) \|", vision, flags=re.M)]
+    did = f"D-{(max(ids) + 1 if ids else 1):02d}"
+    text = f"{q['title']} → {opt['label']}: {opt['desc']}".replace("|", "/")
+    row = f"| {did} | {q['area']} | {text} | Przyjęta | {today} | Odpowiedź na {qid}" + (f"; {note}" if note else "") + " |\n"
+    lines = vision.splitlines(keepends=True)
+    last = max((i for i, ln in enumerate(lines) if ln.startswith("| D-")), default=len(lines) - 1)
+    lines.insert(last + 1, row)
+    board.VISION.write_text("".join(lines), encoding="utf-8")
+    rerender()
 
 
 def add_comment(task_id: str, text: str, author: str) -> None:
@@ -66,14 +95,17 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"not found", "text/plain")
 
     def do_POST(self) -> None:  # noqa: N802
-        if self.path != "/comment":
+        if self.path not in ("/comment", "/decide"):
             return self._send(404, b"not found", "text/plain")
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if size > 8192:
                 raise ValueError("za duże żądanie")
             data = json.loads(self.rfile.read(size) or b"{}")
-            add_comment(str(data.get("id", "")), str(data.get("text", "")), str(data.get("author", "")))
+            if self.path == "/comment":
+                add_comment(str(data.get("id", "")), str(data.get("text", "")), str(data.get("author", "")))
+            else:
+                decide(str(data.get("qid", "")), int(data.get("option", 0)), str(data.get("note", "")))
         except (ValueError, json.JSONDecodeError) as exc:
             return self._send(400, json.dumps({"error": str(exc)}).encode(), "application/json")
         self._send(200, b'{"ok":true}', "application/json")

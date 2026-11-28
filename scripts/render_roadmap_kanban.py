@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "docs" / "roadmap.md"
 VISION = ROOT / "docs" / "vision.md"
+QUESTIONS = ROOT / "docs" / "open-questions.md"
 OUT = ROOT / "docs" / "roadmap-kanban.html"
 
 STATUSES = ["Planned", "Ready", "In progress", "Blocked", "Done"]
@@ -68,6 +69,61 @@ def decisions_html(decisions: list[dict]) -> str:
     return f'<h2 class="sect">Kluczowe decyzje <span class="chip">{len(decisions)}</span></h2><ul class="dec-list">{rows}</ul>'
 
 
+OPTION_RE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s+—\s+(.+)$")
+
+
+def parse_questions(md: str) -> list[dict]:
+    out: list[dict] = []
+    q: dict | None = None
+    for line in md.splitlines():
+        if m := re.match(r"^## (Q-\d+)\s+·\s+(.+)$", line):
+            q = dict(id=m.group(1), title=m.group(2).strip(), scope="", area="", status="",
+                     business="", tech="", options=[], answer="")
+            out.append(q)
+        elif q is None:
+            continue
+        elif m := re.match(r"^- (Zakres|Obszar|Status):\s*(.+)$", line):
+            q[{"Zakres": "scope", "Obszar": "area", "Status": "status"}[m.group(1)]] = m.group(2).strip()
+        elif line.startswith("**Biznes:**"):
+            q["business"] = line.removeprefix("**Biznes:**").strip()
+        elif line.startswith("**Technika:**"):
+            q["tech"] = line.removeprefix("**Technika:**").strip()
+        elif line.startswith("**Odpowiedź:**"):
+            q["answer"] = line.removeprefix("**Odpowiedź:**").strip()
+        elif m := OPTION_RE.match(line):
+            label = m.group(2)
+            rec = "(rekomendowane)" in label
+            q["options"].append(dict(n=int(m.group(1)), label=label.replace("(rekomendowane)", "").strip(),
+                                     desc=m.group(3).strip(), rec=rec))
+    return out
+
+
+def question_card(q: dict) -> str:
+    opts = "".join(
+        f'<label class="opt{" rec" if o["rec"] else ""}"><input type="radio" name="{q["id"]}" value="{o["n"]}"'
+        f'{" checked" if o["rec"] else ""}><span><b>{inline(o["label"])}</b>'
+        f'{" <em>rekomendowane</em>" if o["rec"] else ""}<br>{inline(o["desc"])}</span></label>'
+        for o in q["options"]
+    )
+    return (
+        f'<article class="qcard" data-qid="{q["id"]}"><header><span class="id">{q["id"]}</span>'
+        f'<span class="tag scope-{q["scope"].lower()}">{html.escape(q["scope"])} · {html.escape(q["area"])}</span></header>'
+        f'<h3>{inline(q["title"])}</h3>'
+        f'<details class="analysis"><summary>Analiza biznesowo-techniczna</summary>'
+        f'<p><b>Biznes:</b> {inline(q["business"])}</p><p><b>Technika:</b> {inline(q["tech"])}</p></details>'
+        f'<fieldset><legend>Opcje odpowiedzi</legend>{opts}</fieldset>'
+        f'<textarea rows="2" maxlength="500" aria-label="Uwagi do {q["id"]}" placeholder="Uwagi (opcjonalnie)"></textarea>'
+        f'<button type="button" class="decide">Zatwierdź decyzję</button><p class="cmsg" role="status"></p></article>'
+    )
+
+
+def build() -> str:
+    md = SRC.read_text(encoding="utf-8")
+    decisions = parse_decisions(VISION.read_text(encoding="utf-8")) if VISION.exists() else []
+    questions = parse_questions(QUESTIONS.read_text(encoding="utf-8")) if QUESTIONS.exists() else []
+    return render(*parse(md), parse_comments(md), decisions, questions)
+
+
 def parse(md: str) -> tuple[list[dict], list[dict]]:
     milestones: list[dict] = []
     tasks: list[dict] = []
@@ -115,7 +171,8 @@ def card(t: dict, comments: list[tuple[str, str]]) -> str:
     )
 
 
-def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[tuple[str, str]]]) -> str:
+def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[tuple[str, str]]],
+           decisions: list[dict], questions: list[dict]) -> str:
     today = dt.date.today().isoformat()
     ms = "".join(
         f'<li class="ms s-{m["status"].replace(" ", "-").lower()}"><b>{m["id"]}</b> {inline(m["title"])}'
@@ -125,7 +182,13 @@ def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[t
     filters = '<button type="button" aria-pressed="true" data-f="all">Wszystkie</button>' + "".join(
         f'<button type="button" aria-pressed="false" data-f="{k}">{v}</button>' for k, v in TRACKS.items()
     )
-    cols = ""
+    open_q = [q for q in questions if q["status"].lower().startswith("otwarte")]
+    open_q.sort(key=lambda q: (q["scope"] != "MVP", q["id"]))
+    cols = (
+        f'<section class="col qcol" data-kind="dec" aria-label="Decisions"><h2>Decisions <span class="chip">{len(open_q)}</span></h2>'
+        + ("".join(question_card(q) for q in open_q) or '<p class="cmsg">Brak otwartych pytań.</p>')
+        + "</section>"
+    )
     for s in STATUSES:
         items = [t for t in tasks if t["status"] == s]
         cols += (
@@ -133,7 +196,7 @@ def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[t
             + "".join(card(t, comments.get(t["id"], [])) for t in items)
             + "</section>"
         )
-    return TEMPLATE.format(today=today, ms=ms, dec=decisions_html(DECISIONS), filters=filters, cols=cols, n=len(tasks))
+    return TEMPLATE.format(today=today, ms=ms, dec=decisions_html(decisions), filters=filters, cols=cols, n=len(tasks))
 
 
 TEMPLATE = """<!doctype html>
@@ -162,7 +225,7 @@ code{{font:12px ui-monospace,Menlo,monospace}}
 .filters button{{min-height:44px;padding:0 14px;border:1px solid var(--rule);border-radius:2px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}}
 .filters button[aria-pressed="true"]{{background:var(--ink);color:var(--paper)}}
 .filters button:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
-.board{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;align-items:start}}
+.board{{display:grid;grid-template-columns:1.5fr repeat(5,minmax(0,1fr));gap:16px;align-items:start}}
 @media (max-width:1000px){{.board{{grid-template-columns:1fr}}}}
 .col{{background:var(--soft);border-radius:6px;padding:8px}}
 .col h2{{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin:4px 4px 10px;padding-bottom:8px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between}}
@@ -180,11 +243,22 @@ code{{font:12px ui-monospace,Menlo,monospace}}
 .cform .row{{display:flex;gap:6px}}.cform button{{min-height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:2px;background:var(--ink);color:var(--paper);cursor:pointer}}.cform button.cancel{{background:transparent;color:var(--ink)}}
 .cmsg{{font-size:12px;color:var(--muted)}}
 #mode{{font:12px ui-monospace,Menlo,monospace;color:var(--muted);margin:0 0 12px}}
+.qcol{{background:transparent;border:1px solid var(--rule)}}
+.qcard{{background:var(--card);border:1px solid var(--rule);border-left:4px solid var(--accent);border-radius:6px;padding:8px 10px;margin:0 0 10px}}
+.qcard header{{display:flex;justify-content:space-between;gap:6px;font:11px ui-monospace,Menlo,monospace}}.qcard .id{{color:var(--muted)}}
+.qcard h3{{font-size:13px;font-weight:600;margin:4px 0}}.scope-mvp{{color:var(--accent)}}.scope-p1{{color:var(--muted)}}
+.analysis{{font-size:12px;margin:4px 0}}.analysis summary{{cursor:pointer;color:var(--muted);min-height:24px}}.analysis p{{margin:4px 0}}
+.qcard fieldset{{border:0;padding:0;margin:6px 0;display:flex;flex-direction:column;gap:4px}}.qcard legend{{font-size:11px;color:var(--muted);margin-bottom:2px}}
+.opt{{display:flex;gap:6px;align-items:flex-start;font-size:12px;padding:6px;border:1px solid var(--rule);border-radius:4px;cursor:pointer}}
+.opt:has(input:checked){{border-color:var(--ink);background:var(--soft)}}.opt input{{margin-top:2px}}.opt em{{font-style:normal;font-size:10px;color:var(--accent);margin-left:4px}}
+.qcard textarea{{width:100%;font:12px inherit;padding:6px;border:1px solid var(--rule);border-radius:4px;background:var(--paper);color:var(--ink)}}
+.decide{{margin-top:6px;min-height:36px;width:100%;border:1px solid var(--ink);border-radius:2px;background:var(--ink);color:var(--paper);cursor:pointer;font:12px inherit}}
+.decide:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
 .card.done{{opacity:.7}}.card[hidden]{{display:none}}
 footer{{margin-top:24px;color:var(--muted);font-size:12px}}
 </style></head><body><main>
 <h1>Ragger — roadmap</h1>
-<p class="meta">Widok pochodny · źródła: docs/roadmap.md, docs/vision.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py</p>
+<p class="meta">Widok pochodny · źródła: docs/roadmap.md, docs/vision.md, docs/open-questions.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py</p>
 {dec}
 <h2 class="sect">Kamienie milowe</h2>
 <ul class="ms-list" aria-label="Kamienie milowe">{ms}</ul>
@@ -198,12 +272,26 @@ document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('clic
   const f=b.dataset.f;
   document.querySelectorAll('.filters button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   document.querySelectorAll('.card').forEach(c=>c.hidden=!(f==='all'||c.dataset.track===f));
-  document.querySelectorAll('.col').forEach(col=>col.querySelector('.chip').textContent=col.querySelectorAll('.card:not([hidden])').length);
+  document.querySelectorAll('.col:not(.qcol)').forEach(col=>col.querySelector('.chip').textContent=col.querySelectorAll('.card:not([hidden])').length);
 }}));
 const live=location.protocol.startsWith('http');
 document.getElementById('mode').textContent=live
   ? 'Komentarze: zapis bezpośrednio do docs/roadmap.md (serwer lokalny).'
   : 'Komentarze: widok z pliku. Przycisk skopiuje linię do schowka; aby zapisywać od razu, uruchom: python scripts/roadmap_server.py';
+document.querySelectorAll('.qcard .decide').forEach(btn=>btn.addEventListener('click',async()=>{{
+  const q=btn.closest('.qcard'), qid=q.dataset.qid, msg=q.querySelector('[role=status]');
+  const sel=q.querySelector('input[type=radio]:checked'); if(!sel){{msg.textContent='Wybierz opcję.';return;}}
+  const note=q.querySelector('textarea').value.trim().replace(/\s+/g,' ');
+  const label=sel.closest('label').querySelector('b').textContent;
+  if(live){{
+    btn.disabled=true; msg.textContent='Zapisuję…';
+    const r=await fetch('/decide',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{qid,option:Number(sel.value),note}})}});
+    if(r.ok){{location.reload();}} else {{btn.disabled=false;const e=await r.json().catch(()=>({{}}));msg.textContent='Błąd: '+(e.error||r.status);}}
+  }} else {{
+    const line=qid+': opcja '+sel.value+' — '+label+(note?' ('+note+')':'');
+    try{{await navigator.clipboard.writeText(line);msg.textContent='Skopiowano: '+line;}}catch(e){{msg.textContent=line;}}
+  }}
+}}));
 document.querySelectorAll('.card .add').forEach(btn=>btn.addEventListener('click',()=>{{
   const card=btn.closest('.card'); if(card.querySelector('.cform')) return;
   const id=card.dataset.id;
@@ -238,7 +326,5 @@ TEMPLATE = TEMPLATE.replace(
 )
 
 if __name__ == "__main__":
-    md = SRC.read_text(encoding="utf-8")
-    DECISIONS = parse_decisions(VISION.read_text(encoding="utf-8")) if VISION.exists() else []
-    OUT.write_text(render(*parse(md), parse_comments(md)), encoding="utf-8")
+    OUT.write_text(build(), encoding="utf-8")
     print(f"wrote {OUT.relative_to(ROOT)}")
