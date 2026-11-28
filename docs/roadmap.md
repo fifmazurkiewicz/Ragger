@@ -19,7 +19,7 @@ polskich banków i FAQ. Ragger nie zna jednak domeny bankowej na sztywno.
 
 Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 Ścieżki: `SH` wspólne · `ING` ingestion · `IDX` indeks i hybrid search ·
-`AG` warstwa agentowa · `API` API/MCP · `AUTH` konta i uprawnienia · `UI` frontend · `BEN` benchmark · `OPS` utrzymanie.
+`AG` warstwa agentowa · `API` API/MCP · `AUTH` konta i uprawnienia · `UI` frontend · `QA` jakość, eksperymenty, routing · `BEN` benchmark · `OPS` utrzymanie.
 
 ## Architektura docelowa (do potwierdzenia w R-SH-04)
 
@@ -147,6 +147,23 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + fragmenty ze score każdego etapu (BM25, kNN, RRF, rerank) | Planned | API-01, API-03 |
 | UI-04 | Panel admina: użytkownicy (z resetem hasła), grupy, klucze API | Planned | AUTH-03, AUTH-05 |
 | UI-05 | Ocena wyniku w playgroundzie (dobry/zły + oczekiwany fragment) → zasila golden set | Planned | UI-03, BEN-02 |
+
+### QA — jakość, eksperymenty i routing / R-M3
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| QA-01 | Langfuse w docker-compose (profil `obs`) + klucze w `.env.example` | Planned | SH-07 (D-31, Q-14) |
+| QA-02 | Trace per zapytanie: span na etap (router, BM25, kNN, RRF, filtr, rerank, answer) z czasami i score'ami | Planned | QA-01, API-01 |
+| QA-03 | Prompty w Langfuse (`answer`, `router`, `rerank`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | QA-01 (Q-20) |
+| QA-04 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `must_abstain`) + walidator | Planned | SH-05 (Q-13) |
+| QA-05 | Sync golden setu: repo → dataset Langfuse i testy promptfoo | Planned | QA-01, QA-04 |
+| QA-06 | `ragger bench`: metryki per etap, baseline, werdykt poprawa / bez zmian / regresja, raport z listą zmienionych przypadków | Planned | QA-04, API-03 (Q-15) |
+| QA-07 | Promptfoo: konfiguracja (provider HTTP Ragger, prompty `langfuse://`, asercje faktów i cytatów) | Planned | QA-03, QA-05 |
+| QA-08 | Kalibracja sędziów LLM na 20 ręcznie ocenionych przypadkach | Planned | QA-06 |
+| QA-09 | Bramka w CI: podzbiór ~20 przypadków przy PR | Planned | QA-06, SH-06 |
+| QA-10 | Router zapytań: kaskada reguły → embeddingi → mały LLM; metryka trafności w benchmarku | Planned | IDX-04 (Q-16, Q-17, Q-18) |
+| QA-11 | Filtr małym modelem przed rerankerem: 4 warianty w benchmarku | Planned | QA-06, IDX-05 (Q-19) |
+| QA-12 | Playground: link do trace'u, „dodaj do golden setu”, widok ostatniego werdyktu | Planned | UI-03, QA-06 |
 
 ### OPS — utrzymanie / R-M5
 

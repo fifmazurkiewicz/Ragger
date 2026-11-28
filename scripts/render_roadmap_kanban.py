@@ -26,6 +26,7 @@ TRACKS = {
     "AUTH": "Konta",
     "UI": "Frontend",
     "BEN": "Benchmark",
+    "QA": "Jakość / routing",
     "OPS": "Utrzymanie",
 }
 
@@ -208,9 +209,9 @@ TEMPLATE = """<!doctype html>
 <title>Ragger Roadmap</title>
 <style>
 :root{{--paper:#f5f5f5;--card:#fff;--ink:#2d3142;--muted:#4f5d75;--rule:rgba(45,49,66,.14);--accent:#eb6c36;--soft:rgba(45,49,66,.04);
---t-SH:#4f5d75;--t-RAG:#2f7d6d;--t-ING:#6a5acd;--t-IDX:#2f7d6d;--t-AG:#b5493b;--t-API:#2a6fb0;--t-BEN:#8a6d1f;--t-AUTH:#a04070;--t-UI:#3a7a3a;--t-OPS:#666}}
+--t-SH:#4f5d75;--t-RAG:#2f7d6d;--t-ING:#6a5acd;--t-IDX:#2f7d6d;--t-AG:#b5493b;--t-API:#2a6fb0;--t-BEN:#8a6d1f;--t-AUTH:#a04070;--t-UI:#3a7a3a;--t-QA:#c0392b;--t-OPS:#666}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--paper:#1f2230;--card:#2d3142;--ink:#f5f5f5;--muted:#bfc0c0;--rule:rgba(245,245,245,.14);--accent:#f08a59;--soft:rgba(245,245,245,.04);
---t-SH:#9aa6c2;--t-RAG:#6cc3b0;--t-ING:#a99cf0;--t-IDX:#6cc3b0;--t-AG:#f0907f;--t-API:#79b4ef;--t-BEN:#d8b75e;--t-AUTH:#e08ab0;--t-UI:#8fd18f;--t-OPS:#aaa}}}}
+--t-SH:#9aa6c2;--t-RAG:#6cc3b0;--t-ING:#a99cf0;--t-IDX:#6cc3b0;--t-AG:#f0907f;--t-API:#79b4ef;--t-BEN:#d8b75e;--t-AUTH:#e08ab0;--t-UI:#8fd18f;--t-QA:#f39c8b;--t-OPS:#aaa}}}}
 *{{box-sizing:border-box}}body{{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Geist,ui-sans-serif,system-ui,-apple-system,sans-serif}}
 main{{max-width:1500px;margin:0 auto;padding:24px 16px 48px}}
 h1{{font-size:22px;margin:0 0 4px}}.meta{{color:var(--muted);font:12px ui-monospace,Menlo,monospace;margin:0 0 20px}}

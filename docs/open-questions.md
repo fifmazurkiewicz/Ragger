@@ -189,17 +189,122 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** opcja 1: Numery [1] + lista źródeł z dokumentem i stroną (2026-11-28)
 
-## Q-13 · Jaką formę ma benchmark w Raggerze?
-- Zakres: P1
+## Q-13 · Gdzie jest kanoniczny golden set?
+- Zakres: MVP
 - Obszar: Jakość
 - Status: Otwarte
 
-**Biznes:** Benchmark ma pokazać, że wyszukiwanie jest dobre, i pilnować, żeby zmiany go nie psuły. Według D-30 nie będzie osobną aplikacją. Do omówienia w kolejnych krokach.
+**Biznes:** Golden set (50–100 przypadków) to umowa, co znaczy „Ragger działa”. Musi być wersjonowany i przeglądalny, żeby dało się powiedzieć, która wersja dała wynik X.
 
-**Technika:** Golden set budujemy w playgroundzie (D-21). Metryki retrieval (hit_rate@k, MRR, nDCG) liczą się bez LLM, a metryki odpowiedzi (faithfulness) wymagają LLM-sędziego. Z Rag_benchmark można przenieść metryki i pomysł z cache'owaniem wyników po hashu konfiguracji.
+**Technika:** Promptfoo pobiera prompty z Langfuse, ale nie znalazłem potwierdzenia, że czyta datasety Langfuse. Langfuse daje eksperymenty i kolejkę adnotacji na datasetach. Repo daje review w PR i historię w gicie. Szczegóły w `docs/quality-vision.md`.
 
-1. **Moduł w Raggerze: CLI + zakładka w UI (rekomendowane)** — `ragger bench` uruchamia golden set na wybranych wariantach pipeline'u, a wyniki i porównanie widać w zakładce playgroundu. Mały podzbiór działa jako bramka w CI.
-2. **Tylko CLI i raport** — skrypt generuje raport HTML/Markdown, bez UI.
-3. **Rag_benchmark jako zewnętrzne narzędzie** — Ragger tylko wystawia API, a porównania robimy w Rag_benchmark.
+1. **YAML w repo + sync do Langfuse i promptfoo (rekomendowane)** — `bench/golden/*.yaml` w gicie; skrypt tworzy dataset w Langfuse i testy promptfoo. Zmiany przez PR.
+2. **Dataset w Langfuse jako źródło** — edycja w UI Langfuse, eksport do repo i promptfoo skryptem.
+3. **Tylko w promptfoo** — testy YAML promptfoo; bez eksperymentów w Langfuse.
+
+**Odpowiedź:** —
+
+## Q-14 · Langfuse: self-hosted czy Cloud?
+- Zakres: MVP
+- Obszar: Infrastruktura
+- Status: Otwarte
+
+**Biznes:** Ragger to lokalna pokazówka (D-17). Dokumenty są publiczne albo fikcyjne, więc ryzyko wysłania trace'ów do chmury jest małe, ale samodzielność lokalnego demo też ma wartość.
+
+**Technika:** Langfuse v3 self-hosted przez docker-compose to ok. 6 kontenerów (web, worker, Postgres, ClickHouse, Redis, MinIO) i kilka GB RAM. Darmowy self-hosted ma prompt management, datasety, eksperymenty, LLM-judge i adnotacje. Cloud ma darmowy plan z limitem zdarzeń.
+
+1. **Self-hosted w docker-compose Raggera (rekomendowane)** — wszystko lokalnie, zgodnie z D-17; profil compose `obs`, który można wyłączyć.
+2. **Langfuse Cloud (darmowy plan)** — zero infrastruktury; trace'y i prompty u dostawcy.
+3. **Self-hosted, ale osobny compose** — Langfuse współdzielony przez Ragger i SimplyBot.
+
+**Odpowiedź:** —
+
+## Q-15 · Kryteria werdyktu „poprawa / regresja”
+- Zakres: MVP
+- Obszar: Jakość
+- Status: Otwarte
+
+**Biznes:** Werdykt ma być jednoznaczny i zrozumiały: zmiana przechodzi albo nie, i wiadomo dlaczego.
+
+**Technika:** Metryki retrieval (recall, MRR, nDCG) są deterministyczne. Ocena odpowiedzi przez LLM-judge ma szum, więc twarda bramka powinna stać na retrievalu, a odpowiedzi wymagają tolerancji.
+
+1. **Tolerancje per etap + przypadki, które się zmieniły (rekomendowane)** — regresja, gdy metryka spadnie poniżej tolerancji albo ≥3 przypadki przejdą z „dobrze” na „źle”; raport wymienia te przypadki.
+2. **Jeden zbiorczy wynik** — ważona średnia metryk z progiem; prościej, mniej informacji.
+3. **Tylko LLM-judge odpowiedzi** — ocena końcowej odpowiedzi; nie wskazuje, który etap zawiódł.
+
+**Odpowiedź:** —
+
+## Q-16 · Co rozumiemy przez „Basal”?
+- Zakres: MVP
+- Obszar: Wyszukiwanie
+- Status: Otwarte
+
+**Biznes:** „Basal” ma posłużyć do routingu zapytań i jako etap przed rerankerem albo zamiast niego, w Raggerze i w SimplyBot.
+
+**Technika:** Nie znalazłem narzędzia o tej nazwie. Najbliższe dopasowania to: (a) mały model (np. baza Qwen3-0.6B, ModernBERT) jako klasyfikator i router, (b) modele BAAI (bge-m3, bge-reranker) jako szybki etap rankingu, (c) konkretny produkt, którego nie znam. Wpisz nazwę lub link w polu „Inna odpowiedź”.
+
+1. **Mały, szybki model jako klasyfikator (rekomendowane)** — router zapytań i filtr trafności przed rerankerem; start od embeddingów + małego LLM, później fine-tune.
+2. **Modele BAAI (bge)** — bge-m3 jako sparse/dense i bge-reranker jako tańszy etap rankingu.
+3. **Konkretne narzędzie** — podam nazwę/link w polu „Inna odpowiedź”.
+
+**Odpowiedź:** —
+
+## Q-17 · Jak implementujemy router zapytań?
+- Zakres: MVP
+- Obszar: Wyszukiwanie
+- Status: Otwarte
+
+**Biznes:** Router ma kierować zapytania na właściwe ścieżki, szybko (voicebot) i tanio. Pomyłka kosztuje słabszą odpowiedź, a nie błędną akcję.
+
+**Technika:** Kaskada „reguły → embeddingi → mały LLM” zwykle daje dobrą trafność przy małej liczbie drogich wywołań. Fine-tune małego modelu wymaga kilkuset etykiet, które możemy zebrać z trace'ów Langfuse.
+
+1. **Kaskada: reguły → embeddingi na przykładach → mały LLM (rekomendowane)** — kilka ms dla większości zapytań, LLM tylko przy niskiej pewności; trafność w benchmarku.
+2. **Zawsze mały LLM (OpenRouter)** — najmniej kodu, +200–400 ms na każde zapytanie.
+3. **Fine-tune małego modelu od razu** — najszybszy w runtime; najpierw trzeba zebrać i oznaczyć dane.
+
+**Odpowiedź:** —
+
+## Q-18 · Klasy zapytań i ścieżki w Raggerze
+- Zakres: MVP
+- Obszar: Wyszukiwanie
+- Status: Otwarte
+
+**Biznes:** Każda klasa powinna mieć inną, uzasadnioną ścieżkę. W przeciwnym razie router nie daje zysku.
+
+**Technika:** Proponowane klasy i ścieżki są w `docs/quality-vision.md` (sekcja 5.1). SimplyBot przekazuje podpowiedź `query_class`, a Ragger wtedy pomija własną klasyfikację.
+
+1. **5 klas: lookup, procedura, porównanie, doprecyzowanie, poza zakresem (rekomendowane)** — każda z własną ścieżką; `comparison` z rozbiciem na podzapytania w P1.
+2. **3 klasy: wyszukaj, doprecyzuj, odmów** — tylko bramka przed wyszukiwaniem, jedna ścieżka wyszukiwania.
+3. **Klasy z danych** — start bez routera, klasy wyłonione z trace'ów po kilku tygodniach.
+
+**Odpowiedź:** —
+
+## Q-19 · Etap przed rerankerem (filtr małym modelem)
+- Zakres: P1
+- Obszar: Wyszukiwanie
+- Status: Otwarte
+
+**Biznes:** Reranker przez OpenRouter (D-25) jest najdroższy i najwolniejszy. Tańszy filtr może obniżyć koszt i latencję bez utraty jakości albo zastąpić reranker.
+
+**Technika:** Mały model ocenia trafność ~30 kandydatów i przepuszcza ~10. Benchmark porównuje 4 warianty: brak / filtr / reranker / filtr + reranker, na recall@5, nDCG@5, latencji i koszcie.
+
+1. **4 warianty w benchmarku, wybór z liczb (rekomendowane)** — domyślnie reranker (D-25) do czasu wyniku.
+2. **Od razu filtr + reranker** — zakładamy zysk, mierzymy potem.
+3. **Filtr zamiast rerankera** — najtańsza ścieżka; ryzyko spadku precyzji.
+
+**Odpowiedź:** —
+
+## Q-20 · Jak wydajemy nowe wersje promptów?
+- Zakres: MVP
+- Obszar: Generowanie
+- Status: Otwarte
+
+**Biznes:** Zmiana promptu działa od razu po zapisie, więc bez procesu łatwo o regresję, której nikt nie zauważy.
+
+**Technika:** Langfuse ma wersje i etykiety. Ragger pobiera prompt po etykiecie z cache'em i fallbackiem z repo. Promptfoo i `ragger bench` przyjmują etykietę jako parametr.
+
+1. **`staging` → testy → `production` (rekomendowane)** — przeniesienie etykiety `production` dopiero po werdykcie „poprawa” albo „bez zmian”.
+2. **Edycja `production` wprost** — najszybciej, testy po fakcie.
+3. **Prompty tylko w repo** — Langfuse tylko podgląda; zmiana promptu = commit i PR.
 
 **Odpowiedź:** —

@@ -30,6 +30,9 @@ pokazujemy.
 
 Poza pierwszą wersją: Excel, CSV, bazy SQL.
 
+Jakość, eksperymenty i routing (Langfuse, Promptfoo, golden set, router):
+[`docs/quality-vision.md`](quality-vision.md).
+
 ## Kluczowe decyzje
 
 Ta tabela jest kanonicznym rejestrem decyzji. Tablica roadmapy tylko ją
@@ -67,3 +70,7 @@ wyświetla. Statusy: `Przyjęta` · `Do benchmarku` · `Do potwierdzenia` · `Od
 | D-28 | Generowanie | Format cytatów w odpowiedzi → Numery [1] + lista źródeł z dokumentem i stroną: w UI klikalne, podświetlają fragment; SimplyBot dostaje osobne pole `sources`. | Przyjęta | 2026-11-28 | Odpowiedź na Q-12 |
 | D-29 | Uprawnienia | Kto może wrzucać dokumenty do grupy? → Każdy członek grupy: członek wrzuca dokumenty do swoich grup; admin może usuwać. | Przyjęta | 2026-11-28 | Odpowiedź na Q-10 |
 | D-30 | Jakość | Jak Ragger łączy się z Rag_benchmark? → Własna odpowiedź: Na razie benchmark nie będzie osobną aplikacją; forma (moduł w Raggerze, CLI, integracja z Rag_benchmark) do omówienia w kolejnych krokach — patrz Q-13. | Przyjęta | 2026-11-28 | Odpowiedź na Q-09 |
+| D-31 | Obserwowalność | Langfuse: trace'y per etap pipeline'u, zarządzanie promptami (wersje + etykiety), datasety, eksperymenty, ewaluacja | Przyjęta | 2026-11-28 | Wybór właściciela; hosting w Q-14 |
+| D-32 | Testy promptów | Promptfoo jako runner testów promptów (prompty z `langfuse://`, provider = Ragger HTTP); przeglądarka `promptfoo view` | Przyjęta | 2026-11-28 | Wybór właściciela |
+| D-33 | Benchmark | Golden set 50–100 przypadków; jedna komenda daje werdykt poprawa / bez zmian / regresja per etap (wyszukiwanie, rerank, odpowiedź) | Przyjęta | 2026-11-28 | Zastępuje wcześniejszy pomysł na formę benchmarku; szczegóły w Q-13, Q-15 |
+| D-34 | Routing | Router zapytań w Raggerze (klasy → ścieżki) i w SimplyBot (intencje); bez podwójnego routingu — SimplyBot podaje `query_class` | Przyjęta | 2026-11-28 | Wybór właściciela; implementacja w Q-16–Q-18 |
