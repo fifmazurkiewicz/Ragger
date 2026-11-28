@@ -162,8 +162,10 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | QA-08 | Kalibracja sędziów LLM na 20 ręcznie ocenionych przypadkach | Planned | QA-06 |
 | QA-09 | Bramka w CI: podzbiór ~20 przypadków przy PR | Planned | QA-06, SH-06 |
 | QA-10 | Router zapytań: kaskada reguły → embeddingi → mały LLM; metryka trafności w benchmarku | Planned | IDX-04 (Q-16, Q-17, Q-18) |
-| QA-11 | Filtr małym modelem przed rerankerem: 4 warianty w benchmarku | Planned | QA-06, IDX-05 (Q-19) |
+| QA-11 | Rerank Jev: `noul` na fragment w jednym zapytaniu do OpenRouter Decisions API, sortowanie po P(tak); porównanie z Cohere w benchmarku | Planned | IDX-04 (D-37, Q-19) |
 | QA-12 | Playground: link do trace'u, „dodaj do golden setu”, widok ostatniego werdyktu | Planned | UI-03, QA-06 |
+| QA-13 | Ocena online: LLM-sędzia ocenia próbkę prawdziwych zapytań, score w Langfuse | Planned | QA-02, QA-08 (D-42) |
+| QA-14 | Kciuk 👍/👎 w UI → score w Langfuse; 👎 trafia do kolejki kandydatów golden setu | Planned | UI-03, QA-02 (D-42) |
 
 ### OPS — utrzymanie / R-M5
 

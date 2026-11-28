@@ -192,7 +192,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-13 · Gdzie jest kanoniczny golden set?
 - Zakres: MVP
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Golden set (50–100 przypadków) to umowa, co znaczy „Ragger działa”. Musi być wersjonowany i przeglądalny, żeby dało się powiedzieć, która wersja dała wynik X.
 
@@ -202,7 +202,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Dataset w Langfuse jako źródło** — edycja w UI Langfuse, eksport do repo i promptfoo skryptem.
 3. **Tylko w promptfoo** — testy YAML promptfoo; bez eksperymentów w Langfuse.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: YAML w repo + sync do Langfuse i promptfoo (2026-11-28)
 
 ## Q-14 · Langfuse: self-hosted czy Cloud?
 - Zakres: MVP
@@ -222,7 +222,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-15 · Kryteria werdyktu „poprawa / regresja”
 - Zakres: MVP
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Werdykt ma być jednoznaczny i zrozumiały: zmiana przechodzi albo nie, i wiadomo dlaczego.
 
@@ -232,7 +232,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Jeden zbiorczy wynik** — ważona średnia metryk z progiem; prościej, mniej informacji.
 3. **Tylko LLM-judge odpowiedzi** — ocena końcowej odpowiedzi; nie wskazuje, który etap zawiódł.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Tolerancje per etap + przypadki, które się zmieniły (2026-11-28)
 
 ## Q-16 · Co rozumiemy przez „Basal”?
 - Zakres: MVP
@@ -282,7 +282,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-19 · Reranker: który wariant domyślny do czasu benchmarku?
 - Zakres: MVP
 - Obszar: Wyszukiwanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Rerank daje największy skok trafności, ale jest najdroższym i najwolniejszym etapem. Wszystko idzie przez API, bez lokalnych modeli (D-25, D-37).
 
@@ -292,12 +292,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Jev noul-rank domyślnie** — najtańszy i najbliżej idei Basal; ryzyko nieznanej jakości dla PL.
 3. **Jev jako filtr 30 → 10, potem Cohere** — taniej niż sam Cohere na dużej liczbie kandydatów.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Na start rerank = Jev noul na fragment przez OpenRouter (jedno pytanie na kandydata w jednym zapytaniu, sortowanie po P(tak)). Klasyczny reranker przez OpenRouter (np. cohere/rerank-v3.5) jeszcze rozważamy. Na natywny /rerank lub /rank w Jev nie czekamy — jeśli go nie ma, odpuszczamy ten wątek. (2026-11-28)
 
 ## Q-20 · Jak wydajemy nowe wersje promptów?
 - Zakres: MVP
 - Obszar: Generowanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Zmiana promptu działa od razu po zapisie, więc bez procesu łatwo o regresję, której nikt nie zauważy.
 
@@ -307,4 +307,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Edycja `production` wprost** — najszybciej, testy po fakcie.
 3. **Prompty tylko w repo** — Langfuse tylko podgląda; zmiana promptu = commit i PR.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: `staging` → testy → `production` (2026-11-28)
