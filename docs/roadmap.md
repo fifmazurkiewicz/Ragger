@@ -166,6 +166,7 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | QA-12 | Playground: link do trace'u, „dodaj do golden setu”, widok ostatniego werdyktu | Planned | UI-03, QA-06 |
 | QA-13 | Ocena online: LLM-sędzia ocenia próbkę prawdziwych zapytań, score w Langfuse | Planned | QA-02, QA-08 (D-42) |
 | QA-14 | Kciuk 👍/👎 w UI → score w Langfuse; 👎 trafia do kolejki kandydatów golden setu | Planned | UI-03, QA-02 (D-42) |
+| QA-15 | (P1) Eksperyment: Basal lokalnie (basal-serve, MLX) vs Jev przez OpenRouter — trafność, latencja i obciążenie Maca | Planned | D-43 |
 
 ### OPS — utrzymanie / R-M5
 
