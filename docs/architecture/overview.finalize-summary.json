@@ -1,30 +1,49 @@
 {
   "schemaVersion": 1,
-  "ok": true,
+  "ok": false,
   "command": "finalize",
-  "status": "pass",
+  "status": "fail",
   "type": "architecture",
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
-    "sha256": "e635733e5a469e085e591beba6325fc875ca2cb5f0ec34654609cbb4b08fef05",
-    "bytes": 5312
+    "sha256": "1f896ab44bac7bc6e7a8eda770a86b23f2420ecb92581594f1709c3e47390ae2",
+    "bytes": 5350
   },
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-    "sha256": "faf31b54ca2bc3f65f0e45efdd0360f75eac7eda41756caf8d5c842880ad1899",
-    "bytes": 777810
+    "sha256": "bac95314c268ca5011eac608dbe279774ae0607989e37ad780a4390840c830f4",
+    "bytes": 777860
   },
   "gates": {
     "validate": "pass",
     "deliver": "pass",
     "check": "pass",
-    "browser-check": "pass"
+    "browser-check": "fail"
   },
-  "diagnostics": [],
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"/Users/Filip/dev/Ragger/docs/architecture/overview.browser-check.json\".",
+      "subject": {
+        "artifact": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
+        "evidencePath": "/Users/Filip/dev/Ragger/docs/architecture/overview.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-artifact-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
   "diagnosticSummary": {
-    "total": 0,
-    "shown": 0,
+    "total": 1,
+    "shown": 1,
     "truncated": false
   },
   "evidence": {
@@ -45,5 +64,5 @@
     "eventKey": "archify@sha256:932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea"
   },
   "visualReview": "not-requested",
-  "durationMs": 2056
+  "durationMs": 963
 }

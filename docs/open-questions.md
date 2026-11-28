@@ -258,7 +258,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Technika:** Kaskada „reguły → embeddingi → mały LLM” zwykle daje dobrą trafność przy małej liczbie drogich wywołań. Fine-tune małego modelu wymaga kilkuset etykiet, które możemy zebrać z trace'ów Langfuse.
 
-1. **Kaskada: reguły → embeddingi na przykładach → mały LLM (rekomendowane)** — kilka ms dla większości zapytań, LLM tylko przy niskiej pewności; trafność w benchmarku.
+1. **Kaskada: reguły → embeddingi → Jev `choice` (rekomendowane)** — kilka ms dla większości zapytań, LLM tylko przy niskiej pewności; trafność w benchmarku.
 2. **Zawsze mały LLM (OpenRouter)** — najmniej kodu, +200–400 ms na każde zapytanie.
 3. **Fine-tune małego modelu od razu** — najszybszy w runtime; najpierw trzeba zebrać i oznaczyć dane.
 
@@ -279,18 +279,18 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** —
 
-## Q-19 · Etap przed rerankerem / zamiast rerankera (Basal `rank`)
-- Zakres: P1
+## Q-19 · Reranker: który wariant domyślny do czasu benchmarku?
+- Zakres: MVP
 - Obszar: Wyszukiwanie
 - Status: Otwarte
 
-**Biznes:** Reranker przez OpenRouter (D-25) jest najdroższy i najwolniejszy. Lokalny Basal może być tańszym filtrem albo go zastąpić, bez kosztu per zapytanie.
+**Biznes:** Rerank daje największy skok trafności, ale jest najdroższym i najwolniejszym etapem. Wszystko idzie przez API, bez lokalnych modeli (D-25, D-37).
 
-**Technika:** Basal ma eksperymentalny typ pytania `rank` w swoim lokalnym API (`POST /v1/basal`): zapytanie + do 10 000 kandydatów, zwraca ranking ze score. Działa jako tak/nie per kandydat w paczkach po 50, potem wybór spośród top 20. Autor nie podaje metryk jakości (nDCG, recall) ani latencji `rank`. Na Macu (MLX) pojedyncza decyzja modelu 4.5B to rząd ~90–590 ms zależnie od wersji i trybu, więc 30 kandydatów trzeba zmierzyć.
+**Technika:** Dostępne przez OpenRouter: (a) natywny `POST /api/v1/rerank` (np. `cohere/rerank-v3.5`), czyli klasyczny reranker; (b) Jev Decisions API, czyli `noul` per kandydat w jednym zapytaniu, sortowanie po P(tak), bardzo tanie, ale bez opublikowanych danych o polskim i latencji; (c) LLM listwise (Gemini Flash), najdroższe i najwolniejsze. Benchmark i tak porówna wszystkie warianty.
 
-1. **Benchmark 4 wariantów: OpenRouter / Basal rank / Basal → OpenRouter / brak (rekomendowane)** — domyślnie OpenRouter (D-25) do czasu wyniku; wybór z recall@5, nDCG@5, latencji i kosztu.
-2. **Od razu Basal rank zamiast OpenRoutera** — zero kosztu per zapytanie, wszystko lokalnie; ryzyko braku publicznych metryk jakości.
-3. **Basal jako filtr 30 → 10 przed OpenRouterem** — mniejszy koszt rerankera, dodatkowa latencja lokalna.
+1. **Cohere rerank przez OpenRouter domyślnie, Jev jako wariant (rekomendowane)** — sprawdzony typ rerankera; Jev mierzony obok na golden secie.
+2. **Jev noul-rank domyślnie** — najtańszy i najbliżej idei Basal; ryzyko nieznanej jakości dla PL.
+3. **Jev jako filtr 30 → 10, potem Cohere** — taniej niż sam Cohere na dużej liczbie kandydatów.
 
 **Odpowiedź:** —
 

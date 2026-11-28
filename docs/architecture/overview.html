@@ -5116,15 +5116,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="395" y="116" class="t-muted" font-size="9" text-anchor="middle">sesja / klucz API → grupy</text>
         </g>
 
-        <g id="node-router" data-node-id="router" data-node-label="Router zapytań" tabindex="0" role="button" aria-label="Focus Router zapytań, Basal choice ‖ LLM, Ragger (localhost, docker-compose)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Basal choice ‖ LLM" data-node-context="Ragger (localhost, docker-compose)">
-          <title>Router zapytań · Basal choice ‖ LLM · Ragger (localhost, docker-compose)</title>
+        <g id="node-router" data-node-id="router" data-node-label="Router zapytań" tabindex="0" role="button" aria-label="Focus Router zapytań, Jev choice (OpenRouter), Ragger (localhost, docker-compose)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Jev choice (OpenRouter)" data-node-context="Ragger (localhost, docker-compose)">
+          <title>Router zapytań · Jev choice (OpenRouter) · Ragger (localhost, docker-compose)</title>
           <rect x="620" y="260" width="150" height="64" rx="6" class="c-mask"/>
           <rect x="620" y="260" width="150" height="64" rx="6" class="c-backend" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(626 266) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="695" y="290" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Router zapytań</text>
-        <text data-detail="context" x="695" y="306" class="t-muted" font-size="9" text-anchor="middle">Basal choice ‖ LLM</text>
+        <text data-detail="context" x="695" y="306" class="t-muted" font-size="9" text-anchor="middle">Jev choice (OpenRouter)</text>
         </g>
 
         <g id="node-hybrid" data-node-id="hybrid" data-node-label="Hybrid retrieval" tabindex="0" role="button" aria-label="Focus Hybrid retrieval, BM25 (lematy) ‖ kNN → RRF, Ragger (localhost, docker-compose)" aria-pressed="false" data-node-kind="backend" data-node-sublabel="BM25 (lematy) ‖ kNN → RRF" data-node-context="Ragger (localhost, docker-compose)">
@@ -5161,15 +5161,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="960" y="506" class="t-muted" font-size="9" text-anchor="middle">dense + sparse + payload ACL</text>
         </g>
 
-        <g id="node-rerank" data-node-id="rerank" data-node-label="Pre-filter + rerank" tabindex="0" role="button" aria-label="Focus Pre-filter + rerank, OpenRouter ‖ Basal rank, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="OpenRouter ‖ Basal rank" data-node-tag="wariant" data-node-context="Architecture component">
-          <title>Pre-filter + rerank · OpenRouter ‖ Basal rank · Architecture component · wariant</title>
+        <g id="node-rerank" data-node-id="rerank" data-node-label="Pre-filter + rerank" tabindex="0" role="button" aria-label="Focus Pre-filter + rerank, Cohere rerank ‖ Jev noul, Architecture component" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="Cohere rerank ‖ Jev noul" data-node-tag="wariant" data-node-context="Architecture component">
+          <title>Pre-filter + rerank · Cohere rerank ‖ Jev noul · Architecture component · wariant</title>
           <rect x="1140" y="260" width="160" height="64" rx="6" class="c-mask"/>
           <rect x="1140" y="260" width="160" height="64" rx="6" class="c-cloud" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(1146 266) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="1220" y="290" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Pre-filter + rerank</text>
-        <text data-detail="context" x="1220" y="306" class="t-muted" font-size="9" text-anchor="middle">OpenRouter ‖ Basal rank</text>
+        <text data-detail="context" x="1220" y="306" class="t-muted" font-size="9" text-anchor="middle">Cohere rerank ‖ Jev noul</text>
         <text data-detail="fine" x="1220" y="316" class="t-cloud" font-size="7" text-anchor="middle">wariant</text>
         </g>
 
@@ -5536,7 +5536,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li>ACL: user widzi swoje i swoich grup, admin wszystko</li>
           <li>Router: 5 klas zapytań → różne ścieżki (do decyzji)</li>
           <li>BM25 na lematach spaCy ‖ kNN → fuzja RRF</li>
-          <li>Rerank przez OpenRouter; Basal rank jako wariant</li>
+          <li>Rerank: Cohere przez OpenRouter, Jev jako wariant</li>
           <li>Odpowiedź ze streamingiem albo „nie wiem”</li>
         </ul>
       </div>
@@ -5573,7 +5573,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <ul>
           <li>Lokalna pokazówka: login + hasło, admin resetuje hasła</li>
           <li>Usługi AI przez OpenRouter, Langfuse w chmurze</li>
-          <li>Basal lokalnie na Macu (MLX)</li>
+          <li>Warstwa decyzyjna: Jev przez OpenRouter, bez lokalnych modeli</li>
         </ul>
       </div>
     </div>
