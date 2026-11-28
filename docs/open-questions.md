@@ -252,7 +252,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-17 · Router zapytań: jak klasyfikujemy?
 - Zakres: P1
 - Obszar: Wyszukiwanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Router ma kierować pytania na strategię wyszukiwania, która najlepiej do nich pasuje, bez dokładania odczuwalnego opóźnienia. Pomyłka routera daje słabszą odpowiedź, a nie błędną akcję, więc przy niepewności wystarczy bezpieczna ścieżka domyślna.
 
@@ -262,12 +262,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Sam LLM (Gemini Flash) ze structured output** — elastyczniej (może od razu przepisać zapytanie), wolniej i drożej.
 3. **Bez routera w P1** — jedna ścieżka dla wszystkich; router dopiero, gdy benchmark pokaże klasy z wyraźnie słabszymi wynikami.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Query router ma mieć aktualnie 3 klasy - decomposition jako pytania które zawierają wiele intencji user np. podaj mi liczbę kont w banku oraz podaj mi jaka jest jutro pogoda. Wyszukiwarka musi znaleźć te dwie intencje w dokumentach tj. rozbić na poszczególne zapytania (agentic rag) pytanie o różnych tematykach - to jeszcze możemy przegadać. Kolejna klasa to zwykle retrieve - user zadał pytanie np. ile kosztuje przelew krajowy? robimy zwykły flow wyszukirki oraz klasa taka zwykła rozmowa jak emo (2026-11-28)
 
 ## Q-18 · Klasy zapytań w Raggerze
 - Zakres: P1
 - Obszar: Wyszukiwanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Klasa zapytania to **typ potrzeby informacyjnej**, a nie temat. Tematy (karty, kredyty) załatwiają grupy i filtry. Klasa mówi, jak szukać: konkretnej liczby w tabeli, instrukcji krok po kroku czy porównania dwóch rzeczy.
 
@@ -277,7 +277,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **3 klasy: wyszukaj, doprecyzuj, odmów** — tylko bramka przed wyszukiwaniem, jedna ścieżka wyszukiwania.
 3. **4 klasy: lookup, procedural, comparison, poza zakresem** — bez `overview` i `clarify` na start.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: coś takiego ale jeszcze weź pod uwagę że zawsze robimy bm25+ knn, 3 klasy: wyszukaj, doprecyzuj, odmów tylko bramka przed wyszukiwaniem, jedna ścieżka wyszukiwania. (2026-11-28)
 
 ## Q-19 · Reranker: który wariant domyślny do czasu benchmarku?
 - Zakres: MVP
@@ -323,3 +323,153 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 3. **Synchronizacja z folderem na dysku** — Ragger obserwuje wskazany folder: nowy plik → ingest, zmieniony → nowa wersja, usunięty → usunięcie z indeksu.
 
 **Odpowiedź:** opcja 2: Katalog w Raggerze + kosz na 30 dni — Katalog = lista własnych dokumentów i dokumentów grup; usunięcie z potwierdzeniem; kosz na 30 dni. (2026-11-28)
+
+## Q-22 · Router: jak łączę Twoje odpowiedzi na Q-17 i Q-18?
+- Zakres: MVP
+- Obszar: Router
+- Status: Otwarte
+
+**Biznes:** W Q-17 wskazałeś klasy: rozbicie pytania z wieloma intencjami (decomposition), zwykłe wyszukiwanie (retrieve) i zwykłą rozmowę (odpowiedź urwała się na „jak emo…”, bo pole miało limit 500 znaków, już podniesiony). W Q-18: zawsze BM25 + kNN, a klasy „wyszukaj, doprecyzuj, odmów” jako bramka przed jedną ścieżką wyszukiwania. Chcę mieć pewność, że łączę to dobrze.
+
+**Technika:** Wszystkie klasy, które szukają, używają tej samej ścieżki: BM25 ‖ kNN → RRF → Drex Max → Cohere. Decomposition puszcza ją raz na każde podpytanie. Klasyfikacja: jedno wywołanie Drex Max `choice`.
+
+1. **5 klas: retrieve, decompose, clarify, chitchat, refuse (rekomendowane)** — retrieve: jedna ścieżka; decompose: rozbicie na podpytania i ta sama ścieżka dla każdego; clarify: prośba o doprecyzowanie; chitchat: krótka rozmowa bez wyszukiwania; refuse: poza zakresem (np. pogoda), grzeczna odmowa.
+2. **3 klasy: retrieve, decompose, chitchat** — doprecyzowanie i odmowa robi LLM w odpowiedzi, bez osobnej klasy.
+3. **4 klasy: retrieve, decompose, clarify, refuse** — zwykła rozmowa traktowana jak refuse.
+
+**Odpowiedź:** —
+
+## Q-23 · Router w MVP czy w P1?
+- Zakres: MVP
+- Obszar: Router
+- Status: Otwarte
+
+**Biznes:** Według Q-01 warstwa agentowa miała trafić do P1, ale piszesz, że router ma „aktualnie” 3 klasy. Decomposition to element agentic RAG i wydłuża MVP.
+
+**Technika:** Bramka (retrieve / clarify / refuse / chitchat) to jedno wywołanie Drex Max i proste gałęzie. Decomposition wymaga rozbicia przez LLM, kilku przebiegów pipeline'u i złożenia odpowiedzi.
+
+1. **Bramka w MVP, decomposition w P1 (rekomendowane)** — szybko widać korzyść (brak zbędnych wyszukiwań); rozbijanie pytań, gdy podstawowy pipeline jest zmierzony.
+2. **Cały router z decomposition w MVP** — pełny flow od początku, dłużej do pierwszego działania.
+3. **Router w całości w P1** — MVP zawsze szuka.
+
+**Odpowiedź:** —
+
+## Q-24 · Decomposition: jak składamy odpowiedź z kilku podpytań?
+- Zakres: P1
+- Obszar: Router
+- Status: Otwarte
+
+**Biznes:** Przykład z Q-17: „Podaj liczbę kont w banku i jaka jest jutro pogoda”. Jedna część jest w dokumentach, druga nie. Użytkownik powinien dostać odpowiedź na to, co się da, i jasną informację, czego nie ma.
+
+**Technika:** LLM rozbija pytanie na maks. N podpytań, a każde przechodzi pełny pipeline. Potem albo jedna odpowiedź z sekcjami, albo wspólna pula kandydatów i jedna synteza. Każde podpytanie może dostać inną klasę (np. retrieve + refuse).
+
+1. **Każde podpytanie osobno, odpowiedź w sekcjach, maks. 3 podpytania (rekomendowane)** — czytelne i łatwe do zmierzenia per podpytanie; „nie wiem” lub odmowa tylko dla danej części.
+2. **Wspólna pula kandydatów i jedna synteza** — krótsza odpowiedź, trudniej ocenić, która część zawiodła.
+3. **Tylko rozbicie i doprecyzowanie** — bot pyta, od której części zacząć.
+
+**Odpowiedź:** —
+
+## Q-25 · Kiedy Ragger mówi „nie wiem”?
+- Zakres: MVP
+- Obszar: Generowanie
+- Status: Otwarte
+
+**Biznes:** Lepsze uczciwe „nie wiem” niż zmyślona opłata. Zbyt częste „nie wiem” zniechęca jednak do korzystania.
+
+**Technika:** Sygnały: Drex Max nie przepuścił żadnego kandydata powyżej progu, najwyższy score Cohere jest niski, a LLM ma instrukcję odpowiadać tylko z kontekstu. Bramka przed LLM oszczędza koszt i chroni przed halucynacją.
+
+1. **Bramka + LLM: brak kandydatów po Drex Max lub niski score Cohere → „nie wiem” bez wywołania LLM; inaczej LLM może jeszcze odmówić (rekomendowane)** — progi strojone na case'ach `must_abstain`.
+2. **Zawsze decyduje LLM** — prościej; wywołujemy LLM nawet przy pustym kontekście.
+3. **Tylko bramka** — LLM zawsze odpowiada, gdy ma kontekst.
+
+**Odpowiedź:** —
+
+## Q-26 · Pytania z kontekstem rozmowy („a w banku B?”)
+- Zakres: MVP
+- Obszar: API
+- Status: Otwarte
+
+**Biznes:** W playgroundzie i w SimplyBot pytania często nawiązują do poprzednich. Bez kontekstu „a w banku B?” nie da się wyszukać.
+
+**Technika:** Ragger może być bezstanowy (klient przesyła historię, a Ragger przepisuje pytanie na samodzielne przed wyszukiwaniem) albo trzymać sesje. Przepisanie to jedno szybkie wywołanie LLM i dokłada latencję tylko przy obecnej historii.
+
+1. **Bezstanowy: pole `history` w `/search` i `/answer`, przepisanie pytania gdy historia jest (rekomendowane)** — SimplyBot i UI same trzymają rozmowę.
+2. **Sesje w Raggerze (`conversation_id`)** — wygodniej dla UI, Ragger przechowuje rozmowy.
+3. **Bez kontekstu** — każde pytanie musi być samodzielne.
+
+**Odpowiedź:** —
+
+## Q-27 · Potwierdzenie zastosowania Langfuse (D-52)
+- Zakres: MVP
+- Obszar: Jakość
+- Status: Otwarte
+
+**Biznes:** D-52 ma status „do potwierdzenia”, a tablica nie pozwala potwierdzać decyzji, tylko odpowiadać na pytania.
+
+**Technika:** Tracing (span na etap), scores (flagi `hit_*`, metryki, 👍/👎, sędziowie online), datasets (golden z repo), experiments (przebieg = konfiguracja), prompt management (etykiety), LLM-as-judge na ~10% zapytań, annotation queues, dashboardy.
+
+1. **Całość jak w D-52 (rekomendowane)**
+2. **Bez sędziego online** — oceny LLM tylko w benchmarku, bez kosztu na prawdziwych zapytaniach.
+3. **Tylko tracing, prompty i eksperymenty** — bez kolejek adnotacji i dashboardów na start.
+
+**Odpowiedź:** —
+
+## Q-28 · Jak ustalamy próg Drex Max?
+- Zakres: MVP
+- Obszar: Wyszukiwanie
+- Status: Otwarte
+
+**Biznes:** Za wysoki próg wycina dobre dokumenty, a wtedy Cohere ich nie zobaczy. Za niski nic nie filtruje i nie oszczędza.
+
+**Technika:** Na golden secie znamy dla każdego case'u P(tak) oczekiwanego fragmentu. Można wybrać najwyższy próg, który zachowuje np. ≥95% dowodów, i co jakiś czas go przeliczać.
+
+1. **Automatycznie z golden setu: najwyższy próg zachowujący ≥95% dowodów (rekomendowane)** — liczony w `ragger bench`, zapisany w konfiguracji i widoczny w werdykcie.
+2. **Stałe 0,5** — prosto, bez kalibracji.
+3. **Bez progu, stała liczba** — zawsze top 10 wg P(tak) do Cohere.
+
+**Odpowiedź:** —
+
+## Q-29 · Domyślny rozmiar chunka
+- Zakres: MVP
+- Obszar: Ingest
+- Status: Otwarte
+
+**Biznes:** Za małe chunki gubią kontekst, np. nagłówek tabeli. Za duże rozmywają trafność i zwiększają koszt Cohere i LLM.
+
+**Technika:** Chunking strukturalny (D-06) tnie po sekcjach, ale potrzebuje limitu. Tabele: wiersz lub grupa wierszy zawsze z nagłówkami kolumn. Benchmark i tak porówna rozmiary.
+
+1. **Sekcje do ~500 tokenów, overlap ~50, tabele grupami wierszy z nagłówkami (rekomendowane)**
+2. **Mniejsze, ~250 tokenów** — precyzyjniej dla lookupów z tabel, więcej chunków.
+3. **Większe, ~1000 tokenów** — więcej kontekstu, mniej trafień na konkretne liczby.
+
+**Odpowiedź:** —
+
+## Q-30 · Styl odpowiedzi: UI vs SimplyBot (głos)
+- Zakres: MVP
+- Obszar: Generowanie
+- Status: Otwarte
+
+**Biznes:** W playgroundzie chcesz pełnej odpowiedzi z cytatami. Bot głosowy potrzebuje 1–2 krótkich zdań bez markdown i z kwotami do odczytu.
+
+**Technika:** Ten sam pipeline, różny prompt odpowiedzi. Parametr `style` wybiera prompt w Langfuse (`answer_text` / `answer_voice`). Alternatywnie SimplyBot sam skraca odpowiedź, ale to drugie wywołanie LLM.
+
+1. **Parametr `style`: `text` (domyślny) i `voice` (rekomendowane)** — jeden LLM, dwa prompty, cytaty zawsze w osobnym polu `sources`.
+2. **Ragger zawsze `text`, SimplyBot skraca sam** — prostszy Ragger, dodatkowa latencja w rozmowie.
+3. **SimplyBot używa `/search` i generuje odpowiedź sam** — Ragger nie odpowiada botowi.
+
+**Odpowiedź:** —
+
+## Q-31 · Zakres wyszukiwania: w czym szukamy domyślnie?
+- Zakres: MVP
+- Obszar: Uprawnienia
+- Status: Otwarte
+
+**Biznes:** Użytkownik ma swój katalog i kilka grup. W playgroundzie możesz chcieć zawęzić pytanie do jednego zestawu dokumentów, np. tylko TOiP.
+
+**Technika:** Filtr ACL zawsze ogranicza do tego, co użytkownik może widzieć. Dodatkowo parametr `scope` (lista: `private`, ID grup, ID dokumentów) zawęża wyszukiwanie. SimplyBot zawsze podaje grupy (D-29).
+
+1. **Domyślnie wszystko, do czego mam dostęp, z opcjonalnym zawężeniem `scope` (rekomendowane)** — w UI wybór katalogów i grup obok pola pytania.
+2. **Domyślnie tylko mój katalog** — grupy trzeba wybrać jawnie.
+3. **Zawsze trzeba wybrać zakres** — bez domyślnego.
+
+**Odpowiedź:** —
