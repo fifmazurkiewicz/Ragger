@@ -107,11 +107,11 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| API-01 | `POST /search`: fragmenty + cytaty + score + `trace_id`; OpenAPI jako kontrakt dla SimplyBot | Planned | IDX-05 |
+| API-01 | `POST /search`: fragmenty + cytaty + score + `trace_id`, wersja zwykła i streaming SSE (fragmenty po kolejnych etapach); OpenAPI jako kontrakt dla SimplyBot | Planned | IDX-05 (D-13) |
 | API-02 | `POST /ingest`, `GET/DELETE /collections`, `GET /documents` | Planned | ING-06 |
-| API-03 | `POST /agentic-search`, `POST /answer` | Planned | AG-05 |
+| API-03 | `POST /answer` ze streamingiem SSE: najpierw cytowane fragmenty, potem tokeny odpowiedzi; później `POST /agentic-search` | Planned | AG-05 (D-13) |
 | API-04 | Egzekwowanie klucza API i sesji użytkownika na wszystkich endpointach | Planned | API-01, AUTH-05 |
-| API-05 | Serwer MCP (`search`, `answer`), żeby agenci kodujący i Claude mogli używać Raggera | Planned | API-03 |
+| API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem postępu; auth kluczem API | Planned | API-03 (D-13) |
 | API-06 | Kształt odpowiedzi pod narzędzie webhook ElevenLabs (krótki tekst + cytaty) | Planned | API-01 |
 
 ### BEN — benchmark / R-M3
@@ -132,20 +132,20 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | AUTH-01 | Schemat SQLite: users, groups, memberships, documents, api_keys, ingest_jobs; migracje | Planned | SH-05 (D-04) |
-| AUTH-02 | Rejestracja i logowanie e-mail + hasło (argon2), weryfikacja maila, reset hasła, sesje | Planned | AUTH-01 (D-01) |
-| AUTH-03 | Role: admin / user; admin zakłada grupy i przypisuje użytkowników | Planned | AUTH-02 (D-03) |
+| AUTH-02 | Proste logowanie login + hasło (argon2, sesja w cookie); pierwszy admin z komendy CLI; zmiana własnego hasła | Planned | AUTH-01 (D-01) |
+| AUTH-03 | Role admin / user; admin zakłada użytkowników i grupy, przypisuje członków, resetuje hasła | Planned | AUTH-02 (D-03, D-18) |
 | AUTH-04 | ACL: dokument prywatny albo grupowy; filtr owner/group w każdym zapytaniu do Qdrant | Planned | AUTH-03, IDX-01 (D-02) |
 | AUTH-05 | Klucze API per aplikacja przypisane do grup: tworzenie, rotacja, odwołanie, rate limit | Planned | AUTH-03 (D-12) |
-| AUTH-06 | Testy abuse: user nie widzi cudzych dokumentów przez search/answer/MCP ani przez klucz API | Planned | AUTH-04, AUTH-05 |
+| AUTH-06 | Testy: user nie widzi cudzych dokumentów przez search/answer/MCP ani przez klucz API | Planned | AUTH-04, AUTH-05 |
 
 ### UI — frontend testowy / R-M2
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| UI-01 | React + Vite + Tailwind: logowanie, rejestracja, reset hasła | Planned | AUTH-02 (D-11) |
+| UI-01 | React + Vite + Tailwind: logowanie, zmiana własnego hasła | Planned | AUTH-02 (D-11) |
 | UI-02 | Upload PDF + lista dokumentów ze statusem ingestu i widocznością (prywatny/grupa) | Planned | API-02 |
-| UI-03 | Playground: pytanie → odpowiedź z cytatami + fragmenty ze score każdego etapu (BM25, kNN, RRF, rerank) | Planned | API-01, API-03 |
-| UI-04 | Panel admina: użytkownicy, grupy, klucze API | Planned | AUTH-03, AUTH-05 |
+| UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + fragmenty ze score każdego etapu (BM25, kNN, RRF, rerank) | Planned | API-01, API-03 |
+| UI-04 | Panel admina: użytkownicy (z resetem hasła), grupy, klucze API | Planned | AUTH-03, AUTH-05 |
 | UI-05 | Ocena wyniku w playgroundzie (dobry/zły + oczekiwany fragment) → zasila golden set | Planned | UI-03, BEN-02 |
 
 ### OPS — utrzymanie / R-M5
