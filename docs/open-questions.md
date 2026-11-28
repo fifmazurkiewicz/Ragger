@@ -477,7 +477,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-32 · Chunking: rozmiar i LLM przy indeksowaniu (rekomendacja)
 - Zakres: MVP
 - Obszar: Ingest
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Poprosiłeś o rekomendację i dobre praktyki (Q-29). Chunk to jednostka, którą znajduje wyszukiwarka i którą widzi LLM. Za mały gubi kontekst (np. nagłówek tabeli), za duży rozmywa trafność i podnosi koszt Cohere i LLM.
 
@@ -487,12 +487,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Od razu z LLM (contextual retrieval) w MVP** — prawdopodobnie lepsza trafność od początku, wolniejszy i droższy ingest.
 3. **Prosto: stałe ~500 tokenów po sekcjach, bez small-to-big** — mniej logiki, gorzej dla długich sekcji.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: MVP: struktura + nagłówki + small-to-big (~350 / sekcja ≤1500), tabele wierszami; contextual retrieval LLM jako pierwszy wariant w benchmarku chce mieć opcje wyboru sposobu chunkwowania dla dokumentu i np możliwość porównania ich. doDATKOWO powinniśmy się zastanowić nad wrzucaniem całego dokumentu lub chunka przed i Chinka po do kontekstu llma, czasami jeden chunk nie oddaje wszystkich informacji (2026-11-28)
 
 ## Q-33 · Czat Raggera: czy zapisujemy rozmowy?
 - Zakres: MVP
 - Obszar: UI
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Ragger ma być chatbotem z historią (D-75). Chodzi o to, czy po odświeżeniu strony rozmowy są dalej dostępne i czy można do nich wrócić, jak w ChatGPT.
 
@@ -502,12 +502,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tylko bieżąca sesja w przeglądarce** — prościej, historia ginie po zamknięciu.
 3. **Zapisane, ale admin widzi rozmowy wszystkich** — wgląd w użycie, mniej prywatności.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: tak user, ma mieć historię konwersacji tak jak jest w chatgpt (2026-11-28)
 
 ## Q-34 · Co, gdy przez próg 0,75 przejdzie mało fragmentów?
 - Zakres: MVP
 - Obszar: Wyszukiwanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Próg 0,75 (D-77) jest wysoki. Czasem przejdzie 1–3 fragmentów, a czasem żaden, choć dobry fragment był na liście z niższym P(tak).
 
@@ -517,12 +517,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Zawsze minimum 3: dobieramy najlepszych poniżej progu** — mniej „nie wiem”, ryzyko słabszego kontekstu.
 3. **Zero → druga próba z progiem 0,5** — więcej trafień kosztem dodatkowego czasu.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: 0 → „nie wiem”; 1–4 → Cohere tylko na nich (2026-11-28)
 
 ## Q-35 · „Wypowiedzenie zapytania” w UI Raggera — głos czy tekst?
 - Zakres: MVP
 - Obszar: UI
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** W Q-26 napisałeś o „możliwości wypowiedzenia zapytania i konwersacji przez UI Raggera”. Nie wiem, czy chodzi o mówienie do mikrofonu, czy o zadawanie pytań w czacie.
 
@@ -532,12 +532,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Tylko czat tekstowy** — głos zostaje w SimplyBot.
 3. **Pełna rozmowa głosowa także w Raggerze** — dubluje SimplyBota.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 3: Pełna rozmowa głosowa także w Raggerze (2026-11-28)
 
 ## Q-36 · Klasa `chitchat`: jak odpowiadamy?
 - Zakres: MVP
 - Obszar: Router
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Na „cześć” albo „dzięki” Ragger powinien odpowiedzieć naturalnie, ale nie udawać, że zna odpowiedzi spoza dokumentów.
 
@@ -547,12 +547,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Stałe szablony** — zero kosztu, mniej naturalnie.
 3. **Traktuj jak `refuse`** — każda luźna rozmowa to grzeczna odmowa.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 3: Traktuj jak `refuse` (2026-11-28)
 
 ## Q-37 · Klasa `clarify`: kto formułuje pytanie doprecyzowujące?
 - Zakres: MVP
 - Obszar: Router
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Dobre dopytanie oszczędza rundę („Chodzi o przelew krajowy czy zagraniczny?”). Ogólne „Doprecyzuj pytanie” irytuje.
 
@@ -562,12 +562,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Szablon** — „Czy możesz doprecyzować, czego dotyczy pytanie?”
 3. **Bez `clarify` — próbujemy wyszukać i ewentualnie mówimy „nie wiem”**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: LLM z grzecznym pytaniem w czym pomóc (2026-11-28)
 
 ## Q-38 · Langfuse loguje wszystko — także treść?
 - Zakres: MVP
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Logujemy wszystko (D-76), a Langfuse jest w chmurze (D-35). Pytania użytkowników i fragmenty dokumentów trafiają więc do dostawcy. Przy publicznych i fikcyjnych dokumentach to akceptowalne, ale warto to świadomie potwierdzić.
 
@@ -577,12 +577,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Pełna treść bez maskowania** — lokalna pokazówka, fikcyjne dane.
 3. **Tylko ID fragmentów i metryki** — bez tekstu w Langfuse, słabsza diagnostyka.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 2: Pełna treść bez maskowania (2026-11-28)
 
 ## Q-39 · Na jakich dokumentach budujemy pierwszy golden set?
 - Zakres: MVP
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Golden set potrzebuje konkretnych dokumentów, a korpusu nie ustalaliśmy z góry (Q-02). Bez pierwszego zestawu nie zmierzymy niczego.
 
@@ -592,12 +592,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Twoje własne PDF-y** — podasz, jakie.
 3. **Mieszanka: TOiP + 2–3 Twoje dokumenty innego typu (np. regulamin, instrukcja)**
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: część pobranych dokumentów które będą zebrane (2026-11-28)
 
 ## Q-40 · Ile historii rozmowy bierzemy do przepisania pytania?
 - Zakres: MVP
 - Obszar: API
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Za mało historii i „a w banku B?” nie zadziała. Za dużo i stare wątki mieszają się z nowym pytaniem.
 
@@ -607,12 +607,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Ostatnie 2 tury** — taniej, krótsze nawiązania.
 3. **Cała rozmowa** — pełny kontekst, rosnący koszt.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: ostatnie 5 tur (2026-11-28)
 
 ## Q-41 · Limity uploadu
 - Zakres: MVP
 - Obszar: Ingest
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Lokalna pokazówka, ale bez limitów jeden duży plik może zablokować kolejkę ingestu na długo.
 
@@ -621,5 +621,80 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 1. **Do 50 MB i 300 stron na plik, do 20 plików w paczce, 2 ingesty naraz (rekomendowane)**
 2. **Bez limitów** — lokalnie i tak tylko Ty.
 3. **Ostrożnie: 20 MB, 100 stron, 5 plików, 1 ingest naraz**
+
+**Odpowiedź:** opcja 2: Bez limitów (2026-11-28)
+
+## Q-42 · Jak przechowujemy kilka strategii chunkowania dokumentu?
+- Zakres: MVP
+- Obszar: Ingest
+- Status: Otwarte
+
+**Biznes:** Chcesz wybierać strategię chunkowania dla dokumentu i porównywać strategie (D-88). Trzeba ustalić, czy dokument ma naraz kilka wersji chunków, czy tylko jedną aktywną.
+
+**Technika:** (a) Każdy profil to osobna kolekcja w Qdrant, dokument może mieć kilka wariantów, ale wyszukiwanie używa jednego aktywnego profilu. Porównanie jest wtedy natychmiastowe, kosztem większego indeksu. (b) Jeden aktywny wariant, a porównanie robi chunking „na próbę” bez zapisu do wyszukiwania, tylko do podglądu i benchmarku.
+
+1. **Aktywny profil w wyszukiwaniu + warianty do porównania w osobnych kolekcjach, tworzone na żądanie (rekomendowane)** — porównanie i benchmark na prawdziwym indeksie, wyszukiwanie niezmienione.
+2. **Tylko jeden wariant; porównanie jako podgląd na próbę bez indeksowania** — mniejszy indeks, brak benchmarku wariantów.
+3. **Wszystkie profile zawsze zindeksowane** — zmiana profilu bez ponownego ingestu, kilkukrotnie większy indeks i koszt embeddingów.
+
+**Odpowiedź:** —
+
+## Q-43 · Jaki kontekst trafia do LLM: chunk, sąsiedzi, sekcja czy cały dokument?
+- Zakres: MVP
+- Obszar: Generowanie
+- Status: Otwarte
+
+**Biznes:** Słusznie zauważyłeś, że jeden chunk często nie oddaje całości: tabela bez wiersza nagłówka, instrukcja bez poprzedniego kroku.
+
+**Technika:** Opcje rozszerzania dla każdego z top 5: ±1 sąsiedni chunk, cała sekcja-rodzic (small-to-big, do ~1500 tokenów) albo cały dokument, gdy jest krótszy niż próg (np. 4000 tokenów). Nakładające się fragmenty łączymy. Więcej kontekstu oznacza wyższy koszt LLM i ryzyko „rozmycia”, więc benchmark porówna warianty (`hit_context`, faithfulness).
+
+1. **Domyślnie sekcja-rodzic; cały dokument, gdy krótki (<4000 tokenów); ±1 sąsiad jako wariant (rekomendowane)**
+2. **Domyślnie chunk ±1 sąsiad** — mniej tokenów, dobre dla tabel i krótkich instrukcji.
+3. **Do wyboru w zapytaniu / profilu dokumentu** — bez stałego domyślnego.
+
+**Odpowiedź:** —
+
+## Q-44 · Głos w Raggerze: wspólny moduł z SimplyBotem?
+- Zakres: P1
+- Obszar: Głos
+- Status: Otwarte
+
+**Biznes:** Rozmowa głosowa ma być i w Raggerze (D-90), i w SimplyBot. Dwa osobne wdrożenia to podwójna praca i dwa zestawy błędów.
+
+**Technika:** Voice gateway (WebSocket audio, ElevenLabs STT/TTS, wykrywanie końca wypowiedzi, przerywanie) można wydzielić jako pakiet lub mały serwis używany przez oba UI. Wtedy różni się tylko „mózg”: w Raggerze `/answer`, w SimplyBot bot-core.
+
+1. **Wspólny pakiet voice gateway, najpierw w SimplyBot (Track A), potem podpięty w Raggerze (rekomendowane)**
+2. **Osobna implementacja w Raggerze** — niezależność projektów, dubel pracy.
+3. **Ragger bez własnego głosu: przycisk „rozmawiaj” otwiera SimplyBota z grupą Raggera**
+
+**Odpowiedź:** —
+
+## Q-45 · Jakie dokumenty zbierasz do pierwszego golden setu?
+- Zakres: MVP
+- Obszar: Jakość
+- Status: Otwarte
+
+**Biznes:** Golden set czeka na Twoje dokumenty (D-94, QA-20 zablokowane). Żeby przygotować generator przypadków, dobrze wiedzieć, jakiego typu będą dokumenty.
+
+**Technika:** Generator pytań i dopasowanie dowodu działają inaczej dla tabel (opłaty, limity) i dla prozy (regulaminy, instrukcje). Najlepiej mieć oba typy. Na start wystarczy 10–20 dokumentów.
+
+1. **Mieszanka: tabele opłat (np. TOiP) + regulaminy/instrukcje, 10–20 PDF (rekomendowane)**
+2. **Tylko tabele opłat (TOiP)** — najprostsze pytania z jednoznacznymi odpowiedziami.
+3. **Tylko proza (regulaminy, FAQ)**
+
+**Odpowiedź:** —
+
+## Q-46 · Bez limitów uploadu: jak pracuje kolejka?
+- Zakres: MVP
+- Obszar: Ingest
+- Status: Otwarte
+
+**Biznes:** Bez limitów (Q-41) jeden ogromny PDF może na długo zablokować indeksowanie kolejnych plików.
+
+**Technika:** Kolejka w procesie (D-23). Opcje: przetwarzanie po kolei, 2 równoległe joby albo duże pliki w osobnej kolejce. Do tego anulowanie joba i ostrzeżenie przy bardzo dużym pliku.
+
+1. **Po kolei, z anulowaniem i ostrzeżeniem przy dużych plikach (rekomendowane)** — przewidywalne na laptopie.
+2. **2 joby równolegle** — szybciej przy wielu małych plikach, większe obciążenie.
+3. **Osobna kolejka dla dużych plików** — małe pliki nie czekają na duże.
 
 **Odpowiedź:** —

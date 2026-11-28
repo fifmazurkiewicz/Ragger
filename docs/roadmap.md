@@ -74,10 +74,11 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | MVP · ING-03 (D-22) |
 | ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Planned | MVP · ING-03 |
 | ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | MVP · ING-03 |
-| ING-07 | Wariant: strukturalny + kontekst LLM per chunk (contextual retrieval) | Planned | P1 · QA-06 (D-06) |
+| ING-07 | Profile chunkowania: struktura+small-to-big (domyślny), stały rozmiar, contextual retrieval LLM; wybór przy uploadzie i ponowny chunking istniejącego dokumentu | Planned | MVP · ING-03 (D-88, Q-42) |
 | ING-08 | Ślad kroków ingestu per job: etap, czas, liczby (strony, tabele, chunki, tokeny), ostrzeżenia (strony bez tekstu → sugestia OCR), koszt embeddingów | Planned | MVP · ING-05 (D-53) |
 | ING-09 | Wersje dokumentu: stabilne `doc_id`, wykrycie tej samej nazwy w tym samym miejscu, hash → no-op, ingest obok + atomowa podmiana chunków, historia wersji | Planned | MVP · ING-05 (D-56) |
 | ING-10 | Kosz: `deleted_at` + wykluczenie z wyszukiwania, przywracanie bez ingestu, sprzątanie po 30 dniach (plik, metadane, chunki); testy na brak osieroconych chunków | Planned | MVP · ING-05 (D-55, D-61) |
+| ING-11 | Kolejka ingestu bez limitów: przetwarzanie po kolei, postęp, anulowanie joba, ostrzeżenie przy bardzo dużych plikach | Planned | MVP · ING-01 (D-95, Q-46) |
 
 ### IDX — wyszukiwanie / R-M2
 
@@ -99,7 +100,8 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | API-01 | `POST /search` (SSE: fragmenty po kolejnych etapach) + `trace_id`; OpenAPI jako kontrakt | Planned | MVP · IDX-06 (D-13) |
 | API-02 | `POST /answer` (SSE: najpierw cytowane fragmenty, potem tokeny) — `google/gemini-3.8-flash`, cytaty [n] + lista źródeł, jawne „nie wiem” | Planned | MVP · API-01 (D-26, D-28) |
 | API-08 | „Nie wiem” bez LLM: brak kandydatów po Drex Max albo niski score Cohere; próg na case'ach `must_abstain` | Planned | MVP · API-02 (Q-25) |
-| API-09 | Historia rozmowy: pole `history` w `/answer` i `/search` + przepisanie pytania na samodzielne, gdy historia jest | Planned | MVP · API-02 (D-75) |
+| API-09 | Historia rozmowy: zapis rozmów w SQLite, pole `history` (ostatnie 5 tur) i przepisanie pytania na samodzielne | Planned | MVP · API-02 (D-75, D-92) |
+| API-10 | Rozszerzanie kontekstu LLM: chunki sąsiednie ±N / sekcja-rodzic / cały krótki dokument (domyślne w Q-43), deduplikacja nakładających się fragmentów | Planned | MVP · API-02 (D-89) |
 | API-03 | API indeksowania wg `docs/ingest-api.md`: `POST/PUT /v1/documents` (wiele plików, `target`, `external_id`), katalog, chunki, ślad ingestu, kosz/przywrócenie/purge, joby + SSE, `Idempotency-Key` | Planned | MVP · ING-08, ING-09, ING-10 (D-60) |
 | API-04 | Egzekwowanie sesji i kluczy API na wszystkich endpointach | Planned | MVP (sesje) / P1 (klucze) · AUTH-02 |
 | API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | Planned | P1 · API-02, AUTH-06 (D-13) |
@@ -118,7 +120,9 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | UI-06 | Widok ostatniego werdyktu benchmarku (lejek per etap, case'y z regresją) | Planned | P1 · QA-08 |
 | UI-07 | Katalog: moje dokumenty i dokumenty moich grup (admin: wszystkie); status, wersja, chunki, data; usuwanie z potwierdzeniem do kosza, zakładka „Kosz” z przywracaniem | Planned | MVP · API-03, ING-10 (D-54, D-61) |
 | UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Planned | MVP · ING-08, UI-07 (D-53) |
-| UI-09 | Czat Raggera: rozmowa z historią, odpowiedzi strumieniowane z cytatami, przejście do lejka etapów dla każdej odpowiedzi (forma w Q-33) | Planned | MVP · API-09 (D-75) |
+| UI-09 | Czat Raggera jak ChatGPT: lista rozmów, powrót i usuwanie, odpowiedzi strumieniowane z cytatami, lejek etapów dla każdej odpowiedzi | Planned | MVP · API-09 (D-92) |
+| UI-10 | Porównanie strategii chunkowania dla dokumentu: chunki obok siebie, statystyki, wyniki benchmarku per strategia | Planned | MVP · ING-07, UI-08 (D-88) |
+| UI-11 | Rozmowa głosowa w UI Raggera (ElevenLabs STT/TTS, przerywanie) — moduł w Q-44 | Planned | P1 · UI-09 (D-90) |
 
 ### QA — jakość i ewaluacja / R-M4
 
@@ -127,7 +131,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | QA-01 | Langfuse Cloud: logujemy wszystko — trace per zapytanie i rozmowę, span per etap z kandydatami, czasem, kosztem i wersjami promptów | Planned | MVP · IDX-07 (D-31, D-35, D-76) |
 | QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | MVP · QA-01 (D-32, D-40) |
 | QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`) + walidator | Planned | MVP · SH-05 (D-39) |
-| QA-04 | Golden set: LLM generuje ~150 kandydatów z chunków → weryfikacja w kolejce adnotacji → cel 80–100 | Planned | MVP · QA-03, ING-05 (D-21, D-33) |
+| QA-04 | Golden set: LLM generuje ~150 kandydatów z chunków zebranych dokumentów → weryfikacja w kolejce adnotacji → cel 80–100 | Planned | MVP · QA-03, QA-20 (D-21, D-33, D-94) |
 | QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Planned | MVP · QA-03 |
 | QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Planned | MVP · QA-05, IDX-07 |
 | QA-07 | Metryki deterministyczne per etap: hit@1/5/10, recall@k, MRR, nDCG@10, precyzja filtra Drex Max, latencja, koszt | Planned | MVP · QA-06 |
@@ -143,13 +147,14 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | QA-17 | Bramka w CI: podzbiór ~20 case'ów, metryki deterministyczne | Planned | P1 · QA-08, SH-06 |
 | QA-18 | Eksperyment: Basal lokalnie vs Drex Max | Planned | P1 · QA-16 (D-43) |
 | QA-19 | Golden set a zmiany dokumentów: przy usunięciu lub nowej wersji sprawdzenie `expected_evidence` (cytat nadal na stronie?) i oznaczenie case'ów do przeglądu | Planned | MVP · QA-05, ING-09 (D-55, D-56) |
+| QA-20 | Zebranie dokumentów do pierwszego golden setu (właściciel) | Blocked | MVP · czeka na dokumenty (D-94, Q-45) |
 
 ### RT — router zapytań / R-M3 (bramka MVP), R-M6 (decomposition P1)
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| RT-01 | Klasyfikacja Drex Max `choice` na 5 klas: retrieve, decompose, clarify, chitchat, refuse; reguły dla oczywistości | Planned | MVP · IDX-05 (D-62, D-63, Q-22) |
-| RT-02 | Bramka: retrieve → pipeline BM25 ‖ kNN; clarify → prośba o doprecyzowanie; chitchat → krótka odpowiedź bez wyszukiwania; refuse → grzeczna odmowa; decompose w MVP traktowane jak retrieve | Planned | MVP · RT-01 (Q-23) |
+| RT-01 | Klasyfikacja Drex Max `choice` na 4 klasy: retrieve, decompose, clarify, refuse (chitchat = refuse); reguły dla oczywistości | Planned | MVP · IDX-05 (D-91) |
+| RT-02 | Bramka: retrieve → pipeline; clarify → LLM grzecznie pyta, w czym pomóc; refuse → przyjazny komunikat o zakresie; decompose w MVP jak retrieve | Planned | MVP · RT-01 (D-91) |
 | RT-03 | Trafność routera w benchmarku na `query_class` z golden setu | Planned | MVP · RT-01, QA-06 |
 | RT-04 | Decomposition: LLM rozbija na maks. 3 podpytania, każde przez pełny pipeline (z własną klasą), odpowiedź w sekcjach, „nie wiem”/odmowa per część | Planned | P1 · RT-03 (Q-24) |
 | RT-07 | (Pomysł, P2) Sugestia zakresu: Drex Max `choice` nad grupami i katalogami użytkownika → podpowiedź „szukaj w…” | Planned | P2 · RT-03 (D-73) |

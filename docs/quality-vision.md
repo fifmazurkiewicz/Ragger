@@ -8,7 +8,7 @@ otwarte pytania: `docs/open-questions.md`).
 ```
 zapytanie + grupy
   │
-  ├─ router (bramka, MVP) ──► retrieve / clarify / chitchat / refuse (sekcja 6)
+  ├─ router (bramka, MVP) ──► retrieve / clarify / refuse (sekcja 6)
   │
   ├─ BM25 (sparse, lematy spaCy)      top 50 ┐
   ├─ kNN (dense, baai/bge-m3)         top 50 ┤  jedno zapytanie batch do Qdrant, filtr ACL
@@ -16,7 +16,7 @@ zapytanie + grupy
   ├─ RRF w kodzie Raggera  ──────────────► top 30 kandydatów
   ├─ Drex Max `noul` na kandydata ───────► wszyscy z P(tak) ≥ 0,75 (max 30)
   ├─ Cohere rerank-5-fast na WSZYSTKICH ocalałych ─► ranking
-  ├─ kontekst LLM: top 5 po Cohere
+  ├─ kontekst LLM: top 5 po Cohere, rozszerzone o sąsiednie chunki / sekcję / krótki dokument
   └─ google/gemini-3.8-flash ───────────► odpowiedź z cytatami [n] albo „nie wiem”
 ```
 
@@ -154,7 +154,7 @@ Raggera. Wyniki ogląda się w `promptfoo view`, a werdykt pipeline'u daje
 
 ## 6. Router zapytań (bramka w MVP, decomposition w P1)
 
-Decyzje: D-62, D-63, Q-22–Q-24. Każda klasa, która szuka, używa **tej samej
+Decyzje: D-62, D-63, Q-22–Q-24, zmienione przez D-91 (`chitchat` = `refuse`, więc 4 klasy). Każda klasa, która szuka, używa **tej samej
 ścieżki** BM25 ‖ kNN → RRF → Drex Max → Cohere. Router nie zmienia sposobu
 wyszukiwania, decyduje tylko, *czy* i *ile razy* szukać.
 
@@ -162,9 +162,8 @@ wyszukiwania, decyduje tylko, *czy* i *ile razy* szukać.
 |---|---|---|
 | `retrieve` | „Ile kosztuje przelew krajowy?” | Zwykły pipeline |
 | `decompose` | „Podaj liczbę kont w banku i jaka jest jutro pogoda” | P1: maks. 3 podpytania, każde z własną klasą i pełnym pipeline'em, odpowiedź w sekcjach. W MVP traktowane jak `retrieve` |
-| `clarify` | „A ile to kosztuje?” (bez historii) | Prośba o doprecyzowanie, bez wyszukiwania |
-| `chitchat` | „Cześć, jak się masz?” | Krótka odpowiedź bez wyszukiwania |
-| `refuse` | „Jaka będzie pogoda?” | Grzeczna odmowa, bez wyszukiwania i bez LLM |
+| `clarify` | „A ile to kosztuje?” (bez historii) | LLM grzecznie pyta, w czym pomóc; bez wyszukiwania |
+| `refuse` | „Jaka będzie pogoda?”, „Cześć, jak się masz?” | Przyjazny komunikat, że pomagamy w pytaniach o dokumenty; bez wyszukiwania i bez LLM |
 
 Klasyfikacja to jedno wywołanie **Drex Max `choice`** z opisem klas, a reguły
 łapią oczywistości. Przy niskiej pewności domyślnie `retrieve`. Trafność
