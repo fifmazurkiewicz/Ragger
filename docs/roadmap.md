@@ -61,14 +61,14 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | AUTH-03 | Admin: zakładanie użytkowników i reset haseł | Planned | MVP · AUTH-02 (D-18) |
 | AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Planned | MVP · IDX-01 (D-02) |
 | AUTH-05 | Grupy: admin zakłada i przypisuje członków; członek wrzuca dokumenty do swoich grup | Planned | P1 · AUTH-03 (D-03, D-29) |
-| AUTH-06 | Klucze API per aplikacja przypisane do grup; rotacja, odwołanie, rate limit | Planned | P1 · AUTH-05 (D-12) |
+| AUTH-06 | Klucze API per aplikacja przypisane do grup, zakresy `read`/`write`; rotacja, odwołanie, rate limit | Planned | P1 · AUTH-05 (D-12) |
 | AUTH-07 | Testy: user nie widzi cudzych dokumentów przez search, answer, MCP ani klucz API | Planned | MVP (ACL) / P1 (klucze) · AUTH-04 |
 
 ### ING — ingest PDF / R-M1
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| ING-01 | Upload PDF + kolejka w procesie + tabela jobów + postęp przez SSE | Planned | MVP · AUTH-01 (D-05, D-23) |
+| ING-01 | Upload wielu PDF w jednej paczce + kolejka w procesie + job per plik + postęp przez SSE | Planned | MVP · AUTH-01 (D-05, D-23, D-59) |
 | ING-02 | Docling → Markdown z nagłówkami i tabelami, bez OCR (OCR jako wariant benchmarku) | Planned | MVP · ING-01 (D-24) |
 | ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Planned | MVP · ING-02 (D-06) |
 | ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | MVP · ING-03 (D-22) |
@@ -77,7 +77,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | ING-07 | Wariant: strukturalny + kontekst LLM per chunk (contextual retrieval) | Planned | P1 · QA-06 (D-06) |
 | ING-08 | Ślad kroków ingestu per job: etap, czas, liczby (strony, tabele, chunki, tokeny), ostrzeżenia (strony bez tekstu → sugestia OCR), koszt embeddingów | Planned | MVP · ING-05 (D-53) |
 | ING-09 | Wersje dokumentu: stabilne `doc_id`, wykrycie tej samej nazwy w tym samym miejscu, hash → no-op, ingest obok + atomowa podmiana chunków, historia wersji | Planned | MVP · ING-05 (D-56) |
-| ING-10 | Usuwanie dokumentu: plik, metadane i wszystkie chunki z Qdrant w jednej operacji; testy na brak osieroconych chunków | Planned | MVP · ING-05 (D-55) |
+| ING-10 | Kosz: `deleted_at` + wykluczenie z wyszukiwania, przywracanie bez ingestu, sprzątanie po 30 dniach (plik, metadane, chunki); testy na brak osieroconych chunków | Planned | MVP · ING-05 (D-55, D-61) |
 
 ### IDX — wyszukiwanie / R-M2
 
@@ -98,21 +98,23 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 |---|---|---|---|
 | API-01 | `POST /search` (SSE: fragmenty po kolejnych etapach) + `trace_id`; OpenAPI jako kontrakt | Planned | MVP · IDX-06 (D-13) |
 | API-02 | `POST /answer` (SSE: najpierw cytowane fragmenty, potem tokeny) — `google/gemini-3.8-flash`, cytaty [n] + lista źródeł, jawne „nie wiem” | Planned | MVP · API-01 (D-26, D-28) |
-| API-03 | `POST /ingest` (nowy lub nowa wersja), `GET /documents` (katalog wg uprawnień), `GET /documents/{id}/chunks`, `GET /documents/{id}/ingest`, `DELETE /documents/{id}` | Planned | MVP · ING-08, ING-09, ING-10 |
+| API-03 | API indeksowania wg `docs/ingest-api.md`: `POST/PUT /v1/documents` (wiele plików, `target`, `external_id`), katalog, chunki, ślad ingestu, kosz/przywrócenie/purge, joby + SSE, `Idempotency-Key` | Planned | MVP · ING-08, ING-09, ING-10 (D-60) |
 | API-04 | Egzekwowanie sesji i kluczy API na wszystkich endpointach | Planned | MVP (sesje) / P1 (klucze) · AUTH-02 |
 | API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | Planned | P1 · API-02, AUTH-06 (D-13) |
+| API-06 | `POST /v1/records`: indeksowanie danych bez pliku (rekordy `external_id`, `title`, `text`, `metadata`), upsert po `external_id` | Planned | P1 · API-03 (D-60) |
+| API-07 | Testy kontraktu API indeksowania: paczka z błędnym plikiem, ta sama nazwa → nowa wersja, ten sam hash → `unchanged`, kosz → brak w wyszukiwaniu | Planned | MVP · API-03 |
 
 ### UI — frontend / R-M3
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | UI-01 | Logowanie i zmiana własnego hasła | Planned | MVP · AUTH-02 (D-11) |
-| UI-02 | Upload PDF z wyborem miejsca (prywatny / grupa) i akcją „Zastąp nową wersją” | Planned | MVP · API-03, ING-09 (D-56) |
+| UI-02 | Upload wielu PDF naraz (przeciągnij i upuść), wybór miejsca: mój katalog / grupa (jedna lub kilka), status każdego pliku, akcja „Zastąp nową wersją” | Planned | MVP · API-03, ING-09 (D-56, D-59) |
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | Planned | MVP · API-02, IDX-07 |
 | UI-04 | Panel admina: użytkownicy i reset haseł (MVP); grupy i klucze API (P1) | Planned | MVP/P1 · AUTH-03, AUTH-05 |
 | UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | Planned | MVP · UI-03, QA-01 |
 | UI-06 | Widok ostatniego werdyktu benchmarku (lejek per etap, case'y z regresją) | Planned | P1 · QA-08 |
-| UI-07 | Katalog dokumentów: user — swoje i swoich grup, admin — wszystkie; status, wersja, liczba chunków, data; usuwanie z potwierdzeniem | Planned | MVP · API-03, ING-10 (D-54, D-55) |
+| UI-07 | Katalog: moje dokumenty i dokumenty moich grup (admin: wszystkie); status, wersja, chunki, data; usuwanie z potwierdzeniem do kosza, zakładka „Kosz” z przywracaniem | Planned | MVP · API-03, ING-10 (D-54, D-61) |
 | UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Planned | MVP · ING-08, UI-07 (D-53) |
 
 ### QA — jakość i ewaluacja / R-M4

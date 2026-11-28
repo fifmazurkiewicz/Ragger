@@ -312,7 +312,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-21 · Co znaczy „usunięcie dokumentu z katalogu”?
 - Zakres: MVP
 - Obszar: Dokumenty
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Użytkownik musi mieć pewność, że usunięty dokument przestaje pojawiać się w odpowiedziach. Pomyłkowe usunięcie nie powinno jednak oznaczać ponownego wgrywania i indeksowania.
 
@@ -322,4 +322,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Katalog w Raggerze + kosz na 30 dni** — dokument od razu niewidoczny w wyszukiwaniu, do przywrócenia bez ponownego ingestu.
 3. **Synchronizacja z folderem na dysku** — Ragger obserwuje wskazany folder: nowy plik → ingest, zmieniony → nowa wersja, usunięty → usunięcie z indeksu.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 2: Katalog w Raggerze + kosz na 30 dni — Katalog = lista własnych dokumentów i dokumentów grup; usunięcie z potwierdzeniem; kosz na 30 dni. (2026-11-28)
