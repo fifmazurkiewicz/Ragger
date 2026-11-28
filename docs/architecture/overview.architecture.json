@@ -34,7 +34,7 @@
     { "id": "router-hybrid", "from": "router", "to": "hybrid", "label": "ścieżka", "variant": "emphasis" },
     { "id": "hybrid-embed", "from": "hybrid", "to": "embed", "label": "wektor zapytania" },
     { "id": "hybrid-qdrant", "from": "hybrid", "to": "qdrant", "label": "prefetch + filtr ACL" },
-    { "id": "hybrid-rerank", "from": "hybrid", "to": "rerank", "label": "top 30", "variant": "emphasis" },
+    { "id": "hybrid-rerank", "from": "hybrid", "to": "rerank", "label": "RRF top 30", "variant": "emphasis" },
     { "id": "rerank-answer", "from": "rerank", "to": "answer", "label": "top 5", "variant": "emphasis" },
     { "id": "answer-langfuse", "from": "langfuse", "to": "answer", "label": "prompt @production", "variant": "dashed" },
     { "id": "api-ingest", "from": "api", "to": "ingest", "label": "upload PDF" },
@@ -45,7 +45,7 @@
     { "id": "bench-langfuse", "from": "bench", "to": "langfuse", "label": "eksperyment", "variant": "dashed" }
   ],
   "cards": [
-    { "dot": "emerald", "title": "Ścieżka zapytania", "items": ["ACL: user widzi swoje i swoich grup, admin wszystko", "Router: 5 klas zapytań → różne ścieżki (do decyzji)", "BM25 na lematach spaCy ‖ kNN → fuzja RRF", "Pre-filter: model decyzyjny (Drex Max) 30 → 10, potem Cohere rerank", "Odpowiedź ze streamingiem albo „nie wiem”"] },
+    { "dot": "emerald", "title": "Ścieżka zapytania", "items": ["ACL: user widzi swoje i swoich grup, admin wszystko", "Router: 5 klas zapytań → różne ścieżki (do decyzji)", "BM25 na lematach spaCy ‖ kNN → fuzja RRF", "Drex Max: próg P(tak) na 30 kandydatach, Cohere rankuje wszystkich ocalałych", "Odpowiedź ze streamingiem albo „nie wiem”"] },
     { "dot": "cyan", "title": "Ingest", "items": ["PDF przez Docling, bez OCR (OCR jako wariant)", "Chunking strukturalny, tabele nie są rozcinane", "Kolejka w procesie, joby w SQLite, postęp SSE"] },
     { "dot": "amber", "title": "Pętla jakości", "items": ["Każdy etap to span w Langfuse", "Prompty: staging → testy → production", "Golden set → metryki per etap → poprawa / regresja"] },
     { "dot": "rose", "title": "Uruchamianie", "items": ["Lokalna pokazówka: login + hasło, admin resetuje hasła", "Usługi AI przez OpenRouter, Langfuse w chmurze", "Warstwa decyzyjna: Jev przez OpenRouter, bez lokalnych modeli"] }

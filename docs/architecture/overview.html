@@ -5044,7 +5044,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </g>
         <g data-graph-role="automatic-crossover" style="--step:6">
           <path data-graph-role="automatic-crossover-underlay" d="M 1040 292 L 1140 292" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
-          <path data-edge-from="hybrid" data-edge-to="rerank" data-edge-label="top 30" data-edge-key="6" data-edge-id="hybrid-rerank" data-composition-points="1040,292;1140,292" data-composition-crossover="halo" data-composition-independent="true" d="M 1040 292 L 1140 292" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-edge-from="hybrid" data-edge-to="rerank" data-edge-label="RRF top 30" data-edge-key="6" data-edge-id="hybrid-rerank" data-composition-points="1040,292;1140,292" data-composition-crossover="halo" data-composition-independent="true" d="M 1040 292 L 1140 292" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         </g>
         <g data-graph-role="automatic-crossover" style="--step:7">
           <path data-graph-role="automatic-crossover-underlay" d="M 1300 292 L 1400 292" fill="none" stroke="var(--mask)" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
@@ -5279,9 +5279,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <rect x="848" y="385" width="106" height="14" rx="3" class="c-mask"/>
           <text x="901" y="395" class="t-edge-default" font-size="8" text-anchor="middle">prefetch + filtr ACL</text>
         </g>
-        <g data-detail="context" data-edge-from="hybrid" data-edge-to="rerank" data-edge-label="top 30" data-edge-key="6" data-edge-id="hybrid-rerank">
-          <rect x="1070.6" y="272" width="38.8" height="14" rx="3" class="c-mask"/>
-          <text x="1090" y="282" class="t-edge-emphasis" font-size="8" text-anchor="middle">top 30</text>
+        <g data-detail="context" data-edge-from="hybrid" data-edge-to="rerank" data-edge-label="RRF top 30" data-edge-key="6" data-edge-id="hybrid-rerank">
+          <rect x="1061" y="272" width="58" height="14" rx="3" class="c-mask"/>
+          <text x="1090" y="282" class="t-edge-emphasis" font-size="8" text-anchor="middle">RRF top 30</text>
         </g>
         <g data-detail="context" data-edge-from="rerank" data-edge-to="answer" data-edge-label="top 5" data-edge-key="7" data-edge-id="rerank-answer">
           <rect x="1333" y="272" width="34" height="14" rx="3" class="c-mask"/>
@@ -5536,7 +5536,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li>ACL: user widzi swoje i swoich grup, admin wszystko</li>
           <li>Router: 5 klas zapytań → różne ścieżki (do decyzji)</li>
           <li>BM25 na lematach spaCy ‖ kNN → fuzja RRF</li>
-          <li>Pre-filter: model decyzyjny (Drex Max) 30 → 10, potem Cohere rerank</li>
+          <li>Drex Max: próg P(tak) na 30 kandydatach, Cohere rankuje wszystkich ocalałych</li>
           <li>Odpowiedź ze streamingiem albo „nie wiem”</li>
         </ul>
       </div>

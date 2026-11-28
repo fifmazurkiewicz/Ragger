@@ -18,15 +18,15 @@ OUT = ROOT / "docs" / "roadmap-kanban.html"
 
 STATUSES = ["Planned", "Ready", "In progress", "Blocked", "Done"]
 TRACKS = {
-    "SH": "Wspólne",
-    "ING": "Ingestion",
-    "IDX": "Hybrid search",
-    "AG": "Agentic",
-    "API": "API / MCP",
+    "SH": "Fundament",
     "AUTH": "Konta",
+    "ING": "Ingest",
+    "IDX": "Wyszukiwanie",
+    "API": "API",
     "UI": "Frontend",
-    "BEN": "Benchmark",
-    "QA": "Jakość / routing",
+    "QA": "Jakość / ewaluacja",
+    "RT": "Router (P1)",
+    "AG": "Agentic (P1)",
     "OPS": "Utrzymanie",
 }
 
@@ -138,7 +138,7 @@ def parse(md: str) -> tuple[list[dict], list[dict]]:
         elif line.startswith("### "):
             head = line[4:].strip()
             track = head.split()[0]
-            m = re.search(r"/\s*(M\d+)", head)
+            m = re.search(r"/\s*((?:R-)?M\d+)", head)
             milestone = m.group(1) if m else ""
         elif line.startswith("|") and not re.match(r"^\|\s*(ID|-+)\s*\|", line):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -209,9 +209,9 @@ TEMPLATE = """<!doctype html>
 <title>Ragger Roadmap</title>
 <style>
 :root{{--paper:#f5f5f5;--card:#fff;--ink:#2d3142;--muted:#4f5d75;--rule:rgba(45,49,66,.14);--accent:#eb6c36;--soft:rgba(45,49,66,.04);
---t-SH:#4f5d75;--t-RAG:#2f7d6d;--t-ING:#6a5acd;--t-IDX:#2f7d6d;--t-AG:#b5493b;--t-API:#2a6fb0;--t-BEN:#8a6d1f;--t-AUTH:#a04070;--t-UI:#3a7a3a;--t-QA:#c0392b;--t-OPS:#666}}
+--t-SH:#4f5d75;--t-AUTH:#a04070;--t-ING:#6a5acd;--t-IDX:#2f7d6d;--t-API:#2a6fb0;--t-UI:#3a7a3a;--t-QA:#c0392b;--t-RT:#8a6d1f;--t-AG:#b5493b;--t-OPS:#666}}
 @media (prefers-color-scheme:dark){{:root:not([data-theme="light"]){{--paper:#1f2230;--card:#2d3142;--ink:#f5f5f5;--muted:#bfc0c0;--rule:rgba(245,245,245,.14);--accent:#f08a59;--soft:rgba(245,245,245,.04);
---t-SH:#9aa6c2;--t-RAG:#6cc3b0;--t-ING:#a99cf0;--t-IDX:#6cc3b0;--t-AG:#f0907f;--t-API:#79b4ef;--t-BEN:#d8b75e;--t-AUTH:#e08ab0;--t-UI:#8fd18f;--t-QA:#f39c8b;--t-OPS:#aaa}}}}
+--t-SH:#9aa6c2;--t-AUTH:#e08ab0;--t-ING:#a99cf0;--t-IDX:#6cc3b0;--t-API:#79b4ef;--t-UI:#8fd18f;--t-QA:#f39c8b;--t-RT:#d8b75e;--t-AG:#f0907f;--t-OPS:#aaa}}}}
 *{{box-sizing:border-box}}body{{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 Geist,ui-sans-serif,system-ui,-apple-system,sans-serif}}
 main{{max-width:1500px;margin:0 auto;padding:24px 16px 48px}}
 h1{{font-size:22px;margin:0 0 4px}}.meta{{color:var(--muted);font:12px ui-monospace,Menlo,monospace;margin:0 0 20px}}

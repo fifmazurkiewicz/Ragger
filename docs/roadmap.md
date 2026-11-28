@@ -1,186 +1,169 @@
 # Ragger — roadmap
 
 Kanoniczne źródło planu (agent-toolkit `planning-boards`). Tablica
-`docs/roadmap-kanban.html` to widok pochodny: najpierw zmieniaj ten plik, potem
-uruchom `python scripts/render_roadmap_kanban.py`.
+`docs/roadmap-kanban.html` jest widokiem pochodnym. Uruchamiasz ją przez
+`python scripts/roadmap_server.py` → http://127.0.0.1:8765/ (komentarze,
+decyzje).
 
-Cel: **Ragger to samodzielny serwis RAG, który po prostu działa.** Dostaje
-dokumenty, a na pytanie zwraca właściwe fragmenty z cytatami, szybko i z
-mierzalną jakością. Ma trzy tryby:
+Wizja i rejestr decyzji: `docs/vision.md`. Pipeline, ewaluacja i Langfuse:
+`docs/quality-vision.md`. Otwarte pytania: `docs/open-questions.md`.
 
-- `search`: szybka ścieżka do bota głosowego, hybrid search + rerank, p95 < 800 ms.
-- `agentic-search`: dla trudnych pytań. Przepisanie i rozbicie pytania,
-  ekstrakcja filtrów, wielokrokowe wyszukiwanie z oceną, czy zebrane dowody
-  wystarczą.
-- `answer`: odpowiedź oparta na dowodach z cytatami albo jawne „nie wiem”.
+**Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
+i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
+„nie wiem”. Każdy etap jest mierzony na golden secie. Lokalna pokazówka, a
+wszystkie modele idą przez OpenRouter.
 
-Pierwszym klientem jest SimplyBot (bankowy voicebot), korpusem startowym TOiP
-polskich banków i FAQ. Ragger nie zna jednak domeny bankowej na sztywno.
+**Pipeline MVP:** BM25 (lematy spaCy) ‖ kNN (`baai/bge-m3`) → RRF (k=60) → top 30
+→ Drex Max `noul` (próg) → Cohere `rerank-5-fast` na wszystkich ocalałych → top 5
+→ `google/gemini-3.8-flash` z cytatami.
 
-Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
-Ścieżki: `SH` wspólne · `ING` ingestion · `IDX` indeks i hybrid search ·
-`AG` warstwa agentowa · `API` API/MCP · `AUTH` konta i uprawnienia · `UI` frontend · `QA` jakość, eksperymenty, routing · `BEN` benchmark · `OPS` utrzymanie.
-
-## Architektura docelowa (do potwierdzenia w R-SH-04)
-
-```
- dokumenty (PDF/DOCX/HTML/MD)
-      │  ING: Docling → struktura → chunking po sekcjach, tabele w całości,
-      │       nagłówek kontekstowy chunka, metadane, wersja dokumentu
-      ▼
- Qdrant: named vectors  dense (wielojęzyczny)  +  sparse (BM25 / bge-m3 sparse)
-      │  IDX: Query API prefetch dense ‖ sparse → fuzja RRF → filtr payload
-      ▼
- reranker (cross-encoder wielojęzyczny)  →  top_k fragmentów z cytatami
-      ▲
-      │  AG: analiza pytania → plan → [wyszukaj → oceń wystarczalność]×≤3 → dowody
-      │
- API: /search  /agentic-search  /answer  /ingest  /collections   +  serwer MCP
-      ▲
- BEN: Rag_benchmark (adapter HTTP) + golden set → bramka regresji w CI
-```
+Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`. W kolumnie
+zależności `MVP` / `P1` oznacza zakres (D-19).
+Ścieżki: `SH` fundament · `AUTH` konta i dostęp · `ING` ingest · `IDX` wyszukiwanie ·
+`API` API · `UI` frontend · `QA` jakość i ewaluacja · `RT` router (P1) ·
+`AG` agentic (P1) · `OPS` utrzymanie.
 
 ## Kamienie milowe
 
 | ID | Kamień milowy | Status | Zależności |
 |---|---|---|---|
-| R-M0 | Fundament: repo, agent-toolkit, uv, CI, compose z Qdrant | In progress | — |
-| R-M1 | Ingestion i korpus startowy | Planned | R-M0 |
-| R-M2 | Hybrid search + rerank + `/search` (kontrakt dla SimplyBot) | Planned | R-M1 |
-| R-M3 | Golden set i benchmark w pętli | Planned | R-M2 |
-| R-M4 | Warstwa agentowa (`/agentic-search`, `/answer`) | Planned | R-M2 |
-| R-M5 | MCP, observability, hardening | Planned | R-M2 |
+| R-M0 | Fundament: repo, agent-toolkit, monorepo, CI, compose (MVP) | In progress | — |
+| R-M1 | Konta, upload i ingest PDF (MVP) | Planned | R-M0 |
+| R-M2 | Wyszukiwanie: BM25 ‖ kNN → RRF → Drex Max → Cohere (MVP) | Planned | R-M1 |
+| R-M3 | Odpowiedź, API ze streamingiem, playground (MVP) | Planned | R-M2 |
+| R-M4 | Ewaluacja: golden set, ślad dowodu per etap, Langfuse (MVP) | Planned | R-M2 |
+| R-M5 | Integracje: grupy w UI, klucze API, SimplyBot, MCP, bramka CI (P1) | Planned | R-M3, R-M4 |
+| R-M6 | Router zapytań i warstwa agentowa (P1) | Planned | R-M4 |
 
 ## Zadania
 
-### SH — wspólne / R-M0
+### SH — fundament / R-M0
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| SH-01 | Repo `~/dev/Ragger` + agent-toolkit `init/install/setup/check` (backend) | Done | 2026-11-28; `check: clean` |
+| SH-01 | Repo + agent-toolkit `init/install/setup/check` (backend) | Done | 2026-11-28; `check: clean` |
 | SH-02 | Zbudować indeks Graft (`npx -y @nanonets/graft build`) | Blocked | Wymaga uruchomienia przez właściciela |
-| SH-03 | Wcześniejsze podejście do RAG właściciela (inny komputer): przegląd i wnioski | Blocked | Czeka na właściciela |
-| SH-04 | `problem-framing` + ADR: stack (uv, FastAPI, qdrant-client), modele, budżet latencji | Ready | — |
-| SH-05 | Szkielet: uv, Python 3.12, src layout, ruff/mypy/pytest, pydantic-settings | Planned | SH-04 |
-| SH-06 | CI: rozszerzyć Gitleaks o lint/format/type/test | Planned | SH-05 |
-| SH-07 | `docker-compose`: Qdrant (przypięta wersja, wolumen) + Ragger | Planned | SH-05 |
-| SH-08 | `docs/testing-strategy.md` (`test-strategy`) z abuse case: injection w dokumentach | Planned | SH-04 |
-| SH-09 | Diagram Archify `docs/architecture/overview.*` | Done | 2026-11-28, wersja wstępna; aktualizować po decyzjach |
+| SH-03 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, budujemy od nowa |
+| SH-04 | `problem-framing` + ADR: stack, granice serwisu, budżet latencji, kontrakt API | Ready | MVP |
+| SH-05 | Szkielet monorepo: `backend/` (uv, Python 3.12, FastAPI, src layout, ruff/mypy/pytest) + `frontend/` (React + Vite + Tailwind) | Planned | MVP · SH-04 (D-27) |
+| SH-06 | CI: Gitleaks + lint/format/type/test dla backendu i frontendu | Planned | MVP · SH-05 |
+| SH-07 | `docker-compose`: Qdrant (przypięta wersja, wolumen) + backend + frontend | Planned | MVP · SH-05 (D-16) |
+| SH-08 | `.env.example`: `OPENROUTER_API_KEY`, `LANGFUSE_*`, `SENTRY_DSN`; bez sekretów w repo | Planned | MVP · SH-05 |
+| SH-09 | Diagram Archify `docs/architecture/overview.*` | Done | 2026-11-28; aktualizowany po decyzjach |
+| SH-10 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (cudze dokumenty, injection w PDF) | Planned | MVP · SH-04 |
 
-### ING — ingestion / R-M1
-
-| ID | Zadanie | Status | Zależności / uwagi |
-|---|---|---|---|
-| ING-01 | Korpus startowy: TOiP z Rag_benchmark (`toip_banks`) + FAQ/regulaminy fikcyjnego banku | Planned | SH-05 |
-| ING-02 | Parser: Docling → Markdown z zachowaniem nagłówków i tabel; fallback pdfplumber | Planned | SH-05 |
-| ING-03 | Chunking po strukturze: sekcje, tabele jako całość (wiersz + nagłówek kolumn), limit tokenów | Planned | ING-02 |
-| ING-04 | Kontekstowy nagłówek chunka (tytuł › sekcja › podsekcja); opcjonalnie streszczenie LLM (contextual retrieval) | Planned | ING-03 |
-| ING-05 | Metadane: źródło, strona, bank/wydawca, segment, typ dokumentu, data obowiązywania, hash | Planned | ING-03 |
-| ING-06 | Idempotentny re-ingest: deduplikacja po hashu, wersje dokumentów, usuwanie nieaktualnych | Planned | ING-05 |
-| ING-07 | Sanityzacja treści: dokument nigdy nie wydaje instrukcji modelowi (oznaczanie jako dane) | Planned | ING-03 |
-
-### IDX — indeks i hybrid search / R-M2
+### AUTH — konta i dostęp / R-M1, R-M5
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| IDX-01 | Kolekcja Qdrant z named vectors `dense` + `sparse` i indeksami payload pod filtry | Planned | SH-07 |
-| IDX-02 | Dense: `baai/bge-m3` przez OpenRouter na start; `text-embedding-3-large` jako wariant w benchmarku | Planned | IDX-01 (D-46) |
-| IDX-03 | Sparse: BM25 (Qdrant/fastembed, IDF modifier) lub bge-m3 sparse; obsługa polskiej fleksji | Planned | IDX-01 |
-| IDX-04 | Query API: prefetch dense i sparse → fuzja RRF (porównać z DBSF) | Planned | IDX-02, IDX-03 |
-| IDX-05 | Reranker `cohere/rerank-5-fast` przez `/api/v1/rerank`; `retrieve_k` → `top_k`; warianty: `rerank-5-pro`, Jev `noul` | Planned | IDX-04 (D-45) |
-| IDX-06 | Dobór hiperparametrów z benchmarku (chunk size, k, wagi fuzji, próg score) | Planned | BEN-03 |
-| IDX-07 | Cache embeddingów zapytań + timeouty; degradacja do samego sparse przy awarii embeddera | Planned | IDX-04 |
+| AUTH-01 | Schemat SQLite: users, groups, memberships, documents, ingest_jobs, api_keys; migracje | Planned | MVP · SH-05 (D-04) |
+| AUTH-02 | Logowanie login + hasło (argon2, sesja w cookie); pierwszy admin z CLI; zmiana własnego hasła | Planned | MVP · AUTH-01 (D-01) |
+| AUTH-03 | Admin: zakładanie użytkowników i reset haseł | Planned | MVP · AUTH-02 (D-18) |
+| AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Planned | MVP · IDX-01 (D-02) |
+| AUTH-05 | Grupy: admin zakłada i przypisuje członków; członek wrzuca dokumenty do swoich grup | Planned | P1 · AUTH-03 (D-03, D-29) |
+| AUTH-06 | Klucze API per aplikacja przypisane do grup; rotacja, odwołanie, rate limit | Planned | P1 · AUTH-05 (D-12) |
+| AUTH-07 | Testy: user nie widzi cudzych dokumentów przez search, answer, MCP ani klucz API | Planned | MVP (ACL) / P1 (klucze) · AUTH-04 |
 
-### AG — warstwa agentowa / R-M4
-
-| ID | Zadanie | Status | Zależności / uwagi |
-|---|---|---|---|
-| AG-01 | Analiza pytania: przepisanie (mowa → tekst, liczby słownie), rozbicie na podpytania | Planned | IDX-05 |
-| AG-02 | Ekstrakcja filtrów z pytania (np. bank, segment, produkt) → filtr Qdrant | Planned | AG-01, ING-05 |
-| AG-03 | Pętla: wyszukaj → oceń wystarczalność dowodów → doprecyzuj zapytanie; limit kroków i czasu | Planned | AG-01 |
-| AG-04 | Router trybów: kiedy wystarczy szybki `search`, a kiedy agentic (koszt i latencja) | Planned | AG-03 |
-| AG-05 | `answer`: odpowiedź tylko z dowodów, cytaty `[źródło, strona]`, jawne „nie wiem” | Planned | AG-03 |
-| AG-06 | Weryfikacja ugruntowania (każde zdanie odpowiedzi ma pokrycie w dowodach) | Planned | AG-05 |
-| AG-07 | (opcj.) HyDE jako narzędzie agenta, a nie domyślna ścieżka | Planned | AG-03, BEN-03 |
-
-### API — API i MCP / R-M2, R-M5
+### ING — ingest PDF / R-M1
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| API-01 | `POST /search`: fragmenty + cytaty + score + `trace_id`, wersja zwykła i streaming SSE (fragmenty po kolejnych etapach); OpenAPI jako kontrakt dla SimplyBot | Planned | IDX-05 (D-13) |
-| API-02 | `POST /ingest`, `GET/DELETE /collections`, `GET /documents` | Planned | ING-06 |
-| API-03 | `POST /answer` ze streamingiem SSE: najpierw cytowane fragmenty, potem tokeny odpowiedzi; później `POST /agentic-search` | Planned | AG-05 (D-13) |
-| API-04 | Egzekwowanie klucza API i sesji użytkownika na wszystkich endpointach | Planned | API-01, AUTH-05 |
-| API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem postępu; auth kluczem API | Planned | API-03 (D-13) |
-| API-06 | Kształt odpowiedzi pod narzędzie webhook ElevenLabs (krótki tekst + cytaty) | Planned | API-01 |
+| ING-01 | Upload PDF + kolejka w procesie + tabela jobów + postęp przez SSE | Planned | MVP · AUTH-01 (D-05, D-23) |
+| ING-02 | Docling → Markdown z nagłówkami i tabelami, bez OCR (OCR jako wariant benchmarku) | Planned | MVP · ING-01 (D-24) |
+| ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Planned | MVP · ING-02 (D-06) |
+| ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | MVP · ING-03 (D-22) |
+| ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Planned | MVP · ING-03 |
+| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | MVP · ING-03 |
+| ING-07 | Wariant: strukturalny + kontekst LLM per chunk (contextual retrieval) | Planned | P1 · QA-06 (D-06) |
 
-### BEN — benchmark / R-M3
-
-| ID | Zadanie | Status | Zależności / uwagi |
-|---|---|---|---|
-| BEN-01 | Naprawić Rag_benchmark: `qdrant_hybrid` robi tylko dense; `client.search` → `query_points` | Ready | — |
-| BEN-02 | Golden set PL: ~150 pytań (opłaty, karty, logowanie) z oczekiwanym fragmentem i odpowiedzią | Planned | ING-01 |
-| BEN-03 | Uruchamianie benchmarku na prawdziwym pipeline Raggera; forma do decyzji (Q-13) | Planned | API-01 (D-30) |
-| BEN-04 | Macierz eksperymentów: chunking × embedder × dense/sparse/hybrid × reranker × agentic | Planned | BEN-02, BEN-03 |
-| BEN-05 | Metryki: hit_rate@k, MRR, nDCG, context_recall, faithfulness, latency p95, koszt/zapytanie | Planned | BEN-04 |
-| BEN-06 | Pytania „z mowy” (transkrypcje STT z błędami) jako osobny podzbiór | Planned | BEN-02 |
-| BEN-07 | Bramka regresji w CI na małym podzbiorze (blokuje merge przy spadku) | Planned | BEN-05, SH-06 |
-| BEN-08 | (opcj.) Qdrant vs pgvector na tym samym golden secie | Planned | BEN-04 |
-
-### AUTH — konta, grupy, uprawnienia / R-M2
+### IDX — wyszukiwanie / R-M2
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| AUTH-01 | Schemat SQLite: users, groups, memberships, documents, api_keys, ingest_jobs; migracje | Planned | SH-05 (D-04) |
-| AUTH-02 | Proste logowanie login + hasło (argon2, sesja w cookie); pierwszy admin z komendy CLI; zmiana własnego hasła | Planned | AUTH-01 (D-01) |
-| AUTH-03 | Role admin / user; admin zakłada użytkowników i grupy, przypisuje członków, resetuje hasła | Planned | AUTH-02 (D-03, D-18) |
-| AUTH-04 | ACL: dokument prywatny albo grupowy; filtr owner/group w każdym zapytaniu do Qdrant | Planned | AUTH-03, IDX-01 (D-02) |
-| AUTH-05 | Klucze API per aplikacja przypisane do grup: tworzenie, rotacja, odwołanie, rate limit | Planned | AUTH-03 (D-12) |
-| AUTH-06 | Testy: user nie widzi cudzych dokumentów przez search/answer/MCP ani przez klucz API | Planned | AUTH-04, AUTH-05 |
+| IDX-01 | Kolekcja Qdrant: named vectors `dense` (1024) + `sparse` (BM25, modyfikator IDF), indeksy payload (ACL, dokument) | Planned | MVP · SH-07 |
+| IDX-02 | Embeddingi `baai/bge-m3` przez OpenRouter (ingest i zapytania), cache embeddingów zapytań | Planned | MVP · IDX-01 (D-46) |
+| IDX-03 | Zapytanie batch: BM25 top 50 i kNN top 50 z filtrem ACL | Planned | MVP · IDX-02, ING-04 |
+| IDX-04 | RRF w kodzie (k=60, wagi 1/1) → top 30; pozycje z obu list w trace'ie | Planned | MVP · IDX-03 (D-49) |
+| IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) (start 0,5), min 5, max 30 | Planned | MVP · IDX-04 (D-47, D-48, D-50) |
+| IDX-06 | Cohere `rerank-5-fast` na wszystkich kandydatach, którzy przeszli Drex Max | Planned | MVP · IDX-05 (D-45, D-50) |
+| IDX-07 | Obiekt śladu etapów: lista kandydatów (ID, rank, score, P) po każdym etapie, zwracana w trybie debug i zapisywana w trace'ie | Planned | MVP · IDX-04 |
+| IDX-08 | Budżety czasu i fallbacki: bez Drex Max → Cohere na top 30; bez Cohere → kolejność Drex Max/RRF; oznaczenie w trace'ie | Planned | MVP · IDX-06 |
 
-### UI — frontend testowy / R-M2
-
-| ID | Zadanie | Status | Zależności / uwagi |
-|---|---|---|---|
-| UI-01 | React + Vite + Tailwind: logowanie, zmiana własnego hasła | Planned | AUTH-02 (D-11) |
-| UI-02 | Upload PDF + lista dokumentów ze statusem ingestu i widocznością (prywatny/grupa) | Planned | API-02 |
-| UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + fragmenty ze score każdego etapu (BM25, kNN, RRF, rerank) | Planned | API-01, API-03 |
-| UI-04 | Panel admina: użytkownicy (z resetem hasła), grupy, klucze API | Planned | AUTH-03, AUTH-05 |
-| UI-05 | Ocena wyniku w playgroundzie (dobry/zły + oczekiwany fragment) → zasila golden set | Planned | UI-03, BEN-02 |
-
-### QA — jakość, eksperymenty i routing / R-M3
+### API — odpowiedź i API / R-M3, R-M5
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| QA-01 | Langfuse w docker-compose (profil `obs`) + klucze w `.env.example` | Planned | SH-07 (D-31, Q-14) |
-| QA-02 | Trace per zapytanie: span na etap (router, BM25, kNN, RRF, filtr, rerank, answer) z czasami i score'ami | Planned | QA-01, API-01 |
-| QA-03 | Prompty w Langfuse (`answer`, `router`, `rerank`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | QA-01 (Q-20) |
-| QA-04 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `must_abstain`) + walidator | Planned | SH-05 (Q-13) |
-| QA-05 | Sync golden setu: repo → dataset Langfuse i testy promptfoo | Planned | QA-01, QA-04 |
-| QA-06 | `ragger bench`: metryki per etap, baseline, werdykt poprawa / bez zmian / regresja, raport z listą zmienionych przypadków | Planned | QA-04, API-03 (Q-15) |
-| QA-07 | Promptfoo: konfiguracja (provider HTTP Ragger, prompty `langfuse://`, asercje faktów i cytatów) | Planned | QA-03, QA-05 |
-| QA-08 | Kalibracja sędziów LLM na 20 ręcznie ocenionych przypadkach | Planned | QA-06 |
-| QA-09 | Bramka w CI: podzbiór ~20 przypadków przy PR | Planned | QA-06, SH-06 |
-| QA-10 | Router zapytań: kaskada reguły → embeddingi → mały LLM; metryka trafności w benchmarku | Planned | IDX-04 (Q-16, Q-17, Q-18) |
-| QA-11 | Pre-filter decyzyjny: `noul` na fragment przez OpenRouter Decisions API (start `nace-ai/drex-max`), 30 → 10 przed Cohere; porównanie 5 modeli decyzyjnych i wariantu bez filtra w benchmarku | Planned | IDX-04, IDX-05 (D-47, D-48) |
-| QA-12 | Playground: link do trace'u, „dodaj do golden setu”, widok ostatniego werdyktu | Planned | UI-03, QA-06 |
-| QA-13 | Ocena online: LLM-sędzia ocenia próbkę prawdziwych zapytań, score w Langfuse | Planned | QA-02, QA-08 (D-42) |
-| QA-14 | Kciuk 👍/👎 w UI → score w Langfuse; 👎 trafia do kolejki kandydatów golden setu | Planned | UI-03, QA-02 (D-42) |
-| QA-15 | (P1) Eksperyment: Basal lokalnie (basal-serve, MLX) vs Jev przez OpenRouter — trafność, latencja i obciążenie Maca | Planned | D-43 |
+| API-01 | `POST /search` (SSE: fragmenty po kolejnych etapach) + `trace_id`; OpenAPI jako kontrakt | Planned | MVP · IDX-06 (D-13) |
+| API-02 | `POST /answer` (SSE: najpierw cytowane fragmenty, potem tokeny) — `google/gemini-3.8-flash`, cytaty [n] + lista źródeł, jawne „nie wiem” | Planned | MVP · API-01 (D-26, D-28) |
+| API-03 | `POST /ingest`, `GET/DELETE /documents`, status jobów | Planned | MVP · ING-05 |
+| API-04 | Egzekwowanie sesji i kluczy API na wszystkich endpointach | Planned | MVP (sesje) / P1 (klucze) · AUTH-02 |
+| API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | Planned | P1 · API-02, AUTH-06 (D-13) |
+
+### UI — frontend / R-M3
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| UI-01 | Logowanie i zmiana własnego hasła | Planned | MVP · AUTH-02 (D-11) |
+| UI-02 | Upload PDF, lista dokumentów, status ingestu | Planned | MVP · API-03 |
+| UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | Planned | MVP · API-02, IDX-07 |
+| UI-04 | Panel admina: użytkownicy i reset haseł (MVP); grupy i klucze API (P1) | Planned | MVP/P1 · AUTH-03, AUTH-05 |
+| UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | Planned | MVP · UI-03, QA-01 |
+| UI-06 | Widok ostatniego werdyktu benchmarku (lejek per etap, case'y z regresją) | Planned | P1 · QA-08 |
+
+### QA — jakość i ewaluacja / R-M4
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| QA-01 | Langfuse Cloud: trace per zapytanie, span per etap z kandydatami, czasem i kosztem | Planned | MVP · IDX-07 (D-31, D-35) |
+| QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | MVP · QA-01 (D-32, D-40) |
+| QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`) + walidator | Planned | MVP · SH-05 (D-39) |
+| QA-04 | Golden set: LLM generuje ~150 kandydatów z chunków → weryfikacja w kolejce adnotacji → cel 80–100 | Planned | MVP · QA-03, ING-05 (D-21, D-33) |
+| QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Planned | MVP · QA-03 |
+| QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Planned | MVP · QA-05, IDX-07 |
+| QA-07 | Metryki deterministyczne per etap: hit@1/5/10, recall@k, MRR, nDCG@10, precyzja filtra Drex Max, latencja, koszt | Planned | MVP · QA-06 |
+| QA-08 | Werdykt per etap vs baseline z `main` (tolerancje, ≥3 case'y dobrze→źle) i raport z listą case'ów | Planned | MVP · QA-07 (D-38) |
+| QA-09 | RAGAS + DeepEval: metryki kontekstowe na każdej liście kandydatów i metryki odpowiedzi; pełny przebieg ręcznie lub nocą | Planned | MVP · QA-06 |
+| QA-10 | Sync golden setu: repo → dataset Langfuse; każdy przebieg = eksperyment z nazwą konfiguracji | Planned | MVP · QA-01, QA-03 |
+| QA-11 | Kalibracja sędziów LLM na 20 ręcznie ocenionych case'ach | Planned | MVP · QA-09 |
+| QA-12 | Promptfoo: provider HTTP Raggera, prompty `langfuse://`, asercje faktów i cytatów | Planned | P1 · QA-02, QA-10 |
+| QA-13 | Ocena online: LLM-sędzia na ~10% prawdziwych zapytań, score w Langfuse | Planned | P1 · QA-01, QA-11 |
+| QA-14 | Kolejki adnotacji: odpowiedzi z 👎, rozbieżni sędziowie, kandydaci do golden setu | Planned | MVP · UI-05, QA-01 |
+| QA-15 | Dashboard Langfuse: latencja i koszt per etap, fallbacki, rozkład P(tak), odsetek „nie wiem” | Planned | P1 · QA-01 |
+| QA-16 | Porównanie wariantów w benchmarku: 5 modeli decyzyjnych, bez filtra, `rerank-5-pro`, `text-embedding-3-large`, parametry RRF | Planned | P1 · QA-08 (D-46, D-48) |
+| QA-17 | Bramka w CI: podzbiór ~20 case'ów, metryki deterministyczne | Planned | P1 · QA-08, SH-06 |
+| QA-18 | Eksperyment: Basal lokalnie vs Drex Max | Planned | P1 · QA-16 (D-43) |
+
+### RT — router zapytań / R-M6
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| RT-01 | Klasyfikacja Drex Max `choice` (klasy z `quality-vision.md` §6) w trybie „tylko logowanie” | Planned | P1 · QA-06 (Q-17, Q-18) |
+| RT-02 | Trafność routera w benchmarku na `query_class` z golden setu | Planned | P1 · RT-01 |
+| RT-03 | Ścieżki `out_of_scope` i `clarify` (bez wyszukiwania) | Planned | P1 · RT-02 |
+| RT-04 | Ścieżka `lookup` (waga BM25 ↑, chunki-tabele) | Planned | P1 · RT-02 |
+| RT-05 | Ścieżka `comparison` (rozbicie na podzapytania per encja) | Planned | P1 · RT-02 |
+| RT-06 | Ścieżki `procedural` i `overview` | Planned | P1 · RT-02 |
+
+### AG — warstwa agentowa / R-M6
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| AG-01 | Przepisanie zapytania (mowa → tekst, liczby słownie, parafrazy) | Planned | P1 · QA-08 (D-15) |
+| AG-02 | Pętla „szukaj → oceń wystarczalność (Drex Max `noul`) → doprecyzuj”, maks. 3 kroki | Planned | P1 · AG-01 |
+| AG-03 | Weryfikacja ugruntowania odpowiedzi (Drex Max `noul` per zdanie) | Planned | P1 · API-02 |
 
 ### OPS — utrzymanie / R-M5
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| OPS-01 | Tracing per zapytanie: kroki agenta, użyte filtry, score, czasy (OpenTelemetry/Langfuse) | Planned | API-01 |
-| OPS-02 | Sentry SDK + test braku treści zapytań i dokumentów w eventach | Planned | SH-05 |
-| OPS-03 | Snapshoty i backup kolekcji Qdrant; aliasy kolekcji do podmiany bez przestoju | Planned | IDX-01 |
-| OPS-04 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, re-benchmark przed zmianą modelu | Planned | SH-01 |
+| OPS-01 | Sentry: błędy serwisu i niedostępność OpenRoutera/Qdranta; test braku treści zapytań i dokumentów w eventach | Planned | MVP · SH-05 (D-42) |
+| OPS-02 | Snapshoty kolekcji Qdrant i aliasy do podmiany bez przestoju | Planned | P1 · IDX-01 |
+| OPS-03 | Re-benchmark przed zmianą modelu lub promptu na `production` | Planned | P1 · QA-08 |
+| OPS-04 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | SH-01 |
 
 ## Komentarze
 
 Najprościej: `python scripts/roadmap_server.py` i przycisk „+ komentarz” na karcie. Ręcznie: dopisuj komentarze do zadań poniżej, jeden na linię, w formacie
 `- **ID-ZADANIA** (data, autor): treść`. Tablica pokaże je na karcie zadania.
 
-- **BEN-01** (2026-11-28, Claude): przykładowy komentarz — format działa, można usunąć.
 - **SH-03** (2026-11-28, Filip): nie mam żadnego projektu - budujemy od nowa Raggera

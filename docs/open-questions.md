@@ -249,33 +249,33 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** własna: Basal (https://basal.si5.pl, github.com/rkinas/basal, Apache 2.0): lokalny model decyzyjny PL/EN (rodzina basal-2.0 na bazie Bielika: mini 1.5B, 4.5B, max 11B), serwer basal-serve z endpointami /v1/decisions i /v1/basal oraz MCP. Zwraca wybór z opcji podanych w zapytaniu, z prawdopodobieństwami i skalibrowaną pewnością; NIE generuje tekstu i NIE jest klasycznym rerankerem. W Mac działa przez MLX/MPS. (2026-11-28)
 
-## Q-17 · Jak implementujemy router zapytań?
-- Zakres: MVP
+## Q-17 · Router zapytań: jak klasyfikujemy?
+- Zakres: P1
 - Obszar: Wyszukiwanie
 - Status: Otwarte
 
-**Biznes:** Router ma kierować zapytania na właściwe ścieżki, szybko (voicebot) i tanio. Pomyłka kosztuje słabszą odpowiedź, a nie błędną akcję.
+**Biznes:** Router ma kierować pytania na strategię wyszukiwania, która najlepiej do nich pasuje, bez dokładania odczuwalnego opóźnienia. Pomyłka routera daje słabszą odpowiedź, a nie błędną akcję, więc przy niepewności wystarczy bezpieczna ścieżka domyślna.
 
-**Technika:** Kaskada „reguły → embeddingi → mały LLM” zwykle daje dobrą trafność przy małej liczbie drogich wywołań. Fine-tune małego modelu wymaga kilkuset etykiet, które możemy zebrać z trace'ów Langfuse.
+**Technika:** Drex Max już działa w pipeline (filtr kandydatów), a pojedyncze `choice` to ok. 0,25 s i ułamek centa. Klasyfikator na embeddingach wymaga zebranych przykładów. LLM daje +0,5–1 s. Szczegóły w `docs/quality-vision.md` §6.
 
-1. **Kaskada: reguły → embeddingi → Jev `choice` (rekomendowane)** — kilka ms dla większości zapytań, LLM tylko przy niskiej pewności; trafność w benchmarku.
-2. **Zawsze mały LLM (OpenRouter)** — najmniej kodu, +200–400 ms na każde zapytanie.
-3. **Fine-tune małego modelu od razu** — najszybszy w runtime; najpierw trzeba zebrać i oznaczyć dane.
+1. **Reguły + Drex Max `choice`, przy niskiej pewności ścieżka domyślna (rekomendowane)** — reguły łapią oczywistości (puste, jedno słowo), resztę klasyfikuje Drex Max z opisem klas; najpierw tylko logowanie, ścieżki włączane po zysku w benchmarku.
+2. **Sam LLM (Gemini Flash) ze structured output** — elastyczniej (może od razu przepisać zapytanie), wolniej i drożej.
+3. **Bez routera w P1** — jedna ścieżka dla wszystkich; router dopiero, gdy benchmark pokaże klasy z wyraźnie słabszymi wynikami.
 
 **Odpowiedź:** —
 
-## Q-18 · Klasy zapytań i ścieżki w Raggerze
-- Zakres: MVP
+## Q-18 · Klasy zapytań w Raggerze
+- Zakres: P1
 - Obszar: Wyszukiwanie
 - Status: Otwarte
 
-**Biznes:** Każda klasa powinna mieć inną, uzasadnioną ścieżkę. W przeciwnym razie router nie daje zysku.
+**Biznes:** Klasa zapytania to **typ potrzeby informacyjnej**, a nie temat. Tematy (karty, kredyty) załatwiają grupy i filtry. Klasa mówi, jak szukać: konkretnej liczby w tabeli, instrukcji krok po kroku czy porównania dwóch rzeczy.
 
-**Technika:** Proponowane klasy i ścieżki są w `docs/quality-vision.md` (sekcja 5.1). SimplyBot przekazuje podpowiedź `query_class`, a Ragger wtedy pomija własną klasyfikację.
+**Technika:** Proponowane klasy i ścieżki: `lookup` (BM25 ↑, tabele, kontekst top 3), `procedural` (kNN ↑, sąsiednie chunki sekcji), `comparison` (podzapytania per encja), `overview` (metadane i nagłówki, odpowiedź jako lista), `clarify` (bez wyszukiwania, prośba o doprecyzowanie), `out_of_scope` (odmowa bez LLM). Kolejność włączania: `out_of_scope`/`clarify` → `lookup` → `comparison` → `procedural` → `overview`.
 
-1. **5 klas: lookup, procedura, porównanie, doprecyzowanie, poza zakresem (rekomendowane)** — każda z własną ścieżką; `comparison` z rozbiciem na podzapytania w P1.
+1. **6 klas z propozycji, włączane po kolei (rekomendowane)** — każda z inną ścieżką; włączamy tylko te, które w benchmarku dają zysk.
 2. **3 klasy: wyszukaj, doprecyzuj, odmów** — tylko bramka przed wyszukiwaniem, jedna ścieżka wyszukiwania.
-3. **Klasy z danych** — start bez routera, klasy wyłonione z trace'ów po kilku tygodniach.
+3. **4 klasy: lookup, procedural, comparison, poza zakresem** — bez `overview` i `clarify` na start.
 
 **Odpowiedź:** —
 
