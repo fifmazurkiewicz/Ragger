@@ -473,3 +473,153 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 3. **Zawsze trzeba wybrać zakres** — bez domyślnego.
 
 **Odpowiedź:** opcja 1: Domyślnie wszystko, do czego mam dostęp, z opcjonalnym zawężeniem `scope` (2026-11-28)
+
+## Q-32 · Chunking: rozmiar i LLM przy indeksowaniu (rekomendacja)
+- Zakres: MVP
+- Obszar: Ingest
+- Status: Otwarte
+
+**Biznes:** Poprosiłeś o rekomendację i dobre praktyki (Q-29). Chunk to jednostka, którą znajduje wyszukiwarka i którą widzi LLM. Za mały gubi kontekst (np. nagłówek tabeli), za duży rozmywa trafność i podnosi koszt Cohere i LLM.
+
+**Technika:** Dobre praktyki: (1) **cięcie po strukturze** dokumentu (sekcje, nagłówki z Docling), nie po liczbie znaków; (2) **ścieżka nagłówków doklejona do chunka** („Taryfa › Karty › Wypłaty”); (3) **tabele nigdy nie są rozcinane w połowie wiersza**, duże tabele idą grupami wierszy z powtórzonym nagłówkiem kolumn; (4) **small-to-big**: szukamy po małych chunkach (~300–400 tokenów), a LLM dostaje całą sekcję-rodzica (do ~1500 tokenów) dla top-5; (5) overlap ~10–15% tylko dla prozy; (6) **LLM przy indeksowaniu**: tzw. contextual retrieval, czyli LLM (Gemini Flash) pisze 1–2 zdania kontekstu dla każdego chunka na podstawie całego dokumentu, a ten kontekst dokleja się przed embeddingiem i BM25. Anthropic raportował, że wyraźnie zmniejsza to liczbę pominiętych fragmentów. Koszt rośnie z liczbą chunków, ale cache promptu z dokumentem go obniża. Dalej: LLM wyciąga metadane (produkt, data obowiązywania) i przykładowe pytania do chunka.
+
+1. **MVP: struktura + nagłówki + small-to-big (~350 / sekcja ≤1500), tabele wierszami; contextual retrieval LLM jako pierwszy wariant w benchmarku (rekomendowane)** — deterministyczny start, LLM włączamy, gdy pokaże zysk.
+2. **Od razu z LLM (contextual retrieval) w MVP** — prawdopodobnie lepsza trafność od początku, wolniejszy i droższy ingest.
+3. **Prosto: stałe ~500 tokenów po sekcjach, bez small-to-big** — mniej logiki, gorzej dla długich sekcji.
+
+**Odpowiedź:** —
+
+## Q-33 · Czat Raggera: czy zapisujemy rozmowy?
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** Ragger ma być chatbotem z historią (D-75). Chodzi o to, czy po odświeżeniu strony rozmowy są dalej dostępne i czy można do nich wrócić, jak w ChatGPT.
+
+**Technika:** Rozmowy w SQLite (tytuł, tury, `trace_id` każdej odpowiedzi, zakres wyszukiwania) z listą po lewej stronie. Alternatywnie tylko w pamięci przeglądarki. Trace'y i tak są w Langfuse.
+
+1. **Zapisane rozmowy per użytkownik, lista po lewej, usuwanie rozmowy (rekomendowane)**
+2. **Tylko bieżąca sesja w przeglądarce** — prościej, historia ginie po zamknięciu.
+3. **Zapisane, ale admin widzi rozmowy wszystkich** — wgląd w użycie, mniej prywatności.
+
+**Odpowiedź:** —
+
+## Q-34 · Co, gdy przez próg 0,75 przejdzie mało fragmentów?
+- Zakres: MVP
+- Obszar: Wyszukiwanie
+- Status: Otwarte
+
+**Biznes:** Próg 0,75 (D-77) jest wysoki. Czasem przejdzie 1–3 fragmentów, a czasem żaden, choć dobry fragment był na liście z niższym P(tak).
+
+**Technika:** Zero ocalałych → „nie wiem” bez LLM (Q-25). Przy 1–4 Cohere ma mało materiału. Można dobrać kilka najlepszych poniżej progu albo przyjąć wynik. Benchmark pokaże, ile dowodów odpada przy 0,75.
+
+1. **0 → „nie wiem”; 1–4 → Cohere tylko na nich (rekomendowane)** — próg traktujemy dosłownie, a benchmark zmierzy koszt.
+2. **Zawsze minimum 3: dobieramy najlepszych poniżej progu** — mniej „nie wiem”, ryzyko słabszego kontekstu.
+3. **Zero → druga próba z progiem 0,5** — więcej trafień kosztem dodatkowego czasu.
+
+**Odpowiedź:** —
+
+## Q-35 · „Wypowiedzenie zapytania” w UI Raggera — głos czy tekst?
+- Zakres: MVP
+- Obszar: UI
+- Status: Otwarte
+
+**Biznes:** W Q-26 napisałeś o „możliwości wypowiedzenia zapytania i konwersacji przez UI Raggera”. Nie wiem, czy chodzi o mówienie do mikrofonu, czy o zadawanie pytań w czacie.
+
+**Technika:** Dyktowanie: przycisk mikrofonu, STT (ElevenLabs jak w SimplyBot albo wbudowane w przeglądarkę), tekst trafia do pola pytania. Pełna rozmowa głosowa to już zakres SimplyBota.
+
+1. **Czat tekstowy + przycisk dyktowania przez ElevenLabs STT (rekomendowane)**
+2. **Tylko czat tekstowy** — głos zostaje w SimplyBot.
+3. **Pełna rozmowa głosowa także w Raggerze** — dubluje SimplyBota.
+
+**Odpowiedź:** —
+
+## Q-36 · Klasa `chitchat`: jak odpowiadamy?
+- Zakres: MVP
+- Obszar: Router
+- Status: Otwarte
+
+**Biznes:** Na „cześć” albo „dzięki” Ragger powinien odpowiedzieć naturalnie, ale nie udawać, że zna odpowiedzi spoza dokumentów.
+
+**Technika:** Krótki prompt `chitchat` w Langfuse (bez kontekstu), odpowiedź 1–2 zdania z delikatnym kierowaniem na dokumenty („w czym mogę pomóc w Twoich dokumentach?”). Alternatywnie stałe szablony.
+
+1. **Krótki LLM z promptem `chitchat`, bez wyszukiwania (rekomendowane)**
+2. **Stałe szablony** — zero kosztu, mniej naturalnie.
+3. **Traktuj jak `refuse`** — każda luźna rozmowa to grzeczna odmowa.
+
+**Odpowiedź:** —
+
+## Q-37 · Klasa `clarify`: kto formułuje pytanie doprecyzowujące?
+- Zakres: MVP
+- Obszar: Router
+- Status: Otwarte
+
+**Biznes:** Dobre dopytanie oszczędza rundę („Chodzi o przelew krajowy czy zagraniczny?”). Ogólne „Doprecyzuj pytanie” irytuje.
+
+**Technika:** LLM dostaje pytanie, historię i ewentualnie nazwy grup użytkownika, po czym formułuje jedno konkretne dopytanie, najlepiej z 2–3 propozycjami. Szablon jest tańszy, ale ogólny.
+
+1. **LLM formułuje jedno dopytanie z 2–3 propozycjami (rekomendowane)**
+2. **Szablon** — „Czy możesz doprecyzować, czego dotyczy pytanie?”
+3. **Bez `clarify` — próbujemy wyszukać i ewentualnie mówimy „nie wiem”**
+
+**Odpowiedź:** —
+
+## Q-38 · Langfuse loguje wszystko — także treść?
+- Zakres: MVP
+- Obszar: Jakość
+- Status: Otwarte
+
+**Biznes:** Logujemy wszystko (D-76), a Langfuse jest w chmurze (D-35). Pytania użytkowników i fragmenty dokumentów trafiają więc do dostawcy. Przy publicznych i fikcyjnych dokumentach to akceptowalne, ale warto to świadomie potwierdzić.
+
+**Technika:** Pełna treść daje najlepszą diagnostykę (widać, który fragment był na której pozycji). Alternatywa: maskowanie wzorców PII (PESEL, IBAN, e-mail, telefon) przed wysłaniem albo tylko ID fragmentów zamiast tekstu.
+
+1. **Pełna treść, z maskowaniem wzorców PII w pytaniach (rekomendowane)**
+2. **Pełna treść bez maskowania** — lokalna pokazówka, fikcyjne dane.
+3. **Tylko ID fragmentów i metryki** — bez tekstu w Langfuse, słabsza diagnostyka.
+
+**Odpowiedź:** —
+
+## Q-39 · Na jakich dokumentach budujemy pierwszy golden set?
+- Zakres: MVP
+- Obszar: Jakość
+- Status: Otwarte
+
+**Biznes:** Golden set potrzebuje konkretnych dokumentów, a korpusu nie ustalaliśmy z góry (Q-02). Bez pierwszego zestawu nie zmierzymy niczego.
+
+**Technika:** Rag_benchmark ma scraper publicznych TOiP 10 banków (linki do sprawdzenia). Ich gęste tabele to dobry test chunkingu i BM25. Do tego mogą dojść Twoje PDF-y.
+
+1. **TOiP 3–5 banków ze scrapera Rag_benchmark jako grupa „banki-toip” (rekomendowane)**
+2. **Twoje własne PDF-y** — podasz, jakie.
+3. **Mieszanka: TOiP + 2–3 Twoje dokumenty innego typu (np. regulamin, instrukcja)**
+
+**Odpowiedź:** —
+
+## Q-40 · Ile historii rozmowy bierzemy do przepisania pytania?
+- Zakres: MVP
+- Obszar: API
+- Status: Otwarte
+
+**Biznes:** Za mało historii i „a w banku B?” nie zadziała. Za dużo i stare wątki mieszają się z nowym pytaniem.
+
+**Technika:** Przepisanie (LLM) dostaje ostatnie N tur i zwraca samodzielne pytanie, które trafia do BM25 i kNN oraz jest widoczne w lejku etapów. Bez historii przepisanie jest pomijane.
+
+1. **Ostatnie 6 tur (3 pytania + 3 odpowiedzi), odpowiedzi skrócone (rekomendowane)**
+2. **Ostatnie 2 tury** — taniej, krótsze nawiązania.
+3. **Cała rozmowa** — pełny kontekst, rosnący koszt.
+
+**Odpowiedź:** —
+
+## Q-41 · Limity uploadu
+- Zakres: MVP
+- Obszar: Ingest
+- Status: Otwarte
+
+**Biznes:** Lokalna pokazówka, ale bez limitów jeden duży plik może zablokować kolejkę ingestu na długo.
+
+**Technika:** Docling na CPU przetwarza duży PDF w minutach. Kolejka działa w procesie (D-23), więc wiele dużych plików ustawia się w kolejce. Limity sprawdzane przed przyjęciem pliku.
+
+1. **Do 50 MB i 300 stron na plik, do 20 plików w paczce, 2 ingesty naraz (rekomendowane)**
+2. **Bez limitów** — lokalnie i tak tylko Ty.
+3. **Ostrożnie: 20 MB, 100 stron, 5 plików, 1 ingest naraz**
+
+**Odpowiedź:** —
