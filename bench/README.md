@@ -1,0 +1,32 @@
+# ragger-bench — golden set
+
+Samodzielny pakiet (uv, Python 3.12) do budowy i walidacji golden setu Raggera
+(QA-03, QA-04). Format case'u: `docs/quality-vision.md` §2; decyzje D-105–D-109.
+
+```bash
+cd bench
+uv sync                                   # + `--extra extract` dla Doclinga
+uv run ragger-bench import ../dane/manifest.yaml --bank-id pko   # manifest pobranego korpusu
+uv run ragger-bench extract               # Docling → corpus/pages/<doc>.json (sprawdza sha256)
+uv run ragger-bench generate --dry-run    # plan kwot, bez kosztów
+uv run ragger-bench generate              # PŁATNE: OpenRouter, wymaga OPENROUTER_API_KEY; zapis po każdym wywołaniu, stop przy 401/402/429
+uv run ragger-bench review                # http://127.0.0.1:8766 — akceptuj / popraw / odrzuć
+uv run ragger-bench promote               # zaakceptowani → golden/golden-v1.yaml
+uv run ragger-bench validate golden/golden-v1.yaml [--schema-only]
+```
+
+Pliki:
+
+| Ścieżka | W repo | Zawartość |
+|---|---|---|
+| `corpus/manifest.yaml` | tak | `id`, `file` (względem `corpus/`), `url`, `bank`, `type`, `version_date`, `sha256`, `pages` |
+| `../dane/`, `corpus/pdf/` | nie | PDF-y korpusu (i manifest agenta pobierającego) |
+| `corpus/pages/` | nie | tekst stron z Doclinga (markdown, tabele z `|`) |
+| `golden/candidates.yaml` | tak | kandydaci z generatora + status przeglądu |
+| `golden/golden-v1.yaml` | tak | zaakceptowane case'y |
+
+Klucz `OPENROUTER_API_KEY` ustaw lokalnie (np. `export` albo `.env` poza repo,
+zob. `.env.example`). Generator nie zapisuje klucza ani treści błędów dostawcy.
+
+Testy: `uv run pytest`, `uv run ruff check .`, `uv run mypy` — cookbook w
+`docs/testing-strategy.md` §7.

@@ -8,3 +8,11 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 qdrant_storage/
+
+# Korpusy dokumentów (PDF, manifesty) — lokalnie, nie w repo
+/dane/
+
+# Bench: local PDFs and derived page text (D-108); bench/corpus/manifest.yaml is tracked.
+bench/corpus/pdf/
+bench/corpus/pages/
+bench/golden/.*.lock

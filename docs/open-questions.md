@@ -684,6 +684,8 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** własna: jeszcze nie wiem (2026-11-28)
 
+**Aktualizacja (2026-11-29):** właściciel wybrał mieszankę tabel i prozy z 3–5 banków (żeby były pytania porównawcze). Pobrany korpus PKO BP: 119 PDF w `dane/`. Zweryfikowane kandydatury mBank i ING: `.agent/context/changes/golden-set-v1/research.md`.
+
 ## Q-46 · Bez limitów uploadu: jak pracuje kolejka?
 - Zakres: MVP
 - Obszar: Ingest

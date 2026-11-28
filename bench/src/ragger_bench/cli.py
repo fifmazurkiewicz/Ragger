@@ -1,0 +1,234 @@
+"""ragger-bench CLI: validate, extract, generate, review, promote."""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import os
+import re
+import sys
+import webbrowser
+from pathlib import Path
+
+from .models import Candidate, Kind, Manifest
+from .store import (
+    CandidateFileError,
+    Paths,
+    load_candidates,
+    load_manifest,
+    load_yaml,
+    update_candidates,
+)
+from .validate import PageCache, Report, validate_file
+
+
+def _print_report(report: Report) -> int:
+    for where, msg in report.errors:
+        print(f"  ✗ {where}: {msg}")
+    status = "OK" if report.ok else f"{len(report.errors)} błędów"
+    print(f"Sprawdzono {report.checked} case'ów: {status}")
+    return 0 if report.ok else 1
+
+
+def cmd_validate(args: argparse.Namespace, paths: Paths) -> int:
+    refs = load_manifest(paths.manifest).by_ref()
+    pages = None if args.schema_only else PageCache(paths.pages_dir)
+    return _print_report(validate_file(Path(args.file), refs, pages))
+
+
+def cmd_import(args: argparse.Namespace, paths: Paths) -> int:
+    from .importer import import_manifest, merge
+    from .store import atomic_write, dump_yaml
+
+    imported = import_manifest(Path(args.source), paths.corpus_dir, args.bank_id)
+    current = load_manifest(paths.manifest) if paths.manifest.exists() else Manifest(documents=[])
+    merged = merge(current, imported)
+    atomic_write(paths.manifest, dump_yaml(merged.model_dump(mode="json")))
+    undated = sum(1 for e in imported if e.version_date is None)
+    print(f"Zaimportowano {len(imported)} dokumentów ({undated} bez daty) → {paths.manifest}")
+    return 0
+
+
+def cmd_extract(args: argparse.Namespace, paths: Paths) -> int:
+    from .extract import extract
+
+    manifest = load_manifest(paths.manifest)
+    failed = 0
+    for entry in manifest.documents:
+        if args.doc and entry.id not in args.doc:
+            continue
+        try:
+            built = extract(entry, paths.corpus_dir, paths.pages_dir, force=args.force)
+            print(f"  {'✓' if built else '='} {entry.id}")
+        except (FileNotFoundError, ValueError, RuntimeError) as exc:
+            failed += 1
+            print(f"  ✗ {entry.id}: {exc}")
+    return 1 if failed else 0
+
+
+def _golden_ids(paths: Paths) -> set[str]:
+    ids: set[str] = set()
+    for f in sorted((paths.root / "golden").glob("golden-v*.yaml")):
+        data = load_yaml(f) or {}
+        ids |= {str(c.get("id")) for c in data.get("cases") or [] if isinstance(c, dict)}
+    return ids
+
+
+def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
+    from .generate import DEFAULT_MODEL, LLMError, OpenRouterLLM, generate, plan_quotas
+
+    manifest = load_manifest(paths.manifest)
+    existing = load_candidates(paths.candidates)
+    quotas = plan_quotas(args.total)
+    print("Plan:", ", ".join(f"{k.value}={v}" for k, v in quotas.items()))
+    banks = sorted({d.bank for d in manifest.documents})
+    print(
+        f"Model: {args.model or DEFAULT_MODEL}; maks. wywołań: {args.max_calls}; "
+        f"banki: {', '.join(banks) or '—'}; istniejących kandydatów: {len(existing)}"
+    )
+    if len(banks) < 2:
+        print("Uwaga: jeden bank w korpusie — pytania comparison zostaną pominięte.")
+    if args.dry_run:
+        return 0
+    try:
+        llm = OpenRouterLLM(
+            os.environ.get("OPENROUTER_API_KEY", ""), model=args.model or DEFAULT_MODEL
+        )
+    except LLMError as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 2
+
+    def persist(batch: list[Candidate]) -> None:
+        def append(current: list[Candidate]) -> list[Candidate]:
+            ids = {c.case.id for c in current}
+            fresh = [c for c in batch if c.case.id not in ids]
+            for c in batch:
+                if c.case.id in ids:
+                    print(f"  ! pomijam {c.case.id}: id już istnieje w pliku")
+            return [*current, *fresh]
+
+        update_candidates(paths.candidates, append)
+
+    result = generate(
+        llm,
+        manifest.documents,
+        PageCache(paths.pages_dir),
+        existing,
+        quotas,
+        max_calls=args.max_calls,
+        seed=args.seed,
+        reserved_ids=_golden_ids(paths),
+        on_batch=persist,
+        log=print,
+    )
+    print(
+        f"Dodano {len(result.added)} kandydatów w {result.calls} wywołaniach: "
+        f"{dict(result.per_kind())}"
+    )
+    print(f"Odrzucone: {dict(result.rejected)}")
+    if result.skipped:
+        print(f"Pominięte typy: {result.skipped}")
+    if result.stopped:
+        print(f"Koniec: {result.stopped}")
+    return 1 if result.stopped.startswith("przerwano") else 0
+
+
+def cmd_review(args: argparse.Namespace, paths: Paths) -> int:
+    from .review import HOST, ReviewApp, serve
+
+    app = ReviewApp(
+        paths.candidates, load_manifest(paths.manifest).by_ref(), PageCache(paths.pages_dir)
+    )
+    server = serve(app, args.port)
+    url = f"http://{HOST}:{server.server_address[1]}/"
+    print(f"Przegląd: {url} (Ctrl+C kończy)")
+    if not args.no_browser:
+        webbrowser.open(url)
+    with contextlib.suppress(KeyboardInterrupt):
+        server.serve_forever()
+    return 0
+
+
+def cmd_promote(args: argparse.Namespace, paths: Paths) -> int:
+    from .promote import promote
+
+    if not re.fullmatch(r"golden-v\d+", args.version):
+        print("✗ --version musi mieć postać golden-vN", file=sys.stderr)
+        return 2
+    out = paths.root / "golden" / f"{args.version}.yaml"
+    try:
+        n, report = promote(
+            load_candidates(paths.candidates),
+            out,
+            load_manifest(paths.manifest).by_ref(),
+            PageCache(paths.pages_dir),
+            version=args.version,
+            force=args.force,
+        )
+    except FileExistsError as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
+    code = _print_report(report)
+    if code == 0:
+        print(f"Zapisano {n} case'ów do {out} (cel 80–100)")
+    return code
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="ragger-bench", description=__doc__)
+    p.add_argument("--root", type=Path, default=None, help="katalog bench/ (domyślnie pakietu)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    v = sub.add_parser("validate", help="waliduj golden set albo plik kandydatów")
+    v.add_argument("file")
+    v.add_argument("--schema-only", action="store_true", help="bez sprawdzania cytatów (CI)")
+
+    i = sub.add_parser(
+        "import", help="dołącz manifest pobranego korpusu (np. ../dane/manifest.yaml)"
+    )
+    i.add_argument("source")
+    i.add_argument("--bank-id", default=None, help="slug banku, np. pko (domyślnie z pola bank)")
+
+    e = sub.add_parser("extract", help="Docling → bench/corpus/pages/<doc>.json")
+    e.add_argument("--doc", action="append", help="tylko wskazane id (można powtarzać)")
+    e.add_argument("--force", action="store_true")
+
+    g = sub.add_parser("generate", help="generuj kandydatów przez OpenRouter (płatne)")
+    g.add_argument("--total", type=int, default=150)
+    g.add_argument("--max-calls", type=int, default=80)
+    g.add_argument("--model", default=None)
+    g.add_argument("--seed", type=int, default=0)
+    g.add_argument("--dry-run", action="store_true", help="pokaż plan bez wywołań LLM")
+
+    r = sub.add_parser("review", help="lokalny widok przeglądu na 127.0.0.1")
+    r.add_argument("--port", type=int, default=8766)
+    r.add_argument("--no-browser", action="store_true")
+
+    pr = sub.add_parser("promote", help="zaakceptowani → golden/<wersja>.yaml")
+    pr.add_argument("--version", default="golden-v1", help="np. golden-v2")
+    pr.add_argument("--force", action="store_true", help="nadpisz istniejącą wersję")
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    paths = Paths(args.root) if args.root else Paths()
+    handlers = {
+        "validate": cmd_validate,
+        "import": cmd_import,
+        "extract": cmd_extract,
+        "generate": cmd_generate,
+        "review": cmd_review,
+        "promote": cmd_promote,
+    }
+    try:
+        return handlers[args.cmd](args, paths)
+    except CandidateFileError as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+__all__ = ["Kind", "main"]

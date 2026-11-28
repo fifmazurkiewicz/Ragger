@@ -63,7 +63,8 @@ RRF(d) = Σ_listy  w_lista / (k + rank_lista(d))      rank liczony od 1, brak na
 id: fees-atm-abroad-001
 query: "Ile kosztuje wypłata z bankomatu za granicą kartą debetową?"
 groups: [banki-toip]
-query_class: lookup                 # etykieta dla routera (P1)
+query_class: retrieve               # etykieta routera (sekcja 6, RT-03)
+kind: table_lookup                  # co pytanie sprawdza (D-106)
 expected_evidence:                  # po dokumencie, stronie i cytacie — nie po chunk_id
   - doc: "toip-bank-a-2026.pdf"
     page: 4
@@ -73,6 +74,18 @@ reference_answer: "3% wartości wypłaty, nie mniej niż 10 zł."
 must_abstain: false
 tags: [fees, table]
 ```
+
+`kind`: `table_lookup` (wartość z tabeli), `prose` (zasada z regulaminu),
+`comparison` (dwa banki, dowody z ≥2 banków), `colloquial` (potoczne pytanie jak
+w rozmowie głosowej), `multi_hop` (≥2 dowody), `abstain` (brak odpowiedzi w
+korpusie, wtedy `must_abstain: true` i puste dowody/fakty). Docelowy rozkład
+generatora: ok. 23/20/14/17/11/15%. Pole `doc` to `id` dokumentu z
+`bench/corpus/manifest.yaml`.
+
+Walidator (`cd bench && uv run ragger-bench validate <plik>`, D-105) sprawdza
+schemat, unikalne `id` i pytania, dokument i stronę w manifeście oraz to, że
+cytat **dosłownie** występuje na wskazanej stronie po normalizacji tekstu
+(D-107: wielkość liter, spacje, przeniesienia, `|` tabel; bez lematów).
 
 Fragment uznajemy za trafiony, gdy pochodzi z dokumentu z `expected_evidence`,
 pokrywa wskazaną stronę i zawiera cytat (dopasowanie znormalizowane: lematy,

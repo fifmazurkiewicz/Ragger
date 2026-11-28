@@ -46,7 +46,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | SH-03 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, budujemy od nowa |
 | SH-04 | `problem-framing` + ADR: stack, granice serwisu, budżet latencji, kontrakt API | Ready | MVP |
 | SH-05 | Szkielet monorepo: `backend/` (uv, Python 3.12, FastAPI, src layout, ruff/mypy/pytest) + `frontend/` (React + Vite + Tailwind) | Planned | MVP · SH-04 (D-27) |
-| SH-06 | CI: Gitleaks + lint/format/type/test dla backendu i frontendu | Planned | MVP · SH-05 |
+| SH-06 | CI: Gitleaks + lint/format/type/test dla backendu i frontendu; diagnoza: GitHub nie tworzy żadnych runów (0 runów, brak check suite github-actions) — do sprawdzenia billing/blokada Actions na koncie | Blocked | MVP · SH-05; właściciel sprawdza github.com/settings/billing |
 | SH-07 | `docker-compose`: Qdrant (przypięta wersja, wolumen, dashboard tylko na localhost:6333) + backend + frontend | Planned | MVP · SH-05 (D-16, D-53) |
 | SH-08 | `.env.example`: `OPENROUTER_API_KEY`, `LANGFUSE_*`, `SENTRY_DSN`; bez sekretów w repo | Planned | MVP · SH-05 |
 | SH-09 | Diagram Archify `docs/architecture/overview.*` | Done | 2026-11-28; aktualizowany po decyzjach |
@@ -130,8 +130,8 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 |---|---|---|---|
 | QA-01 | Langfuse Cloud: logujemy wszystko — trace per zapytanie i rozmowę, span per etap z kandydatami, czasem, kosztem i wersjami promptów | Planned | MVP · IDX-07 (D-31, D-35, D-76) |
 | QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | MVP · QA-01 (D-32, D-40) |
-| QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`) + walidator | Planned | MVP · SH-05 (D-39) |
-| QA-04 | Golden set: LLM generuje ~150 kandydatów z chunków zebranych dokumentów → weryfikacja w kolejce adnotacji → cel 80–100 | Planned | MVP · QA-03, QA-20 (D-21, D-33, D-94) |
+| QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`, `kind`) + walidator | Done | 2026-11-29: `bench/` (`ragger-bench validate`), D-105–D-107 |
+| QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | MVP · narzędzia gotowe; czeka na extract (Docling), zgodę na płatny przebieg `generate` i dokumenty innych banków (QA-20) |
 | QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Planned | MVP · QA-03 |
 | QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Planned | MVP · QA-05, IDX-07 |
 | QA-07 | Metryki deterministyczne per etap: hit@1/5/10, recall@k, MRR, nDCG@10, precyzja filtra Drex Max, latencja, koszt | Planned | MVP · QA-06 |
@@ -147,7 +147,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | QA-17 | Bramka w CI: podzbiór ~20 case'ów, metryki deterministyczne | Planned | P1 · QA-08, SH-06 |
 | QA-18 | Eksperyment: Basal lokalnie vs Drex Max | Planned | P1 · QA-16 (D-43) |
 | QA-19 | Golden set a zmiany dokumentów: przy usunięciu lub nowej wersji sprawdzenie `expected_evidence` (cytat nadal na stronie?) i oznaczenie case'ów do przeglądu | Planned | MVP · QA-05, ING-09 (D-55, D-56) |
-| QA-20 | Zebranie dokumentów do pierwszego golden setu (właściciel) | Blocked | MVP · czeka na dokumenty (D-94, Q-45) |
+| QA-20 | Zebranie dokumentów do pierwszego golden setu | In progress | MVP · PKO: 119 PDF / 660 stron w `dane/` (sha256 zweryfikowane); brakuje 2–4 innych banków do pytań porównawczych (D-94, Q-45) |
 
 ### RT — router zapytań / R-M3 (bramka MVP), R-M6 (decomposition P1)
 
@@ -184,3 +184,4 @@ Najprościej: `python scripts/roadmap_server.py` i przycisk „+ komentarz” na
 
 - **SH-03** (2026-11-28, Filip): nie mam żadnego projektu - budujemy od nowa Raggera
 - **QA-20** (2026-11-28, Filip): Dokumenty do pierwszego golden setu właściciel zaraz ogarnie (typ dokumentów jeszcze nieustalony, Q-45). Po dostarczeniu: ingest do grupy, generacja kandydatów (QA-04), weryfikacja.
+- **QA-04** (2026-11-29, Claude): Narzędzia `bench/` gotowe: validate, import, extract, generate, review, promote. Korpus PKO zaimportowany do `bench/corpus/manifest.yaml`. Pytania `comparison` wymagają drugiego banku.
