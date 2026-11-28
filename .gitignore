@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+graft/
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+qdrant_storage/
