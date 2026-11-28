@@ -47,7 +47,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | SH-04 | `problem-framing` + ADR: stack, granice serwisu, budżet latencji, kontrakt API | Ready | MVP |
 | SH-05 | Szkielet monorepo: `backend/` (uv, Python 3.12, FastAPI, src layout, ruff/mypy/pytest) + `frontend/` (React + Vite + Tailwind) | Planned | MVP · SH-04 (D-27) |
 | SH-06 | CI: Gitleaks + lint/format/type/test dla backendu i frontendu | Planned | MVP · SH-05 |
-| SH-07 | `docker-compose`: Qdrant (przypięta wersja, wolumen) + backend + frontend | Planned | MVP · SH-05 (D-16) |
+| SH-07 | `docker-compose`: Qdrant (przypięta wersja, wolumen, dashboard tylko na localhost:6333) + backend + frontend | Planned | MVP · SH-05 (D-16, D-53) |
 | SH-08 | `.env.example`: `OPENROUTER_API_KEY`, `LANGFUSE_*`, `SENTRY_DSN`; bez sekretów w repo | Planned | MVP · SH-05 |
 | SH-09 | Diagram Archify `docs/architecture/overview.*` | Done | 2026-11-28; aktualizowany po decyzjach |
 | SH-10 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (cudze dokumenty, injection w PDF) | Planned | MVP · SH-04 |
@@ -75,6 +75,9 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Planned | MVP · ING-03 |
 | ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | MVP · ING-03 |
 | ING-07 | Wariant: strukturalny + kontekst LLM per chunk (contextual retrieval) | Planned | P1 · QA-06 (D-06) |
+| ING-08 | Ślad kroków ingestu per job: etap, czas, liczby (strony, tabele, chunki, tokeny), ostrzeżenia (strony bez tekstu → sugestia OCR), koszt embeddingów | Planned | MVP · ING-05 (D-53) |
+| ING-09 | Wersje dokumentu: stabilne `doc_id`, wykrycie tej samej nazwy w tym samym miejscu, hash → no-op, ingest obok + atomowa podmiana chunków, historia wersji | Planned | MVP · ING-05 (D-56) |
+| ING-10 | Usuwanie dokumentu: plik, metadane i wszystkie chunki z Qdrant w jednej operacji; testy na brak osieroconych chunków | Planned | MVP · ING-05 (D-55) |
 
 ### IDX — wyszukiwanie / R-M2
 
@@ -95,7 +98,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 |---|---|---|---|
 | API-01 | `POST /search` (SSE: fragmenty po kolejnych etapach) + `trace_id`; OpenAPI jako kontrakt | Planned | MVP · IDX-06 (D-13) |
 | API-02 | `POST /answer` (SSE: najpierw cytowane fragmenty, potem tokeny) — `google/gemini-3.8-flash`, cytaty [n] + lista źródeł, jawne „nie wiem” | Planned | MVP · API-01 (D-26, D-28) |
-| API-03 | `POST /ingest`, `GET/DELETE /documents`, status jobów | Planned | MVP · ING-05 |
+| API-03 | `POST /ingest` (nowy lub nowa wersja), `GET /documents` (katalog wg uprawnień), `GET /documents/{id}/chunks`, `GET /documents/{id}/ingest`, `DELETE /documents/{id}` | Planned | MVP · ING-08, ING-09, ING-10 |
 | API-04 | Egzekwowanie sesji i kluczy API na wszystkich endpointach | Planned | MVP (sesje) / P1 (klucze) · AUTH-02 |
 | API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | Planned | P1 · API-02, AUTH-06 (D-13) |
 
@@ -104,11 +107,13 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | UI-01 | Logowanie i zmiana własnego hasła | Planned | MVP · AUTH-02 (D-11) |
-| UI-02 | Upload PDF, lista dokumentów, status ingestu | Planned | MVP · API-03 |
+| UI-02 | Upload PDF z wyborem miejsca (prywatny / grupa) i akcją „Zastąp nową wersją” | Planned | MVP · API-03, ING-09 (D-56) |
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | Planned | MVP · API-02, IDX-07 |
 | UI-04 | Panel admina: użytkownicy i reset haseł (MVP); grupy i klucze API (P1) | Planned | MVP/P1 · AUTH-03, AUTH-05 |
 | UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | Planned | MVP · UI-03, QA-01 |
 | UI-06 | Widok ostatniego werdyktu benchmarku (lejek per etap, case'y z regresją) | Planned | P1 · QA-08 |
+| UI-07 | Katalog dokumentów: user — swoje i swoich grup, admin — wszystkie; status, wersja, liczba chunków, data; usuwanie z potwierdzeniem | Planned | MVP · API-03, ING-10 (D-54, D-55) |
+| UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Planned | MVP · ING-08, UI-07 (D-53) |
 
 ### QA — jakość i ewaluacja / R-M4
 
@@ -132,6 +137,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | QA-16 | Porównanie wariantów w benchmarku: 5 modeli decyzyjnych, bez filtra, `rerank-5-pro`, `text-embedding-3-large`, parametry RRF | Planned | P1 · QA-08 (D-46, D-48) |
 | QA-17 | Bramka w CI: podzbiór ~20 case'ów, metryki deterministyczne | Planned | P1 · QA-08, SH-06 |
 | QA-18 | Eksperyment: Basal lokalnie vs Drex Max | Planned | P1 · QA-16 (D-43) |
+| QA-19 | Golden set a zmiany dokumentów: przy usunięciu lub nowej wersji sprawdzenie `expected_evidence` (cytat nadal na stronie?) i oznaczenie case'ów do przeglądu | Planned | MVP · QA-05, ING-09 (D-55, D-56) |
 
 ### RT — router zapytań / R-M6
 
@@ -151,6 +157,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 | AG-01 | Przepisanie zapytania (mowa → tekst, liczby słownie, parafrazy) | Planned | P1 · QA-08 (D-15) |
 | AG-02 | Pętla „szukaj → oceń wystarczalność (Drex Max `noul`) → doprecyzuj”, maks. 3 kroki | Planned | P1 · AG-01 |
 | AG-03 | Weryfikacja ugruntowania odpowiedzi (Drex Max `noul` per zdanie) | Planned | P1 · API-02 |
+| AG-04 | (P2) Graf encji i powiązań między dokumentami + wizualizacja w UI; ocena na pytaniach wieloskokowych | Planned | P2 · QA-16 (D-57) |
 
 ### OPS — utrzymanie / R-M5
 

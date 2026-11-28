@@ -308,3 +308,18 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 3. **Prompty tylko w repo** — Langfuse tylko podgląda; zmiana promptu = commit i PR.
 
 **Odpowiedź:** opcja 1: `staging` → testy → `production` (2026-11-28)
+
+## Q-21 · Co znaczy „usunięcie dokumentu z katalogu”?
+- Zakres: MVP
+- Obszar: Dokumenty
+- Status: Otwarte
+
+**Biznes:** Użytkownik musi mieć pewność, że usunięty dokument przestaje pojawiać się w odpowiedziach. Pomyłkowe usunięcie nie powinno jednak oznaczać ponownego wgrywania i indeksowania.
+
+**Technika:** Dziś katalog to lista dokumentów w Raggerze (D-54), a usunięcie kasuje plik, metadane i chunki (D-55). Kosz to flaga `deleted_at` i filtr w Qdrant oraz sprzątanie po N dniach. Synchronizacja z folderem na dysku to osobny mechanizm (obserwator folderu, mapowanie ścieżka → `doc_id`, wykrywanie zmian i usunięć).
+
+1. **Katalog w Raggerze, twarde usunięcie z potwierdzeniem (rekomendowane)** — najprościej; dokument znika od razu ze wszystkiego.
+2. **Katalog w Raggerze + kosz na 30 dni** — dokument od razu niewidoczny w wyszukiwaniu, do przywrócenia bez ponownego ingestu.
+3. **Synchronizacja z folderem na dysku** — Ragger obserwuje wskazany folder: nowy plik → ingest, zmieniony → nowa wersja, usunięty → usunięcie z indeksu.
+
+**Odpowiedź:** —
