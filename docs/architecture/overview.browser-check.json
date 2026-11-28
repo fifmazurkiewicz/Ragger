@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "8cb1696e-3882-4d9f-b81b-cedea27a317d",
+  "deliveryReceiptId": "a487973a-0e38-4477-9049-777237b0edc3",
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-    "sha256": "51cc8565ac00cd971335ecc651975165ea62cdb1ab89956260802d53043de110",
-    "bytes": 783383
+    "sha256": "9ac3dd465c48ee60db88e508308aab0e68f0e0d8d28830f24dacf4563b246d64",
+    "bytes": 783470
   },
   "state": {
     "detail": "read",
@@ -47,9 +47,9 @@
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
-          "svgPx": 630,
+          "svgPx": 613,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 6.526060606060606,
@@ -99,9 +99,9 @@
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
-          "svgPx": 705,
+          "svgPx": 686,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 7.301818181818182,
@@ -151,9 +151,9 @@
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
-          "svgPx": 854,
+          "svgPx": 832,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 8,
@@ -203,9 +203,9 @@
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
-          "svgPx": 875,
+          "svgPx": 852,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 8,
@@ -308,9 +308,9 @@
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
-          "svgPx": 630,
+          "svgPx": 613,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 6.526060606060606,
@@ -360,9 +360,9 @@
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
-          "svgPx": 705,
+          "svgPx": 686,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 7.301818181818182,
@@ -412,9 +412,9 @@
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
-          "svgPx": 854,
+          "svgPx": 832,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 8,
@@ -464,9 +464,9 @@
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
-          "svgPx": 875,
+          "svgPx": 852,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 8,
@@ -521,9 +521,9 @@
           "bodyPaddingPx": 12,
           "headerPx": 52,
           "diagramChromePx": 78,
-          "svgPx": 630,
+          "svgPx": 613,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 6.526060606060606,
@@ -573,9 +573,9 @@
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
-          "svgPx": 705,
+          "svgPx": 686,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 7.301818181818182,
@@ -625,9 +625,9 @@
           "bodyPaddingPx": 64,
           "headerPx": 60,
           "diagramChromePx": 84,
-          "svgPx": 854,
+          "svgPx": 832,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 8,
@@ -677,9 +677,9 @@
           "bodyPaddingPx": 64,
           "headerPx": 68,
           "diagramChromePx": 94,
-          "svgPx": 875,
+          "svgPx": 852,
           "cardsPx": 0,
-          "viewBoxHeight": 772
+          "viewBoxHeight": 752
         },
         "viewBoxWidth": 1650,
         "minimumProjectedNodeTextPx": 8,

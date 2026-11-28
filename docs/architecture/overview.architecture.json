@@ -388,11 +388,11 @@
       "dot": "emerald",
       "title": "Pipeline (MVP)",
       "items": [
+        "Router (bramka): Drex Max choice → retrieve / clarify / refuse",
         "BM25 ‖ kNN po 50, jedno zapytanie batch z filtrem ACL",
         "RRF w kodzie: Σ 1/(60 + pozycja) → top 30",
-        "Drex Max: noul na fragment, odpada P(tak) < próg",
-        "Cohere rankuje wszystkich ocalałych, do LLM top 5",
-        "Odpowiedź z cytatami albo „nie wiem”, streaming SSE"
+        "Drex Max: noul na fragment, próg P(tak) 0,75",
+        "Cohere rankuje wszystkich ocalałych, LLM dostaje sekcje top 5"
       ]
     },
     {
@@ -420,9 +420,10 @@
       "dot": "rose",
       "title": "Zasady i P1",
       "items": [
-        "Lokalnie: login + hasło, admin resetuje hasła",
+        "Lokalnie: login + hasło, czat z historią jak w ChatGPT",
         "Wszystkie modele przez OpenRouter, bez lokalnych",
-        "P1: router klas zapytań (Drex Max choice), grupy, MCP"
+        "Profil chunkowania per dokument, porównanie wariantów",
+        "P1: decomposition, grupy w UI, MCP, rozmowa głosowa"
       ]
     }
   ]

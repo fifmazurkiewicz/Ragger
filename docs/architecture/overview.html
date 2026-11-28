@@ -5576,11 +5576,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Pipeline (MVP)</h3>
         </div>
         <ul>
+          <li>Router (bramka): Drex Max choice → retrieve / clarify / refuse</li>
           <li>BM25 ‖ kNN po 50, jedno zapytanie batch z filtrem ACL</li>
           <li>RRF w kodzie: Σ 1/(60 + pozycja) → top 30</li>
-          <li>Drex Max: noul na fragment, odpada P(tak) &lt; próg</li>
-          <li>Cohere rankuje wszystkich ocalałych, do LLM top 5</li>
-          <li>Odpowiedź z cytatami albo „nie wiem”, streaming SSE</li>
+          <li>Drex Max: noul na fragment, próg P(tak) 0,75</li>
+          <li>Cohere rankuje wszystkich ocalałych, LLM dostaje sekcje top 5</li>
         </ul>
       </div>
 
@@ -5617,9 +5617,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Zasady i P1</h3>
         </div>
         <ul>
-          <li>Lokalnie: login + hasło, admin resetuje hasła</li>
+          <li>Lokalnie: login + hasło, czat z historią jak w ChatGPT</li>
           <li>Wszystkie modele przez OpenRouter, bez lokalnych</li>
-          <li>P1: router klas zapytań (Drex Max choice), grupy, MCP</li>
+          <li>Profil chunkowania per dokument, porównanie wariantów</li>
+          <li>P1: decomposition, grupy w UI, MCP, rozmowa głosowa</li>
         </ul>
       </div>
     </div>
