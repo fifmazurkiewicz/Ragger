@@ -104,6 +104,9 @@ def question_card(q: dict) -> str:
         f'{" checked" if o["rec"] else ""}><span><b>{inline(o["label"])}</b>'
         f'{" <em>rekomendowane</em>" if o["rec"] else ""}<br>{inline(o["desc"])}</span></label>'
         for o in q["options"]
+    ) + (
+        f'<label class="opt"><input type="radio" name="{q["id"]}" value="0"><span><b>Inna odpowiedź</b>'
+        f'<br>Wpisz ją w polu poniżej.</span></label>'
     )
     return (
         f'<article class="qcard" data-qid="{q["id"]}"><header><span class="id">{q["id"]}</span>'
@@ -112,7 +115,7 @@ def question_card(q: dict) -> str:
         f'<details class="analysis"><summary>Analiza biznesowo-techniczna</summary>'
         f'<p><b>Biznes:</b> {inline(q["business"])}</p><p><b>Technika:</b> {inline(q["tech"])}</p></details>'
         f'<fieldset><legend>Opcje odpowiedzi</legend>{opts}</fieldset>'
-        f'<textarea rows="2" maxlength="500" aria-label="Uwagi do {q["id"]}" placeholder="Uwagi (opcjonalnie)"></textarea>'
+        f'<textarea rows="2" maxlength="500" aria-label="Uwagi do {q["id"]}" placeholder="Uwagi albo własna odpowiedź"></textarea>'
         f'<button type="button" class="decide">Zatwierdź decyzję</button><p class="cmsg" role="status"></p></article>'
     )
 

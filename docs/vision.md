@@ -44,7 +44,7 @@ wyświetla. Statusy: `Przyjęta` · `Do benchmarku` · `Do potwierdzenia` · `Od
 | D-05 | Źródła danych | Na start tylko PDF przez Docling; korpus TOiP. Excel/CSV/SQL później | Przyjęta | 2026-11-28 | Dane dopiero zbieramy |
 | D-06 | Chunking | Strukturalny (sekcje Docling, tabele bez rozcinania) i strukturalny + kontekst LLM; testujemy też Docling + LLM + OCR | Do benchmarku | 2026-11-28 | Wybór po pomiarach |
 | D-07 | Fleksja PL / BM25 | Porównać lematyzację + BM25, stemming i sparse z bge-m3 | Do benchmarku | 2026-11-28 | Wybór po pomiarach |
-| D-08 | Fuzja i rerank | Prefetch BM25 ‖ kNN → RRF → top ~30 → cross-encoder bge-reranker-v2-m3 → top 5 | Przyjęta | 2026-11-28 | Standard, bez strojenia wag |
+| D-08 | Fuzja i rerank | Prefetch BM25 ‖ kNN → RRF → top ~30 → reranker przez API OpenRoutera (D-25) → top 5 | Przyjęta | 2026-11-28 | RRF bez strojenia wag; reranker zmieniony przez Q-07 |
 | D-09 | Wektory | Qdrant (named vectors dense + sparse) | Przyjęta | 2026-11-28 | Natywny hybrid search, mały RAM |
 | D-10 | LLM | OpenRouter do generowania odpowiedzi i kroków agentowych | Przyjęta | 2026-11-28 | Jeden klucz, łatwa podmiana modeli w benchmarku |
 | D-11 | Frontend | React + Vite (Tailwind): logowanie, upload PDF, pytanie → odpowiedź + fragmenty ze score każdego etapu, panel admina | Przyjęta | 2026-11-28 | Spójne z frontendem Rag_benchmark |
@@ -55,3 +55,13 @@ wyświetla. Statusy: `Przyjęta` · `Do benchmarku` · `Do potwierdzenia` · `Od
 | D-16 | Uruchamianie | Lokalnie przez docker-compose; dla webhooka ElevenLabs tunel; wdrożenie później | Przyjęta | 2026-11-28 | Wybór właściciela |
 | D-17 | Charakter | Lokalna pokazówka: serwisy nasłuchują na localhost, brak publicznego wdrożenia; wyjątek to tunel tylko dla webhooka ElevenLabs, chroniony kluczem API | Przyjęta | 2026-11-28 | Uzasadnia uproszczone logowanie |
 | D-18 | Reset haseł | Admin ustawia nowe (tymczasowe) hasło użytkownikowi; użytkownik może zmienić swoje hasło po zalogowaniu | Przyjęta | 2026-11-28 | Zamiast resetu mailem |
+| D-19 | Zakres | Co dokładnie wchodzi w MVP, a co w P1? → Rdzeń + logowanie: MVP: login, upload PDF, hybrid + rerank, `/search` i `/answer` ze streamingiem, playground. P1: grupy i ACL w UI, klucze API, SimplyBot, MCP, agentic, bramka benchmarku. Pole ACL w Qdrant od pierwszego dnia. | Przyjęta | 2026-11-28 | Odpowiedź na Q-01 |
+| D-20 | Dane | Jaki korpus na MVP? → Własna odpowiedź: Zaczynamy od PDF; nie ma z góry ustalonego korpusu — użytkownik sam wrzuca i indeksuje dokumenty, które chce przeszukiwać (TOiP tylko jako przykładowe dane do testów). | Przyjęta | 2026-11-28 | Odpowiedź na Q-02 |
+| D-21 | Jakość | Jak budujemy golden set do benchmarku? → LLM generuje, Ty weryfikujesz: ~150 kandydatów z chunków, akceptacja w playgroundzie, cel ~80 zweryfikowanych par. | Przyjęta | 2026-11-28 | Odpowiedź na Q-03 |
+| D-22 | Wyszukiwanie | Domyślny BM25 dla polskiego w MVP (zanim zdecyduje benchmark) → Lematyzacja spaCy + BM25: przewidywalne i łatwe do debugowania w playgroundzie (widać lematy). | Przyjęta | 2026-11-28 | Odpowiedź na Q-04 |
+| D-23 | Architektura | Jak przetwarzamy ingest w tle? → Kolejka w procesie + tabela jobów SQLite: zero dodatkowych serwisów, postęp przez SSE. | Przyjęta | 2026-11-28 | Odpowiedź na Q-05 |
+| D-24 | Dane | Docling i OCR w MVP → Docling bez OCR, OCR jako wariant: szybki domyślny ingest; OCR i LLM vision jako warianty w benchmarku (P1). | Przyjęta | 2026-11-28 | Odpowiedź na Q-06 |
+| D-25 | Wyszukiwanie | Gdzie liczy się reranker? → Własna odpowiedź: Na razie wszystko przez API OpenRoutera (bez lokalnych modeli): reranking LLM-em (listwise, jak adapter openrouter w Rag_benchmark) albo natywny endpoint rerank, jeśli OpenRouter go udostępnia — do sprawdzenia przy IDX-05. Lokalny bge-reranker-v2-m3 tylko jako kandydat w benchmarku. | Przyjęta | 2026-11-28 | Odpowiedź na Q-07 |
+| D-26 | Generowanie | Domyślny model odpowiedzi (OpenRouter) → Własna odpowiedź: Domyślnie Gemini 3.8 Flash przez OpenRouter; dokładne ID modelu do potwierdzenia w katalogu OpenRouter; model zmienialny per zapytanie. | Przyjęta | 2026-11-28 | Odpowiedź na Q-08 |
+| D-27 | Architektura | Układ repozytorium → Monorepo `backend/` + `frontend/`: jedno `docker compose up`, wspólna roadmapa. | Przyjęta | 2026-11-28 | Odpowiedź na Q-11 |
+| D-28 | Generowanie | Format cytatów w odpowiedzi → Numery [1] + lista źródeł z dokumentem i stroną: w UI klikalne, podświetlają fragment; SimplyBot dostaje osobne pole `sources`. | Przyjęta | 2026-11-28 | Odpowiedź na Q-12 |

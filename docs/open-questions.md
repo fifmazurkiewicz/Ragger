@@ -12,7 +12,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-01 · Co dokładnie wchodzi w MVP, a co w P1?
 - Zakres: MVP
 - Obszar: Zakres
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Na pokazówce najważniejsze jest, żeby wrzucić PDF, zadać pytanie i zobaczyć trafną odpowiedź z cytatami. Uprawnienia i integracje robią wrażenie dopiero, gdy rdzeń działa. Wąskie MVP to szybciej coś do pokazania.
 
@@ -22,12 +22,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Rdzeń + uprawnienia** — jak wyżej, ale prywatne i grupowe dokumenty oraz panel admina już w MVP. P1: klucze API, MCP, agentic.
 3. **Pełny zakres** — MVP = wszystko z roadmapy oprócz agentic. Dłużej do pierwszego pokazu.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Rdzeń + logowanie (2026-11-28)
 
 ## Q-02 · Jaki korpus na MVP?
 - Zakres: MVP
 - Obszar: Dane
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Demo musi odpowiadać na pytania, które ktoś naprawdę zada („ile kosztuje wypłata z bankomatu za granicą?”). Za duży korpus wydłuża ingest i utrudnia ocenę jakości.
 
@@ -37,12 +37,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **TOiP wszystkich 10 banków** — pełny scraper; więcej treści, dłuższy ingest i więcej martwych linków.
 3. **TOiP 3 banków + FAQ fikcyjnego banku** — dochodzą pytania opisowe (karty, logowanie) przydatne dla SimplyBot.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Zaczynamy od PDF; nie ma z góry ustalonego korpusu — użytkownik sam wrzuca i indeksuje dokumenty, które chce przeszukiwać (TOiP tylko jako przykładowe dane do testów). (2026-11-28)
 
 ## Q-03 · Jak budujemy golden set do benchmarku?
 - Zakres: MVP
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Bez zestawu pytań z wzorcowymi odpowiedziami nie da się uczciwie powiedzieć, że wyszukiwanie jest dobre. To argument na pokazie.
 
@@ -52,12 +52,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Ręcznie ~50 pytań** — wolniej, ale realistyczne pytania i parafrazy.
 3. **Tylko oceny z playgroundu** — golden set rośnie przy używaniu; na start brak twardej metryki.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: LLM generuje, Ty weryfikujesz (2026-11-28)
 
 ## Q-04 · Domyślny BM25 dla polskiego w MVP (zanim zdecyduje benchmark)
 - Zakres: MVP
 - Obszar: Wyszukiwanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Polska fleksja („karta/karty/kartą”) bez normalizacji psuje dopasowanie słów kluczowych, czyli dokładnie to, po co jest BM25 obok kNN.
 
@@ -67,12 +67,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Stemmer + BM25** — najszybszy start.
 3. **Sparse bge-m3** — bez własnego BM25, mniej kontroli.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Lematyzacja spaCy + BM25 (2026-11-28)
 
 ## Q-05 · Jak przetwarzamy ingest w tle?
 - Zakres: MVP
 - Obszar: Architektura
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Upload dużego PDF nie może blokować UI. Użytkownik ma widzieć postęp (parsowanie, chunking, indeksowanie).
 
@@ -82,12 +82,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Osobny worker + Redis (arq)** — bliżej produkcji, dodatkowy kontener.
 3. **Synchronicznie** — najprostsze, UI czeka; tylko dla małych plików.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Kolejka w procesie + tabela jobów SQLite (2026-11-28)
 
 ## Q-06 · Docling i OCR w MVP
 - Zakres: MVP
 - Obszar: Dane
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** TOiP są cyfrowymi PDF-ami, więc OCR zwykle niepotrzebny. Testy Docling + LLM + OCR chciałeś robić jako warianty (D-06).
 
@@ -97,12 +97,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Docling z OCR zawsze** — działa też na skanach, wolniej.
 3. **Docling + LLM do tabel** — LLM poprawia tylko tabele; lepsza jakość TOiP, koszt.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Docling bez OCR, OCR jako wariant (2026-11-28)
 
 ## Q-07 · Gdzie liczy się reranker?
 - Zakres: MVP
 - Obszar: Wyszukiwanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Reranker daje zwykle największy skok trafności, ale dokłada opóźnienie, a dla voicebota liczy się każde 100 ms.
 
@@ -112,12 +112,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Mniejszy lokalny cross-encoder** — szybciej, niższa jakość dla PL.
 3. **Cohere Rerank API** — najmniej pracy, koszt i dane na zewnątrz.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Na razie wszystko przez API OpenRoutera (bez lokalnych modeli): reranking LLM-em (listwise, jak adapter openrouter w Rag_benchmark) albo natywny endpoint rerank, jeśli OpenRouter go udostępnia — do sprawdzenia przy IDX-05. Lokalny bge-reranker-v2-m3 tylko jako kandydat w benchmarku. (2026-11-28)
 
 ## Q-08 · Domyślny model odpowiedzi (OpenRouter)
 - Zakres: MVP
 - Obszar: Generowanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Odpowiedź ma być po polsku, krótka, z cytatami i z „nie wiem”, gdy brak dowodów. Pod voicebota liczy się czas do pierwszego tokenu.
 
@@ -127,7 +127,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Zawsze mocny model** — najlepsza jakość, wolniej i drożej.
 3. **Najtańszy model** — minimalny koszt; ryzyko słabszego polskiego i halucynacji.
 
-**Odpowiedź:** —
+**Odpowiedź:** własna: Domyślnie Gemini 3.8 Flash przez OpenRouter; dokładne ID modelu do potwierdzenia w katalogu OpenRouter; model zmienialny per zapytanie. (2026-11-28)
 
 ## Q-09 · Jak Ragger łączy się z Rag_benchmark?
 - Zakres: P1
@@ -162,7 +162,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-11 · Układ repozytorium
 - Zakres: MVP
 - Obszar: Architektura
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Jedna komenda do uruchomienia całości to dobra pokazówka.
 
@@ -172,12 +172,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Frontend serwowany przez FastAPI** — build Vite kopiowany do backendu, jeden proces w runtime.
 3. **Osobne repo na frontend** — niezależne wydania, więcej koordynacji.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Monorepo `backend/` + `frontend/` (2026-11-28)
 
 ## Q-12 · Format cytatów w odpowiedzi
 - Zakres: MVP
 - Obszar: Generowanie
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Cytat ma pozwolić sprawdzić odpowiedź jednym kliknięciem w playgroundzie, a w głosie nie przeszkadzać.
 
@@ -187,4 +187,4 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Cytat dosłowny w tekście** — fragment wklejony w odpowiedź; dłuższe odpowiedzi.
 3. **Tylko lista źródeł pod odpowiedzią** — bez przypisania zdań do źródeł.
 
-**Odpowiedź:** —
+**Odpowiedź:** opcja 1: Numery [1] + lista źródeł z dokumentem i stroną (2026-11-28)

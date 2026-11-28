@@ -87,7 +87,7 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 | IDX-02 | Dense: text-embedding-3-large przez OpenRouter na start; bge-m3 i e5 jako kandydaci w benchmarku | Planned | IDX-01 (D-14) |
 | IDX-03 | Sparse: BM25 (Qdrant/fastembed, IDF modifier) lub bge-m3 sparse; obsługa polskiej fleksji | Planned | IDX-01 |
 | IDX-04 | Query API: prefetch dense i sparse → fuzja RRF (porównać z DBSF) | Planned | IDX-02, IDX-03 |
-| IDX-05 | Reranker: bge-reranker-v2-m3 lokalnie vs Cohere Rerank; `retrieve_k` → `top_k` | Planned | IDX-04 |
+| IDX-05 | Reranker przez OpenRouter (LLM listwise albo natywny rerank, jeśli dostępny); `retrieve_k` → `top_k`; lokalny bge-reranker jako kandydat w benchmarku | Planned | IDX-04 (D-08, D-25) |
 | IDX-06 | Dobór hiperparametrów z benchmarku (chunk size, k, wagi fuzji, próg score) | Planned | BEN-03 |
 | IDX-07 | Cache embeddingów zapytań + timeouty; degradacja do samego sparse przy awarii embeddera | Planned | IDX-04 |
 
@@ -120,7 +120,7 @@ Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`.
 |---|---|---|---|
 | BEN-01 | Naprawić Rag_benchmark: `qdrant_hybrid` robi tylko dense; `client.search` → `query_points` | Ready | — |
 | BEN-02 | Golden set PL: ~150 pytań (opłaty, karty, logowanie) z oczekiwanym fragmentem i odpowiedzią | Planned | ING-01 |
-| BEN-03 | Adapter `http_ragger` w Rag_benchmark: mierzy prawdziwy serwis | Planned | API-01, BEN-01 |
+| BEN-03 | Uruchamianie benchmarku na prawdziwym pipeline Raggera; forma do decyzji (Q-13) | Planned | API-01 (D-30) |
 | BEN-04 | Macierz eksperymentów: chunking × embedder × dense/sparse/hybrid × reranker × agentic | Planned | BEN-02, BEN-03 |
 | BEN-05 | Metryki: hit_rate@k, MRR, nDCG, context_recall, faithfulness, latency p95, koszt/zapytanie | Planned | BEN-04 |
 | BEN-06 | Pytania „z mowy” (transkrypcje STT z błędami) jako osobny podzbiór | Planned | BEN-02 |

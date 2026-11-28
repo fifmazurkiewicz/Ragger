@@ -36,12 +36,18 @@ def decide(qid: str, option: int, note: str) -> None:
         raise ValueError(f"nieznane pytanie: {qid}")
     if not q["status"].lower().startswith("otwarte"):
         raise ValueError(f"{qid} jest już rozstrzygnięte")
-    opt = next((o for o in q["options"] if o["n"] == option), None)
-    if opt is None:
-        raise ValueError("nieznana opcja")
     note = " ".join(note.split())[:500].replace("|", "/")
+    if option == 0:
+        if not note:
+            raise ValueError("własna odpowiedź wymaga treści")
+        opt = {"label": "Własna odpowiedź", "desc": note}
+        note = ""
+    else:
+        opt = next((o for o in q["options"] if o["n"] == option), None)
+        if opt is None:
+            raise ValueError("nieznana opcja")
     today = dt.date.today().isoformat()
-    answer = f"opcja {option}: {opt['label']}" + (f" — {note}" if note else "") + f" ({today})"
+    answer = (f"opcja {option}: {opt['label']}" if option else f"własna: {opt['desc']}") + (f" — {note}" if note else "") + f" ({today})"
     start = md.index(f"## {qid} ")
     end = md.find("\n## ", start + 1)
     end = len(md) if end == -1 else end
