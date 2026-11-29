@@ -1,0 +1,9 @@
+# QA-01 / D-120
+
+- Osobny worktree /tmp/ragger-langfuse-d120, baza PR 36b5e8e.
+- origin/main scalone bez rebase/force push; konflikty main.py/development i pochodnej roadmapy rozwiązane.
+- Search JSON/SSE zapisuje pytanie w top-level input i pełne zwrócone fragmenty w output; błędy mają stabilny kod.
+- Tracer zamykany w lifespan; public key dostosowany do SecretStr z main.
+- Regresje RED→GREEN i 128 testów backendu zaliczone; mypy clean.
+- D-120 zamknięte dla istniejącego /v1/search. /v1/answer nie istnieje w backendzie; pozostaje warunkiem R2 (nie deklarujemy pełnego D-120).
+- Oczekuje: niezależny review, push do feat/r2-langfuse i wynik CI PR #13.

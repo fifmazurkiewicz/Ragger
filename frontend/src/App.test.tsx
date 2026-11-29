@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
@@ -27,47 +28,39 @@ function stubHealth() {
   );
 }
 
-type EsListener = (ev: Event) => void;
-
-class MockEventSource {
-  static CONNECTING = 0;
-  static OPEN = 1;
-  static CLOSED = 2;
-  readyState = MockEventSource.OPEN;
-  url: string;
-  private listeners = new Map<string, EsListener[]>();
-  close = vi.fn(() => {
-    this.readyState = MockEventSource.CLOSED;
-  });
-
-  constructor(url: string) {
-    this.url = url;
-    MockEventSource.instances.push(this);
-  }
-
-  static instances: MockEventSource[] = [];
-
-  addEventListener(type: string, fn: EsListener) {
-    const list = this.listeners.get(type) ?? [];
-    list.push(fn);
-    this.listeners.set(type, list);
-  }
-
-  removeEventListener(type: string, fn: EsListener) {
-    const list = this.listeners.get(type) ?? [];
-    this.listeners.set(
-      type,
-      list.filter((item) => item !== fn),
-    );
-  }
-
-  emit(type: string, ev: Event) {
-    for (const fn of this.listeners.get(type) ?? []) fn(ev);
-  }
+function ingestSseFrame(
+  event: "status" | "error",
+  payload: Record<string, unknown>,
+): string {
+  return [`event: ${event}`, `data: ${JSON.stringify(payload)}`, "", ""].join(
+    "\n",
+  );
 }
 
+function ingestEventsResponse(payload: Record<string, unknown>): Response {
+  return new Response(ingestSseFrame("status", payload), {
+    headers: { "Content-Type": "text/event-stream" },
+  });
+}
+
+function jobEventsUrl(jobId: string): string {
+  return `/v1/jobs/${jobId}/events`;
+}
+
+async function goToDocuments() {
+  fireEvent.click(screen.getByRole("button", { name: "Sekcja Dokumenty" }));
+  await screen.findByRole("heading", { name: /Dokumenty/i });
+}
+
+async function goToSearch() {
+  fireEvent.click(screen.getByRole("button", { name: "Sekcja Search" }));
+  await screen.findByRole("heading", { name: /Search/i });
+}
+
+const jobStatuses = new Map<string, Record<string, unknown>>();
+
 beforeEach(() => {
-  MockEventSource.instances = [];
+  jobStatuses.clear();
 });
 
 it("shows pending while health is loading", () => {
@@ -95,18 +88,32 @@ it.each([
   async (response) => {
     vi.stubGlobal("fetch", vi.fn(response));
     render(<App />);
-    expect(await screen.findByText(/niedostępny/)).toBeTruthy();
+    expect((await screen.findAllByText(/niedostępny/)).length).toBeGreaterThan(
+      0,
+    );
   },
 );
 
 it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   const sseBody = [
     "event: stage",
-    'data: {"stage":"bm25_knn","elapsed_ms":1,"candidates":1}',
+    'data: {"stage":"bm25_knn","elapsed_ms":41,"candidates":30}',
+    "",
+    "",
+    "event: stage",
+    'data: {"stage":"rrf","elapsed_ms":3,"candidates":30}',
+    "",
+    "",
+    "event: stage",
+    'data: {"stage":"drex","elapsed_ms":388,"candidates":11}',
+    "",
+    "",
+    "event: stage",
+    'data: {"stage":"rerank","elapsed_ms":210,"candidates":1}',
     "",
     "",
     "event: result",
-    'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03}}}],"timings_ms":{"total":50}}',
+    'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03},"drex":{"p_yes":0.97},"rerank":{"rank":1,"score":0.91}}}],"timings_ms":{"bm25_knn":41,"rrf":3,"drex":388,"rerank":210,"total":642}}',
     "",
     "",
   ].join("\n");
@@ -136,13 +143,17 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
 
   render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
 
   await waitFor(() => {
     expect(screen.getByText("Fragment testowy")).toBeTruthy();
   });
-  expect(screen.getByText(/BM25: #1/)).toBeTruthy();
-  expect(screen.getByText(/bm25_knn/)).toBeTruthy();
+  expect(screen.getByText(/BM25 #1/)).toBeTruthy();
+  expect(screen.getByText(/Jak to znaleziono/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /pokaż lejek/i }));
+  expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
 });
 
 it("shows abstain message and degraded flags", async () => {
@@ -171,11 +182,13 @@ it("shows abstain message and degraded flags", async () => {
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   expect(
     (await screen.findAllByText(/Doprecyzuj kwotę/)).length,
   ).toBeGreaterThan(0);
-  expect(screen.getByText(/Obniżona jakość rankingu/)).toBeTruthy();
+  expect(screen.getByText(/Tryb awaryjny rankingu/)).toBeTruthy();
 });
 
 it("shows API-11 unavailable on search 404", async () => {
@@ -198,7 +211,9 @@ it("shows API-11 unavailable on search 404", async () => {
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   const alert = await screen.findByRole("alert");
   expect(alert.textContent ?? "").toMatch(/API-11/);
 });
@@ -232,7 +247,9 @@ it("shows mock banner when X-Mock header is present", async () => {
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   expect(await screen.findByText(/Dane przykładowe \(mock\)/)).toBeTruthy();
 });
 
@@ -263,14 +280,15 @@ it("renders XSS in fragments as plain text", async () => {
   );
   const { container } = render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   await screen.findByText(/bezpieczny/);
   expect(container.querySelector("img")).toBeNull();
   expect(container.querySelector("script")).toBeNull();
 });
 
-it("uploads PDF and completes ingest via EventSource without 409 alert", async () => {
-  vi.stubGlobal("EventSource", MockEventSource);
+it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
   const jobStatus = {
     job_id: "job-1",
     batch_id: "batch-1",
@@ -281,12 +299,16 @@ it("uploads PDF and completes ingest via EventSource without 409 alert", async (
     created_at: "t",
     updated_at: "t",
   };
+  jobStatuses.set("job-1", jobStatus);
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.url;
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === jobEventsUrl("job-1")) {
+        return Promise.resolve(ingestEventsResponse(jobStatus));
       }
       if (url === "/v1/documents" && init?.method === "POST") {
         return Promise.resolve(
@@ -338,6 +360,7 @@ it("uploads PDF and completes ingest via EventSource without 409 alert", async (
 
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
@@ -346,18 +369,8 @@ it("uploads PDF and completes ingest via EventSource without 409 alert", async (
     fireEvent.change(input, { target: { files: [file] } });
   });
 
-  await waitFor(() => {
-    expect(MockEventSource.instances.length).toBeGreaterThan(0);
-  });
-  const es = MockEventSource.instances[0]!;
-  es.emit(
-    "status",
-    new MessageEvent("status", { data: JSON.stringify(jobStatus) }),
-  );
-
   expect(await screen.findByText("chunk body")).toBeTruthy();
   expect(screen.queryByText(/jeszcze gotowy/i)).toBeNull();
-  expect(es.close).toHaveBeenCalled();
 });
 
 it("omits scope in search by default and sends doc_ids when scoped", async () => {
@@ -379,13 +392,16 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
   };
   const searchBodies: Array<Record<string, unknown>> = [];
 
-  vi.stubGlobal("EventSource", MockEventSource);
+  jobStatuses.set("job-scope", jobStatus);
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.url;
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === jobEventsUrl("job-scope")) {
+        return Promise.resolve(ingestEventsResponse(jobStatus));
       }
       if (url === "/v1/documents" && init?.method === "POST") {
         return Promise.resolve(
@@ -432,6 +448,7 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
 
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const uploadInput = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
@@ -440,27 +457,26 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
       files: [new File(["%PDF"], "scope.pdf", { type: "application/pdf" })],
     },
   });
-  await waitFor(() => expect(MockEventSource.instances[0]).toBeTruthy());
-  MockEventSource.instances[0]!.emit(
-    "status",
-    new MessageEvent("status", { data: JSON.stringify(jobStatus) }),
-  );
   await screen.findByRole("button", { name: /Pokaż chunki/i });
+  await goToSearch();
 
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   await waitFor(() => expect(searchBodies.length).toBe(1));
   expect(searchBodies[0]?.scope).toBeUndefined();
 
   fireEvent.click(
     screen.getByRole("checkbox", { name: new RegExp("Szukaj tylko w", "i") }),
   );
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   await waitFor(() => expect(searchBodies.length).toBe(2));
   expect(searchBodies[1]?.scope).toEqual({ doc_ids: ["doc-scope"] });
 });
 
 it("ignores stale chunk response after switching documents", async () => {
-  vi.stubGlobal("EventSource", MockEventSource);
   let resolveDoc1: ((value: Response) => void) | undefined;
   const doc1Chunks = new Promise<Response>((resolve) => {
     resolveDoc1 = resolve;
@@ -500,12 +516,24 @@ it("ignores stale chunk response after switching documents", async () => {
     filename,
   });
 
+  jobStatuses.set("job-slow", completed("doc-slow", "job-slow", "slow.pdf"));
+  jobStatuses.set("job-fast", completed("doc-fast", "job-fast", "fast.pdf"));
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo) => {
       const url = typeof input === "string" ? input : input.url;
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === jobEventsUrl("job-slow")) {
+        return Promise.resolve(
+          ingestEventsResponse(jobStatuses.get("job-slow")!),
+        );
+      }
+      if (url === jobEventsUrl("job-fast")) {
+        return Promise.resolve(
+          ingestEventsResponse(jobStatuses.get("job-fast")!),
+        );
       }
       if (url === "/v1/documents") {
         return Promise.resolve(
@@ -566,6 +594,7 @@ it("ignores stale chunk response after switching documents", async () => {
 
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const uploadInput = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
@@ -577,19 +606,6 @@ it("ignores stale chunk response after switching documents", async () => {
       ],
     },
   });
-  await waitFor(() => expect(MockEventSource.instances.length).toBe(2));
-  MockEventSource.instances[0]!.emit(
-    "status",
-    new MessageEvent("status", {
-      data: JSON.stringify(completed("doc-slow", "job-slow", "slow.pdf")),
-    }),
-  );
-  MockEventSource.instances[1]!.emit(
-    "status",
-    new MessageEvent("status", {
-      data: JSON.stringify(completed("doc-fast", "job-fast", "fast.pdf")),
-    }),
-  );
   const showButtons = await screen.findAllByRole("button", {
     name: /Pokaż chunki/i,
   });
@@ -602,14 +618,24 @@ it("ignores stale chunk response after switching documents", async () => {
   expect(screen.getByText("fresh fast chunks")).toBeTruthy();
 });
 
-it("shows per-row stream error and closes EventSource on contract error", async () => {
-  vi.stubGlobal("EventSource", MockEventSource);
+it("shows per-row stream error on contract SSE error", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo) => {
       const url = typeof input === "string" ? input : input.url;
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === jobEventsUrl("j")) {
+        return Promise.resolve(
+          new Response(
+            ingestSseFrame("error", {
+              error: "parse_failed",
+              detail: "SSE ingest fail",
+            }),
+            { headers: { "Content-Type": "text/event-stream" } },
+          ),
+        );
       }
       if (url === "/v1/documents") {
         return Promise.resolve(
@@ -634,6 +660,7 @@ it("shows per-row stream error and closes EventSource on contract error", async 
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
@@ -642,29 +669,29 @@ it("shows per-row stream error and closes EventSource on contract error", async 
       files: [new File(["%PDF"], "x.pdf", { type: "application/pdf" })],
     },
   });
-  await waitFor(() => expect(MockEventSource.instances[0]).toBeTruthy());
-  const es = MockEventSource.instances[0]!;
-  es.emit(
-    "error",
-    new MessageEvent("error", {
-      data: JSON.stringify({
-        error: "parse_failed",
-        detail: "SSE ingest fail",
-      }),
-    }),
-  );
   expect(await screen.findByText(/SSE ingest fail/)).toBeTruthy();
-  expect(es.close).toHaveBeenCalled();
 });
 
 it("shows index_unavailable on failed ingest job", async () => {
-  vi.stubGlobal("EventSource", MockEventSource);
+  const failedStatus = {
+    job_id: "j",
+    batch_id: "b",
+    doc_id: "d",
+    status: "failed",
+    chunks_count: 0,
+    error_code: "index_unavailable",
+    created_at: "",
+    updated_at: "",
+  };
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo) => {
       const url = typeof input === "string" ? input : input.url;
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === jobEventsUrl("j")) {
+        return Promise.resolve(ingestEventsResponse(failedStatus));
       }
       if (url === "/v1/documents") {
         return Promise.resolve(
@@ -689,6 +716,7 @@ it("shows index_unavailable on failed ingest job", async () => {
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
@@ -697,21 +725,5 @@ it("shows index_unavailable on failed ingest job", async () => {
       files: [new File(["%PDF"], "bad.pdf", { type: "application/pdf" })],
     },
   });
-  await waitFor(() => expect(MockEventSource.instances[0]).toBeTruthy());
-  MockEventSource.instances[0]!.emit(
-    "status",
-    new MessageEvent("status", {
-      data: JSON.stringify({
-        job_id: "j",
-        batch_id: "b",
-        doc_id: "d",
-        status: "failed",
-        chunks_count: 0,
-        error_code: "index_unavailable",
-        created_at: "",
-        updated_at: "",
-      }),
-    }),
-  );
   expect(await screen.findByText(/Indeks niedostępny \(503\)/)).toBeTruthy();
 });

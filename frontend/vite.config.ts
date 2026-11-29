@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { mockApiPlugin } from "./vite/mockApiPlugin";
 
 const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
+const qdrant = process.env.QDRANT_URL ?? "http://127.0.0.1:6333";
 /** Mock search tylko po jawnym VITE_MOCK_API=1 (dev bez backendu). */
 const useMockApi = process.env.VITE_MOCK_API === "1";
 
@@ -15,6 +16,10 @@ export default defineConfig({
     proxy: {
       "/health": backend,
       "/v1": backend,
+      "/qdrant": {
+        target: qdrant,
+        rewrite: (path) => path.replace(/^\/qdrant/, ""),
+      },
     },
   },
   test: { environment: "jsdom" },

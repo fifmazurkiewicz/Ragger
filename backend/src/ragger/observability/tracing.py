@@ -2,8 +2,8 @@
 
 Rules (AGENTS.md, D-76): disabled without LANGFUSE_* keys; every call here is
 best effort and swallows its own failures, so tracing can never fail a job or a
-request. Callers pass technical metadata only (ids, counts, timings, error codes);
-no document text, file names or paths.
+request. Ingest passes technical metadata only. Search/answer explicitly pass full query
+input and result output per D-120; credentials and exception messages are excluded.
 
 Search stages (IDX-07): `trace = tracer.trace("search"); with trace.stage(
 Stage.RRF) as s: s.candidates(items)`. `trace.trace_id` is what /v1/search
@@ -142,16 +142,24 @@ class Trace:
         name: str,
         trace_id: str,
         metadata: dict[str, Any],
+        input: Any = None,
     ) -> None:
         self._tracer = tracer
         self.name = name
         self.trace_id = trace_id
+        self._input = input
         self._meta = dict(metadata)
         self._ended = False
         self._send("trace-create", self._body())
 
     def _body(self, **extra: Any) -> dict[str, Any]:
-        return {"id": self.trace_id, "name": self.name, "metadata": self._meta, **extra}
+        return {
+            "id": self.trace_id,
+            "name": self.name,
+            "input": self._input,
+            "metadata": self._meta,
+            **extra,
+        }
 
     def _send(self, kind: str, body: dict[str, Any]) -> None:
         self._tracer._emit(_event(kind, body))
@@ -201,9 +209,14 @@ class Tracer:
         return self._sink is not None
 
     def trace(
-        self, name: str, *, trace_id: str | None = None, **metadata: Any
+        self,
+        name: str,
+        *,
+        trace_id: str | None = None,
+        input: Any = None,
+        **metadata: Any,
     ) -> Trace:
-        return Trace(self, name, trace_id or uuid4().hex, metadata)
+        return Trace(self, name, trace_id or uuid4().hex, metadata, input)
 
     def _emit(self, event: dict[str, Any]) -> None:
         if self._sink is None:
@@ -230,7 +243,7 @@ class Tracer:
 
 def build_tracer(settings: Settings) -> Tracer:
     """Enabled only when both Langfuse keys are set; otherwise a no-op tracer."""
-    public = settings.langfuse_public_key.strip()
+    public = settings.langfuse_public_key.get_secret_value().strip()
     secret = settings.langfuse_secret_key.get_secret_value().strip()
     if not public or not secret:
         return Tracer(None)

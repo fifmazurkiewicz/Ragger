@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import socket
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -70,6 +71,26 @@ def _entry(doc_id: str, bank: str, doc_type: str, pages: int) -> dict[str, Any]:
     }
 
 
+_REAL_CONNECT = socket.socket.connect
+
+
+def _localhost_connect(self: socket.socket, address: tuple[object, ...] | str) -> None:
+    if isinstance(address, tuple) and len(address) >= 1:
+        host = address[0]
+        if host not in ("127.0.0.1", "localhost", "::1"):
+            raise RuntimeError(f"Połączenie sieciowe zablokowane w testach bench: {host!r}")
+    return _REAL_CONNECT(self, address)
+
+
+@pytest.fixture(autouse=True)
+def block_external_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Bench tests must not call paid or external APIs (QA-22)."""
+    monkeypatch.setattr(socket.socket, "connect", _localhost_connect)
+
+
+MINIMAL_PDF = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+
+
 @pytest.fixture
 def corpus(tmp_path: Path) -> Corpus:
     paths = Paths(tmp_path)
@@ -81,6 +102,10 @@ def corpus(tmp_path: Path) -> Corpus:
         ]
     }
     paths.manifest.write_text(yaml.safe_dump(manifest), encoding="utf-8")
+    pdf_dir = paths.corpus_dir / "pdf"
+    pdf_dir.mkdir(parents=True)
+    for doc_id in ("ing-toip", "mbank-fid"):
+        (pdf_dir / f"{doc_id}.pdf").write_bytes(MINIMAL_PDF)
     paths.pages_dir.mkdir(parents=True)
     pages = {
         "ing-toip": {"1": ING_P1, "2": ING_P2, "3": ""},

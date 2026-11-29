@@ -1,6 +1,7 @@
 """QA-01: Langfuse tracing. Expected behavior from D-31/D-35/D-76,
 docs/quality-vision.md section 5 and AGENTS.md (disabled without keys, failures never
-break work, no content or secrets in events). No test sends anything: sinks are fakes
+break work, no ingest content or secrets in events; D-120 allows query content).
+No test sends anything: sinks are fakes
 and sockets are blocked."""
 
 from __future__ import annotations
@@ -111,7 +112,7 @@ def test_tracer_enabled_with_both_keys_uses_configured_host(
     monkeypatch.setattr(lc, "LangfuseHttpSink", Stub)
     tracer = build_tracer(
         Settings(
-            langfuse_public_key=PUBLIC,
+            langfuse_public_key=PUBLIC,  # type: ignore[arg-type]
             langfuse_secret_key=SECRET,  # type: ignore[arg-type]
             langfuse_base_url="https://eu.cloud.langfuse.com",  # type: ignore[arg-type]
         )

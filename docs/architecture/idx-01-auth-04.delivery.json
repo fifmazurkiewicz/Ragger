@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "789bce62-b9c5-45ca-971a-358eeced7e76",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-01-auth-04.architecture.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-01-auth-04.html",
+  "specification": {
+    "sha256": "4080a3694020833bf9e196f26c9418700ffe139f4c91913a80485779f70c2e23",
+    "bytes": 3786
+  },
+  "artifact": {
+    "sha256": "8a1e24a2992cb8ed3cea76fc6a9e33b135a68cd65ed2317b52d256d9c82f2f50",
+    "bytes": 752354
+  }
+}

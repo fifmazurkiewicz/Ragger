@@ -21,14 +21,15 @@ Graft: MCP nie połączył się; orientacja przez `rg` i lekturę kodu ingestu.
   (liczba chunków), czasy `duration_ms`, wynik końcowy (status, `error_code`, `chunks_count`);
   koszt embeddingów jako `generation-create` (model, tokeny, `costDetails`), gdy indeksator wystawia
   `last_embedding_usage: EmbeddingUsage` (dzisiejszy `MemoryChunkIndexer` nie embeduje — brak zdarzenia).
-- Prywatność (AGENTS.md): tylko metadane techniczne — id, liczby, czasy, kody błędów, nazwa klasy
+- Prywatność ingestu (AGENTS.md): tylko metadane techniczne — id, liczby, czasy, kody błędów, nazwa klasy
   wyjątku. Bez nazw plików, ścieżek, tekstu dokumentów i komunikatów wyjątków (test).
 - Interfejs search dla codexa (IDX-07, bez edycji kodu search): `tracer.trace("search", trace_id=…, groups=…)`,
   `with trace.stage(Stage.RRF, k=60) as s: s.candidates([Candidate(chunk_id, rank, score, p)])`;
   `trace.trace_id` do odpowiedzi API; `trace.embedding(...)`, `trace.end(...)`. Etapy: bm25, knn, rrf,
   drex_max, cohere_rerank, llm_answer; lista kandydatów ucięta do 100. Tracer jest w `app.state.ragger.tracer`.
-  Treść zapytania świadomie nie jest w API śladu — wywołujący sam decyduje, czy ją dodać (D-76 „loguj wszystko”
-  vs prywatność: do decyzji właściciela przy API-11).
+  D-120 (2026-11-29): właściciel zatwierdził pełną treść pytań i fragmentów. Jawny parametr
+  `input` trafia na top-level trace; `/v1/search` JSON/SSE zapisuje pytanie i output wyników,
+  zachowując trace ID odpowiedzi. Błędy mają stabilny kod bez komunikatu wyjątku.
 - Zamykanie: `lifespan` wywołuje `tracer.close()` (flush ≤5 s) po zatrzymaniu workera.
 
 ## Scenariusze ryzyka (oceny do potwierdzenia przez właściciela)
@@ -59,6 +60,8 @@ brak wycieku przez `metadata` ingestu. Bez znalezisk blokujących.
 - Format zdarzeń `usageDetails`/`costDetails` i endpoint zweryfikować na żywej usłudze po dodaniu kluczy
   (zgoda na wysyłkę testową od właściciela).
 - Indeksator z embeddingami (Qdrant/OpenRouter) ma ustawiać `last_embedding_usage` — to część IDX.
-- Podpięcie etapów w `/v1/search` (IDX-07/API-11, codex) i SSE `trace_id`.
+- Trace input/output `/v1/search` i zgodność SSE `trace_id` wdrożone w D-120.
+- `/v1/answer` nie istnieje jeszcze; pełne D-120 pozostaje kryterium odbioru R2.
+- Szczegóły aktualnej weryfikacji: `../qa-01-d120/evidence.md`; 128 passed, 4 skipped, 19 deselected, mypy/lint/format/build clean.
 - Scores, datasety, prompty (QA-02, QA-10…) poza zakresem.
 - Właściciel potwierdza oceny ryzyka z tabeli.

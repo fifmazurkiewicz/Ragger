@@ -1,0 +1,10 @@
+# Evidence
+
+RED: 6 wariantów test_d120_trace_question_and_returned_fragments nie przeszło: brak eventów trace-create. GREEN: po podłączeniu tracera wszystkie przechodzą. Brak emisji input/output przed poprawką stanowi bezpośredni dowód wykrywania regresji.
+
+Backend: pytest -q -m "not integration": 128 passed, 4 skipped, 19 deselected; mypy src: clean. Testy prawdziwego Qdrant pozostają w CI. Bez wysyłania danych do Langfuse.
+
+| Test | Zachowanie | Regresja | Zmiana wywołująca błąd |
+|---|---|---|---|
+| test_d120_trace_question_and_returned_fragments (JSON/SSE × fragments/empty/failure) | Pełne pytanie jako input, wynik jako output, wspólny trace ID, kod błędu bez wiadomości wyjątku, brak pytania w logach | Brak lub utrata treści w trace | Usunięcie input=body.query, trace.end lub zmiana ID |
+| istniejące testy observability i QA-24 | Disabled bez kluczy, fail-open, brak sekretów w logach | Integracja ujawnia credential lub blokuje aplikację | Logowanie exception message, brak guard |

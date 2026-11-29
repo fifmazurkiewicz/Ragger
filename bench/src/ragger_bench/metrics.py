@@ -1,0 +1,111 @@
+"""Deterministic retrieval metrics per pipeline stage (QA-22, quality-vision §4)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from .match import DocIdMap, MissReason, match_evidence
+from .models import GoldenCase, ManifestEntry
+from .search import SearchFragment, SearchResponse, SearchResultFragment, StageName
+
+HIT_CUTOFFS = (1, 5, 10)
+RECALL_CUTOFFS = (1, 5, 10, 30)
+
+
+def fragments_for_stage(response: SearchResponse, stage: StageName) -> list[SearchResultFragment]:
+    keyed: list[tuple[int, SearchResultFragment]] = []
+    for frag in response.results:
+        stages = frag.stages
+        if stages is None:
+            continue
+        pos = getattr(stages, stage.value, None)
+        if pos is None or pos.rank is None:
+            continue
+        keyed.append((pos.rank, frag))
+    keyed.sort(key=lambda item: item[0])
+    return [frag for _, frag in keyed]
+
+
+def doc_id_map_from_dict(raw: dict[str, str]) -> DocIdMap:
+    return lambda uuid: raw.get(uuid)
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceOutcome:
+    evidence_index: int
+    hit: bool
+    miss_reason: MissReason | None = None
+    best_rank: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CaseStageMetrics:
+    case_id: str
+    stage: StageName
+    hit_at: dict[int, bool] = field(default_factory=dict)
+    recall_at: dict[int, float] = field(default_factory=dict)
+    evidence: list[EvidenceOutcome] = field(default_factory=list)
+    error: str | None = None
+
+
+def evaluate_case_stage(
+    case: GoldenCase,
+    response: SearchResponse,
+    stage: StageName,
+    refs: dict[str, ManifestEntry],
+    *,
+    doc_id_map: DocIdMap | None,
+) -> CaseStageMetrics:
+    ordered = fragments_for_stage(response, stage)
+    outcomes: list[EvidenceOutcome] = []
+    for idx, evidence in enumerate(case.expected_evidence):
+        hit_rank: int | None = None
+        miss: MissReason | None = (
+            MissReason.NO_FRAGMENTS if not ordered else MissReason.QUOTE_NOT_FOUND
+        )
+        for pos, frag in enumerate(ordered, start=1):
+            result = match_evidence(
+                evidence, SearchFragment.model_validate(frag), refs, doc_id_map=doc_id_map
+            )
+            if result.hit:
+                hit_rank = pos
+                miss = None
+                break
+            miss = result.miss_reason
+        outcomes.append(EvidenceOutcome(idx, hit_rank is not None, miss, hit_rank))
+
+    n_ev = max(len(case.expected_evidence), 1)
+    hit_at = {
+        k: any(o.best_rank is not None and o.best_rank <= k for o in outcomes) for k in HIT_CUTOFFS
+    }
+    recall_at = {
+        k: sum(1 for o in outcomes if o.best_rank is not None and o.best_rank <= k) / n_ev
+        for k in RECALL_CUTOFFS
+    }
+    return CaseStageMetrics(case.id, stage, hit_at, recall_at, outcomes)
+
+
+def aggregate_hit_rates(rows: list[CaseStageMetrics], k: int) -> float:
+    if not rows:
+        return 0.0
+    return sum(1 for r in rows if r.hit_at.get(k)) / len(rows)
+
+
+def aggregate_recall(rows: list[CaseStageMetrics], k: int) -> float:
+    if not rows:
+        return 0.0
+    return sum(r.recall_at.get(k, 0.0) for r in rows) / len(rows)
+
+
+def failures_for_report(
+    case: GoldenCase,
+    metrics_by_stage: dict[StageName, CaseStageMetrics],
+) -> list[dict[str, object]]:
+    rrf = metrics_by_stage.get(StageName.RRF)
+    if rrf is None or rrf.hit_at.get(10):
+        return []
+    reasons: list[str] = []
+    for ev in rrf.evidence:
+        if not ev.hit and ev.miss_reason:
+            reasons.append(f"ev{ev.evidence_index}:{ev.miss_reason}")
+    return [{"case_id": case.id, "query": case.query[:120], "reasons": reasons or ["miss@10"]}]

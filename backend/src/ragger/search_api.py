@@ -1,0 +1,252 @@
+"""POST search, one pipeline for JSON and bounded SSE (no replay)."""
+
+import json
+import logging
+import math
+from collections.abc import AsyncIterator, Callable, Coroutine
+from time import perf_counter
+from typing import Annotated, Any
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.routing import APIRoute
+from pydantic import BaseModel
+
+from ragger.contracts.chunks import Chunk
+from ragger.contracts.ingest import SecurityLog
+from ragger.contracts.search import (
+    Error,
+    Fragment,
+    SearchRequest,
+    SearchResponse,
+    Source,
+    StageEvent,
+    StagePos,
+    Stages,
+)
+from ragger.observability import Tracer
+from ragger.observability.tracing import Trace
+from ragger.qdrant import Principal, Scope
+from ragger.search import SearchPipeline, fuse, stage_trace
+
+
+class SearchRoute(APIRoute):
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handler = super().get_route_handler()
+
+        async def safe_validation(request: Request) -> Response:
+            try:
+                return await handler(request)
+            except RequestValidationError:
+                # FastAPI's default errors echo input, which can contain credentials.
+                return failure("invalid_request", uuid4().hex, 400)
+
+        return safe_validation
+
+
+router = APIRouter(prefix="/v1", tags=["search"], route_class=SearchRoute)
+
+
+def get_principal() -> Principal:
+    """Trusted R0 identity. Request bodies/headers never supply ACL identity."""
+    return Principal(owner_id="local", group_ids=())
+
+
+PrincipalDep = Annotated[Principal, Depends(get_principal)]
+
+
+def response_media(accept: str) -> str | None:
+    # Specific q=0 excludes a type even in the presence of a positive wildcard.
+    offered = ("application/json", "text/event-stream")
+    choices: list[tuple[float, int, int, str]] = []
+    for preference, media in enumerate(offered):
+        matches: list[tuple[int, float]] = []
+        for item in accept.lower().split(","):
+            kind, *params = item.strip().split(";")
+            quality = 1.0
+            try:
+                for param in params:
+                    name, _, value = param.strip().partition("=")
+                    if name == "q":
+                        quality = float(value)
+                if not math.isfinite(quality) or not 0 <= quality <= 1:
+                    continue
+            except ValueError:
+                continue
+            if kind == media:
+                matches.append((2, quality))
+            elif kind == media.split("/")[0] + "/*":
+                matches.append((1, quality))
+            elif kind == "*/*":
+                matches.append((0, quality))
+        if matches:
+            specificity, quality = max(matches)
+            if quality > 0:
+                choices.append((quality, specificity, -preference, media))
+    return max(choices)[-1] if choices else None
+
+
+def failure(code: str, trace_id: str, status: int) -> JSONResponse:
+    return JSONResponse(
+        Error(error=code, trace_id=trace_id).model_dump(),
+        status_code=status,
+        headers={"X-Trace-Id": trace_id},
+    )
+
+
+async def search_events(
+    pipeline: SearchPipeline | None,
+    body: SearchRequest,
+    principal: Principal,
+    scope: Scope | None,
+    trace_id: str,
+    debug: bool,
+    trace: Trace,
+) -> AsyncIterator[tuple[str, BaseModel]]:
+    start = perf_counter()
+    try:
+        if pipeline is None:
+            raise RuntimeError("index_unavailable")
+        retrieval = await pipeline.retrieve(body.query, principal, scope)
+        retrieved = perf_counter()
+        retrieval_ms = (retrieved - start) * 1000
+        yield (
+            "stage",
+            StageEvent(
+                stage="bm25_knn",
+                elapsed_ms=retrieval_ms,
+                candidates=len({str(p.id) for p in retrieval.bm25 + retrieval.knn}),
+            ),
+        )
+        fused = fuse(retrieval)
+        fusion_ms = (perf_counter() - retrieved) * 1000
+        yield (
+            "stage",
+            StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
+        )
+        fragments = []
+        for rank, candidate in enumerate(fused[: body.top_k], 1):
+            chunk = Chunk.model_validate_json(json.dumps(candidate.point.payload))
+            fragments.append(
+                Fragment(
+                    rank=rank,
+                    chunk_id=str(chunk.chunk_id),
+                    doc_id=str(chunk.doc_id),
+                    title=chunk.title,
+                    page=chunk.page,
+                    page_end=chunk.page_end,
+                    section=chunk.section,
+                    text=chunk.text,
+                    score=candidate.score,
+                    source=Source(label=f"{chunk.title}, s. {chunk.page}"),
+                    stages=Stages(
+                        bm25=StagePos(rank=candidate.bm25[0], score=candidate.bm25[1]),
+                        knn=StagePos(rank=candidate.knn[0], score=candidate.knn[1]),
+                        rrf=StagePos(rank=rank, score=candidate.score),
+                    ),
+                )
+            )
+        result = SearchResponse(
+            trace_id=trace_id,
+            query_class="retrieve",
+            abstain=not fragments,
+            degraded=["embedding_unavailable"] if retrieval.degraded else [],
+            results=fragments,
+            timings_ms={
+                "bm25_knn": retrieval_ms,
+                "rrf": fusion_ms,
+                "total": (perf_counter() - start) * 1000,
+            },
+            trace=stage_trace(retrieval, fused) if debug else None,
+        )
+        trace.end(**result.model_dump(mode="json", exclude={"trace"}))
+        yield "result", result
+    except Exception:
+        # No SDK messages, payloads, query text, or tracebacks leave this boundary.
+        logging.getLogger(__name__).warning("index_unavailable")
+        trace.end(error="index_unavailable")
+        yield "error", Error(error="index_unavailable", trace_id=trace_id)
+
+
+@router.post(
+    "/search",
+    operation_id="search",
+    response_model=SearchResponse,
+    responses={
+        200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}},
+        400: {"model": Error},
+        403: {"model": Error},
+        406: {"model": Error},
+        503: {"model": Error},
+    },
+)
+async def search(
+    body: SearchRequest,
+    request: Request,
+    principal: PrincipalDep,
+    accept: Annotated[str, Header()] = "*/*",
+    debug: Annotated[bool, Query()] = False,
+) -> Response:
+    trace_id = uuid4().hex
+    media = response_media(accept)
+    if media is None:
+        return failure("not_acceptable", trace_id, 406)
+    scope = None
+    if body.scope is not None:
+        groups = body.scope.group_ids
+        for group in groups or []:
+            if group not in principal.group_ids:
+                record = SecurityLog(
+                    event="forbidden_group",
+                    principal_kind="local" if principal.owner_id == "local" else "user",
+                    principal_id=principal.owner_id,
+                    requested_group_id=group,
+                    trace_id=trace_id,
+                )
+                logging.getLogger("ragger.security").warning(record.model_dump_json())
+                return failure("forbidden_group", trace_id, 403)
+        try:
+            scope = Scope(
+                group_ids=tuple(groups) if groups is not None else None,
+                doc_ids=tuple(UUID(v) for v in body.scope.doc_ids)
+                if body.scope.doc_ids is not None
+                else None,
+            )
+        except ValueError:
+            return failure("invalid_scope", trace_id, 400)
+    pipeline = getattr(request.app.state, "search", None)
+    state = getattr(request.app.state, "ragger", None)
+    tracer = state.tracer if state is not None else Tracer()
+    trace = tracer.trace("search", trace_id=trace_id, input=body.query)
+    events = search_events(pipeline, body, principal, scope, trace_id, debug, trace)
+    if media == "text/event-stream":
+
+        async def stream() -> AsyncIterator[str]:
+            async for name, payload in events:
+                data = payload.model_dump_json(
+                    exclude={"trace"} if not debug and name == "result" else set()
+                )
+                yield f"event: {name}\ndata: {data}\n\n"
+
+        return StreamingResponse(
+            stream(),
+            media_type=media,
+            headers={
+                "X-Trace-Id": trace_id,
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
+    async for name, payload in events:
+        if name == "result":
+            return JSONResponse(
+                payload.model_dump(
+                    mode="json", exclude={"trace"} if not debug else set()
+                ),
+                headers={"X-Trace-Id": trace_id},
+            )
+        if name == "error":
+            return failure("index_unavailable", trace_id, 503)
+    return failure("index_unavailable", trace_id, 503)
