@@ -77,11 +77,7 @@ function mockSearchResults(query: string) {
   });
 }
 
-function writeSse(
-  res: ServerResponse,
-  event: string,
-  payload: unknown,
-): void {
+function writeSse(res: ServerResponse, event: string, payload: unknown): void {
   res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
 }
 

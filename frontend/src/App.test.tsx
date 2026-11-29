@@ -57,11 +57,11 @@ it.each([
 
 it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   const sseBody = [
-    'event: stage',
+    "event: stage",
     'data: {"stage":"bm25_knn","elapsed_ms":1,"candidates":1}',
     "",
     "",
-    'event: result',
+    "event: result",
     'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03}}}],"timings_ms":{"total":50}}',
     "",
     "",

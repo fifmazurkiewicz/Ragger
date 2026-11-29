@@ -85,12 +85,7 @@ export type IngestJobStatus = {
   batch_id: string;
   doc_id: string;
   status:
-    | "queued"
-    | "parsing"
-    | "chunking"
-    | "indexing"
-    | "completed"
-    | "failed";
+    "queued" | "parsing" | "chunking" | "indexing" | "completed" | "failed";
   chunks_count: number;
   error_code:
     | "invalid_pdf"

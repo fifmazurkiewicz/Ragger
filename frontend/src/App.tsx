@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   fetchHealth,
   getDocumentChunks,
@@ -184,30 +178,33 @@ export default function App() {
     [loadChunks],
   );
 
-  const attachJobWatch = useCallback((item: QueuedUploadItem) => {
-    if (jobUnsubRef.current.has(item.job_id)) return;
-    const stop = watchJobEvents(
-      item.job_id,
-      (status) => {
-        setUploadRows((rows) =>
-          rows.map((row) =>
-            row.kind === "job" && row.job_id === item.job_id
-              ? { ...row, job: status }
-              : row,
-          ),
-        );
-        if (status.status === "completed") {
-          selectDocument(status.doc_id);
-        }
-        if (TERMINAL_JOB.has(status.status)) {
-          jobUnsubRef.current.get(item.job_id)?.();
-          jobUnsubRef.current.delete(item.job_id);
-        }
-      },
-      (message) => setUploadError(message),
-    );
-    jobUnsubRef.current.set(item.job_id, stop);
-  }, [selectDocument]);
+  const attachJobWatch = useCallback(
+    (item: QueuedUploadItem) => {
+      if (jobUnsubRef.current.has(item.job_id)) return;
+      const stop = watchJobEvents(
+        item.job_id,
+        (status) => {
+          setUploadRows((rows) =>
+            rows.map((row) =>
+              row.kind === "job" && row.job_id === item.job_id
+                ? { ...row, job: status }
+                : row,
+            ),
+          );
+          if (status.status === "completed") {
+            selectDocument(status.doc_id);
+          }
+          if (TERMINAL_JOB.has(status.status)) {
+            jobUnsubRef.current.get(item.job_id)?.();
+            jobUnsubRef.current.delete(item.job_id);
+          }
+        },
+        (message) => setUploadError(message),
+      );
+      jobUnsubRef.current.set(item.job_id, stop);
+    },
+    [selectDocument],
+  );
 
   useEffect(() => {
     const unsubs = jobUnsubRef;
@@ -498,7 +495,10 @@ export default function App() {
               Wgraj PDF, aby zobaczyć listę chunków po zakończeniu ingestu.
             </p>
           ) : null}
-          {activeDocId && !chunksLoading && !chunksError && chunks.length === 0 ? (
+          {activeDocId &&
+          !chunksLoading &&
+          !chunksError &&
+          chunks.length === 0 ? (
             <p className="mt-4 text-sm text-slate-500" role="status">
               Brak chunków w tym dokumencie.
             </p>

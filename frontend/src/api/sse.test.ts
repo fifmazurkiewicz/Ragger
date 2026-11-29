@@ -11,11 +11,11 @@ async function collect(stream: ReadableStream<Uint8Array>) {
 
 it("parses SSE frames separated by blank lines", async () => {
   const body = [
-    'event: stage',
+    "event: stage",
     'data: {"stage":"bm25_knn"}',
     "",
     "",
-    'event: result',
+    "event: result",
     'data: {"trace_id":"t"}',
     "",
     "",

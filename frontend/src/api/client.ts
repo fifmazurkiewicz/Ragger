@@ -118,7 +118,9 @@ export async function getDocumentChunks(
   return parseJson(response);
 }
 
-export type SearchStreamResult = SearchResponse & { stage_events: StageEvent[] };
+export type SearchStreamResult = SearchResponse & {
+  stage_events: StageEvent[];
+};
 
 export async function searchDocuments(
   body: SearchRequest,
