@@ -18,3 +18,11 @@ Red: brak ragger.search. Green: 63 PASS, obie listy top50 z 60 własnymi, 1 wsp�
 | Test | Zachowanie | Regresja |
 |---|---|---|
 | top50_acl_and_embedding_fallback[False/True] | ACL przed limit50, fallback i scope | brak filtra, limit20, brak fallback |
+
+## IDX-04
+Red: brak fuse. Green: 2/2 focused PASS, lint/mypy PASS. Deliberate break k=61: oba testy FAIL, przywrócono k=60.
+
+| Test | Zachowanie | Regresja |
+|---|---|---|
+| rrf_literal_oracle_positions_and_deterministic_ties | literalny wynik k60, obie pozycje i raw scores, stabilne remisy, empty | zmiana k/wag/rank base, zgubiona pozycja |
+| rrf_keeps_only_best30 | dokładnie 30 z 50 kandydatów | brak limitu / zła kolejność |

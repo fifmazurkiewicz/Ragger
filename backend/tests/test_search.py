@@ -69,3 +69,40 @@ def test_top50_acl_and_embedding_fallback(server_url, tmp_path, degraded):
                 await client.close()
 
     asyncio.run(scenario())
+
+
+def point(identifier, score=0.9):
+    from qdrant_client.models import ScoredPoint
+
+    return ScoredPoint(id=identifier, version=0, score=score, payload={"text": "test"})
+
+
+def test_rrf_literal_oracle_positions_and_deterministic_ties():
+    from ragger.search import Retrieval, fuse
+
+    # A at ranks 1 and 2; B at BM25 rank2; C at kNN rank1.
+    rows = fuse(
+        Retrieval(
+            [point("a", 99), point("b", 3)], [point("c", 0.9), point("a", 0.8)], []
+        )
+    )
+    assert [r.chunk_id for r in rows] == ["a", "c", "b"]
+    assert [r.score for r in rows] == pytest.approx(
+        [0.03252247488101534, 0.01639344262295082, 0.016129032258064516]
+    )
+    assert rows[0].bm25 == (1, 99)
+    assert rows[0].knn == (2, 0.8)
+    assert rows[1].bm25 == (None, None)
+    assert rows[2].knn == (None, None)
+    tied = fuse(Retrieval([point("b")], [point("a")], []))
+    assert [r.chunk_id for r in tied] == ["a", "b"]
+    assert fuse(Retrieval([], [], [])) == []
+
+
+def test_rrf_keeps_only_best30():
+    from ragger.search import Retrieval, fuse
+
+    rows = fuse(Retrieval([point(str(i)) for i in range(50)], [], []))
+    assert len(rows) == 30
+    assert [r.chunk_id for r in rows] == [str(i) for i in range(30)]
+    assert rows[-1].score == pytest.approx(1 / 90)

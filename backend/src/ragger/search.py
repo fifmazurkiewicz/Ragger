@@ -68,3 +68,27 @@ class SearchPipeline:
             raise IndexingError("index_unavailable") from None
         knn, degraded = knn_task.result()
         return Retrieval(bm25_task.result(), knn, degraded)
+
+
+@dataclass
+class FusedCandidate:
+    chunk_id: str
+    point: m.ScoredPoint
+    score: float
+    bm25: tuple[int | None, float | None] = (None, None)
+    knn: tuple[int | None, float | None] = (None, None)
+
+
+def fuse(retrieval: Retrieval) -> list[FusedCandidate]:
+    """RRF k=60, equal weights; stable ID ordering breaks equal-score ties."""
+    candidates: dict[str, FusedCandidate] = {}
+    for stage, points in (("bm25", retrieval.bm25), ("knn", retrieval.knn)):
+        for rank, point in enumerate(points, 1):
+            key = str(point.id)
+            candidate = candidates.setdefault(key, FusedCandidate(key, point, 0.0))
+            candidate.score += 1 / (60 + rank)
+            if stage == "bm25":
+                candidate.bm25 = (rank, point.score)
+            else:
+                candidate.knn = (rank, point.score)
+    return sorted(candidates.values(), key=lambda c: (-c.score, c.chunk_id))[:30]
