@@ -109,11 +109,11 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | UI-12 | Widok R0: upload PDF, status ingestu (SSE), lista chunków dokumentu, pytanie → wyniki strumieniowane z `/v1/search` (SSE) z pozycjami i score BM25 / kNN / RRF | In progress | 👤 cursor · R0 · domknięcie luk verification UI-12 (scope, mock config, SSE limit, wyścig chunków); search do API-11; `feat/r0-ui` PR #5 |
 | QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`, `kind`) + walidator | Done | 2026-11-29: `bench/` (`ragger-bench validate`), D-105–D-107 |
 | QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | 👤 claude · R0 · 2026-11-29: 150 kandydatów (48 wywołań, $0.3727, budżet < 1 USD); golden-v1 ROBOCZY = pierwsze 40 (`status: draft`, `review_status: pending`, D-119, zastępuje 100 z D-118); czeka na przegląd właściciela (`ragger-bench review`, http://127.0.0.1:8767) |
-| QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Planned | 👤 claude · MVP · QA-03 |
+| QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Done | 2026-11-29: `bench/` (`match_evidence`, granice cytatu, `SearchFragment` extra=ignore); niezależny review REV-01…09 |
 | QA-20 | Zebranie dokumentów do pierwszego golden setu | Done | 2026-11-29: golden v1 = tylko PKO BP — 119 PDF / 660 stron w `dane/PKOBP/` (sha256 OK, D-98) |
 | QA-23 | Ekstrakcja Docling korpusu PKO → `bench/corpus/pages/` | Done | 2026-11-29: 119/119 dokumentów, 660 stron (241 z tabelami, 11 prawie pustych → kandydaci na OCR); Docling 2.154.0 |
-| QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | Planned | 👤 claude · R0 · QA-05, API-11 (QA-04 roboczy golden-v1 = 40 gotowy, D-119) |
-| QA-24 | Test: klucze (OpenRouter, Langfuse, Sentry, API) nie trafiają do logów, odpowiedzi API, eventów ani raportów bench — syntetyczny sekret w środowisku, sprawdzenie wyjść | In progress | 👤 claude · R0 · D-116; draft PR `feat/r0-qa24`; maskowanie logów + testy backend/bench; `/v1/search` do dopisania przy API-11; `.agent/context/changes/qa-24-secret-leaks/progress.md` |
+| QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | In progress | 👤 cursor · R0 · 2026-11-29: część 1 — runner, ingest client, metryki, fake API, testy (sieć zablokowana); część 2 po API-11 na prawdziwym stosie |
+| QA-24 | Test: klucze (OpenRouter, Langfuse, Sentry, API) nie trafiają do logów, odpowiedzi API, eventów ani raportów bench — syntetyczny sekret w środowisku, sprawdzenie wyjść | Done | 2026-11-29: scalone z `feat/r0-qa24` |
 
 ### R1 — przyrost / R1
 

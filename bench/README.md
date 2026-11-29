@@ -16,6 +16,8 @@ uv run ragger-bench review                # http://127.0.0.1:8767 — akceptuj /
 uv run ragger-bench promote               # zaakceptowani → golden/golden-v1.yaml (nie nadpisuje zweryfikowanego; --version golden-vN, --force)
 uv run ragger-bench promote --draft 40   # roboczy set: pierwszych 40 poprawnych, oznaczony review_status: pending
 uv run ragger-bench validate golden/golden-v1.yaml [--schema-only]
+uv run ragger-bench run --backend http://127.0.0.1:8000   # ingest + golden → raport w reports/
+uv run ragger-bench run --skip-ingest                      # z corpus/doc_id_map.yaml
 ```
 
 Stan 2026-11-29: korpus PKO zaimportowany i wyekstrahowany (119 dokumentów, 660 stron);
