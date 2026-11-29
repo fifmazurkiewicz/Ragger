@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -22,3 +23,43 @@ class SearchFragment(BaseModel):
         if self.page_end is not None and self.page_end < self.page:
             raise ValueError("page_end musi być >= page")
         return self
+
+
+class StageName(StrEnum):
+    BM25 = "bm25"
+    KNN = "knn"
+    RRF = "rrf"
+
+
+class StagePos(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    rank: int | None = None
+    score: float | None = None
+
+
+class FragmentStages(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    bm25: StagePos | None = None
+    knn: StagePos | None = None
+    rrf: StagePos | None = None
+
+
+class SearchResultFragment(SearchFragment):
+    rank: int = Field(gt=0)
+    chunk_id: str = ""
+    title: str = ""
+    score: float = 0.0
+    stages: FragmentStages | None = None
+
+
+class SearchResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    trace_id: str = ""
+    query_class: str = "retrieve"
+    abstain: bool = False
+    degraded: list[str] = Field(default_factory=list)
+    results: list[SearchResultFragment] = Field(default_factory=list)
+    timings_ms: dict[str, float] = Field(default_factory=dict)

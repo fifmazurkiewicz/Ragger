@@ -1,0 +1,111 @@
+"""Bench run report (markdown + JSON) for bench/reports/."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .metrics import (
+    HIT_CUTOFFS,
+    RECALL_CUTOFFS,
+    CaseStageMetrics,
+    aggregate_hit_rates,
+    aggregate_recall,
+)
+from .search import StageName
+from .store import atomic_write
+
+
+@dataclass
+class RunReport:
+    run_id: str
+    golden_version: str
+    git_commit: str
+    backend_url: str
+    config: dict[str, Any]
+    case_count: int
+    evaluated_count: int
+    skipped_abstain: int
+    unmapped_doc_ids: int
+    metrics: dict[str, dict[str, float]] = field(default_factory=dict)
+    failures: list[dict[str, object]] = field(default_factory=list)
+    per_case: list[dict[str, Any]] = field(default_factory=list)
+
+    def finalize(self, rows: dict[StageName, list[CaseStageMetrics]]) -> None:
+        self.metrics = {}
+        for stage in StageName:
+            stage_rows = rows.get(stage, [])
+            self.metrics[stage.value] = {
+                **{f"hit@{k}": round(aggregate_hit_rates(stage_rows, k), 4) for k in HIT_CUTOFFS},
+                **{f"recall@{k}": round(aggregate_recall(stage_rows, k), 4) for k in RECALL_CUTOFFS},
+            }
+
+
+def write_report(report: RunReport, reports_dir: Path) -> tuple[Path, Path]:
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    base = reports_dir / report.run_id
+    json_path = base.with_suffix(".json")
+    md_path = base.with_suffix(".md")
+    payload = {
+        "run_id": report.run_id,
+        "generated_at": dt.datetime.now(dt.UTC).isoformat(),
+        "golden_version": report.golden_version,
+        "git_commit": report.git_commit,
+        "backend_url": report.backend_url,
+        "config": report.config,
+        "case_count": report.case_count,
+        "evaluated_count": report.evaluated_count,
+        "skipped_abstain": report.skipped_abstain,
+        "unmapped_doc_ids": report.unmapped_doc_ids,
+        "metrics": report.metrics,
+        "failures": report.failures,
+        "per_case": report.per_case,
+    }
+    atomic_write(json_path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    atomic_write(md_path, render_markdown(report))
+    return md_path, json_path
+
+
+def render_markdown(report: RunReport) -> str:
+    lines = [
+        f"# Bench run `{report.run_id}`",
+        "",
+        f"- Golden: **{report.golden_version}**",
+        f"- Commit: `{report.git_commit or '—'}`",
+        f"- Backend: `{report.backend_url}`",
+        f"- Case'y: {report.evaluated_count} ocenionych / {report.case_count} łącznie "
+        f"(pominięte abstain: {report.skipped_abstain})",
+        "",
+        "## Konfiguracja",
+        "",
+        "```json",
+        json.dumps(report.config, ensure_ascii=False, indent=2),
+        "```",
+        "",
+        "## Metryki",
+        "",
+        "| Etap | " + " | ".join(f"hit@{k}" for k in HIT_CUTOFFS) + " | "
+        + " | ".join(f"recall@{k}" for k in RECALL_CUTOFFS) + " |",
+        "|" + "|".join(["---"] * (1 + len(HIT_CUTOFFS) + len(RECALL_CUTOFFS))) + "|",
+    ]
+    for stage in StageName:
+        m = report.metrics.get(stage.value, {})
+        row = [stage.value.upper()]
+        row += [f"{m.get(f'hit@{k}', 0):.2%}" for k in HIT_CUTOFFS]
+        row += [f"{m.get(f'recall@{k}', 0):.2%}" for k in RECALL_CUTOFFS]
+        lines.append("| " + " | ".join(row) + " |")
+    if report.failures:
+        lines.extend(["", "## Chybienia (brak hit@10 na RRF)", ""])
+        for fail in report.failures:
+            raw = fail.get("reasons", [])
+            reasons_list = raw if isinstance(raw, list) else [raw]
+            reasons = ", ".join(str(r) for r in reasons_list)
+            lines.append(f"- `{fail.get('case_id')}`: {reasons}")
+            q = fail.get("query")
+            if q:
+                lines.append(f"  - pytanie: {q}")
+    lines.append("")
+    return "\n".join(lines)
