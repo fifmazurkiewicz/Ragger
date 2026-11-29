@@ -1,3 +1,4 @@
+import { AdminFeature } from "./features/admin/AdminFeature";
 import { DocumentChunksFeature } from "./features/documents/DocumentChunksFeature";
 import { IngestFeature } from "./features/ingest/IngestFeature";
 import { SearchFeature } from "./features/search/SearchFeature";
@@ -57,7 +58,19 @@ export default function App() {
       main = <PlaceholderPage nav="quality" />;
       break;
     case "admin":
-      main = <PlaceholderPage nav="admin" />;
+      main = (
+        <>
+          <header className="mb-6 border-b border-slate-200 pb-4">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Admin · aplikacje i grupy
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              Zarządzanie ACL aplikacji integracyjnych (AUTH-06 / Faza B).
+            </p>
+          </header>
+          <AdminFeature />
+        </>
+      );
       break;
     case "search":
     default:
