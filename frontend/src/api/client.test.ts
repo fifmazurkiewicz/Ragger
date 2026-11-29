@@ -67,7 +67,10 @@ describe("uploadDocuments", () => {
       vi.fn(() =>
         Promise.resolve(
           new Response(
-            JSON.stringify({ error: "validation_error", detail: "Brak plików" }),
+            JSON.stringify({
+              error: "validation_error",
+              detail: "Brak plików",
+            }),
             { status: 422 },
           ),
         ),

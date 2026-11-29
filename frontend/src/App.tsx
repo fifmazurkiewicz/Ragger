@@ -203,13 +203,19 @@ export default function App() {
       setChunksError(null);
       setChunksPendingIngest(false);
       try {
-        const data = await getDocumentChunks(docId, offset, 100, controller.signal);
+        const data = await getDocumentChunks(
+          docId,
+          offset,
+          100,
+          controller.signal,
+        );
         if (requestId !== chunksRequestRef.current) return;
         setChunks((prev) => (append ? [...prev, ...data.items] : data.items));
         setChunksNextOffset(data.next_offset);
       } catch (error) {
         if (requestId !== chunksRequestRef.current) return;
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
         const is409 = error instanceof HttpError && error.status === 409;
         const message = is409
           ? "Dokument w trakcie przetwarzania — chunki będą dostępne po zakończeniu ingestu."
@@ -629,9 +635,7 @@ export default function App() {
           {searchDegraded.length > 0 ? (
             <p className="mt-3 text-sm text-amber-800" role="status">
               Obniżona jakość rankingu:{" "}
-              {searchDegraded
-                .map((d) => DEGRADED_LABELS[d] ?? d)
-                .join(" · ")}
+              {searchDegraded.map((d) => DEGRADED_LABELS[d] ?? d).join(" · ")}
             </p>
           ) : null}
           {searchStages.length > 0 ? (

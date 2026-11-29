@@ -134,9 +134,7 @@ export function watchJobEvents(
         onError(body.detail ?? body.error ?? "Błąd strumienia ingestu.");
       } catch (error) {
         onError(
-          error instanceof Error
-            ? error.message
-            : "Błąd strumienia ingestu.",
+          error instanceof Error ? error.message : "Błąd strumienia ingestu.",
         );
       }
       source.close();
@@ -232,8 +230,7 @@ export async function searchDocuments(
     if (!result) {
       throw new Error("Strumień wyszukiwania zakończony bez wyniku.");
     }
-    const mock =
-      mockHeader || result.trace_id.startsWith("mock_");
+    const mock = mockHeader || result.trace_id.startsWith("mock_");
     return { ...result, stage_events, mock };
   }
 

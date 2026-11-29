@@ -21,7 +21,9 @@ function parseSseBlock(block: string): SseFrame | null {
   return { event, data: dataLines.join("\n") };
 }
 
-function nextFrameSplit(buffer: string): { index: number; length: number } | null {
+function nextFrameSplit(
+  buffer: string,
+): { index: number; length: number } | null {
   const lf = buffer.indexOf("\n\n");
   const crlf = buffer.indexOf("\r\n\r\n");
   if (lf < 0 && crlf < 0) return null;

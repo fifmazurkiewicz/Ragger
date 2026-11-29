@@ -49,14 +49,15 @@ it("skips comment heartbeat lines", async () => {
 });
 
 it("flushes trailing frame without final delimiter", async () => {
-  const body = "event: result\ndata: {\"trace_id\":\"t\"}";
+  const body = 'event: result\ndata: {"trace_id":"t"}';
   const frames = await collect(streamFromString(body));
   expect(frames).toHaveLength(1);
   expect(frames[0]?.event).toBe("result");
 });
 
 it("parses frames split across chunk reads", async () => {
-  const full = "event: stage\ndata: {\"a\":1}\n\nevent: result\ndata: {\"b\":2}\n\n";
+  const full =
+    'event: stage\ndata: {"a":1}\n\nevent: result\ndata: {"b":2}\n\n';
   const stream = new ReadableStream({
     start(controller) {
       const enc = new TextEncoder();

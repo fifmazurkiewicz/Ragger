@@ -233,9 +233,7 @@ it("shows mock banner when X-Mock header is present", async () => {
   render(<App />);
   await screen.findByText(/tryb lokalny/);
   fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
-  expect(
-    await screen.findByText(/Dane przykładowe \(mock\)/),
-  ).toBeTruthy();
+  expect(await screen.findByText(/Dane przykładowe \(mock\)/)).toBeTruthy();
 });
 
 it("renders XSS in fragments as plain text", async () => {
@@ -398,14 +396,19 @@ it("shows per-row stream error and closes EventSource on contract error", async 
     'input[type="file"]',
   ) as HTMLInputElement;
   fireEvent.change(input, {
-    target: { files: [new File(["%PDF"], "x.pdf", { type: "application/pdf" })] },
+    target: {
+      files: [new File(["%PDF"], "x.pdf", { type: "application/pdf" })],
+    },
   });
   await waitFor(() => expect(MockEventSource.instances[0]).toBeTruthy());
   const es = MockEventSource.instances[0]!;
   es.emit(
     "error",
     new MessageEvent("error", {
-      data: JSON.stringify({ error: "parse_failed", detail: "SSE ingest fail" }),
+      data: JSON.stringify({
+        error: "parse_failed",
+        detail: "SSE ingest fail",
+      }),
     }),
   );
   expect(await screen.findByText(/SSE ingest fail/)).toBeTruthy();
