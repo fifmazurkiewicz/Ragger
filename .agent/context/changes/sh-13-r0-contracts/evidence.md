@@ -17,3 +17,6 @@ openapi — dryf schema/$ref/mixed batch; document — path/ACL/timestamp;
 sse_examples — ramki/terminal/JSON. Każda asercja przestaje przechodzić po
 usunięciu odpowiedniej walidacji lub zmianie wymaganych pól kontraktu.
 Runtime ACL i ingest pozostają poza zakresem; brak dowodu produkcyjnego.
+
+CI: https://github.com/fifmazurkiewicz/Ragger/actions/runs/46236245671 success, b1e17bc.
+Build wheel/sdist PASS. Deliberate-break: wyłączenie page_end guard => pytest exit 1; przywrócono, 20 PASS.
