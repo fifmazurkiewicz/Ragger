@@ -138,7 +138,7 @@ Gotowe, gdy: Pytanie w UI daje strumieniowaną odpowiedź z cytatami albo „nie
 | API-02 | `POST /answer` (SSE: najpierw cytowane fragmenty, potem tokeny) — `google/gemini-3.8-flash`, cytaty [n] + lista źródeł, jawne „nie wiem” | Planned | 👤 claude · MVP · API-01 (D-26, D-28) |
 | API-08 | „Nie wiem” bez LLM: brak kandydatów po Drex Max albo niski score Cohere; próg na case'ach `must_abstain` | Planned | 👤 claude · MVP · API-02 (Q-25) |
 | API-10 | Kontekst LLM: sekcja-rodzic znalezionych chunków (small-to-big), bez sąsiadów; warianty ±1 sąsiad i cały krótki dokument w benchmarku | Planned | 👤 claude · MVP · API-02 (D-102) |
-| QA-01 | Langfuse Cloud: logujemy wszystko — trace per zapytanie i rozmowę, span per etap z kandydatami, czasem, kosztem i wersjami promptów | Planned | 👤 codex · MVP · IDX-07 (D-31, D-35, D-76) |
+| QA-01 | Langfuse Cloud: logujemy wszystko — trace per zapytanie i rozmowę, span per etap z kandydatami, czasem, kosztem i wersjami promptów | In progress | 👤 claude (klient + trace ingestu; interfejs etapów search dla IDX-07) · MVP · IDX-07 (D-31, D-35, D-76); `feat/r2-langfuse` |
 | QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | 👤 claude · MVP · QA-01 (D-32, D-40) |
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | Planned | 👤 cursor · MVP · API-02, IDX-07 |
 | UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | Planned | 👤 cursor · MVP · UI-03, QA-01 |

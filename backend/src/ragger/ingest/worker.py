@@ -13,6 +13,7 @@ from ragger.contracts.ingest import JobStatus
 from ragger.ingest import ingest_pdf, structural_chunks
 from ragger.ingest.chunking import ChunkingError
 from ragger.ingest.docling import IngestPdfResult
+from ragger.observability import EmbeddingUsage, Trace, Tracer
 
 if TYPE_CHECKING:
     from ragger.config import Settings
@@ -35,12 +36,14 @@ class IngestWorker:
         indexer: ChunkIndexer,
         hub: JobEventHub,
         ingest: PdfIngestor = ingest_pdf,
+        tracer: Tracer | None = None,
     ) -> None:
         self._store = store
         self._settings = settings
         self._indexer = indexer
         self._hub = hub
         self._ingest = ingest
+        self._tracer = tracer or Tracer(None)
         self._queue: asyncio.Queue[UUID] = asyncio.Queue()
         self._task: asyncio.Task[None] | None = None
 
@@ -64,8 +67,9 @@ class IngestWorker:
     async def _run(self) -> None:
         while True:
             job_id = await self._queue.get()
+            trace = self._tracer.trace("ingest.job", job_id=str(job_id))
             try:
-                await self._process(job_id)
+                await self._process(job_id, trace)
             except Exception:
                 LOGGER.exception("Unhandled ingest failure for job %s", job_id)
                 status = self._store.update_job(
@@ -74,9 +78,25 @@ class IngestWorker:
                 if status is not None:
                     await self._hub.publish(status)
             finally:
+                self._finish_trace(job_id, trace)
                 self._queue.task_done()
 
-    async def _process(self, job_id: UUID) -> None:
+    def _finish_trace(self, job_id: UUID, trace: Trace) -> None:
+        """Final status, counts and error code only; never raises."""
+        try:
+            job = self._store.get_job(job_id)
+            if job is None:
+                trace.end(status="missing")
+            else:
+                trace.end(
+                    status=job.status,
+                    error_code=job.error_code,
+                    chunks_count=job.chunks_count,
+                )
+        except Exception as exc:
+            LOGGER.warning("Trace finish failed: %s", type(exc).__name__)
+
+    async def _process(self, job_id: UUID, trace: Trace) -> None:
         path = self._store.job_doc_path(job_id, self._settings.ragger_data_dir)
         if path is None or not path.is_file():
             status = self._store.update_job(
@@ -89,11 +109,14 @@ class IngestWorker:
         job = await self._advance(job_id, "parsing")
         if job is None:
             return
+        trace.update(doc_id=str(job.doc_id))
 
         try:
-            ingested: IngestPdfResult = await asyncio.to_thread(
-                self._ingest, path, ocr=False
-            )
+            with trace.span("parsing") as span:
+                ingested: IngestPdfResult = await asyncio.to_thread(
+                    self._ingest, path, ocr=False
+                )
+                span.set(pages=len(ingested.pages), tables=len(ingested.tables))
         except Exception as exc:
             LOGGER.warning(
                 "Ingest parse failure for job %s (%s)",
@@ -119,7 +142,9 @@ class IngestWorker:
 
         title = self._store.document_title(job.doc_id) or "PDF"
         try:
-            chunks = structural_chunks(job.doc_id, ingested, title=title)
+            with trace.span("chunking") as span:
+                chunks = structural_chunks(job.doc_id, ingested, title=title)
+                span.set(chunks=len(chunks))
         except ChunkingError as exc:
             status = self._store.update_job(
                 job_id, status="failed", error_code=exc.code
@@ -133,7 +158,12 @@ class IngestWorker:
             return
 
         try:
-            await self._indexer.index_chunks(chunks)
+            with trace.span("indexing") as span:
+                await self._indexer.index_chunks(chunks)
+                span.set(chunks=len(chunks))
+            usage = getattr(self._indexer, "last_embedding_usage", None)
+            if isinstance(usage, EmbeddingUsage):
+                trace.embedding(usage, chunks=len(chunks))
         except IndexingError as exc:
             status = self._store.update_job(
                 job_id, status="failed", error_code=exc.code

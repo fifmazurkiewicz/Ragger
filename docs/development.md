@@ -48,7 +48,7 @@ Native backend reads exported environment variables (not implicit dotenv files).
 `OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `RAGGER_DATA_DIR` are backend-only.
 `BACKEND_URL` configures the Vite server proxy, default http://127.0.0.1:8000.
 Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credential variables.
-Provider integrations are not initialized by the skeleton. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01; configured values alone do not activate telemetry.
+Provider integrations are not initialized by the skeleton. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01 is implemented (`ragger.observability`): the client stays disabled unless both `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set. Ingest jobs then send one trace each (stages parsing/chunking/indexing, counts, durations, embedding tokens/cost when the indexer reports `last_embedding_usage`) with technical metadata only: no file names, paths, document text or error messages. Search stages: `tracer.trace("search")` + `trace.stage(Stage.RRF)` + `span.candidates([...])`, wired in `/v1/search` by IDX-07/API-11. Langfuse failures are logged by class and never fail a job. Tests use fake sinks with the network blocked.
 
 ## Ingest (backend)
 

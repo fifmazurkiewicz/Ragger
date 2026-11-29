@@ -12,6 +12,7 @@ from ragger.db.store import IngestStore
 from ragger.index.memory import MemoryChunkIndexer
 from ragger.ingest.hub import JobEventHub
 from ragger.ingest.worker import IngestWorker
+from ragger.observability import Tracer, build_tracer
 from ragger.storage import ensure_data_dirs
 
 if TYPE_CHECKING:
@@ -25,6 +26,7 @@ class AppState:
     indexer: ChunkIndexer
     hub: JobEventHub
     worker: IngestWorker
+    tracer: Tracer
 
     def chunks_for_document(self, doc_id: UUID) -> list[Chunk]:
         store = getattr(self.indexer, "chunks", None)
@@ -43,6 +45,7 @@ class AppState:
 def build_state(
     settings: Settings | None = None,
     indexer: ChunkIndexer | None = None,
+    tracer: Tracer | None = None,
 ) -> AppState:
     resolved = settings or Settings()
     ensure_data_dirs(resolved)
@@ -51,11 +54,13 @@ def build_state(
     store.fail_incomplete_jobs()
     idx = indexer if indexer is not None else MemoryChunkIndexer()
     hub = JobEventHub()
+    resolved_tracer = tracer if tracer is not None else build_tracer(resolved)
     worker = IngestWorker(
         store=store,
         settings=resolved,
         indexer=idx,
         hub=hub,
+        tracer=resolved_tracer,
     )
     return AppState(
         settings=resolved,
@@ -63,4 +68,5 @@ def build_state(
         indexer=idx,
         hub=hub,
         worker=worker,
+        tracer=resolved_tracer,
     )
