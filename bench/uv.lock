@@ -2190,7 +2190,7 @@ dependencies = [
 
 [package.optional-dependencies]
 extract = [
-    { name = "docling" },
+    { name = "ragger-docling" },
 ]
 
 [package.dev-dependencies]
@@ -2203,10 +2203,10 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "docling", marker = "extra == 'extract'", specifier = ">=2.0" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "pyyaml", specifier = ">=6.0" },
+    { name = "ragger-docling", marker = "extra == 'extract'", editable = "../packages/ragger-docling" },
 ]
 provides-extras = ["extract"]
 
@@ -2217,6 +2217,17 @@ dev = [
     { name = "ruff", specifier = ">=0.5" },
     { name = "types-pyyaml", specifier = ">=6.0" },
 ]
+
+[[package]]
+name = "ragger-docling"
+version = "0.1.0"
+source = { editable = "../packages/ragger-docling" }
+dependencies = [
+    { name = "docling" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "docling", specifier = "==2.154.0" }]
 
 [[package]]
 name = "rapidocr"

@@ -6,7 +6,9 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
@@ -14,6 +16,9 @@ services:
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
       SENTRY_DSN: ${SENTRY_DSN:-}
       QDRANT_URL: http://qdrant:6333
+      RAGGER_DATA_DIR: /data
+    volumes:
+      - ragger_data:/data
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -32,3 +37,4 @@ services:
         condition: service_healthy
 volumes:
   qdrant_data:
+  ragger_data:

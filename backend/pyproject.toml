@@ -4,12 +4,16 @@ version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi[standard-no-fastapi-cloud-cli]>=0.115,<1", "pydantic-settings>=2,<3"]
 
+[tool.uv.sources]
+ragger-docling = { path = "../packages/ragger-docling", editable = true }
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = ["httpx>=0.28,<1", "pytest>=8,<10", "ruff>=0.11,<1", "mypy>=1.15,<2"]
+ingest = ["ragger-docling"]
 
 [tool.fastapi]
 entrypoint = "ragger.main:app"
@@ -23,6 +27,10 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
+
+[[tool.mypy.overrides]]
+module = ["docling.*", "ragger_docling.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

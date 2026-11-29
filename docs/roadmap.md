@@ -58,7 +58,8 @@ Każdy pracuje na własnym branchu w worktree ukrytym w repo (`.worktrees/<agent
 
 | Agent | Obszar | Katalogi | Branch R0 / worktree |
 |---|---|---|---|
-| claude | ingest, jakość/bench, kontrakty, dokumentacja, integracja | `backend/…/ingest`, `bench/`, `docs/` | `feat/r0-ingest` (główny checkout `~/dev/Ragger`) |
+| cursor | ingest (SH-11, ING-02…), współdzielony Docling | `backend/…/ingest`, `packages/ragger-docling`, `bench/` (extract) | `feat/r0-ingest` · `.worktrees/cursor` |
+| claude | jakość/bench, kontrakty, dokumentacja, integracja | `bench/`, `docs/` | `feat/r0-ingest` (główny checkout `~/dev/Ragger`) · SH-13 |
 | codex | indeks i wyszukiwanie: Qdrant, embeddingi, BM25/lematy, RRF, `/v1/search`, compose | `backend/…/index`, `backend/…/search`, `backend/…/api` | `feat/r0-search` · `.worktrees/codex` |
 | cursor | UI: upload, status ingestu, chunki, wyniki z pozycjami; potem lejek, playground, 👍/👎 | `frontend/` | `feat/r0-ui` · `.worktrees/cursor` (start na mockach z OpenAPI) |
 
@@ -88,15 +89,15 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | SH-08 | `.env.example`: `OPENROUTER_API_KEY`, `LANGFUSE_*`, `SENTRY_DSN`; bez sekretów w repo | Done | 2026-11-29: unia zmiennych obu gałęzi (OPENROUTER, LANGFUSE_*, SENTRY_DSN, QDRANT_URL, BACKEND_URL) |
 | SH-09 | Diagram Archify `docs/architecture/overview.*` | Done | 2026-11-28; aktualizowany po decyzjach |
 | SH-10 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (cudze dokumenty, injection w PDF) | In progress | 2026-11-29: draft `docs/testing-strategy.md`; oceny ryzyk czekają na właściciela |
-| SH-11 | Compose: trwały wolumen `ragger_data` dla PDF-ów i SQLite backendu (rozbieżność ADR #2) | Planned | 👤 claude · R0 · przed ING-01 (ADR 0001) |
+| SH-11 | Compose: trwały wolumen `ragger_data` dla PDF-ów i SQLite backendu (rozbieżność ADR #2) | Done | 👤 cursor · 2026-11-29: `ragger_data` → `/data`, `RAGGER_DATA_DIR`, `docs/development.md` |
 | SH-13 | Krok 0 R0 — kontrakty przed pracą równoległą: schemat chunka i metadanych, kolekcja Qdrant (named vectors, payload, ACL), SQLite (`documents`, `ingest_jobs`), granica `index_chunks(chunks)`, OpenAPI endpointów ingestu (upload, status joba SSE, lista chunków) i `/v1/search`; ryzyka R0 w `testing-strategy.md` | Planned | 👤 claude · R0 · SH-04; odblokowuje pracę codexa i cursora |
 | SH-12 | Sprawdzić `docker compose up --build` całego stosu przez OrbStack (Qdrant już działa: 127.0.0.1:6333, v1.16.3) (rozbieżność ADR #7) | Planned | 👤 codex · R0 · SH-07 |
-| ING-01 | Upload wielu PDF w jednej paczce + kolejka w procesie + job per plik + postęp przez SSE | Planned | 👤 claude · R0 · SH-05, SH-11; w R0 minimalne SQLite: `documents`, `ingest_jobs` (bez użytkowników) (D-05, D-23) |
-| ING-02 | Docling → Markdown z nagłówkami i tabelami, bez OCR (OCR jako wariant benchmarku) | Planned | 👤 claude · MVP · ING-01 (D-24) |
-| ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Planned | 👤 claude · MVP · ING-02 (D-06) |
+| ING-01 | Upload wielu PDF w jednej paczce + kolejka w procesie + job per plik + postęp przez SSE | Planned | 👤 cursor · R0 · SH-05, SH-11; w R0 minimalne SQLite: `documents`, `ingest_jobs` (bez użytkowników) (D-05, D-23) |
+| ING-02 | Docling → Markdown z nagłówkami i tabelami, bez OCR (OCR jako wariant benchmarku) | Done | 👤 cursor · 2026-11-29: `ragger.ingest.ingest_pdf`, `packages/ragger-docling` 2.154.0, testy PKO (D-24) |
+| ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Planned | 👤 cursor · MVP · ING-02 (D-06) |
 | ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | 👤 codex · MVP · ING-03 (D-22) |
-| ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Planned | 👤 claude · MVP · ING-03 |
-| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | 👤 claude · MVP · ING-03 |
+| ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Planned | 👤 cursor · MVP · ING-03 |
+| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | 👤 cursor · MVP · ING-03 |
 | IDX-01 | Kolekcja Qdrant: named vectors `dense` (1024) + `sparse` (BM25, modyfikator IDF), indeksy payload (ACL, dokument) | Planned | 👤 codex · MVP · SH-07 |
 | IDX-02 | Embeddingi `baai/bge-m3` przez OpenRouter (ingest i zapytania), cache embeddingów zapytań | Planned | 👤 codex · MVP · IDX-01 (D-46) |
 | IDX-03 | Zapytanie batch: BM25 top 50 i kNN top 50 z filtrem ACL | Planned | 👤 codex · MVP · IDX-02, ING-04 |

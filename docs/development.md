@@ -20,6 +20,10 @@ No credentials, Qdrant or Docker are needed for this check. UI request times out
 `docker compose up --build` starts Qdrant, backend and the Vite development server.
 Ports 6333, 8000, 5173 bind only to loopback. Qdrant dashboard: http://127.0.0.1:6333/dashboard.
 Qdrant v1.16.3 persists in the `qdrant_data` named volume; `docker compose down` preserves it.
+Backend state (uploaded PDFs and SQLite, SH-11) lives in the `ragger_data` volume mounted at
+`/data` inside the backend container: `pdfs/` for files, `sqlite/ragger.db` for metadata (ING-01).
+`docker compose down` keeps both volumes; `docker volume rm …_ragger_data` wipes uploads and DB.
+Native dev without Compose: set `RAGGER_DATA_DIR` to a writable directory (e.g. `RAGGER_DATA_DIR=.data`).
 No local model service. No production packaging or deployment is configured.
 
 ## Bench (golden set)
@@ -36,14 +40,22 @@ records URL and sha256 of every PDF. Golden v1 covers PKO BP only (D-98).
 
 `.env.example` documents names only. Optional: create a local `.env` yourself for Compose; never commit it.
 Native backend reads exported environment variables (not implicit dotenv files).
-`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL` are backend-only.
+`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `RAGGER_DATA_DIR` are backend-only.
 `BACKEND_URL` configures the Vite server proxy, default http://127.0.0.1:8000.
 Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credential variables.
 Provider integrations are not initialized by the skeleton. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01; configured values alone do not activate telemetry.
 
+## Ingest (backend)
+
+In `backend/`: `uv sync --frozen --group ingest` installs shared `packages/ragger-docling`
+(Docling 2.154.0, same as `ragger-bench extract`). Module `ragger.ingest.ingest_pdf` converts a
+local PDF path to full Markdown, per-page Markdown and table Markdown (no OCR, D-24).
+Integration tests need `dane/PKOBP/` next to the repo root: `uv run --group ingest pytest tests/test_ingest_docling.py`.
+
 ## Checks
 
 Backend: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy src`; `uv build`.
+Ingest tests locally: `uv sync --frozen --group ingest` then `uv run --group ingest pytest`.
 Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy`.
 Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
 Compose: `docker compose config --no-env-resolution` (or plain `docker compose config` with no credentials set; plain output may include local secrets).
