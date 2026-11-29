@@ -2,7 +2,7 @@
 
 Kanoniczny zapis wykonania. Stan na 2026-11-29: **bezpieczny punkt zatrzymania** —
 handoff decyzji właściciela i diagramu R0 zastosowany przez ragger-codex na
-`feat/r0-search`; bez implementacji IDX/API/compose. SH-13 (kontrakty, Claude) nadal
+`feat/r0-search`; bez implementacji IDX/API; SH-12 zweryfikowane poniżej. SH-13 (kontrakty, Claude) nadal
 blokuje pełne R0 search.
 
 | Krok | Status | Notatka |
@@ -44,4 +44,15 @@ Nie zrobione z przeglądu: jawny parametr `reasoning` dla OpenRoutera (API niezw
 - Roadmapa i tablica odświeżone; `git diff --check` PASS. Dedykowany formatter docs nie jest skonfigurowany.
 - Niezależny implementation-review: approve po poprawce tabeli QA-24 (REV-011).
 - Graft `check`: niedostępny, Permission denied również poza sandboxem; użyto skupionych odczytów.
-- IDX-01, API-11 i SH-12 nierozpoczęte; pełne R0 search nadal czeka na SH-13 (Claude).
+- IDX-01 i API-11 nierozpoczęte; pełne R0 search nadal czeka na SH-13 (Claude). SH-12 ukończone niezależnie od kontraktów, patrz poniżej.
+
+
+## SH-12 — smoke całego stosu przez OrbStack — 2026-11-29 — Done
+
+- Zakres: wyłącznie uruchomienie i weryfikacja istniejącego Compose; bez ponawiania handoff i bez zmian kodu/konfiguracji.
+- `docker context show` → `orbstack`; Docker Compose v5.5.0; `docker compose config --quiet` PASS.
+- `docker compose -p ragger up --build -d` PASS (exit 0): obrazy backend/frontend zbudowane, backend healthy, frontend Up, istniejący Qdrant v1.16.3 Running. Nazwa projektu `ragger` pozwala użyć istniejącego kontenera i wolumenu bez konfliktu portu 6333. Stos pozostawiono uruchomiony.
+- Smoke z hosta poza sandboxem: `127.0.0.1:8000/health` oraz `127.0.0.1:5173/health` → HTTP 200, `{"status":"ok"}`; `127.0.0.1:5173/` → HTTP 200; `127.0.0.1:6333/` → HTTP 200, wersja 1.16.3; `/readyz` → HTTP 200, `all shards are ready`.
+- Smoke z kontenera backendu: Qdrant przez `http://qdrant:6333/` i `/readyz` → HTTP 200; proxy przez `http://frontend:5173/health` z `Host: localhost` → HTTP 200. Vite domyślnie odrzuca `Host: frontend` (403); publiczne wejście localhost działa, konfiguracji nie rozszerzano.
+- Porty 8000, 5173 i 6333 opublikowane wyłącznie na 127.0.0.1. `/health` potwierdza liveness; nie dowodzi gotowości funkcji R0 search ani providerów. Nie testowano ingestu ani wyszukiwania (poza SH-12).
+- Graft `check` niedostępny: Permission denied również poza sandboxem; użyto skupionych odczytów dokumentacji, Dockerfiles i Compose. Docker socket oraz porty hosta wymagały wykonania poza sandboxem.

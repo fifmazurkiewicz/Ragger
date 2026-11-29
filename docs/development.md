@@ -18,6 +18,11 @@ No credentials, Qdrant or Docker are needed for this check. UI request times out
 ## Compose
 
 `docker compose up --build` starts Qdrant, backend and the Vite development server.
+When using the existing OrbStack project from a worktree, run
+`docker compose -p ragger up --build -d` to reuse its Qdrant container and volume
+instead of creating another project competing for port 6333.
+SH-12 verified the full stack on 2026-11-29: backend and Vite `/health`, frontend `/`,
+and Qdrant `/` and `/readyz` all returned HTTP 200; backend was healthy.
 Ports 6333, 8000, 5173 bind only to loopback. Qdrant dashboard: http://127.0.0.1:6333/dashboard.
 Qdrant v1.16.3 persists in the `qdrant_data` named volume; `docker compose down` preserves it.
 No local model service. No production packaging or deployment is configured.
