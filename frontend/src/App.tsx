@@ -8,90 +8,50 @@ import { PlaceholderPage } from "./shell/PlaceholderPage";
 export default function App() {
   const ws = useRaggerWorkspace();
 
-  const workspaceGrid = (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <IngestFeature
-        uploadBusy={ws.uploadBusy}
-        uploadError={ws.uploadError}
-        uploadRows={ws.uploadRows}
-        activeDocId={ws.activeDocId}
-        onUpload={(files) => void ws.onUpload(files)}
-        onSelectDocument={ws.selectDocument}
-      />
-      <SearchFeature
-        query={ws.query}
-        onQueryChange={ws.setQuery}
-        onSearch={() => void ws.onSearch()}
-        searchBusy={ws.searchBusy}
-        searchError={ws.searchError}
-        searchMockBanner={ws.searchMockBanner}
-        searchTitleSuffix={ws.searchTitleSuffix}
-        activeDocFilename={ws.activeDocFilename}
-        activeDocCompleted={ws.activeDocCompleted}
-        searchScopeDocOnly={ws.searchScopeDocOnly}
-        onSearchScopeDocOnlyChange={ws.setSearchScopeDocOnly}
-        diagnosticMode={ws.diagnosticMode}
-        onDiagnosticModeChange={ws.onDiagnosticModeChange}
-        searchResultsAnnounced={ws.searchResultsAnnounced}
-        searchStages={ws.searchStages}
-        searchTimingsMs={ws.searchTimingsMs}
-        searchDegraded={ws.searchDegraded}
-        searchDrexRejected={ws.searchDrexRejected}
-        searchFunnelExpanded={ws.searchFunnelExpanded}
-        onToggleFunnelExpanded={() => ws.setSearchFunnelExpanded((v) => !v)}
-        traceId={ws.traceId}
-        searchAbstain={ws.searchAbstain}
-        searchAbstainMessage={ws.searchAbstainMessage}
-        fragments={ws.fragments}
-      />
-      <DocumentChunksFeature
-        activeDocId={ws.activeDocId}
-        activeDocCompleted={ws.activeDocCompleted}
-        activeJobStatus={ws.activeDocRow?.job}
-        chunks={ws.chunks}
-        chunksLoading={ws.chunksLoading}
-        chunksError={ws.chunksError}
-        chunksPendingIngest={ws.chunksPendingIngest}
-        chunksNextOffset={ws.chunksNextOffset}
-        onLoadMore={() =>
-          ws.activeDocId &&
-          ws.chunksNextOffset != null &&
-          void ws.loadChunks(ws.activeDocId, ws.chunksNextOffset, true)
-        }
-      />
-    </div>
-  );
-
   let main: React.ReactNode;
   switch (ws.activeNav) {
     case "documents":
       main = (
-        <div className="grid gap-6">
-          <IngestFeature
-            uploadBusy={ws.uploadBusy}
-            uploadError={ws.uploadError}
-            uploadRows={ws.uploadRows}
-            activeDocId={ws.activeDocId}
-            onUpload={(files) => void ws.onUpload(files)}
-            onSelectDocument={ws.selectDocument}
-          />
-          <DocumentChunksFeature
-            activeDocId={ws.activeDocId}
-            activeDocCompleted={ws.activeDocCompleted}
-            activeJobStatus={ws.activeDocRow?.job}
-            chunks={ws.chunks}
-            chunksLoading={ws.chunksLoading}
-            chunksError={ws.chunksError}
-            chunksPendingIngest={ws.chunksPendingIngest}
-            chunksNextOffset={ws.chunksNextOffset}
-            onLoadMore={() =>
-              ws.activeDocId &&
-              ws.chunksNextOffset != null &&
-              void ws.loadChunks(ws.activeDocId, ws.chunksNextOffset, true)
-            }
-          />
-        </div>
+        <>
+          <header className="mb-6 border-b border-slate-200 pb-4">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Dokumenty · upload i chunki
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              <code className="text-xs">POST /v1/documents</code>, status joba
+              SSE, lista chunków — bez wyszukiwania (D-120).
+            </p>
+          </header>
+          <div className="grid gap-6">
+            <IngestFeature
+              uploadBusy={ws.uploadBusy}
+              uploadError={ws.uploadError}
+              uploadRows={ws.uploadRows}
+              activeDocId={ws.activeDocId}
+              onUpload={(files) => void ws.onUpload(files)}
+              onSelectDocument={ws.selectDocument}
+            />
+            <DocumentChunksFeature
+              activeDocId={ws.activeDocId}
+              activeDocCompleted={ws.activeDocCompleted}
+              activeJobStatus={ws.activeDocRow?.job}
+              chunks={ws.chunks}
+              chunksLoading={ws.chunksLoading}
+              chunksError={ws.chunksError}
+              chunksPendingIngest={ws.chunksPendingIngest}
+              chunksNextOffset={ws.chunksNextOffset}
+              onLoadMore={() =>
+                ws.activeDocId &&
+                ws.chunksNextOffset != null &&
+                void ws.loadChunks(ws.activeDocId, ws.chunksNextOffset, true)
+              }
+            />
+          </div>
+        </>
       );
+      break;
+    case "answer":
+      main = <PlaceholderPage nav="answer" />;
       break;
     case "quality":
       main = <PlaceholderPage nav="quality" />;
@@ -105,10 +65,42 @@ export default function App() {
         <>
           <header className="mb-6 border-b border-slate-200 pb-4">
             <h1 className="text-2xl font-semibold tracking-tight">
-              Playground · ingest na API · {ws.searchTitleSuffix}
+              Search · {ws.searchTitleSuffix}
             </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              <code className="text-xs">POST /v1/search</code> — fragmenty BM25 /
+              kNN / RRF. Upload PDF jest w zakładce Dokumenty; odpowiedź LLM w
+              Answer (D-120).
+            </p>
           </header>
-          {workspaceGrid}
+          <SearchFeature
+            query={ws.query}
+            onQueryChange={ws.setQuery}
+            onSearch={() => void ws.onSearch()}
+            searchBusy={ws.searchBusy}
+            searchError={ws.searchError}
+            searchMockBanner={ws.searchMockBanner}
+            searchTitleSuffix={ws.searchTitleSuffix}
+            activeDocFilename={ws.activeDocFilename}
+            activeDocCompleted={ws.activeDocCompleted}
+            searchScopeDocOnly={ws.searchScopeDocOnly}
+            onSearchScopeDocOnlyChange={ws.setSearchScopeDocOnly}
+            diagnosticMode={ws.diagnosticMode}
+            onDiagnosticModeChange={ws.onDiagnosticModeChange}
+            searchResultsAnnounced={ws.searchResultsAnnounced}
+            searchStages={ws.searchStages}
+            searchTimingsMs={ws.searchTimingsMs}
+            searchDegraded={ws.searchDegraded}
+            searchDrexRejected={ws.searchDrexRejected}
+            searchFunnelExpanded={ws.searchFunnelExpanded}
+            onToggleFunnelExpanded={() =>
+              ws.setSearchFunnelExpanded((v) => !v)
+            }
+            traceId={ws.traceId}
+            searchAbstain={ws.searchAbstain}
+            searchAbstainMessage={ws.searchAbstainMessage}
+            fragments={ws.fragments}
+          />
         </>
       );
   }

@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   describeSearchHttpError,
   getDocumentChunks,
   HttpError,
-  MAX_SSE_CONNECTING_ATTEMPTS,
+  MAX_SSE_RECONNECT_ATTEMPTS,
   searchDocuments,
   uploadDocuments,
   watchJobEvents,
@@ -81,123 +81,133 @@ describe("uploadDocuments", () => {
   });
 });
 
-type Listener = (ev: Event) => void;
-
-class MockEventSource {
-  static CONNECTING = 0;
-  static OPEN = 1;
-  static CLOSED = 2;
-  readyState = MockEventSource.OPEN;
-  url: string;
-  private listeners = new Map<string, Listener[]>();
-  close = vi.fn(() => {
-    this.readyState = MockEventSource.CLOSED;
+function sseResponse(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: { "Content-Type": "text/event-stream" },
   });
-
-  constructor(url: string) {
-    this.url = url;
-    MockEventSource.instances.push(this);
-  }
-
-  static instances: MockEventSource[] = [];
-
-  addEventListener(type: string, fn: Listener) {
-    const list = this.listeners.get(type) ?? [];
-    list.push(fn);
-    this.listeners.set(type, list);
-  }
-
-  removeEventListener(type: string, fn: Listener) {
-    const list = this.listeners.get(type) ?? [];
-    this.listeners.set(
-      type,
-      list.filter((item) => item !== fn),
-    );
-  }
-
-  emit(type: string, ev: Event) {
-    for (const fn of this.listeners.get(type) ?? []) fn(ev);
-  }
 }
 
-beforeEach(() => {
-  MockEventSource.instances = [];
-  vi.stubGlobal("EventSource", MockEventSource);
-});
+function statusFrame(status: Record<string, unknown>): string {
+  return ["event: status", `data: ${JSON.stringify(status)}`, "", ""].join(
+    "\n",
+  );
+}
+
+const completedStatus = {
+  job_id: "job-1",
+  batch_id: "b",
+  doc_id: "d",
+  status: "completed",
+  chunks_count: 3,
+  error_code: null,
+  created_at: "",
+  updated_at: "",
+};
 
 describe("watchJobEvents", () => {
-  it("closes after terminal completed status", () => {
+  it("delivers terminal completed status from SSE", async () => {
+    vi.useFakeTimers();
     const onStatus = vi.fn();
-    watchJobEvents("job-1", onStatus, vi.fn());
-    const source = MockEventSource.instances[0]!;
-    source.emit(
-      "status",
-      new MessageEvent("status", {
-        data: JSON.stringify({
-          job_id: "job-1",
-          batch_id: "b",
-          doc_id: "d",
-          status: "completed",
-          chunks_count: 3,
-          error_code: null,
-          created_at: "",
-          updated_at: "",
-        }),
-      }),
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(sseResponse(statusFrame(completedStatus)))),
     );
-    expect(onStatus).toHaveBeenCalled();
-    expect(source.close).not.toHaveBeenCalled();
+    const stop = watchJobEvents("job-1", onStatus, vi.fn());
+    await vi.waitUntil(() => onStatus.mock.calls.length > 0);
+    expect(onStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "completed" }),
+    );
+    stop();
+    vi.useRealTimers();
   });
 
-  it("closes source on contract error event", () => {
+  it("surfaces contract error event", async () => {
+    vi.useFakeTimers();
     const onError = vi.fn();
-    watchJobEvents("job-1", vi.fn(), onError);
-    const source = MockEventSource.instances[0]!;
-    source.emit(
-      "error",
-      new MessageEvent("error", {
-        data: JSON.stringify({ error: "parse_failed", detail: "fail" }),
-      }),
+    const body = [
+      "event: error",
+      'data: {"error":"parse_failed","detail":"fail"}',
+      "",
+      "",
+    ].join("\n");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(sseResponse(body))),
     );
+    const stop = watchJobEvents("job-1", vi.fn(), onError);
+    await vi.waitUntil(() => onError.mock.calls.length > 0);
     expect(onError).toHaveBeenCalledWith("fail");
-    expect(source.close).toHaveBeenCalled();
+    stop();
+    vi.useRealTimers();
   });
 
-  it("reports CLOSED connection without MessageEvent", () => {
+  it("reports missing job on HTTP 404", async () => {
+    vi.useFakeTimers();
     const onError = vi.fn();
-    watchJobEvents("job-1", vi.fn(), onError);
-    const source = MockEventSource.instances[0]!;
-    source.readyState = MockEventSource.CLOSED;
-    source.emit("error", new Event("error"));
-    expect(onError).toHaveBeenCalledWith(expect.stringMatching(/zakończone/));
-    expect(source.close).toHaveBeenCalled();
-  });
-
-  it("notifies on reconnecting", () => {
-    const onReconnecting = vi.fn();
-    watchJobEvents("job-1", vi.fn(), vi.fn(), onReconnecting);
-    const source = MockEventSource.instances[0]!;
-    source.readyState = MockEventSource.CONNECTING;
-    source.emit("error", new Event("error"));
-    expect(onReconnecting).toHaveBeenCalled();
-  });
-
-  it("gives up after repeated CONNECTING without recovery", () => {
-    const onReconnecting = vi.fn();
-    const onError = vi.fn();
-    watchJobEvents("job-1", vi.fn(), onError, onReconnecting);
-    const source = MockEventSource.instances[0]!;
-    source.readyState = MockEventSource.CONNECTING;
-    for (let i = 0; i < MAX_SSE_CONNECTING_ATTEMPTS - 1; i += 1) {
-      source.emit("error", new Event("error"));
-    }
-    expect(onReconnecting).toHaveBeenCalledTimes(
-      MAX_SSE_CONNECTING_ATTEMPTS - 1,
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ error: "not_found", detail: "gone" }), {
+            status: 404,
+          }),
+        ),
+      ),
     );
-    expect(onError).not.toHaveBeenCalled();
-    source.emit("error", new Event("error"));
-    expect(onError).toHaveBeenCalledWith(expect.stringMatching(/próbach/));
-    expect(source.close).toHaveBeenCalled();
+    const stop = watchJobEvents("job-1", vi.fn(), onError);
+    await vi.waitUntil(() => onError.mock.calls.length > 0);
+    expect(onError).toHaveBeenCalledWith(expect.stringMatching(/zakończone/));
+    stop();
+    vi.useRealTimers();
+  });
+
+  it("retries then polls job after repeated stream failures", async () => {
+    vi.useFakeTimers();
+    const onReconnecting = vi.fn();
+    const onStatus = vi.fn();
+    let eventsCalls = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (url.includes("/events")) {
+          eventsCalls += 1;
+          return Promise.reject(new Error("network down"));
+        }
+        if (url.includes("/v1/jobs/job-1") && !url.includes("/events")) {
+          return Promise.resolve(new Response(JSON.stringify(completedStatus)));
+        }
+        return Promise.reject(new Error(`unexpected ${url}`));
+      }),
+    );
+    const stop = watchJobEvents("job-1", onStatus, vi.fn(), onReconnecting);
+    await vi.runAllTimersAsync();
+    await vi.waitUntil(() => onStatus.mock.calls.length > 0);
+    expect(eventsCalls).toBe(MAX_SSE_RECONNECT_ATTEMPTS);
+    expect(onReconnecting).toHaveBeenCalled();
+    expect(onStatus).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "completed" }),
+    );
+    stop();
+    vi.useRealTimers();
+  });
+
+  it("aborts in-flight stream on stop", async () => {
+    const onStatus = vi.fn();
+    const abortSignals: AbortSignal[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input, init?: RequestInit) => {
+        if (init?.signal) abortSignals.push(init.signal);
+        return new Promise<Response>(() => {});
+      }),
+    );
+    const stop = watchJobEvents("job-1", onStatus, vi.fn());
+    await Promise.resolve();
+    expect(abortSignals.length).toBeGreaterThan(0);
+    stop();
+    expect(abortSignals[0]?.aborted).toBe(true);
   });
 });
 
