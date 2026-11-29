@@ -1,31 +1,33 @@
 # UI-12 — widok R0 na prawdziwym API ingestu
 
-Status: w trakcie finalizacji (2026-11-29).
-Zaakceptowane przez koordynatora: plan, spec SH-13/ING-01, UX R0 z `origin/docs/ux-spec:docs/ux/frontend-spec.md`.
+Status: poprawki po independent-review (2026-11-29).
+Zaakceptowane przez koordynatora: plan, spec SH-13/ING-01, UX R0, dyspozycje REV-01..REV-13 Fix now.
 
 ## Cel
 
 - Merge `origin/feat/r0-ingest` → `feat/r0-ui` (bez rebase/force).
 - Ingest: `POST /v1/documents`, SSE `GET /v1/jobs/{id}/events`, chunki z paginacją.
-- Search: strumień SSE przez `fetch`; mock Vite tylko dla `POST /v1/search` (`VITE_MOCK_API`).
+- Search: SSE przez `fetch`; mock Vite **opt-in** (`VITE_MOCK_API=1`) z banerem.
 
 ## Postęp
 
 - [x] Merge ingest + kontrakty SH-13 na `feat/r0-ui`
 - [x] Klient API: typy OpenAPI, SSE search/parser, EventSource ingest
-- [x] Mock search (SSE stage/result); proxy `/v1` dla ingestu
-- [x] UI: wiele PDF, queued/rejected, failed + `error_code`, stany ładowanie/puste/błąd, `textContent` dla treści
-- [x] Testy Vitest (8), eslint, build frontend
-- [x] implementation-review (sesja agenta — `reviews/implementation-review.md`)
-- [ ] push + draft PR + zielone CI
+- [x] Mock search (SSE); proxy `/v1` dla ingestu; compose bez mocka
+- [x] UI: upload, ingest SSE, chunki, search, a11y REV-05/06/07
+- [x] Poprawki REV-01..REV-13 (independent-review)
+- [x] `reviews/independent-review.md`, `review-decisions.md`
+- [x] Testy Vitest 32, eslint, build frontend
+- [x] implementation-review (drugi przebieg — `reviews/implementation-review.md`)
+- [ ] push + zielone CI na PR #5
 
 ## Weryfikacja
 
 ```text
-frontend: npm test, npm run lint, npm run build — PASS (lokalnie 2026-11-29)
+frontend: npm test (32/32), npm run lint, npm run typecheck, npm run build — PASS (2026-11-29)
 ```
 
 ## Ryzyka / luki
 
-- API-11 niegotowe — search pozostaje na mocku domyślnie.
-- E2E z prawdziwym backendem w CI: wymaga uruchomionego stacku (poza zakresem tego commitu).
+- API-11 niegotowe — search bez mocka: komunikat API-11 / 404.
+- E2E z backendem w CI: poza zakresem tego commitu.

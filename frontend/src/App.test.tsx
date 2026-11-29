@@ -5,12 +5,13 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 function stubHealth() {
@@ -25,6 +26,49 @@ function stubHealth() {
     }),
   );
 }
+
+type EsListener = (ev: Event) => void;
+
+class MockEventSource {
+  static CONNECTING = 0;
+  static OPEN = 1;
+  static CLOSED = 2;
+  readyState = MockEventSource.OPEN;
+  url: string;
+  private listeners = new Map<string, EsListener[]>();
+  close = vi.fn(() => {
+    this.readyState = MockEventSource.CLOSED;
+  });
+
+  constructor(url: string) {
+    this.url = url;
+    MockEventSource.instances.push(this);
+  }
+
+  static instances: MockEventSource[] = [];
+
+  addEventListener(type: string, fn: EsListener) {
+    const list = this.listeners.get(type) ?? [];
+    list.push(fn);
+    this.listeners.set(type, list);
+  }
+
+  removeEventListener(type: string, fn: EsListener) {
+    const list = this.listeners.get(type) ?? [];
+    this.listeners.set(
+      type,
+      list.filter((item) => item !== fn),
+    );
+  }
+
+  emit(type: string, ev: Event) {
+    for (const fn of this.listeners.get(type) ?? []) fn(ev);
+  }
+}
+
+beforeEach(() => {
+  MockEventSource.instances = [];
+});
 
 it("shows pending while health is loading", () => {
   vi.stubGlobal(
@@ -73,6 +117,13 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
       return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
     }
     if (url === "/v1/search" && init?.method === "POST") {
+      const body = JSON.parse(String(init.body)) as {
+        top_k: number;
+        include_stages: boolean;
+        query: string;
+      };
+      expect(body.top_k).toBe(5);
+      expect(body.include_stages).toBe(true);
       return Promise.resolve(
         new Response(sseBody, {
           headers: { "Content-Type": "text/event-stream" },
@@ -92,13 +143,330 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   });
   expect(screen.getByText(/BM25: #1/)).toBeTruthy();
   expect(screen.getByText(/bm25_knn/)).toBeTruthy();
-  expect(fetchMock).toHaveBeenCalledWith(
-    "/v1/search",
-    expect.objectContaining({
-      method: "POST",
-      headers: expect.objectContaining({
-        Accept: "text/event-stream",
+});
+
+it("shows abstain message and degraded flags", async () => {
+  const sseBody = [
+    "event: result",
+    'data: {"trace_id":"tr_cl","query_class":"clarify","abstain":true,"message":"Doprecyzuj kwotę","degraded":["embedding_unavailable"],"results":[],"timings_ms":{}}',
+    "",
+    "",
+  ].join("\n");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/search") {
+        return Promise.resolve(
+          new Response(sseBody, {
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  expect(
+    (await screen.findAllByText(/Doprecyzuj kwotę/)).length,
+  ).toBeGreaterThan(0);
+  expect(screen.getByText(/Obniżona jakość rankingu/)).toBeTruthy();
+});
+
+it("shows API-11 unavailable on search 404", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/search") {
+        return Promise.resolve(
+          new Response(JSON.stringify({ error: "not_found" }), {
+            status: 404,
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent ?? "").toMatch(/API-11/);
+});
+
+it("shows mock banner when X-Mock header is present", async () => {
+  const sseBody = [
+    "event: result",
+    'data: {"trace_id":"mock_abc","query_class":"retrieve","abstain":false,"degraded":[],"results":[],"timings_ms":{}}',
+    "",
+    "",
+  ].join("\n");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/search") {
+        return Promise.resolve(
+          new Response(sseBody, {
+            headers: {
+              "Content-Type": "text/event-stream",
+              "X-Mock": "1",
+            },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  expect(
+    await screen.findByText(/Dane przykładowe \(mock\)/),
+  ).toBeTruthy();
+});
+
+it("renders XSS in fragments as plain text", async () => {
+  const payload = '<img src=x onerror="alert(1)"><script>x</script>bezpieczny';
+  const sseBody = [
+    "event: result",
+    `data: {"trace_id":"tr_x","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"c","doc_id":"d","title":"t","page":1,"text":${JSON.stringify(payload)},"score":1,"source":{"label":"L"}}],"timings_ms":{}}`,
+    "",
+    "",
+  ].join("\n");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/search") {
+        return Promise.resolve(
+          new Response(sseBody, {
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+  const { container } = render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  await screen.findByText(/bezpieczny/);
+  expect(container.querySelector("img")).toBeNull();
+  expect(container.querySelector("script")).toBeNull();
+});
+
+it("uploads PDF and completes ingest via EventSource without 409 alert", async () => {
+  vi.stubGlobal("EventSource", MockEventSource);
+  const jobStatus = {
+    job_id: "job-1",
+    batch_id: "batch-1",
+    doc_id: "doc-1",
+    status: "completed",
+    chunks_count: 2,
+    error_code: null,
+    created_at: "t",
+    updated_at: "t",
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/documents" && init?.method === "POST") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              batch_id: "batch-1",
+              items: [
+                {
+                  filename: "test.pdf",
+                  status: "queued",
+                  doc_id: "doc-1",
+                  job_id: "job-1",
+                },
+              ],
+            }),
+            { status: 202 },
+          ),
+        );
+      }
+      if (url.startsWith("/v1/documents/doc-1/chunks")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              doc_id: "doc-1",
+              items: [
+                {
+                  chunk_id: "c1",
+                  doc_id: "doc-1",
+                  title: "T",
+                  page: 1,
+                  page_end: null,
+                  section: null,
+                  path: "/p",
+                  kind: "text",
+                  text: "chunk body",
+                  content_hash: "h",
+                  owner_id: "o",
+                  group_ids: [],
+                },
+              ],
+              next_offset: null,
+            }),
+          ),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  const input = document.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+  const file = new File(["%PDF"], "test.pdf", { type: "application/pdf" });
+  await waitFor(() => {
+    fireEvent.change(input, { target: { files: [file] } });
+  });
+
+  await waitFor(() => {
+    expect(MockEventSource.instances.length).toBeGreaterThan(0);
+  });
+  const es = MockEventSource.instances[0]!;
+  es.emit(
+    "status",
+    new MessageEvent("status", { data: JSON.stringify(jobStatus) }),
+  );
+
+  expect(await screen.findByText("chunk body")).toBeTruthy();
+  expect(screen.queryByText(/jeszcze gotowy/i)).toBeNull();
+  expect(es.close).toHaveBeenCalled();
+});
+
+it("shows per-row stream error and closes EventSource on contract error", async () => {
+  vi.stubGlobal("EventSource", MockEventSource);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/documents") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              batch_id: "b",
+              items: [
+                {
+                  filename: "x.pdf",
+                  status: "queued",
+                  doc_id: "d",
+                  job_id: "j",
+                },
+              ],
+            }),
+            { status: 202 },
+          ),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  const input = document.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+  fireEvent.change(input, {
+    target: { files: [new File(["%PDF"], "x.pdf", { type: "application/pdf" })] },
+  });
+  await waitFor(() => expect(MockEventSource.instances[0]).toBeTruthy());
+  const es = MockEventSource.instances[0]!;
+  es.emit(
+    "error",
+    new MessageEvent("error", {
+      data: JSON.stringify({ error: "parse_failed", detail: "SSE ingest fail" }),
+    }),
+  );
+  expect(await screen.findByText(/SSE ingest fail/)).toBeTruthy();
+  expect(es.close).toHaveBeenCalled();
+});
+
+it("shows index_unavailable on failed ingest job", async () => {
+  vi.stubGlobal("EventSource", MockEventSource);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/documents") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              batch_id: "b",
+              items: [
+                {
+                  filename: "bad.pdf",
+                  status: "queued",
+                  doc_id: "d",
+                  job_id: "j",
+                },
+              ],
+            }),
+            { status: 202 },
+          ),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  const input = document.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+  fireEvent.change(input, {
+    target: {
+      files: [new File(["%PDF"], "bad.pdf", { type: "application/pdf" })],
+    },
+  });
+  await waitFor(() => expect(MockEventSource.instances[0]).toBeTruthy());
+  MockEventSource.instances[0]!.emit(
+    "status",
+    new MessageEvent("status", {
+      data: JSON.stringify({
+        job_id: "j",
+        batch_id: "b",
+        doc_id: "d",
+        status: "failed",
+        chunks_count: 0,
+        error_code: "index_unavailable",
+        created_at: "",
+        updated_at: "",
       }),
     }),
   );
+  expect(await screen.findByText(/Indeks niedostępny \(503\)/)).toBeTruthy();
 });

@@ -12,6 +12,7 @@ npm run dev
 
 - Proxy Vite: `/health` i `/v1` → `BACKEND_URL` (domyślnie `http://127.0.0.1:8000`).
 - Ingest (`/v1/documents`, joby, chunki) zawsze przez proxy do backendu (ING-01).
-- Mock (middleware Vite) obsługuje tylko `POST /v1/search` jako SSE, gdy
-  `VITE_MOCK_API` nie jest `0` (domyślnie włączony). `VITE_MOCK_API=0` — search
-  też idzie do backendu (wymaga API-11).
+- Mock (middleware Vite) obsługuje tylko `POST /v1/search` jako SSE po jawnym
+  `VITE_MOCK_API=1` (domyślnie wyłączony). UI pokazuje baner „Dane przykładowe
+  (mock)". W `docker-compose` ustawiono `VITE_MOCK_API=0` — search idzie do
+  backendu (wymaga API-11).

@@ -4,7 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 import { mockApiPlugin } from "./vite/mockApiPlugin";
 
 const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
-const useMockApi = process.env.VITE_MOCK_API !== "0";
+/** Mock search tylko po jawnym VITE_MOCK_API=1 (dev bez backendu). */
+const useMockApi = process.env.VITE_MOCK_API === "1";
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), ...(useMockApi ? [mockApiPlugin()] : [])],

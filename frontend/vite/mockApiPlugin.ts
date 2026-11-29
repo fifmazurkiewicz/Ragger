@@ -101,7 +101,7 @@ export function mockApiPlugin(): Plugin {
           const query = typeof body.query === "string" ? body.query : "";
           const top_k = typeof body.top_k === "number" ? body.top_k : 5;
           const results = mockSearchResults(query).slice(0, top_k);
-          const trace_id = `tr_${randomUUID().slice(0, 12)}`;
+          const trace_id = `mock_${randomUUID().slice(0, 12)}`;
           const payload = {
             trace_id,
             query_class: "retrieve" as const,
@@ -116,6 +116,7 @@ export function mockApiPlugin(): Plugin {
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/event-stream");
           res.setHeader("Cache-Control", "no-cache");
+          res.setHeader("X-Mock", "1");
           writeSse(res, "stage", {
             stage: "bm25_knn",
             elapsed_ms: 41,

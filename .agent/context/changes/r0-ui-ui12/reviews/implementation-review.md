@@ -1,21 +1,26 @@
-# Implementation review — UI-12 (sesja agenta, nie niezależny)
+# Implementation-review (po poprawkach REV, 2026-11-29)
 
-## Zakres vs kontrakt
+- Zakres: poprawki UI-12 wg `independent-review.md` na `feat/r0-ui`.
+- Przegląd: ta sama sesja po implementacji (nie niezależny); weryfikacja drugiego przebiegu.
 
-- Upload bez `target`; multipart `files[]` — zgodne z `ingest.openapi.yaml`.
-- Job status przez EventSource `status`; pola `JobStatus` (bez progress/step z mocka).
-- Chunki: `items`, `next_offset`, pola `path`/`kind` — zgodne.
-- Search: `Accept: text/event-stream`, parser SSE, mock emituje `stage` + `result`.
+## Werdykt: **approve** (z ujawnionymi limitami)
 
-## UX R0 (wybrane)
+## Pokrycie REV
 
-- Tryb lokalny w banerze health, `min-h-11`, `role="alert"`/`status`, wiele plików, stany puste/ładowanie/błąd, failed z `error_code`, treść przez `textContent`.
+REV-01..REV-13 — wdrożone i oznaczone `verified` w `review-decisions.md`. REV-14 — Skip (zaakceptowany).
+
+## Testy
+
+```text
+frontend: npm test (32), lint, typecheck, build — PASS (lokalnie 2026-11-29)
+```
 
 ## Luki
 
-- Brak testu RTL dla upload/SSE ingest (wymaga stubu `EventSource`).
-- Pełny lejek kosztów/degraded z UX spec — poza R0 walking skeleton.
+- Brak Playwright/E2E z prawdziwym stackiem w CI.
+- API-11 nadal planned — search bez mocka zwraca 404 (UI komunikuje).
+- Graft MCP niedostępny w sesji (Permission denied na `npx graft`).
 
-## Werdykt
+## Bezpieczeństwo
 
-**Approve** dla scalenia na `feat/r0-ui` i draft PR przy zielonym CI.
+- Treść PDF/fragmentów jako tekst escapowany; brak `dangerouslySetInnerHTML`.
