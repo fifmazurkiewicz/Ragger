@@ -6,4 +6,6 @@
 - Tracer zamykany w lifespan; public key dostosowany do SecretStr z main.
 - Regresje RED→GREEN i 128 testów backendu zaliczone; mypy clean.
 - D-120 zamknięte dla istniejącego /v1/search. /v1/answer nie istnieje w backendzie; pozostaje warunkiem R2 (nie deklarujemy pełnego D-120).
-- Oczekuje: niezależny review, push do feat/r2-langfuse i wynik CI PR #13.
+- Niezależny review: 41 passed; bez usterek kodu. Poprawiono sprzeczny opis starego progress.
+- Push 56c18cf do feat/r2-langfuse; PR #13 MERGEABLE. CI backend (w tym Qdrant), backend-ingest, bench i Gitleaks zielone.
+- Frontend CI wykrył formatowanie trzech plików odziedziczone z main; poprawka istniejącym Prettier, bez zmian zachowania. Oczekuje nowy CI.
