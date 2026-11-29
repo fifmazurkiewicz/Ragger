@@ -119,7 +119,12 @@ class IngestWorker:
 
         title = self._store.document_title(job.doc_id) or "PDF"
         try:
-            chunks = structural_chunks(job.doc_id, ingested, title=title)
+            chunks = structural_chunks(
+                job.doc_id,
+                ingested,
+                title=title,
+                group_ids=self._store.document_groups(job.doc_id),
+            )
         except ChunkingError as exc:
             status = self._store.update_job(
                 job_id, status="failed", error_code=exc.code

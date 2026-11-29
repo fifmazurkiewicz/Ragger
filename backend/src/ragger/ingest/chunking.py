@@ -55,6 +55,7 @@ def structural_chunks(
     ingested: IngestPdfResult,
     *,
     title: str | None = None,
+    group_ids: tuple[str, ...] = (),
 ) -> tuple[Chunk, ...]:
     """Buduje chunki tekstowe i tabelaryczne w kolejności dokumentu."""
     derived_title = title is None
@@ -94,7 +95,7 @@ def structural_chunks(
                 text=body,
                 content_hash=content_hash,
                 owner_id="local",
-                group_ids=(),
+                group_ids=group_ids,
             )
         )
         ordinal += 1
