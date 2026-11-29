@@ -1,3 +1,4 @@
+import { fetchJson, httpFetch, HttpError, parseApiError } from "./http";
 import { readSseFrames } from "./sse";
 import type {
   ApiError,
@@ -9,26 +10,7 @@ import type {
   StageEvent,
 } from "./types";
 
-export class HttpError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly body?: ApiError,
-  ) {
-    super(message);
-    this.name = "HttpError";
-  }
-}
-
-async function parseApiError(response: Response): Promise<ApiError | null> {
-  const text = await response.text();
-  if (!text) return null;
-  try {
-    return JSON.parse(text) as ApiError;
-  } catch {
-    return { error: `http_${response.status}`, detail: text };
-  }
-}
+export { HttpError } from "./http";
 
 async function parseJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -85,27 +67,48 @@ function formatStreamApiError(err: ApiError, httpStatus: number): HttpError {
 export async function fetchHealth(
   signal?: AbortSignal,
 ): Promise<{ status: string }> {
-  const response = await fetch("/health", { signal });
-  return parseJson(response);
+  return fetchJson<{ status: string }>("/health", { signal });
+}
+
+const QDRANT_READYZ_PATH = "/qdrant/readyz";
+
+export async function fetchQdrantReady(
+  signal?: AbortSignal,
+): Promise<{ status: "ok" | "down" }> {
+  if (import.meta.env.MODE === "test") {
+    return { status: "ok" };
+  }
+  try {
+    const response = await httpFetch(QDRANT_READYZ_PATH, { signal });
+    return { status: response.ok ? "ok" : "down" };
+  } catch {
+    return { status: "down" };
+  }
 }
 
 export async function uploadDocuments(
   files: File[],
+  signal?: AbortSignal,
 ): Promise<DocumentUploadResponse> {
   const form = new FormData();
   for (const file of files) {
     form.append("files[]", file);
   }
-  const response = await fetch("/v1/documents", {
+  const response = await httpFetch("/v1/documents", {
     method: "POST",
     body: form,
+    signal,
   });
   return parseJson(response);
 }
 
-export async function getIngestJob(jobId: string): Promise<IngestJobStatus> {
-  const response = await fetch(`/v1/jobs/${encodeURIComponent(jobId)}`);
-  return parseJson(response);
+export async function getIngestJob(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<IngestJobStatus> {
+  return fetchJson<IngestJobStatus>(`/v1/jobs/${encodeURIComponent(jobId)}`, {
+    signal,
+  });
 }
 
 /** Po tylu zdarzeniach CONNECTING bez odzyskania połączenia kończymy SSE z błędem. */
@@ -185,7 +188,7 @@ export async function getDocumentChunks(
     offset: String(offset),
     limit: String(limit),
   });
-  const response = await fetch(
+  const response = await httpFetch(
     `/v1/documents/${encodeURIComponent(docId)}/chunks?${params}`,
     { signal },
   );
@@ -201,7 +204,7 @@ export async function searchDocuments(
   body: SearchRequest,
   signal?: AbortSignal,
 ): Promise<SearchStreamResult> {
-  const response = await fetch("/v1/search", {
+  const response = await httpFetch("/v1/search", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

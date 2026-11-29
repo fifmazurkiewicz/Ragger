@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
@@ -95,7 +96,9 @@ it.each([
   async (response) => {
     vi.stubGlobal("fetch", vi.fn(response));
     render(<App />);
-    expect(await screen.findByText(/niedostępny/)).toBeTruthy();
+    expect((await screen.findAllByText(/niedostępny/)).length).toBeGreaterThan(
+      0,
+    );
   },
 );
 
@@ -148,7 +151,9 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
 
   render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
 
   await waitFor(() => {
     expect(screen.getByText("Fragment testowy")).toBeTruthy();
@@ -185,7 +190,9 @@ it("shows abstain message and degraded flags", async () => {
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   expect(
     (await screen.findAllByText(/Doprecyzuj kwotę/)).length,
   ).toBeGreaterThan(0);
@@ -212,7 +219,9 @@ it("shows API-11 unavailable on search 404", async () => {
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   const alert = await screen.findByRole("alert");
   expect(alert.textContent ?? "").toMatch(/API-11/);
 });
@@ -246,7 +255,9 @@ it("shows mock banner when X-Mock header is present", async () => {
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   expect(await screen.findByText(/Dane przykładowe \(mock\)/)).toBeTruthy();
 });
 
@@ -277,7 +288,9 @@ it("renders XSS in fragments as plain text", async () => {
   );
   const { container } = render(<App />);
   await screen.findByText(/tryb lokalny/);
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   await screen.findByText(/bezpieczny/);
   expect(container.querySelector("img")).toBeNull();
   expect(container.querySelector("script")).toBeNull();
@@ -461,14 +474,18 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
   );
   await screen.findByRole("button", { name: /Pokaż chunki/i });
 
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   await waitFor(() => expect(searchBodies.length).toBe(1));
   expect(searchBodies[0]?.scope).toBeUndefined();
 
   fireEvent.click(
     screen.getByRole("checkbox", { name: new RegExp("Szukaj tylko w", "i") }),
   );
-  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
   await waitFor(() => expect(searchBodies.length).toBe(2));
   expect(searchBodies[1]?.scope).toEqual({ doc_ids: ["doc-scope"] });
 });
