@@ -33,3 +33,9 @@ pozostaje osobnym obowiązkowym dowodem w evidence.md.
 
 Niezależny re-review fda612c: approve, 20 nowych testów PASS; dodatkowy guard
 UDP/DNS i integration-marker potwierdzony, dokumentacja zgodna z kodem.
+
+## Końcowa bramka CI
+
+Kod approve, ale odbiór całej zmiany **blocked** przez CI-001 (review-decisions.md).
+Backend/frontend/bench w CI PASS; globalny Gitleaks wykrywa obcą historię
+feat/r0-qa24. Nie archiwizujemy ani nie oznaczamy roadmapy Done do zielonego CI.
