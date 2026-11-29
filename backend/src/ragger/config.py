@@ -22,3 +22,9 @@ class Settings(BaseSettings):
 
     def sqlite_path(self) -> Path:
         return self.ragger_data_dir / "sqlite" / "ragger.db"
+
+
+def ensure_data_dirs(settings: Settings) -> None:
+    from ragger.storage import ensure_data_dirs as _ensure
+
+    _ensure(settings)
