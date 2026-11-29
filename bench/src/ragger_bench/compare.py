@@ -205,9 +205,7 @@ def _per_case_index(report: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _case_regressions(
-    baseline: dict[str, Any], current: dict[str, Any]
-) -> list[CaseRegression]:
+def _case_regressions(baseline: dict[str, Any], current: dict[str, Any]) -> list[CaseRegression]:
     b_idx = _per_case_index(baseline)
     c_idx = _per_case_index(current)
     regressions: list[CaseRegression] = []
@@ -274,9 +272,7 @@ def compare_reports(
             c_val = float(c_lat[lat_key])
             tol = _latency_tolerance(cfg, lat_key)
             delta, verdict = _verdict_lower_better(b_val, c_val, tol)
-            metric_deltas.append(
-                MetricDelta("latency", lat_key, b_val, c_val, delta, tol, verdict)
-            )
+            metric_deltas.append(MetricDelta("latency", lat_key, b_val, c_val, delta, tol, verdict))
             lat_verdicts.append(verdict)
         if lat_verdicts:
             stage_verdicts["latency"] = _combine_verdicts(lat_verdicts)
