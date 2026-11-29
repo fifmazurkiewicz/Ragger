@@ -284,13 +284,28 @@ class QdrantIndex:
         query_filter = acl_filter(principal, scope)
         if not self.ready:
             raise IndexingError("index_unavailable")
-        result = await self._client.query_points(
-            self.collection_name,
-            query=vector,
-            using=using,
-            query_filter=query_filter,
-            limit=limit,
-            with_payload=True,
-            with_vectors=False,
-        )
+        if not 1 <= limit <= 50 or using not in ("dense", "sparse"):
+            raise ValueError("invalid query")
+        if using == "dense":
+            if (
+                not isinstance(vector, list)
+                or len(vector) != 1024
+                or not all(math.isfinite(v) for v in vector)
+                or not any(vector)
+            ):
+                raise ValueError("invalid query vector")
+        elif not isinstance(vector, m.SparseVector):
+            raise ValueError("invalid query vector")
+        try:
+            result = await self._client.query_points(
+                self.collection_name,
+                query=vector,
+                using=using,
+                query_filter=query_filter,
+                limit=limit,
+                with_payload=True,
+                with_vectors=False,
+            )
+        except Exception:
+            raise IndexingError("index_unavailable") from None
         return result.points

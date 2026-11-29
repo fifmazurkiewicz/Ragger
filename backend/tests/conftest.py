@@ -56,3 +56,13 @@ def block_network(request, monkeypatch):
     monkeypatch.setattr(socket, "gethostbyname", no_dns)
     monkeypatch.setattr(socket, "gethostbyname_ex", no_dns)
     monkeypatch.setattr(socket, "gethostbyaddr", no_dns)
+
+
+@pytest.fixture
+def server_url():
+    url = os.environ.get("QDRANT_TEST_URL")
+    if not url:
+        if os.environ.get("CI"):
+            pytest.fail("CI requires QDRANT_TEST_URL for real Qdrant integration")
+        pytest.skip("Set QDRANT_TEST_URL to an isolated Qdrant v1.16.3")
+    return url

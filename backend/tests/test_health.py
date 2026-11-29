@@ -48,8 +48,20 @@ def test_startup_provisions_and_reuses_contract_collection(monkeypatch):
         if os.environ.get("CI"):
             pytest.fail("CI requires QDRANT_TEST_URL")
         pytest.skip("requires real Qdrant")
+    from uuid import uuid4
+
     from qdrant_client import QdrantClient
 
+    from ragger.indexing import TextChunkIndexer
+
+    name = "test_startup_" + uuid4().hex
+
+    class IsolatedIndexer(TextChunkIndexer):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.collection_name = name
+
+    monkeypatch.setattr("ragger.main.TextChunkIndexer", IsolatedIndexer)
     monkeypatch.setenv("QDRANT_URL", server_url)
     for _ in range(2):
         with TestClient(app) as client:
@@ -58,7 +70,7 @@ def test_startup_provisions_and_reuses_contract_collection(monkeypatch):
             assert app.state.index.ready
     qdrant = QdrantClient(url=server_url)
     try:
-        info = qdrant.get_collection("ragger_chunks_v1")
+        info = qdrant.get_collection(name)
         assert set(info.payload_schema) == {
             "doc_id",
             "owner_id",
@@ -68,4 +80,5 @@ def test_startup_provisions_and_reuses_contract_collection(monkeypatch):
         }
 
     finally:
+        qdrant.delete_collection(name)
         qdrant.close()

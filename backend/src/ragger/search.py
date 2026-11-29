@@ -1,0 +1,70 @@
+"""R0 retrieval: ACL is applied by Qdrant before each top-50 selection."""
+
+import asyncio
+from dataclasses import dataclass
+
+from qdrant_client import models as m
+
+from ragger.bm25 import PolishBM25
+from ragger.contracts.index import IndexingError
+from ragger.embeddings import OpenRouterEmbeddings
+from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
+
+
+@dataclass
+class Retrieval:
+    bm25: list[m.ScoredPoint]
+    knn: list[m.ScoredPoint]
+    degraded: list[str]
+
+
+class SearchPipeline:
+    def __init__(
+        self, index: QdrantIndex, bm25: PolishBM25, embeddings: OpenRouterEmbeddings
+    ):
+        self.index = index
+        self.bm25 = bm25
+        self.embeddings = embeddings
+
+    async def retrieve(
+        self, query: str, principal: Principal | None, scope: Scope | None = None
+    ) -> Retrieval:
+        acl_filter(
+            principal, scope
+        )  # Reject missing identity before any provider cost.
+        if not self.index.ready:
+            raise IndexingError("index_unavailable")
+
+        async def sparse() -> list[m.ScoredPoint]:
+            try:
+                vector = await asyncio.to_thread(self.bm25.query, query)
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+            return await self.index.query(
+                principal=principal,
+                scope=scope,
+                vector=vector,
+                using="sparse",
+                limit=50,
+            )
+
+        async def dense() -> tuple[list[m.ScoredPoint], list[str]]:
+            try:
+                vector = await self.embeddings.embed_query(query)
+            except IndexingError as exc:
+                if exc.code != "embedding_unavailable":
+                    raise
+                return [], ["embedding_unavailable"]
+            return await self.index.query(
+                principal=principal, scope=scope, vector=vector, using="dense", limit=50
+            ), []
+
+        # TaskGroup cancels the sibling on failure; no orphan paid task after error.
+        try:
+            async with asyncio.TaskGroup() as group:
+                bm25_task = group.create_task(sparse())
+                knn_task = group.create_task(dense())
+        except Exception:
+            raise IndexingError("index_unavailable") from None
+        knn, degraded = knn_task.result()
+        return Retrieval(bm25_task.result(), knn, degraded)

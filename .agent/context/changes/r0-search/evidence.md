@@ -11,3 +11,10 @@ Red: test_other_owner_cannot_replace_existing_chunk DID NOT RAISE; test_dictiona
 | dictionary_epoch_must_match_collection | restart działa, podmieniony/pusty słownik odrzucony, marker niewidoczny w search | usunięcie porównania epoki |
 
 Ograniczenie R0: jeden writer backendu; lock chroni check/upsert w instancji. Wieloprocesowy zapis wymaga warunkowego zapisu lub owner-scoped storage ID przed wdrożeniem multi-user.
+
+## IDX-03
+Red: brak ragger.search. Green: 63 PASS, obie listy top50 z 60 własnymi, 1 współdzielonym i 70 obcymi punktami. Pusty scope foreign doc daje zero; brak identity odrzucony przed providerem. Brak embeddingu pozostawia BM25 i tylko embedding_unavailable. Qdrant błędy są sanitizowane. Test startup ma teraz własną losową kolekcję — poprzednio zostawiał kolekcję z efemerycznym testowym słownikiem, poprawna blokada epoki ujawniła brak izolacji między uruchomieniami testu.
+
+| Test | Zachowanie | Regresja |
+|---|---|---|
+| top50_acl_and_embedding_fallback[False/True] | ACL przed limit50, fallback i scope | brak filtra, limit20, brak fallback |
