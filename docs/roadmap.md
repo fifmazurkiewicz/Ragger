@@ -95,11 +95,11 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | ING-01 | Upload wielu PDF w jednej paczce + kolejka w procesie + job per plik + postęp przez SSE | Planned | 👤 claude · R0 · SH-05, SH-11; w R0 minimalne SQLite: `documents`, `ingest_jobs` (bez użytkowników) (D-05, D-23) |
 | ING-02 | Docling → Markdown z nagłówkami i tabelami, bez OCR (OCR jako wariant benchmarku) | Planned | 👤 claude · MVP · ING-01 (D-24) |
 | ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Planned | 👤 claude · MVP · ING-02 (D-06) |
-| ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Blocked | 👤 codex · implementacja/review gotowe, 59 PASS; CI backend PASS; globalny Gitleaks blokuje obcy feat/r0-qa24 (5ff5a537), decyzja CI-001 w idx-02-ing-04 · D-22 |
+| ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | In progress | 👤 codex · poprawka Gitleaks 3d837fe zastosowana; ponowny CI w toku |
 | ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Planned | 👤 claude · MVP · ING-03 |
 | IDX-01 | Kolekcja Qdrant: named vectors `dense` (1024) + `sparse` (BM25, modyfikator IDF), indeksy payload (ACL, dokument) | Done | 👤 codex · 2026-11-29: qdrant-client 1.16.2 / serwer 1.16.3; provisioning/verify przy starcie, zewnętrzne wektory, UUID upsert + readback; 39 testów PASS, niezależny review approve |
-| IDX-02 | Embeddingi `baai/bge-m3` przez OpenRouter (ingest i zapytania), cache embeddingów zapytań | Blocked | 👤 codex · implementacja/review gotowe; smoke 309 tokenów / 0.00000309 USD; CI backend PASS, Gitleaks blokuje obcy feat/r0-qa24 (5ff5a537), CI-001 · D-46 |
-| IDX-03 | Zapytanie batch: BM25 top 50 i kNN top 50 z filtrem ACL | Planned | 👤 codex · MVP · IDX-02, ING-04 |
+| IDX-02 | Embeddingi `baai/bge-m3` przez OpenRouter (ingest i zapytania), cache embeddingów zapytań | In progress | 👤 codex · poprawka Gitleaks 3d837fe zastosowana; ponowny CI w toku |
+| IDX-03 | Zapytanie batch: BM25 top 50 i kNN top 50 z filtrem ACL | In progress | 👤 codex · MVP · IDX-02, ING-04 |
 | IDX-04 | RRF w kodzie (k=60, wagi 1/1) → top 30; pozycje z obu list w trace'ie | Planned | 👤 codex · MVP · IDX-03 (D-49) |
 | IDX-07 | Obiekt śladu etapów: lista kandydatów (ID, rank, score, P) po każdym etapie, zwracana w trybie debug i zapisywana w trace'ie | Planned | 👤 codex · MVP · IDX-04 |
 | AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Done | 👤 codex · 2026-11-29: centralny ACL owner LUB grupy, scope tylko AND, fail-closed; prawdziwy Qdrant 1.16.3 dense/sparse abuse + service container CI (D-02, D-116); API-11 musi korzystać z adaptera |
