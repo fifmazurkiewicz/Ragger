@@ -24,7 +24,10 @@ it("navigation sets aria-current and announces local mode", () => {
   expect(onNavigate).toHaveBeenCalledWith("documents");
   expect(
     screen
-      .getByRole("button", { name: "Sekcja Szukaj" })
+      .getByRole("button", { name: "Sekcja Search" })
       .getAttribute("aria-current"),
   ).toBe("page");
+  expect(
+    screen.getByRole("button", { name: "Sekcja Answer" }),
+  ).toBeTruthy();
 });

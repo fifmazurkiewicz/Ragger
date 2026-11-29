@@ -4,6 +4,10 @@ const COPY: Record<
   Exclude<AppNavId, "search" | "documents">,
   { title: string; body: string }
 > = {
+  answer: {
+    title: "Answer · POST /v1/answer",
+    body: "Tu będzie odpowiedź LLM z cytatami albo „nie wiem” (SSE: najpierw źródła, potem tokeny) — zadanie API-02 / UI playground odpowiedzi (R2). Search zostaje osobną zakładką.",
+  },
   quality: {
     title: "Jakość i benchmark",
     body: "Tu pojawi się werdykt golden setu, metryki per etap (hit@k, MRR, nDCG) i regresje — zadania UI-06 i QA-08 (R7).",
@@ -29,7 +33,7 @@ export function PlaceholderPage({ nav }: { nav: keyof typeof COPY }) {
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-slate-600">{body}</p>
       <p className="mt-4 text-xs text-slate-500" role="status">
-        Puste stan docelowy (UI-16) — funkcja jeszcze nie wdrożona.
+        Puste stan docelowy (UI-16 / D-120) — funkcja jeszcze nie wdrożona.
       </p>
     </section>
   );

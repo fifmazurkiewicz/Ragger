@@ -47,6 +47,16 @@ function jobEventsUrl(jobId: string): string {
   return `/v1/jobs/${jobId}/events`;
 }
 
+async function goToDocuments() {
+  fireEvent.click(screen.getByRole("button", { name: "Sekcja Dokumenty" }));
+  await screen.findByRole("heading", { name: /Dokumenty/i });
+}
+
+async function goToSearch() {
+  fireEvent.click(screen.getByRole("button", { name: "Sekcja Search" }));
+  await screen.findByRole("heading", { name: /Search/i });
+}
+
 const jobStatuses = new Map<string, Record<string, unknown>>();
 
 beforeEach(() => {
@@ -350,6 +360,7 @@ it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
 
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
@@ -437,6 +448,7 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
 
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const uploadInput = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
@@ -446,6 +458,7 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
     },
   });
   await screen.findByRole("button", { name: /Pokaż chunki/i });
+  await goToSearch();
 
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
@@ -581,6 +594,7 @@ it("ignores stale chunk response after switching documents", async () => {
 
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const uploadInput = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
@@ -646,6 +660,7 @@ it("shows per-row stream error on contract SSE error", async () => {
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
@@ -701,6 +716,7 @@ it("shows index_unavailable on failed ingest job", async () => {
   );
   render(<App />);
   await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
   const input = document.querySelector(
     'input[type="file"]',
   ) as HTMLInputElement;
