@@ -9,6 +9,9 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def block_network(request, monkeypatch):
+    # Docling in backend-ingest CI may fetch pinned HF weights once (ING-02 job).
+    if request.module and request.module.__name__ == "test_ingest_docling_ci":
+        return
     original = socket.socket.connect
     original_ex = socket.socket.connect_ex
     original_sendto = socket.socket.sendto
