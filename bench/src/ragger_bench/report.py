@@ -40,7 +40,9 @@ class RunReport:
             stage_rows = rows.get(stage, [])
             self.metrics[stage.value] = {
                 **{f"hit@{k}": round(aggregate_hit_rates(stage_rows, k), 4) for k in HIT_CUTOFFS},
-                **{f"recall@{k}": round(aggregate_recall(stage_rows, k), 4) for k in RECALL_CUTOFFS},
+                **{
+                    f"recall@{k}": round(aggregate_recall(stage_rows, k), 4) for k in RECALL_CUTOFFS
+                },
             }
 
 
@@ -87,8 +89,11 @@ def render_markdown(report: RunReport) -> str:
         "",
         "## Metryki",
         "",
-        "| Etap | " + " | ".join(f"hit@{k}" for k in HIT_CUTOFFS) + " | "
-        + " | ".join(f"recall@{k}" for k in RECALL_CUTOFFS) + " |",
+        "| Etap | "
+        + " | ".join(f"hit@{k}" for k in HIT_CUTOFFS)
+        + " | "
+        + " | ".join(f"recall@{k}" for k in RECALL_CUTOFFS)
+        + " |",
         "|" + "|".join(["---"] * (1 + len(HIT_CUTOFFS) + len(RECALL_CUTOFFS))) + "|",
     ]
     for stage in StageName:

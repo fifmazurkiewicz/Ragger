@@ -105,9 +105,7 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
             import cgi
 
             env = {"REQUEST_METHOD": "POST", "CONTENT_TYPE": self.headers.get("Content-Type", "")}
-            form = cgi.FieldStorage(
-                fp=cast(Any, self.rfile), headers=self.headers, environ=env
-            )
+            form = cgi.FieldStorage(fp=cast(Any, self.rfile), headers=self.headers, environ=env)
             batch_id = str(uuid.uuid4())
             items: list[dict[str, Any]] = []
             files = form["files[]"] if "files[]" in form else []  # noqa: SIM401

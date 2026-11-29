@@ -148,7 +148,9 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
             try:
                 resp = _search(client, case, top_k=config.top_k)
             except RuntimeError as exc:
-                failures.append({"case_id": case.id, "query": case.query[:120], "reasons": [str(exc)]})
+                failures.append(
+                    {"case_id": case.id, "query": case.query[:120], "reasons": [str(exc)]}
+                )
                 continue
             responses.append(resp)
             by_stage: dict[StageName, CaseStageMetrics] = {}
@@ -172,7 +174,11 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
         backend_url=config.backend_url,
         config={
             "top_k": config.top_k,
-            "golden": str(golden_path.relative_to(paths.root) if golden_path.is_relative_to(paths.root) else golden_path),
+            "golden": str(
+                golden_path.relative_to(paths.root)
+                if golden_path.is_relative_to(paths.root)
+                else golden_path
+            ),
             "skip_ingest": config.skip_ingest,
         },
         case_count=len(cases),

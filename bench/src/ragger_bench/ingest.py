@@ -154,7 +154,9 @@ def ingest_manifest_corpus(
     git_commit: str = "",
 ) -> dict[str, str]:
     map_path = doc_id_map_path(corpus_dir)
-    with httpx.Client(base_url=base_url.rstrip("/"), timeout=timeout or httpx.Timeout(120.0)) as client:
+    with httpx.Client(
+        base_url=base_url.rstrip("/"), timeout=timeout or httpx.Timeout(120.0)
+    ) as client:
         batch = upload_corpus(client, manifest, corpus_dir)
         if batch.rejected:
             raise IngestError(f"odrzucone pliki: {batch.rejected[:3]}")

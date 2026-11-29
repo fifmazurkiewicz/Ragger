@@ -12,9 +12,7 @@ HIT_CUTOFFS = (1, 5, 10)
 RECALL_CUTOFFS = (1, 5, 10, 30)
 
 
-def fragments_for_stage(
-    response: SearchResponse, stage: StageName
-) -> list[SearchResultFragment]:
+def fragments_for_stage(response: SearchResponse, stage: StageName) -> list[SearchResultFragment]:
     keyed: list[tuple[int, SearchResultFragment]] = []
     for frag in response.results:
         stages = frag.stages
@@ -62,7 +60,9 @@ def evaluate_case_stage(
     outcomes: list[EvidenceOutcome] = []
     for idx, evidence in enumerate(case.expected_evidence):
         hit_rank: int | None = None
-        miss: MissReason | None = MissReason.NO_FRAGMENTS if not ordered else MissReason.QUOTE_NOT_FOUND
+        miss: MissReason | None = (
+            MissReason.NO_FRAGMENTS if not ordered else MissReason.QUOTE_NOT_FOUND
+        )
         for pos, frag in enumerate(ordered, start=1):
             result = match_evidence(
                 evidence, SearchFragment.model_validate(frag), refs, doc_id_map=doc_id_map

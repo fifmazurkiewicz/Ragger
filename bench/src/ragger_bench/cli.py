@@ -327,7 +327,9 @@ def build_parser() -> argparse.ArgumentParser:
         default="http://127.0.0.1:8000",
         help="URL backendu (ingest + search)",
     )
-    run.add_argument("--golden", default="golden/golden-v1.yaml", help="plik golden względem bench/")
+    run.add_argument(
+        "--golden", default="golden/golden-v1.yaml", help="plik golden względem bench/"
+    )
     run.add_argument("--skip-ingest", action="store_true", help="użyj corpus/doc_id_map.yaml")
     run.add_argument("--ingest-only", action="store_true", help="tylko upload korpusu i mapa UUID")
     run.add_argument("--top-k", type=_positive_int, default=30, help="top_k w /v1/search")
