@@ -98,3 +98,62 @@ def test_run_skip_ingest_reuses_map(corpus: Corpus) -> None:
         stack.close()
     assert first.exit_code == 0 and second.exit_code == 0
     assert second.report.unmapped_doc_ids == 0
+
+
+SECRET = "rgr_test_0123456789abcdef_fake-synthetic-key"
+
+
+def _authed_stack(corpus: Corpus) -> tuple[Any, str, Path]:
+    case = lookup_case()
+    golden = GoldenCase.model_validate(case)
+    stack = stack_from_corpus(corpus.docs, corpus.pages, [golden])
+    stack.state.required_api_key = SECRET
+    return stack, stack.start(), _golden_file(corpus, case)
+
+
+def test_run_sends_api_key_to_ingest_and_search_and_keeps_it_out_of_report(
+    corpus: Corpus, monkeypatch: Any
+) -> None:
+    monkeypatch.setenv("BENCH_TEST_KEY", SECRET)
+    stack, url, golden_path = _authed_stack(corpus)
+    try:
+        outcome = run_benchmark(
+            corpus.paths,
+            RunConfig(
+                backend_url=url, golden_path=golden_path, top_k=5, api_key_env="BENCH_TEST_KEY"
+            ),
+        )
+    finally:
+        stack.close()
+    assert outcome.exit_code == 0
+    assert stack.state.seen_api_keys and set(stack.state.seen_api_keys) == {SECRET}
+    for path in (outcome.md_path, outcome.json_path):
+        assert SECRET not in path.read_text()
+    assert outcome.report.config["api_key_env"] == "BENCH_TEST_KEY"
+
+
+def test_run_without_key_against_protected_backend_fails_loudly(corpus: Corpus) -> None:
+    from ragger_bench.ingest import IngestError
+
+    stack, url, golden_path = _authed_stack(corpus)
+    try:
+        try:
+            outcome = run_benchmark(
+                corpus.paths, RunConfig(backend_url=url, golden_path=golden_path, top_k=5)
+            )
+        except (IngestError, RuntimeError):
+            return  # upload rejected with 401: acceptable loud failure
+    finally:
+        stack.close()
+    assert outcome.exit_code == 1
+
+
+def test_run_rejects_unset_key_variable(corpus: Corpus, monkeypatch: Any) -> None:
+    import pytest
+
+    monkeypatch.delenv("BENCH_TEST_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="BENCH_TEST_KEY"):
+        run_benchmark(
+            corpus.paths,
+            RunConfig(backend_url="http://127.0.0.1:1", api_key_env="BENCH_TEST_KEY"),
+        )

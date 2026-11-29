@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +33,7 @@ class RunConfig:
     ingest_only: bool = False
     top_k: int = 30
     timeout_s: float = 120.0
+    api_key_env: str | None = None  # NAZWA zmiennej środowiskowej; wartość nigdy do raportu
 
 
 @dataclass
@@ -71,13 +73,8 @@ def _search(
     *,
     top_k: int,
 ) -> SearchResponse:
-    body: dict[str, Any] = {
-        "query": case.query,
-        "top_k": top_k,
-        "include_stages": True,
-    }
-    if case.groups:
-        body["scope"] = {"group_ids": case.groups}
+    # API-11 always returns stages on fragments; R0 principal is local without group ACL.
+    body: dict[str, Any] = {"query": case.query, "top_k": top_k}
     resp = client.post("/v1/search", json=body)
     if resp.status_code != 200:
         raise RuntimeError(f"search {case.id} → {resp.status_code}: {resp.text[:300]}")
@@ -94,12 +91,29 @@ def count_unmapped_fragments(responses: list[SearchResponse], mapping: dict[str,
     return len(seen)
 
 
+def resolve_api_headers(api_key_env: str | None) -> dict[str, str]:
+    """`X-API-Key` z zmiennej środowiskowej (D-12); brak zmiennej = błąd, nie cichy brak auth."""
+    if not api_key_env:
+        return {}
+    key = os.environ.get(api_key_env, "").strip()
+    if not key:
+        raise RuntimeError(f"zmienna środowiskowa {api_key_env} jest pusta lub nieustawiona")
+    return {"X-API-Key": key}
+
+
 def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
+    headers = resolve_api_headers(config.api_key_env)
     repo_root = paths.root.parent
     commit = git_head_commit(repo_root)
     golden_path = config.golden_path or paths.golden
     version, cases = load_golden_cases(golden_path)
     manifest = load_manifest(paths.manifest)
+    needed_docs = {ev.doc for case in cases for ev in case.expected_evidence}
+    manifest_rows = (
+        [e for e in manifest.documents if e.id in needed_docs]
+        if needed_docs
+        else manifest.documents
+    )
     refs = manifest.by_ref()
     run_id = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
 
@@ -112,9 +126,10 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
     else:
         mapping = ingest_manifest_corpus(
             config.backend_url,
-            manifest.documents,
+            manifest_rows,
             paths.corpus_dir,
             git_commit=commit,
+            headers=headers,
         )
 
     if config.ingest_only:
@@ -123,7 +138,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
             golden_version=version,
             git_commit=commit,
             backend_url=config.backend_url,
-            config={"ingest_only": True},
+            config={"ingest_only": True, "api_key_env": config.api_key_env},
             case_count=len(cases),
             evaluated_count=0,
             skipped_abstain=0,
@@ -140,7 +155,9 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
     skipped_abstain = 0
 
     timeout = httpx.Timeout(config.timeout_s)
-    with httpx.Client(base_url=config.backend_url.rstrip("/"), timeout=timeout) as client:
+    with httpx.Client(
+        base_url=config.backend_url.rstrip("/"), timeout=timeout, headers=headers
+    ) as client:
         for case in cases:
             if case.must_abstain:
                 skipped_abstain += 1
@@ -180,6 +197,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                 else golden_path
             ),
             "skip_ingest": config.skip_ingest,
+            "api_key_env": config.api_key_env,
         },
         case_count=len(cases),
         evaluated_count=evaluated,

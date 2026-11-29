@@ -152,10 +152,13 @@ def ingest_manifest_corpus(
     *,
     timeout: httpx.Timeout | None = None,
     git_commit: str = "",
+    headers: dict[str, str] | None = None,
 ) -> dict[str, str]:
     map_path = doc_id_map_path(corpus_dir)
     with httpx.Client(
-        base_url=base_url.rstrip("/"), timeout=timeout or httpx.Timeout(120.0)
+        base_url=base_url.rstrip("/"),
+        timeout=timeout or httpx.Timeout(120.0),
+        headers=headers,
     ) as client:
         batch = upload_corpus(client, manifest, corpus_dir)
         if batch.rejected:
