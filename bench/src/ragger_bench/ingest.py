@@ -163,7 +163,7 @@ def ingest_manifest_corpus(
         batch = upload_corpus(client, manifest, corpus_dir)
         if batch.rejected:
             raise IngestError(f"odrzucone pliki: {batch.rejected[:3]}")
-        wait_jobs(client, batch.items)
+        wait_jobs(client, batch.items, timeout_s=3600.0)
         mapping = build_doc_id_map(batch.items)
     save_doc_id_map(map_path, mapping, git_commit=git_commit)
     return mapping

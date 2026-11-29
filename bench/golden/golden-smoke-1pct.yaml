@@ -1,0 +1,27 @@
+version: golden-smoke-1pct
+status: reviewed
+review_status: accepted
+note: "Agent smoke only — 1/100 (~1%) golden-v1. Pełny benchmark robi właściciel ręcznie."
+cases:
+- id: table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-001
+  query: Jaki numer zapisu z wzorca umownego odnosi się w tabeli do przesłanek wypłaty odszkodowania i
+    innych świadczeń w ubezpieczeniu „Ochrona dla Ciebie +”?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie
+    page: 1
+    quote: '| 1. Przesłanki wypłaty odszkodowania i innych świadczeń                                                                                               |
+      § 3, § 9, § 10, §11, §12, §13, w związku z §2 WU                                               |'
+  expected_facts:
+  - § 3, § 9, § 10, §11, §12, §13, w związku z §2 WU
+  reference_answer: Przesłanki wypłaty odszkodowania i innych świadczeń wskazane są w § 3, § 9, § 10,
+    §11, §12, §13 w związku z §2 WU.
+  must_abstain: false
+  tags:
+  - tabela
+  - wzorzec umowny
+  - przesłanki wypłaty
+  - agent-smoke-1pct
