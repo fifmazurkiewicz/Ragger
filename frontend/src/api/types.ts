@@ -1,4 +1,10 @@
-/** Typy zgodne z docs/api/search.openapi.yaml (szkic SH-04). */
+/** Typy z docs/api/search.openapi.yaml i docs/api/ingest.openapi.yaml (SH-13). */
+
+export type ApiError = {
+  error: string;
+  detail?: string | null;
+  trace_id?: string | null;
+};
 
 export type SearchRequest = {
   query: string;
@@ -48,13 +54,26 @@ export type SearchResponse = {
   timings_ms: Record<string, number>;
 };
 
-export type DocumentUploadItem = {
-  filename: string;
-  doc_id: string;
-  version: number;
-  status: "queued" | "rejected" | "unchanged";
-  job_id?: string;
+export type StageEvent = {
+  stage: "router" | "bm25_knn" | "rrf" | "drex" | "rerank";
+  elapsed_ms: number;
+  candidates: number;
 };
+
+export type QueuedUploadItem = {
+  filename: string;
+  status: "queued";
+  doc_id: string;
+  job_id: string;
+};
+
+export type RejectedUploadItem = {
+  filename: string;
+  status: "rejected";
+  error: ApiError;
+};
+
+export type DocumentUploadItem = QueuedUploadItem | RejectedUploadItem;
 
 export type DocumentUploadResponse = {
   batch_id: string;
@@ -63,24 +82,44 @@ export type DocumentUploadResponse = {
 
 export type IngestJobStatus = {
   job_id: string;
+  batch_id: string;
   doc_id: string;
-  filename: string;
-  status: "queued" | "processing" | "completed" | "failed";
-  progress: number;
-  step?: string;
-  error?: string;
+  status:
+    | "queued"
+    | "parsing"
+    | "chunking"
+    | "indexing"
+    | "completed"
+    | "failed";
+  chunks_count: number;
+  error_code:
+    | "invalid_pdf"
+    | "parse_failed"
+    | "index_unavailable"
+    | "embedding_unavailable"
+    | "interrupted"
+    | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type DocumentChunk = {
   chunk_id: string;
+  doc_id: string;
+  title: string;
   page: number;
+  page_end: number | null;
   section: string | null;
+  path: string;
+  kind: "text" | "table";
   text: string;
-  tokens: number;
+  content_hash: string;
+  owner_id: string;
+  group_ids: string[];
 };
 
 export type DocumentChunksResponse = {
   doc_id: string;
-  title: string;
-  chunks: DocumentChunk[];
+  items: DocumentChunk[];
+  next_offset: number | null;
 };

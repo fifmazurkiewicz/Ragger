@@ -11,9 +11,7 @@ npm run dev
 ```
 
 - Proxy Vite: `/health` i `/v1` → `BACKEND_URL` (domyślnie `http://127.0.0.1:8000`).
-- Mock API w dev (middleware Vite) obsługuje `/v1/*` gdy `VITE_MOCK_API` nie jest
-  `0` (domyślnie włączony). Wyłączenie mocka: `VITE_MOCK_API=0 npm run dev` — wtedy
-  `/v1` idzie wyłącznie przez proxy do backendu.
-
-Pełne podpięcie wymaga SH-13 (kontrakty ingestu) oraz ING-01 / API-11 po stronie
-backendu.
+- Ingest (`/v1/documents`, joby, chunki) zawsze przez proxy do backendu (ING-01).
+- Mock (middleware Vite) obsługuje tylko `POST /v1/search` jako SSE, gdy
+  `VITE_MOCK_API` nie jest `0` (domyślnie włączony). `VITE_MOCK_API=0` — search
+  też idzie do backendu (wymaga API-11).

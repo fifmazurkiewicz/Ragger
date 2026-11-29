@@ -32,13 +32,13 @@ it("shows pending while health is loading", () => {
     vi.fn(() => new Promise(() => {})),
   );
   render(<App />);
-  expect(screen.getByRole("status").textContent).toContain("Sprawdzanie");
+  expect(screen.getByText(/Sprawdzanie backendu/)).toBeTruthy();
 });
 
 it("reports a healthy backend", async () => {
   stubHealth();
   render(<App />);
-  expect(await screen.findByText(/Backend.*dostępny/)).toBeTruthy();
+  expect(await screen.findByText(/tryb lokalny/)).toBeTruthy();
 });
 
 it.each([
@@ -55,7 +55,18 @@ it.each([
   },
 );
 
-it("runs search against /v1/search and shows stage ranks", async () => {
+it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
+  const sseBody = [
+    'event: stage',
+    'data: {"stage":"bm25_knn","elapsed_ms":1,"candidates":1}',
+    "",
+    "",
+    'event: result',
+    'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03}}}],"timings_ms":{"total":50}}',
+    "",
+    "",
+  ].join("\n");
+
   const fetchMock = vi.fn((input: RequestInfo, init?: RequestInit) => {
     const url = typeof input === "string" ? input : input.url;
     if (url === "/health") {
@@ -63,32 +74,9 @@ it("runs search against /v1/search and shows stage ranks", async () => {
     }
     if (url === "/v1/search" && init?.method === "POST") {
       return Promise.resolve(
-        new Response(
-          JSON.stringify({
-            trace_id: "tr_test",
-            query_class: "retrieve",
-            abstain: false,
-            degraded: [],
-            results: [
-              {
-                rank: 1,
-                chunk_id: "chk_a",
-                doc_id: "doc_a",
-                title: "Mock",
-                page: 4,
-                text: "Fragment testowy",
-                score: 0.9,
-                source: { label: "Mock, s. 4" },
-                stages: {
-                  bm25: { rank: 1, score: 10 },
-                  knn: { rank: 2, score: 0.8 },
-                  rrf: { rank: 1, score: 0.03 },
-                },
-              },
-            ],
-            timings_ms: { total: 50 },
-          }),
-        ),
+        new Response(sseBody, {
+          headers: { "Content-Type": "text/event-stream" },
+        }),
       );
     }
     return Promise.reject(new Error(`unexpected ${url}`));
@@ -96,15 +84,21 @@ it("runs search against /v1/search and shows stage ranks", async () => {
   vi.stubGlobal("fetch", fetchMock);
 
   render(<App />);
-  await screen.findByText(/Backend.*dostępny/);
+  await screen.findByText(/tryb lokalny/);
   fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
 
   await waitFor(() => {
-    expect(screen.getByText(/Fragment testowy/)).toBeTruthy();
+    expect(screen.getByText("Fragment testowy")).toBeTruthy();
   });
   expect(screen.getByText(/BM25: #1/)).toBeTruthy();
+  expect(screen.getByText(/bm25_knn/)).toBeTruthy();
   expect(fetchMock).toHaveBeenCalledWith(
     "/v1/search",
-    expect.objectContaining({ method: "POST" }),
+    expect.objectContaining({
+      method: "POST",
+      headers: expect.objectContaining({
+        Accept: "text/event-stream",
+      }),
+    }),
   );
 });
