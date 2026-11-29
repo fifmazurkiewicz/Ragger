@@ -37,3 +37,8 @@ Gdy QA-22 doda raport `ragger-bench run`, dopisać jego wyjście do `bench/tests
 - Maskowanie to dopasowanie dokładnej wartości (≥ 8 znaków): sekret zmodyfikowany (np. base64, URL-encoded) nie zostanie zamaskowany — ograniczenie, nie gwarancja; pierwsza linia obrony to nielogowanie sekretów.
 - `record.args=None` po `getMessage()` — brak podwójnego formatowania; błąd formatowania w `getMessage` zachowuje się jak standardowo.
 - Odpowiedzi API nie zawierały sekretów już wcześniej (komunikaty stałe); testy to utrwalają.
+
+## CI
+- Gitleaks oznaczył syntetyczne sekrety w testach (generic-api-key). Rozwiązanie (po uwadze koordynatora): globalny `[allowlist]` (v8.24.3; `[[allowlists]]` dopiero od 8.25 — nie mieszać) poza blokiem toolkitu, **bez `paths`**, tylko regex całej fałszywej wartości z markerem `QA24synth`.
+- Dowód negatywny (`gitleaks dir`, katalog tymczasowy): prawdziwie wyglądający klucz w `backend/tests/secret_leak.py` bez markera — wykryty; wartość z markerem — pominięta. Skan historii: no leaks.
+- CI na PR #7: success (run 46293697372).
