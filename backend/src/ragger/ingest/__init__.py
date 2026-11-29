@@ -1,7 +1,8 @@
 """Ingest pipeline (R0): ekstrakcja PDF przed chunkowaniem i indeksem."""
 
+from ragger.contracts.chunks import Chunk
+
 from .chunking import structural_chunks
-from .chunks import Chunk
 from .docling import IngestPdfResult, IngestTable, ingest_pdf
 
 __all__ = [

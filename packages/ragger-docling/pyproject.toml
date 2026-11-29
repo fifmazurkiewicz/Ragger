@@ -3,7 +3,20 @@ name = "ragger-docling"
 version = "0.1.0"
 description = "Shared Docling PDF → Markdown conversion (bench + backend ingest)"
 requires-python = ">=3.12,<3.13"
-dependencies = ["docling==2.154.0"]
+dependencies = [
+  "docling==2.154.0",
+  "torch>=2.6,<3",
+  "torchvision>=0.21,<1",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
 
 [build-system]
 requires = ["hatchling"]

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fd4b2184-26f9-455b-87a7-0e61ca25716a",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/r0-target.architecture.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/r0-target.html",
+  "specification": {
+    "sha256": "1f0b723622a05c04a9fd9701a2da3e23c90d7ad2b61d4e46fbf23e943e6dac6b",
+    "bytes": 9570
+  },
+  "artifact": {
+    "sha256": "de3a02def55156d9492c163896ddbf72eac1187a933127e3b5d60a1c6803a68b",
+    "bytes": 771935
+  }
+}

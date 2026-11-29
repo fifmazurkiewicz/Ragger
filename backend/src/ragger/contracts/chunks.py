@@ -1,6 +1,4 @@
-"""Lokalny model chunka (SH-13). TODO: podmień na ragger.contracts.Chunk po SH-13."""
-
-from __future__ import annotations
+"""Shared ingest/index payload. No network or persistence side effects."""
 
 import hashlib
 from typing import Literal, Self
@@ -26,6 +24,8 @@ class Chunk(BaseModel):
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
+        if not self.title.strip() or self.title.startswith("/") or "\\" in self.title:
+            raise ValueError("invalid title")
         if self.page_end is not None and self.page_end < self.page:
             raise ValueError("page_end precedes page")
         if self.section is not None and not self.section.strip():

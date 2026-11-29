@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID, uuid5
 
-from .chunks import Chunk
+from ragger.contracts.chunks import Chunk
+
 from .docling import IngestPdfResult
 
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+)$")

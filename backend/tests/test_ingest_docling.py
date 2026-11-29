@@ -64,3 +64,8 @@ def test_ingest_pdf_tables_on_pko_table_doc() -> None:
     assert all(t.markdown.strip() for t in result.tables)
     assert all(t.page >= 1 for t in result.tables)
     assert "|" in result.tables[0].markdown
+
+
+def test_ingest_pdf_pko_postanowienia_heading() -> None:
+    result = ingest_pdf(PKO_PDFS[0])
+    assert "Postanowienia ogólne" in result.markdown

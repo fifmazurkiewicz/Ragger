@@ -1,4 +1,7 @@
-"""ING-02: czysta funkcja PDF → Markdown + strony + tabele (Docling, bez OCR)."""
+"""ING-02: czysta funkcja PDF → Markdown + strony + tabele (Docling, bez OCR).
+
+CPU-bound — uruchamiaj poza pętlą asyncio (np. ``asyncio.to_thread`` lub worker).
+"""
 
 from __future__ import annotations
 
@@ -20,7 +23,7 @@ class IngestPdfResult:
     tables: tuple[IngestTable, ...]
 
 
-def ingest_pdf(pdf: Path) -> IngestPdfResult:
+def ingest_pdf(pdf: Path, *, ocr: bool = False) -> IngestPdfResult:
     from ragger_docling.convert import (
         convert_pdf,
         full_markdown,
@@ -28,11 +31,12 @@ def ingest_pdf(pdf: Path) -> IngestPdfResult:
         tables_markdown,
     )
 
-    document = convert_pdf(pdf)
+    document = convert_pdf(pdf, ocr=ocr)
     raw_tables = tables_markdown(document)
     tables = tuple(
         IngestTable(index=i, page=page, markdown=md)
         for i, (page, md) in enumerate(raw_tables)
+        if page >= 1
     )
     return IngestPdfResult(
         markdown=full_markdown(document),

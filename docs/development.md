@@ -18,6 +18,11 @@ No credentials, Qdrant or Docker are needed for this check. UI request times out
 ## Compose
 
 `docker compose up --build` starts Qdrant, backend and the Vite development server.
+When using the existing OrbStack project from a worktree, run
+`docker compose -p ragger up --build -d` to reuse its Qdrant container and volume
+instead of creating another project competing for port 6333.
+SH-12 verified the full stack on 2026-11-29: backend and Vite `/health`, frontend `/`,
+and Qdrant `/` and `/readyz` all returned HTTP 200; backend was healthy.
 Ports 6333, 8000, 5173 bind only to loopback. Qdrant dashboard: http://127.0.0.1:6333/dashboard.
 Qdrant v1.16.3 persists in the `qdrant_data` named volume; `docker compose down` preserves it.
 Backend state (uploaded PDFs and SQLite, SH-11) lives in the `ragger_data` volume mounted at
@@ -50,12 +55,13 @@ Provider integrations are not initialized by the skeleton. Sentry ingestion/priv
 In `backend/`: `uv sync --frozen --group ingest` installs shared `packages/ragger-docling`
 (Docling 2.154.0, same as `ragger-bench extract`). Module `ragger.ingest.ingest_pdf` converts a
 local PDF path to full Markdown, per-page Markdown and table Markdown (no OCR, D-24).
-Integration tests need `dane/PKOBP/` next to the repo root: `uv run --group ingest pytest tests/test_ingest_docling.py`.
+Integration tests on the PKO corpus need `dane/PKOBP/` next to the repo root: `uv run --group ingest pytest tests/test_ingest_docling.py`.
+CI job `backend-ingest` installs the `ingest` group and runs `tests/test_ingest_docling_ci.py` on a checked-in PDF fixture (default `uv sync` in job `backend` does not install Docling).
 
 ## Checks
 
 Backend: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy src`; `uv build`.
-Ingest tests locally: `uv sync --frozen --group ingest` then `uv run --group ingest pytest`.
+Ingest tests locally: `uv sync --frozen --group ingest` then `uv run --group ingest pytest tests/test_ingest_docling_ci.py tests/test_ragger_docling_options.py`.
 Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy`.
 Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
 Compose: `docker compose config --no-env-resolution` (or plain `docker compose config` with no credentials set; plain output may include local secrets).

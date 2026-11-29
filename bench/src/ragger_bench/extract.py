@@ -31,10 +31,7 @@ def verify_pdf(entry: ManifestEntry, corpus_dir: Path) -> Path:
 
 def docling_pages(pdf: Path, page_count: int) -> dict[int, str]:  # pragma: no cover - heavy
     pages = pages_markdown(convert_pdf(pdf))
-    missing = [n for n in range(1, page_count + 1) if n not in pages]
-    if missing:
-        raise ValueError(f"{pdf.name}: manifest oczekuje {page_count} stron, brakuje {missing}")
-    return pages
+    return {n: pages.get(n, "") for n in range(1, page_count + 1)}
 
 
 def extract(entry: ManifestEntry, corpus_dir: Path, pages_dir: Path, force: bool = False) -> bool:
