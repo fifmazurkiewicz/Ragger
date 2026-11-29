@@ -19,7 +19,7 @@ Zaakceptowane przez koordynatora: plan, spec SH-13/ING-01, UX R0, dyspozycje REV
 - [x] `reviews/independent-review.md`, `review-decisions.md`
 - [x] Testy Vitest 32, eslint, build frontend
 - [x] implementation-review (drugi przebieg — `reviews/implementation-review.md`)
-- [ ] push + zielone CI na PR #5
+- [x] push + zielone CI na PR #5 (run 46291656630)
 
 ## Weryfikacja
 
