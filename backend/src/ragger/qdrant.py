@@ -283,7 +283,7 @@ class QdrantIndex:
             raise IndexingError("index_unavailable") from None
 
     async def set_document_groups(self, doc_id: UUID, group_ids: Sequence[str]) -> None:
-        """Re-grant a document's chunks without re-embedding (payload only; no provision)."""
+        """Re-grant a document's chunks by payload only (no re-embedding)."""
         groups = sorted(set(group_ids))
         if any(not g.strip() for g in groups):
             raise IndexingError("index_unavailable")
