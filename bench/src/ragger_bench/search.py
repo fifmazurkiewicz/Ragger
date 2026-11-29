@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from typing import Self
 
-from pydantic import Field, model_validator
-
-from .models import Strict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
-class SearchFragment(Strict):
-    """Minimal fragment fields needed for evidence matching (QA-05)."""
+class SearchFragment(BaseModel):
+    """Pola fragmentu potrzebne do match; dodatkowe pola API są ignorowane (QA-05 / REV-01)."""
+
+    model_config = ConfigDict(extra="ignore", str_strip_whitespace=True)
 
     doc_id: str = Field(min_length=1)
     page: int = Field(gt=0)

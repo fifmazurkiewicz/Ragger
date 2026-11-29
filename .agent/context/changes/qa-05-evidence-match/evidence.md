@@ -6,8 +6,9 @@
 cd bench && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest -q
 ```
 
-Wynik lokalny (2026-11-29): ruff OK, mypy OK, **223** testy zielone (w tym 115
-parametryzowanych na dowodach golden-v1).
+Wynik lokalny (2026-11-29, po REV-01…09): ruff OK, mypy OK, **233 passed, 1 skipped**
+pytest w `bench/` (skip: `test_golden_v1_all_quotes_on_cached_pages` bez cache stron).
+`test_match.py`: **103** parametryzowane smoke golden-v1 + fixture Docling + brzegi.
 
 ## Regresje (tabela)
 

@@ -83,23 +83,15 @@ def match_any_evidence(
         return EvidenceMatchResult(False, MissReason.NO_FRAGMENTS)
 
     last: EvidenceMatchResult | None = None
+    page_miss: EvidenceMatchResult | None = None
     quote_miss: EvidenceMatchResult | None = None
     for fragment in frags:
         result = match_evidence(evidence, fragment, refs, doc_id_map=doc_id_map)
         if result.hit:
             return result
         last = result
-        if result.miss_reason is MissReason.QUOTE_NOT_FOUND:
+        if result.miss_reason is MissReason.PAGE_OUT_OF_RANGE:
+            page_miss = result
+        elif result.miss_reason is MissReason.QUOTE_NOT_FOUND:
             quote_miss = result
-    return quote_miss or last or EvidenceMatchResult(False, MissReason.NO_FRAGMENTS)
-
-
-def match_all_evidence(
-    evidence_items: Iterable[Evidence],
-    fragments: Iterable[SearchFragment],
-    refs: dict[str, ManifestEntry],
-    *,
-    doc_id_map: DocIdMap | None = None,
-) -> list[EvidenceMatchResult]:
-    frags = list(fragments)
-    return [match_any_evidence(ev, frags, refs, doc_id_map=doc_id_map) for ev in evidence_items]
+    return page_miss or quote_miss or last or EvidenceMatchResult(False, MissReason.NO_FRAGMENTS)

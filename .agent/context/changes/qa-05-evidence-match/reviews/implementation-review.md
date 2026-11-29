@@ -1,8 +1,8 @@
 # Implementation review — QA-05
 
-**Reviewer:** bieżąca sesja (niezależny subagent niedostępny)
+**Reviewer:** bieżąca sesja (drugi przejście po `independent-review.md`)
 
-## Werdykt: **PASS** z uwagą
+## Werdykt: **PASS** (po REV-01…09)
 
 ## Kryteria planu
 

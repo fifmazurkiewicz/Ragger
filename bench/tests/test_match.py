@@ -15,8 +15,10 @@ from ragger_bench.match import (
     match_evidence,
 )
 from ragger_bench.models import Evidence
+from ragger_bench.normalize import contains_quote
 from ragger_bench.search import SearchFragment
-from ragger_bench.store import load_manifest
+from ragger_bench.store import Paths, load_manifest
+from ragger_bench.validate import PageCache
 
 from .conftest import ING_P1, ING_P2, MBANK_P1, Corpus
 
@@ -112,6 +114,65 @@ def test_evidence_doc_by_manifest_file_path(corpus: Corpus) -> None:
     assert match_evidence(evidence, fragment, corpus.refs).hit
 
 
+@pytest.mark.parametrize(
+    ("haystack", "quote", "expected"),
+    [
+        ("opłata 10 zł za kartę", "10 zł", True),
+        ("opłata 110 zł za kartę", "10 zł", False),
+        ("oprocentowanie 1,5% rocznie", "5% rocznie", False),
+        ("oprocentowanie 5% rocznie", "5% rocznie", True),
+    ],
+)
+def test_contains_quote_rejects_numeric_substrings(
+    haystack: str, quote: str, expected: bool
+) -> None:
+    assert contains_quote(haystack, quote) is expected
+
+
+def test_search_fragment_parses_full_api_payload() -> None:
+    payload = {
+        "rank": 1,
+        "chunk_id": "chk-1",
+        "doc_id": "ing-toip",
+        "title": "TOiP",
+        "page": 2,
+        "page_end": 3,
+        "section": "Opłaty",
+        "text": "fragment",
+        "score": 0.42,
+        "source": {"label": "TOiP, s. 2"},
+        "stages": {"bm25": {"rank": 1, "score": 0.1}},
+    }
+    frag = SearchFragment.model_validate(payload)
+    assert frag.doc_id == "ing-toip"
+    assert frag.page == 2
+    assert frag.page_end == 3
+    assert frag.text == "fragment"
+
+
+def test_match_any_prefers_page_miss_over_quote_miss(corpus: Corpus) -> None:
+    quote = "Wydanie karty"
+    evidence = _ev("ing-toip", 1, quote)
+    fragments = [
+        _frag("ing-toip", 2, ING_P1),
+        _frag("ing-toip", 1, "tekst bez cytatu na właściwej stronie"),
+    ]
+    result = match_any_evidence(evidence, fragments, corpus.refs)
+    assert result.miss_reason is MissReason.PAGE_OUT_OF_RANGE
+
+
+def test_unmapped_uuid_yields_wrong_document(corpus: Corpus) -> None:
+    evidence = _ev("ing-toip", 1, "Wydanie karty")
+    unknown = "99999999-9999-4999-8999-999999999999"
+
+    def doc_map(_doc_id: str) -> str | None:
+        return None
+
+    fragment = _frag(unknown, 1, ING_P1)
+    result = match_evidence(evidence, fragment, corpus.refs, doc_id_map=doc_map)
+    assert result.miss_reason is MissReason.WRONG_DOCUMENT
+
+
 def test_match_any_prefers_hit_among_fragments(corpus: Corpus) -> None:
     evidence = _ev("ing-toip", 1, "Wydanie karty")
     fragments = [
@@ -143,12 +204,73 @@ def manifest_refs() -> dict[str, Any]:
     return load_manifest(MANIFEST).by_ref()
 
 
+@pytest.mark.parametrize(
+    ("table_md", "doc", "page", "quote"),
+    [
+        (
+            MBANK_P1,
+            "mbank-fid",
+            1,
+            "bankomatu za granicą | 2% min. 5 zł",
+        ),
+        (
+            ING_P1,
+            "ing-toip",
+            1,
+            "Wypłata gotówki z bankomatu za granicą 3% wartości, min. 10 zł",
+        ),
+        (
+            """| Kanał | Kwota |\n|---|---|\n| 2) priorytetową poleconą | 20 zł |\n""",
+            "ing-toip",
+            1,
+            "2) priorytetową poleconą | 20 zł",
+        ),
+    ],
+)
+def test_quote_in_docling_table_fixture(
+    corpus: Corpus,
+    table_md: str,
+    doc: str,
+    page: int,
+    quote: str,
+) -> None:
+    evidence = Evidence(doc=doc, page=page, quote=quote)
+    fragment = SearchFragment(doc_id=doc, page=page, text=table_md)
+    result = match_evidence(evidence, fragment, corpus.refs)
+    assert result.hit, result.miss_reason
+
+
 @pytest.mark.parametrize(("case_id", "raw_ev"), _golden_evidence_cases())
 def test_golden_v1_quote_in_synthetic_fragment(
     manifest_refs: dict[str, Any], case_id: str, raw_ev: dict[str, Any]
 ) -> None:
+    """Smoke: cytat osadzony dosłownie w chunku (nie zastępuje testu na cache stron)."""
     evidence = Evidence.model_validate(raw_ev)
     chunk_text = f"… kontekst …\n{evidence.quote}\n… koniec …"
     fragment = SearchFragment(doc_id=evidence.doc, page=evidence.page, text=chunk_text)
     result = match_evidence(evidence, fragment, manifest_refs)
     assert result.hit, f"{case_id}: {result.miss_reason}"
+
+
+def test_golden_v1_all_quotes_on_cached_pages(manifest_refs: dict[str, Any]) -> None:
+    pages_dir = Paths().pages_dir
+    if not pages_dir.is_dir() or not any(pages_dir.glob("*.json")):
+        pytest.skip("bench/corpus/pages niedostępne (cache lokalny, poza CI)")
+    cache = PageCache(pages_dir)
+    failures: list[str] = []
+    for case_id, raw_ev in _golden_evidence_cases():
+        evidence = Evidence.model_validate(raw_ev)
+        if evidence.doc not in manifest_refs:
+            failures.append(f"{case_id}: nieznany doc {evidence.doc}")
+            continue
+        page_text = cache(evidence.doc, evidence.page)
+        if not page_text:
+            failures.append(f"{case_id}: brak strony {evidence.page} dla {evidence.doc}")
+            continue
+        fragment = SearchFragment(doc_id=evidence.doc, page=evidence.page, text=page_text)
+        result = match_evidence(evidence, fragment, manifest_refs)
+        if not result.hit:
+            failures.append(f"{case_id}: {result.miss_reason}")
+    assert not failures, " | ".join(failures[:5]) + (
+        f" … (+{len(failures) - 5})" if len(failures) > 5 else ""
+    )
