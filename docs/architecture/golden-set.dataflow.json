@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "Ragger — przepływ golden setu v1 (PKO BP)",
+    "output": "docs/architecture/golden-set.html",
+    "quality_profile": "showcase",
+    "viewBox": [
+      1080,
+      560
+    ],
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/Ragger.git",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "7560198e7285901a01ae777043999803664e2753"
+    }
+  },
+  "stages": [
+    {
+      "label": "Źródło (poza gitem)"
+    },
+    {
+      "label": "Przygotowanie"
+    },
+    {
+      "label": "Generowanie"
+    },
+    {
+      "label": "Weryfikacja"
+    },
+    {
+      "label": "Wynik i pomiar"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "dane",
+      "type": "database",
+      "label": "dane/PKOBP/",
+      "sublabel": "manifest + 119 PDF",
+      "stage": 0,
+      "row": 1,
+      "width": 130,
+      "sources": [
+        {
+          "path": "bench/src/ragger_bench/importer.py",
+          "line": 67,
+          "end_line": 100,
+          "label": "czyta manifest banku"
+        }
+      ]
+    },
+    {
+      "id": "manifest",
+      "type": "database",
+      "label": "corpus/manifest.yaml",
+      "sublabel": "id · url · sha256 · w repo",
+      "stage": 1,
+      "row": 0,
+      "width": 130,
+      "sources": [
+        {
+          "path": "bench/src/ragger_bench/cli.py",
+          "line": 39,
+          "end_line": 50,
+          "label": "ragger-bench import"
+        }
+      ]
+    },
+    {
+      "id": "pages",
+      "type": "database",
+      "label": "corpus/pages/",
+      "sublabel": "Docling · tekst stron",
+      "stage": 1,
+      "row": 1,
+      "width": 130,
+      "tag": "gitignored",
+      "sources": [
+        {
+          "path": "bench/src/ragger_bench/extract.py",
+          "line": 20,
+          "end_line": 52,
+          "label": "sha256 + Docling"
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "cloud",
+      "label": "OpenRouter",
+      "sublabel": "gemini-3.8-flash",
+      "stage": 2,
+      "row": 0,
+      "width": 130,
+      "tag": "płatne",
+      "sources": [
+        {
+          "path": "bench/src/ragger_bench/generate.py",
+          "line": 44,
+          "end_line": 90,
+          "label": "klient OpenRouter"
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "type": "backend",
+      "label": "generate",
+      "sublabel": "kwoty · walidacja cytatu",
+      "stage": 2,
+      "row": 1,
+      "width": 130,
+      "tag": "dedup",
+      "sources": [
+        {
+          "path": "bench/src/ragger_bench/generate.py",
+          "line": 262,
+          "end_line": 340,
+          "label": "pętla generowania"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "type": "frontend",
+      "label": "review :8766",
+      "sublabel": "akceptuj · popraw · odrzuć",
+      "stage": 3,
+      "row": 0,
+      "width": 130,
+      "tag": "127.0.0.1",
+      "sources": [
+        {
+          "path": "bench/src/ragger_bench/review.py",
+          "line": 38,
+          "end_line": 130,
+          "label": "ReviewApp"
+        }
+      ]
+    },
+    {
+      "id": "candidates",
+      "type": "database",
+      "label": "candidates.yaml",
+      "sublabel": "status przeglądu · w repo",
+      "stage": 3,
+      "row": 1,
+      "width": 130,
+      "sources": [
+        {
+          "path": "bench/src/ragger_bench/store.py",
+          "line": 91,
+          "end_line": 135,
+          "label": "zapis pod blokadą"
+        }
+      ]
+    },
+    {
+      "id": "bench",
+      "type": "backend",
+      "label": "bench run (QA-22)",
+      "sublabel": "hit@k · recall · R0",
+      "stage": 4,
+      "row": 0,
+      "width": 130,
+      "tag": "plan",
+      "sources": [
+        {
+          "path": "docs/roadmap.md",
+          "line": 40,
+          "end_line": 75,
+          "label": "R0"
+        }
+      ]
+    },
+    {
+      "id": "golden",
+      "type": "database",
+      "label": "golden-v1.yaml",
+      "sublabel": "80–100 case'ów",
+      "stage": 4,
+      "row": 1,
+      "width": 130,
+      "sources": [
+        {
+          "path": "bench/src/ragger_bench/promote.py",
+          "line": 12,
+          "end_line": 30,
+          "label": "promote"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "import",
+      "from": "dane",
+      "to": "manifest",
+      "label": "import",
+      "variant": "default",
+      "fromSide": "top",
+      "toSide": "left",
+      "via": [
+        [
+          100,
+          157
+        ]
+      ]
+    },
+    {
+      "id": "extract",
+      "from": "dane",
+      "to": "pages",
+      "label": "extract",
+      "variant": "emphasis",
+      "route": "straight"
+    },
+    {
+      "id": "pages-generate",
+      "from": "pages",
+      "to": "generate",
+      "label": "strony",
+      "variant": "emphasis",
+      "route": "straight"
+    },
+    {
+      "id": "llm-generate",
+      "from": "llm",
+      "to": "generate",
+      "label": "kandydaci JSON",
+      "variant": "dashed",
+      "labelDy": 25
+    },
+    {
+      "id": "generate-candidates",
+      "from": "generate",
+      "to": "candidates",
+      "label": "pending",
+      "variant": "emphasis",
+      "route": "straight"
+    },
+    {
+      "id": "candidates-review",
+      "from": "candidates",
+      "to": "review",
+      "label": "kolejka",
+      "variant": "default",
+      "labelDy": 1
+    },
+    {
+      "id": "review-golden",
+      "from": "review",
+      "to": "golden",
+      "label": "promote",
+      "variant": "emphasis"
+    },
+    {
+      "id": "golden-bench",
+      "from": "golden",
+      "to": "bench",
+      "label": "golden v1",
+      "variant": "dashed",
+      "labelDy": 1
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Gwarancje",
+      "items": [
+        "Cytat musi dosłownie występować na wskazanej stronie (D-107)",
+        "Akceptacja i promote tylko po pełnej walidacji; promote nie nadpisuje wersji",
+        "generate zapisuje po każdym wywołaniu, stop przy 401/402/429"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Golden v1 = tylko PKO BP (D-98)",
+      "items": [
+        "Plan 150: table_lookup 41 · prose 36 · colloquial 31 · multi_hop 20 · abstain 22",
+        "Bez porównań między bankami — QA-21, gdy dojdzie drugi bank",
+        "Szacunek generate ≈ $0.42 (maks. $0.44) — czeka na budżet właściciela"
+      ]
+    }
+  ]
+}

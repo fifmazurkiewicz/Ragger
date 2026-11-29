@@ -3,18 +3,18 @@
   "ok": true,
   "command": "finalize",
   "status": "pass",
-  "type": "architecture",
+  "type": "dataflow",
   "quality": "showcase",
-  "startedAt": "2026-11-28T21:21:17.879Z",
+  "startedAt": "2026-11-29T00:05:22.673Z",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
-    "sha256": "fd0ab1e7ebd846a599eeb7eddb220ef89014fe89c18249d3a1466b4e556c66fe",
-    "bytes": 8248
+    "path": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.dataflow.json",
+    "sha256": "d4fc35ac736d6d6077be2433ff13166658ca5eedf25990b87fdd071bb3c36c66",
+    "bytes": 6371
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-    "sha256": "1c56f5b6651cefd657854ac85b9504c48821cbb58f194addd405be5b3cf23900",
-    "bytes": 783375
+    "path": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
+    "sha256": "df00baf3f926645113463fe6d8ffff144ba214a31f5df37d59cf7e0aa736f87a",
+    "bytes": 760332
   },
   "stages": {
     "validate": {
@@ -24,13 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
         "deliver",
-        "architecture",
-        "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
-        "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
+        "dataflow",
+        "/Users/Filip/dev/Ragger/docs/architecture/golden-set.dataflow.json",
+        "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
         "--quality",
         "showcase",
+        "--repo-root",
+        "/Users/Filip/dev/Ragger",
         "--json"
       ],
       "receipt": {
@@ -38,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "fd0ab1e7ebd846a599eeb7eddb220ef89014fe89c18249d3a1466b4e556c66fe",
-          "bytes": 8248
+          "sha256": "d4fc35ac736d6d6077be2433ff13166658ca5eedf25990b87fdd071bb3c36c66",
+          "bytes": 6371
         },
         "validation": {
           "checksPassed": 9,
@@ -54,33 +56,35 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 713,
+      "durationMs": 677,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
         "deliver",
-        "architecture",
-        "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
-        "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
+        "dataflow",
+        "/Users/Filip/dev/Ragger/docs/architecture/golden-set.dataflow.json",
+        "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
         "--quality",
         "showcase",
+        "--repo-root",
+        "/Users/Filip/dev/Ragger",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "d2ff5dbe-3e93-4640-88fa-6b4c94fb7f9b",
+        "receiptId": "cbf28a51-88ad-47ab-8691-cb48c9f61932",
         "ok": true,
         "command": "deliver",
-        "type": "architecture",
-        "input": "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
-        "output": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
+        "type": "dataflow",
+        "input": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.dataflow.json",
+        "output": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
         "specification": {
-          "sha256": "fd0ab1e7ebd846a599eeb7eddb220ef89014fe89c18249d3a1466b4e556c66fe",
-          "bytes": 8248
+          "sha256": "d4fc35ac736d6d6077be2433ff13166658ca5eedf25990b87fdd071bb3c36c66",
+          "bytes": 6371
         },
         "artifact": {
-          "sha256": "1c56f5b6651cefd657854ac85b9504c48821cbb58f194addd405be5b3cf23900",
-          "bytes": 783375
+          "sha256": "df00baf3f926645113463fe6d8ffff144ba214a31f5df37d59cf7e0aa736f87a",
+          "bytes": 760332
         },
         "validation": {
           "checksPassed": 9,
@@ -89,6 +93,13 @@
           "compositionStatus": "pass",
           "errors": 0,
           "warnings": 0
+        },
+        "evidence": {
+          "verified": true,
+          "repository": "https://github.com/fifmazurkiewicz/Ragger",
+          "revision": "7560198e7285901a01ae777043999803664e2753",
+          "references": 9,
+          "linkMode": "local-only"
         },
         "update": {
           "status": "unavailable",
@@ -106,20 +117,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 230,
+      "durationMs": 219,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
+        "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
+        "file": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
         "artifact": {
-          "sha256": "1c56f5b6651cefd657854ac85b9504c48821cbb58f194addd405be5b3cf23900",
-          "bytes": 783375
+          "sha256": "df00baf3f926645113463fe6d8ffff144ba214a31f5df37d59cf7e0aa736f87a",
+          "bytes": 760332
         },
         "checks": [
           {
@@ -180,22 +191,22 @@
           },
           "metrics": {
             "properCrossings": 0,
-            "resolvedCrossovers": 2,
+            "resolvedCrossovers": 0,
             "ambiguousCorridors": 0,
             "arrowheadCollisions": 0,
             "containerBorderRuns": 0,
             "labelRouteClearanceIssues": 0,
             "labelCanvasOverflowIssues": 0,
-            "minLabelRouteClearance": 12.8,
+            "minLabelRouteClearance": 49.5,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 6.526060606060606,
-            "maxBends": 4,
-            "routesOverSuggestedBends": 1,
+            "minProjectedNodeTextPx": 6.027777777777779,
+            "maxBends": 2,
+            "routesOverSuggestedBends": 0,
             "maxStretch": 1,
             "routesOverSuggestedStretch": 0,
-            "minSegmentPx": 24,
-            "minInteriorSegmentPx": 35,
+            "minSegmentPx": 42.5,
+            "minInteriorSegmentPx": 114,
             "shortSegmentCount": 0,
             "shortEndpointSegmentCount": 0,
             "shortInteriorSegmentCount": 0,
@@ -208,120 +219,48 @@
             "microSegmentPx": 8
           },
           "routeReview": {
-            "crossings": [
-              {
-                "left": {
-                  "id": "api-knn",
-                  "from": "api",
-                  "to": "knn",
-                  "label": "wektor",
-                  "collectionIndex": 3,
-                  "artifactIndex": 4
-                },
-                "right": {
-                  "id": "api-lf",
-                  "from": "api",
-                  "to": "langfuse",
-                  "label": "span na każdy etap",
-                  "collectionIndex": 11,
-                  "artifactIndex": 12
-                },
-                "point": [
-                  435,
-                  306
-                ],
-                "sharedNode": "api"
-              },
-              {
-                "left": {
-                  "id": "knn-rrf",
-                  "from": "knn",
-                  "to": "rrf",
-                  "label": "pozycje",
-                  "collectionIndex": 6,
-                  "artifactIndex": 7
-                },
-                "right": {
-                  "id": "api-lf",
-                  "from": "api",
-                  "to": "langfuse",
-                  "label": "span na każdy etap",
-                  "collectionIndex": 11,
-                  "artifactIndex": 12
-                },
-                "point": [
-                  717,
-                  395
-                ]
-              }
-            ],
-            "detours": [
-              {
-                "relationship": {
-                  "id": "api-lf",
-                  "from": "api",
-                  "to": "langfuse",
-                  "label": "span na każdy etap",
-                  "collectionIndex": 11,
-                  "artifactIndex": 12
-                },
-                "bends": 4,
-                "stretch": 1
-              }
-            ]
+            "crossings": [],
+            "detours": []
           },
           "leadingSpace": {
-            "measured": true,
-            "emptyTopPx": 40,
-            "emptyTopRatio": 0.053,
-            "occupiedTop": 40,
-            "viewBoxTop": 0,
-            "canvasHeight": 752,
-            "typicalNodeHeight": 64,
+            "measured": false,
             "reviewSuggested": false
           },
           "desktopReadability": {
-            "budgetBasis": "recognized-declared-wide",
+            "budgetBasis": "legacy-930",
             "readerContract": "declared-wide-v1",
-            "availableDiagramWidth": 1346,
-            "actualBudgetPx": 1346,
-            "actualReaderWidth": 1376,
-            "desiredReaderWidth": 1576.875,
-            "viewportCap": 1376,
-            "limit": "viewport-cap",
-            "requestedTargetPx": 7.5,
-            "requestedTargetMet": false,
+            "availableDiagramWidth": 930,
+            "actualBudgetPx": 930,
+            "limit": "legacy",
+            "requestedTargetPx": null,
+            "requestedTargetMet": null,
             "hardFloorPx": 6,
             "hardFloorMet": true,
             "minimumOwner": {
-              "kind": "edge",
-              "id": "c-api",
-              "from": "clients",
-              "to": "api"
+              "kind": "node",
+              "id": "dane"
             },
-            "minimumSourceTextPx": 8,
-            "minimumProjectedTextPx": 6.526060606060606,
-            "semanticTextCount": 53
+            "minimumSourceTextPx": 7,
+            "minimumProjectedTextPx": 6.027777777777779,
+            "semanticTextCount": 26
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "d2ff5dbe-3e93-4640-88fa-6b4c94fb7f9b"
+        "deliveryReceiptId": "cbf28a51-88ad-47ab-8691-cb48c9f61932"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 944,
+      "durationMs": 1126,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/SimplyBot/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
+        "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
         "--json",
-        "--require-provenance",
-        "--out-dir",
-        "/Users/Filip/dev/Ragger/docs/architecture/review-2"
+        "--require-provenance"
       ],
       "execution": "in-process",
       "receipt": {
@@ -332,11 +271,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "d2ff5dbe-3e93-4640-88fa-6b4c94fb7f9b",
+        "deliveryReceiptId": "cbf28a51-88ad-47ab-8691-cb48c9f61932",
         "artifact": {
-          "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-          "sha256": "1c56f5b6651cefd657854ac85b9504c48821cbb58f194addd405be5b3cf23900",
-          "bytes": 783375
+          "path": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
+          "sha256": "df00baf3f926645113463fe6d8ffff144ba214a31f5df37d59cf7e0aa736f87a",
+          "bytes": 760332
         },
         "state": {
           "detail": "read",
@@ -365,7 +304,7 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
               "readerWidth": 1376,
               "diagramWidth": 1346,
@@ -373,21 +312,19 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 613,
+                "svgPx": 698,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 6.526060606060606,
-              "minimumProjectedNonEdgeTextPx": 6.607636363636364,
-              "minimumProjectedEdgeTextPx": 6.526060606060606,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -417,29 +354,27 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
-              "readerWidth": 1536,
-              "diagramWidth": 1506,
+              "readerWidth": 1534,
+              "diagramWidth": 1504,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 686,
+                "svgPx": 780,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 7.301818181818182,
-              "minimumProjectedNonEdgeTextPx": 7.393090909090908,
-              "minimumProjectedEdgeTextPx": 7.301818181818182,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -469,29 +404,27 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1689,
+              "diagramWidth": 1659,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 832,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -521,7 +454,7 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
               "readerWidth": 1920,
               "diagramWidth": 1870,
@@ -529,21 +462,19 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 852,
+                "svgPx": 970,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -626,7 +557,7 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
               "readerWidth": 1376,
               "diagramWidth": 1346,
@@ -634,21 +565,19 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 613,
+                "svgPx": 698,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 6.526060606060606,
-              "minimumProjectedNonEdgeTextPx": 6.607636363636364,
-              "minimumProjectedEdgeTextPx": 6.526060606060606,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -678,29 +607,27 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
-              "readerWidth": 1536,
-              "diagramWidth": 1506,
+              "readerWidth": 1534,
+              "diagramWidth": 1504,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 686,
+                "svgPx": 780,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 7.301818181818182,
-              "minimumProjectedNonEdgeTextPx": 7.393090909090908,
-              "minimumProjectedEdgeTextPx": 7.301818181818182,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -730,29 +657,27 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1689,
+              "diagramWidth": 1659,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 832,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -782,7 +707,7 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
               "readerWidth": 1920,
               "diagramWidth": 1870,
@@ -790,21 +715,19 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 852,
+                "svgPx": 970,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -839,7 +762,7 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
               "readerWidth": 1376,
               "diagramWidth": 1346,
@@ -847,21 +770,19 @@
                 "bodyPaddingPx": 12,
                 "headerPx": 52,
                 "diagramChromePx": 78,
-                "svgPx": 613,
+                "svgPx": 698,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 6.526060606060606,
-              "minimumProjectedNonEdgeTextPx": 6.607636363636364,
-              "minimumProjectedEdgeTextPx": 6.526060606060606,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -891,29 +812,27 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
-              "readerWidth": 1536,
-              "diagramWidth": 1506,
+              "readerWidth": 1534,
+              "diagramWidth": 1504,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 686,
+                "svgPx": 780,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 7.301818181818182,
-              "minimumProjectedNonEdgeTextPx": 7.393090909090908,
-              "minimumProjectedEdgeTextPx": 7.301818181818182,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
+              "minimumProjectedEdgeTextPx": 8,
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -943,29 +862,27 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
-              "readerWidth": 1856,
-              "diagramWidth": 1826,
+              "readerWidth": 1689,
+              "diagramWidth": 1659,
               "pageComposition": {
                 "bodyPaddingPx": 64,
                 "headerPx": 60,
                 "diagramChromePx": 84,
-                "svgPx": 832,
+                "svgPx": 860,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -995,7 +912,7 @@
               "overflowDisposition": "contained",
               "readerLayout": "adaptive",
               "readerOverflow": null,
-              "readerFit": "intrinsic-height",
+              "readerFit": null,
               "ok": true,
               "readerWidth": 1920,
               "diagramWidth": 1870,
@@ -1003,21 +920,19 @@
                 "bodyPaddingPx": 64,
                 "headerPx": 68,
                 "diagramChromePx": 94,
-                "svgPx": 852,
+                "svgPx": 970,
                 "cardsPx": 0,
-                "viewBoxHeight": 752
+                "viewBoxHeight": 560
               },
-              "viewBoxWidth": 1650,
-              "minimumProjectedNodeTextPx": 8,
-              "minimumProjectedNonEdgeTextPx": 8.1,
+              "viewBoxWidth": 1080,
+              "minimumProjectedNodeTextPx": 7,
+              "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "pytanie",
-              "minimumProjectedNodeTextDetail": "edge",
+              "minimumProjectedNodeText": "manifest + 119 PDF",
+              "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
-                "kind": "edge",
-                "id": "c-api",
-                "from": "clients",
-                "to": "api"
+                "kind": "node",
+                "id": "dane"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -1041,8 +956,7 @@
           "contactSheet": null
         },
         "sidecars": {
-          "directory": "/Users/Filip/dev/Ragger/docs/architecture/review-2",
-          "receipt": "overview.browser-check.json",
+          "receipt": "golden-set.browser-check.json",
           "files": []
         }
       }
@@ -1050,13 +964,13 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/docs/architecture/review-2/overview.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/docs/architecture/review-2/overview.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/docs/architecture/review-2/overview.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-11-28T21:21:19.907Z",
-  "durationMs": 2027,
+  "finishedAt": "2026-11-29T00:05:24.874Z",
+  "durationMs": 2200,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

@@ -7,15 +7,19 @@ Samodzielny pakiet (uv, Python 3.12) do budowy i walidacji golden setu Raggera
 
 ```bash
 cd bench
-uv sync                                   # + `--extra extract` dla Doclinga
+uv sync --locked                          # + `--extra extract` dla Doclinga (ciężki: torch)
 uv run ragger-bench import ../dane/PKOBP/manifest.yaml --bank-id pko   # jeden manifest na bank: dane/<Bank>/
 uv run ragger-bench extract               # Docling → corpus/pages/<doc>.json (sprawdza sha256)
-uv run ragger-bench generate --dry-run    # plan kwot, bez kosztów
+uv run ragger-bench generate --dry-run    # plan kwot + szacunek kosztu, bez wywołań (dziś ≈ $0.42, maks. $0.44)
 uv run ragger-bench generate              # PŁATNE: OpenRouter, wymaga OPENROUTER_API_KEY; zapis po każdym wywołaniu, stop przy 401/402/429
 uv run ragger-bench review                # http://127.0.0.1:8766 — akceptuj / popraw / odrzuć
-uv run ragger-bench promote               # zaakceptowani → golden/golden-v1.yaml
+uv run ragger-bench promote               # zaakceptowani → golden/golden-v1.yaml (nie nadpisuje; --version golden-vN, --force)
 uv run ragger-bench validate golden/golden-v1.yaml [--schema-only]
 ```
+
+Stan 2026-11-29: korpus PKO zaimportowany i wyekstrahowany (119 dokumentów, 660 stron);
+kandydatów jeszcze nie ma — płatny `generate` czeka na budżet właściciela.
+Przepływ: `docs/architecture/golden-set.html`.
 
 Pliki:
 

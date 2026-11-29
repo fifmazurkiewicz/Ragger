@@ -6,5 +6,7 @@
 | ADR 0001 (szkic) | Done | status Proponowana |
 | OpenAPI `/v1/search` (szkic) | Done | `docs/api/search.openapi.yaml`, YAML parsuje się |
 | Przegląd | Done | drugie przejście w tej sesji, nie niezależne (zmiana tylko w dokumentach) |
-| Potwierdzenie właściciela (ADR, Q-47) | Open | warunek SH-04 Done i zlecenia SH-05 |
-| Diagram Archify (granice serwisu) | Planned | po potwierdzeniu ADR — aktualizacja `docs/architecture/overview.*` |
+| Budżet latencji | Done | Q-47 → D-111: p95 ≤ 2 s; ADR zaktualizowany |
+| Rozbieżności ze skeletonem | Done | zadania SH-11, SH-12 (R0) albo zamknięte — `research.md` |
+| Akceptacja właściciela (ADR, kontrakt) | Open | Q-49 |
+| Diagramy Archify | Done | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html` — czekają na akceptację |

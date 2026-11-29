@@ -38,25 +38,47 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 | R6 | Czat, router, agentic, MCP, głos | Planned | R2, R4 |
 | R7 | Jakość pogłębiona i kolejne banki: RAGAS/DeepEval, Langfuse datasets, Promptfoo, bramka CI, porównania między bankami | Planned | R2 |
 
+## Czeka na właściciela
+
+Jedno miejsce na sprawy, których agent nie rozstrzyga. Decyzje z opcjami są też w
+`docs/open-questions.md` (kolumna Decisions na tablicy).
+
+| Sprawa | Gdzie | Co odblokowuje |
+|---|---|---|
+| Akceptacja ADR 0001 i kontraktu `/v1/search` (szkic OpenAPI) | Q-49 · `docs/adr/0001-stack-and-service-boundaries.md` | SH-04 Done, API-11 (R0), API-01 (R3) |
+| Budżet płatnego `generate`: szacunek **≈ $0.42** (~76 wywołań × ~1,7 tys. tok. wejścia; maks. **$0.44** przy limicie 80; przy tokenach rozumowania do ~2–3×) | Q-48 · `bench/README.md` | QA-04 → golden v1 → QA-22 |
+| Billing / blokada GitHub Actions (0 runów od początku repo) | github.com/settings/billing | SH-06, każdy check w CI |
+| Oceny ryzyk (wpływ, prawdopodobieństwo) w strategii testów | Q-50 · `docs/testing-strategy.md` | SH-10 Done, obniżanie głębokości testów |
+| Przegląd kandydatów golden setu (cel 80–100 zaakceptowanych) | `ragger-bench review` (po `generate`) | golden-v1.yaml |
+| Akceptacja diagramów | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html` | — |
+
 ## Zadania
 
 ### R0 — przyrost / R0
 
 Gotowe, gdy: PDF wrzucony w UI jest przeszukiwalny, a `ragger-bench run` daje hit@k/recall per BM25/kNN/RRF na golden v1.
 
+Zakres R0 (walking skeleton, bez prac na zapas): **upload PDF → Docling → chunki → Qdrant →
+`/v1/search` (BM25 ‖ kNN → RRF) → lista fragmentów w UI + pomiar hit@k/recall na golden v1**.
+Jeden lokalny właściciel (bez logowania), pole ACL w payloadzie od pierwszego dnia, bez
+rerankingu, LLM, Langfuse i kluczy API (to R1–R3). Fundament (SH-01…SH-10) jest już w tym
+przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
+
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | SH-01 | Repo + agent-toolkit `init/install/setup/check` (backend) | Done | 2026-11-28; `check: clean` |
 | SH-02 | Zbudować indeks Graft (`npx -y @nanonets/graft build`) | Blocked | Wymaga uruchomienia przez właściciela |
 | SH-03 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, budujemy od nowa |
-| SH-04 | `problem-framing` + ADR: stack, granice serwisu, budżet latencji, kontrakt API | In progress | MVP · szkic: `docs/adr/0001-stack-and-service-boundaries.md`, `docs/api/search.openapi.yaml`; Q-47 → D-111 (p95 ≤ 2 s); czeka na akceptację ADR |
+| SH-04 | `problem-framing` + ADR: stack, granice serwisu, budżet latencji, kontrakt API | In progress | R0 · ADR 0001 + `docs/api/search.openapi.yaml` (szkice); budżet rozstrzygnięty (D-111: p95 ≤ 2 s); **czeka na akceptację właściciela (Q-49)**; rozbieżności ze skeletonem → SH-11, SH-12 albo zamknięte (`sh-04-adr/research.md`) |
 | SH-05 | Szkielet monorepo: `backend/` (uv, Python 3.12, FastAPI, src layout, ruff/mypy/pytest) + `frontend/` (React + Vite + Tailwind) | Done | 2026-11-29: ragger-codex, `feat/skeleton` 8219623 (FastAPI `/health`, React/Vite/Tailwind); scalone do `feat/golden-set-v1` |
-| SH-06 | CI: Gitleaks + lint/format/type/test dla backendu i frontendu; diagnoza: GitHub nie tworzy żadnych runów (0 runów, brak check suite github-actions) — do sprawdzenia billing/blokada Actions na koncie | Blocked | Workflow gotowy (gitleaks + backend + frontend + bench, akcje przypięte do SHA); GitHub nie tworzy runów — właściciel sprawdza billing / blokadę Actions |
+| SH-06 | CI: Gitleaks + lint/format/type/test dla backendu i frontendu; diagnoza: GitHub nie tworzy żadnych runów (0 runów, brak check suite github-actions) — do sprawdzenia billing/blokada Actions na koncie | Blocked | R0 · workflow gotowy (gitleaks + backend + frontend + bench, akcje przypięte do SHA); **blocker: billing / blokada Actions — właściciel** |
 | SH-07 | `docker-compose`: Qdrant (przypięta wersja, wolumen, dashboard tylko na localhost:6333) + backend + frontend | Done | 2026-11-29: ragger-codex; Qdrant v1.16.3, wolumen, porty na 127.0.0.1; `docker compose up` jeszcze niesprawdzony |
 | SH-08 | `.env.example`: `OPENROUTER_API_KEY`, `LANGFUSE_*`, `SENTRY_DSN`; bez sekretów w repo | Done | 2026-11-29: unia zmiennych obu gałęzi (OPENROUTER, LANGFUSE_*, SENTRY_DSN, QDRANT_URL, BACKEND_URL) |
 | SH-09 | Diagram Archify `docs/architecture/overview.*` | Done | 2026-11-28; aktualizowany po decyzjach |
 | SH-10 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (cudze dokumenty, injection w PDF) | In progress | 2026-11-29: draft `docs/testing-strategy.md`; oceny ryzyk czekają na właściciela |
-| ING-01 | Upload wielu PDF w jednej paczce + kolejka w procesie + job per plik + postęp przez SSE | Planned | R0 · SH-05; w R0 minimalne SQLite: `documents`, `ingest_jobs` (bez użytkowników) (D-05, D-23) |
+| SH-11 | Compose: trwały wolumen `ragger_data` dla PDF-ów i SQLite backendu (rozbieżność ADR #2) | Planned | R0 · przed ING-01 (ADR 0001) |
+| SH-12 | Sprawdzić `docker compose up --build` całego stosu przez OrbStack (Qdrant już działa: 127.0.0.1:6333, v1.16.3) (rozbieżność ADR #7) | Planned | R0 · SH-07 |
+| ING-01 | Upload wielu PDF w jednej paczce + kolejka w procesie + job per plik + postęp przez SSE | Planned | R0 · SH-05, SH-11; w R0 minimalne SQLite: `documents`, `ingest_jobs` (bez użytkowników) (D-05, D-23) |
 | ING-02 | Docling → Markdown z nagłówkami i tabelami, bez OCR (OCR jako wariant benchmarku) | Planned | MVP · ING-01 (D-24) |
 | ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Planned | MVP · ING-02 (D-06) |
 | ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | MVP · ING-03 (D-22) |
@@ -69,11 +91,12 @@ Gotowe, gdy: PDF wrzucony w UI jest przeszukiwalny, a `ragger-bench run` daje hi
 | IDX-07 | Obiekt śladu etapów: lista kandydatów (ID, rank, score, P) po każdym etapie, zwracana w trybie debug i zapisywana w trace'ie | Planned | MVP · IDX-04 |
 | AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Planned | R0 · IDX-01; w R0 jeden lokalny właściciel, pole i filtr od pierwszego dnia (D-02) |
 | API-11 | `POST /v1/search` roboczy: JSON, BM25 ‖ kNN → RRF, `include_stages`, bez klucza (localhost); pola wg szkicu OpenAPI | Planned | R0 · IDX-04 |
-| UI-12 | Widok R0: upload PDF, status ingestu, lista chunków dokumentu, pytanie → lista fragmentów z pozycjami BM25/kNN/RRF | Planned | R0 · ING-01, API-11 |
+| UI-12 | Widok R0: upload PDF, status ingestu, lista chunków dokumentu, pytanie → lista fragmentów z pozycjami BM25/kNN/RRF | Planned | R0 · ING-01, API-11; proxy Vite dziś tylko `/health` — dodać `/v1` |
 | QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`, `kind`) + walidator | Done | 2026-11-29: `bench/` (`ragger-bench validate`), D-105–D-107 |
-| QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | R0 · narzędzia gotowe, extract Docling na PKO; płatny `generate` czeka na budżet właściciela |
+| QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | Blocked | R0 · narzędzia gotowe, korpus wyekstrahowany (QA-23); **płatny `generate` czeka na budżet właściciela (Q-48: szacunek ≈ $0.42, maks. $0.44)**; potem przegląd → golden-v1 |
 | QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Planned | MVP · QA-03 |
 | QA-20 | Zebranie dokumentów do pierwszego golden setu | Done | 2026-11-29: golden v1 = tylko PKO BP — 119 PDF / 660 stron w `dane/PKOBP/` (sha256 OK, D-98) |
+| QA-23 | Ekstrakcja Docling korpusu PKO → `bench/corpus/pages/` | Done | 2026-11-29: 119/119 dokumentów, 660 stron (241 z tabelami, 11 prawie pustych → kandydaci na OCR); Docling 2.154.0 |
 | QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | Planned | R0 · QA-04, QA-05, API-11 |
 
 ### R1 — przyrost / R1

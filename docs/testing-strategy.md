@@ -1,7 +1,7 @@
 # Ragger — strategia testów
 
 **Status: DRAFT** (2026-11-29). Oceny wpływu i prawdopodobieństwa czekają na
-potwierdzenie właściciela; do tego czasu mapa nie obniża wymaganej głębokości
+potwierdzenie właściciela (Q-50); do tego czasu mapa nie obniża wymaganej głębokości
 testów. Pełny przegląd ryzyk serwisu (cudze dokumenty, injection w PDF) to
 SH-10 — ten draft zaczyna od ryzyk znanych z decyzji i od pakietu `bench/`.
 
@@ -35,11 +35,15 @@ błędów — projekt startuje, więc prawdopodobieństwa są założeniami.
 
 ## 3. Obecny profil testów
 
-- `bench/`: pytest (`cd bench && uv run pytest`), ruff, mypy strict. Testy
+- `bench/`: pytest (`cd bench && uv run pytest`, 87 testów), ruff, mypy strict. Testy
   jednostkowe i integracyjne na plikach tymczasowych; serwer przeglądu testowany
   przez prawdziwe żądania HTTP na losowym porcie.
-- Backend i frontend: jeszcze nie istnieją (SH-05).
-- CI: tylko Gitleaks, a runy GitHub Actions się nie tworzą (diagnoza w SH-06).
+- `backend/`: pytest (3 testy: `/health`, ustawienia), ruff, mypy strict, `uv build`.
+- `frontend/`: vitest (6 testów `App`), eslint, prettier, `tsc`, `vite build`.
+- Brak testów integracyjnych z Qdrantem i end-to-end — pojawią się w R0 (ingest →
+  `/v1/search`).
+- CI: jeden workflow (gitleaks, backend, frontend, bench), ale GitHub nie tworzy runów
+  (SH-06, blocker po stronie właściciela).
 
 ## 4. Fazy QA
 

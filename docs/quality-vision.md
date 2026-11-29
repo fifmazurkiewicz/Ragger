@@ -1,7 +1,10 @@
 # Ragger — pipeline, ewaluacja etap po etapie i Langfuse
 
-Status: wizja po decyzjach z 2026-11-28 (rejestr decyzji: `docs/vision.md`,
-otwarte pytania: `docs/open-questions.md`).
+Status: wizja po decyzjach do D-111 (2026-11-29; rejestr: `docs/vision.md`,
+otwarte pytania: `docs/open-questions.md`). Kolejność wdrożenia: przyrosty R0–R7
+(`docs/roadmap.md`, D-110) — R0: BM25 ‖ kNN → RRF i pomiar hit@k; R1: Drex Max +
+Cohere i lejek; R2: odpowiedź LLM i Langfuse. Diagram: `docs/architecture/query-pipeline.html`.
+Golden v1 = tylko PKO BP (D-98), więc bez pytań porównawczych między bankami.
 
 ## 1. Pipeline zapytania (stan decyzji)
 
@@ -16,7 +19,7 @@ zapytanie + grupy
   ├─ RRF w kodzie Raggera  ──────────────► top 30 kandydatów
   ├─ Drex Max `noul` na kandydata ───────► wszyscy z P(tak) ≥ 0,75 (max 30)
   ├─ Cohere rerank-5-fast na WSZYSTKICH ocalałych ─► ranking
-  ├─ kontekst LLM: top 5 po Cohere, rozszerzone o sąsiednie chunki / sekcję / krótki dokument
+  ├─ kontekst LLM: top 5 po Cohere + sekcja-rodzic (small-to-big, D-102; sąsiedzi tylko jako wariant benchmarku)
   └─ google/gemini-3.8-flash ───────────► odpowiedź z cytatami [n] albo „nie wiem”
 ```
 
@@ -60,16 +63,16 @@ RRF(d) = Σ_listy  w_lista / (k + rank_lista(d))      rank liczony od 1, brak na
 ## 2. Golden case
 
 ```yaml
-id: fees-atm-abroad-001
-query: "Ile kosztuje wypłata z bankomatu za granicą kartą debetową?"
+id: table_lookup-pko-toip-02-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f-001
+query: "Ile kosztuje wypłata z bankomatu za granicą kartą do PKO Konta za Zero?"
 groups: [banki-toip]
 query_class: retrieve               # etykieta routera (sekcja 6, RT-03)
 kind: table_lookup                  # co pytanie sprawdza (D-106)
 expected_evidence:                  # po dokumencie, stronie i cytacie — nie po chunk_id
-  - doc: "toip-bank-a-2026.pdf"
-    page: 4
+  - doc: "pko-toip-02-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f"
+    page: 4                         # id dokumentu z bench/corpus/manifest.yaml
     quote: "Wypłata gotówki z bankomatu za granicą"
-expected_facts: ["3% wartości transakcji", "min. 10 zł"]
+expected_facts: ["3% wartości transakcji", "min. 10 zł"]   # przykład formatu, nie fakt z PDF
 reference_answer: "3% wartości wypłaty, nie mniej niż 10 zł."
 must_abstain: false
 tags: [fees, table]

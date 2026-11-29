@@ -1,5 +1,10 @@
 # Research — sh-04-adr: zgodność skeletonu z ADR 0001
 
+Dyspozycje (2026-11-29): #1 zamknięte — `/health` to wyjątek operacyjny, dopisany w ADR; #2 → SH-11 (R0);
+#3 → ING-01 (R0); #4 → OPS-01 (R2); #5 → API-11 (R0) i API-01 (R3); #6 zamknięte (oba na 3.12);
+#7 → SH-12 (R0; Docker przez OrbStack, Qdrant już działa); #8 zamknięte (nit, ujednolicenie przy SH-06);
+#9 zgodne.
+
 Skeleton ragger-codex (`feat/skeleton` 8219623, scalony do `feat/golden-set-v1`)
 traktujemy jako implementację zgodną z ADR. Poniżej tylko rozbieżności — **bez
 przepisywania** (decyzja koordynatora 2026-11-29). Każda ma właściciela w roadmapie.

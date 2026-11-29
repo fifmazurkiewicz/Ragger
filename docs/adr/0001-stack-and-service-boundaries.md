@@ -50,7 +50,8 @@ MCP (P1) ────┤                                                      �
   własny router, D-34); Ragger nie zna klientów banku ani ich danych.
 - **SimplyBot → Ragger:** tylko `POST /v1/search` (i ewentualnie `/v1/answer`),
   kluczem API przypisanym do grup. Ragger nie woła SimplyBota.
-- **Wersjonowanie:** wszystkie ścieżki pod `/v1` (spójnie z `docs/ingest-api.md`).
+- **Wersjonowanie:** wszystkie ścieżki API produktu pod `/v1` (spójnie z `docs/ingest-api.md`);
+  wyjątek operacyjny: `GET /health` (liveness procesu, bez prefiksu).
   Zmiana niekompatybilna = `/v2`; nowe pola opcjonalne nie łamią `/v1`.
 
 ### Budżet latencji `/v1/search` (D-111: p95 ≤ 2 s)
