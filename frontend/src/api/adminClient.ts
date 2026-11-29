@@ -1,0 +1,121 @@
+import { fetchJson, httpFetch, HttpError, parseApiError } from "./http";
+import type { ApiError } from "./types";
+import type {
+  AdminApplication,
+  AdminGroup,
+  AdminIssuedKey,
+  AdminKeyInfo,
+  AdminListResponse,
+  AdminScope,
+} from "./adminTypes";
+
+export function describeAdminHttpError(
+  status: number,
+  body?: ApiError | null,
+): string {
+  const detail = body?.detail ?? body?.error;
+  switch (status) {
+    case 404:
+    case 405:
+      return (
+        "Admin API nie jest jeszcze zamontowane na backendzie (kontrakt: docs/api/admin.openapi.yaml)." +
+        (detail ? ` ${detail}` : "")
+      );
+    case 401:
+      return detail ?? "Wymagana sesja administratora.";
+    case 409:
+      return detail ?? "Konflikt (np. grupa już istnieje lub klucz unieważniony).";
+    default:
+      return detail ?? `HTTP ${status}`;
+  }
+}
+
+export async function listAdminGroups(
+  signal?: AbortSignal,
+): Promise<AdminGroup[]> {
+  const data = await fetchJson<AdminListResponse<AdminGroup>>(
+    "/v1/admin/groups",
+    { signal },
+  );
+  return data.items;
+}
+
+export async function createAdminGroup(
+  name: string,
+  signal?: AbortSignal,
+): Promise<AdminGroup> {
+  return fetchJson<AdminGroup>("/v1/admin/groups", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+    signal,
+  });
+}
+
+export async function listAdminApplications(
+  signal?: AbortSignal,
+): Promise<AdminApplication[]> {
+  const data = await fetchJson<AdminListResponse<AdminApplication>>(
+    "/v1/admin/applications",
+    { signal },
+  );
+  return data.items;
+}
+
+export async function listAdminKeys(
+  signal?: AbortSignal,
+): Promise<AdminKeyInfo[]> {
+  const data = await fetchJson<AdminListResponse<AdminKeyInfo>>(
+    "/v1/admin/keys",
+    { signal },
+  );
+  return data.items;
+}
+
+export async function setAdminKeyGroups(
+  keyId: string,
+  groupIds: string[],
+  signal?: AbortSignal,
+): Promise<AdminKeyInfo> {
+  return fetchJson<AdminKeyInfo>(`/v1/admin/keys/${keyId}/groups`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ group_ids: groupIds }),
+    signal,
+  });
+}
+
+export async function createAdminKey(
+  body: {
+    app_name: string;
+    group_ids: string[];
+    scopes?: AdminScope[];
+    rate_limit_per_minute?: number;
+  },
+  signal?: AbortSignal,
+): Promise<AdminIssuedKey> {
+  return fetchJson<AdminIssuedKey>("/v1/admin/keys", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
+export async function revokeAdminKey(
+  keyId: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await httpFetch(`/v1/admin/keys/${keyId}/revoke`, {
+    method: "POST",
+    signal,
+  });
+  if (!response.ok && response.status !== 204) {
+    const body = await parseApiError(response);
+    throw new HttpError(
+      describeAdminHttpError(response.status, body),
+      response.status,
+      body ?? undefined,
+    );
+  }
+}
