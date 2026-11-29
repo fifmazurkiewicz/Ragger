@@ -338,6 +338,6 @@ def _page_span(
         return fallback, None, fallback
 
     first, last = min(hits), max(hits)
-    page = hits[-1]
+    page = hits[0]
     page_end = last if last > first else None
     return page, page_end, last

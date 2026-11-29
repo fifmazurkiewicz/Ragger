@@ -33,6 +33,12 @@ class AppState:
         items = [c for c in store.values() if c.doc_id == doc_id]
         return sorted(items, key=lambda c: (c.page, c.chunk_id))
 
+    def document_indexed(self, doc_id: UUID) -> bool:
+        store = getattr(self.indexer, "chunks", None)
+        if not isinstance(store, dict):
+            return False
+        return any(c.doc_id == doc_id for c in store.values())
+
 
 def build_state(
     settings: Settings | None = None,
@@ -42,6 +48,7 @@ def build_state(
     ensure_data_dirs(resolved)
     store = IngestStore(resolved.sqlite_path())
     store.init_schema()
+    store.fail_incomplete_jobs()
     idx = indexer if indexer is not None else MemoryChunkIndexer()
     hub = JobEventHub()
     worker = IngestWorker(

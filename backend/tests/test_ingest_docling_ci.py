@@ -28,6 +28,13 @@ def test_ingest_pdf_file_not_found() -> None:
         ingest_pdf(Path("/nonexistent/ingest-ci.pdf"))
 
 
+def test_corrupt_minimal_pdf_fails_ingest(tmp_path: Path) -> None:
+    broken = tmp_path / "broken.pdf"
+    broken.write_bytes(b"%PDF-1.4\n% corrupt payload\nnot valid structure\n")
+    with pytest.raises((RuntimeError, ValueError, OSError)):
+        ingest_pdf(broken)
+
+
 def test_settings_ragger_data_dir_from_env(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

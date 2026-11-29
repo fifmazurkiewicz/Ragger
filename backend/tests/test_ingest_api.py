@@ -125,6 +125,32 @@ def test_corrupt_pdf_job_failed_not_missing(client, tmp_path: Path):
     assert again.status_code == 200
 
 
+def test_job_sse_completed_during_subscribe_gap_emits_terminal(client):
+    test_client, state = client
+    response = test_client.post(
+        "/v1/documents",
+        files=[("files[]", ("race.pdf", MINIMAL_PDF, "application/pdf"))],
+    )
+    job_id = UUID(response.json()["items"][0]["job_id"])
+    terminal = state.store.update_job(
+        job_id, status="completed", chunks_count=1, error_code=None
+    )
+    assert terminal is not None
+    asyncio = __import__("asyncio")
+
+    asyncio.run(state.hub.publish(terminal))
+    with test_client.stream("GET", f"/v1/jobs/{job_id}/events") as stream:
+        text = b"".join(stream.iter_bytes()).decode()
+    frames = [f for f in text.strip().split("\n\n") if f.startswith("event:")]
+    payloads = [
+        json.loads(
+            next(line for line in f.split("\n") if line.startswith("data: "))[6:]
+        )
+        for f in frames
+    ]
+    assert payloads[-1]["status"] == "completed"
+
+
 def test_job_sse_snapshot_and_terminal(client):
     test_client, _ = client
     response = test_client.post(
@@ -147,6 +173,71 @@ def test_job_sse_snapshot_and_terminal(client):
         payloads.append(json.loads(data_line.removeprefix("data: ")))
     assert payloads[-1]["status"] == "completed"
     assert all(p["job_id"] == job_id for p in payloads)
+
+
+def test_stale_jobs_failed_on_restart(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+    from ragger.app_state import build_state
+
+    state = build_state()
+    doc_id = uuid4()
+    job_id = uuid4()
+    batch_id = uuid4()
+    from ragger.db.store import utc_now
+
+    state.store.queue_document(
+        doc_id=doc_id,
+        job_id=job_id,
+        batch_id=batch_id,
+        filename="x.pdf",
+        title="x",
+        content_hash="a" * 64,
+        storage_key=f"pdfs/{doc_id}.pdf",
+        created_at=utc_now(),
+    )
+    state.store.update_job(job_id, status="parsing", error_code=None)
+    state.store.close()
+
+    revived = build_state()
+    job = revived.store.get_job(job_id)
+    assert job is not None
+    assert job.status == "failed"
+    assert job.error_code == "interrupted"
+    revived.store.close()
+
+
+def test_completed_job_without_index_returns_503(client, tmp_path: Path):
+    test_client, state = client
+    response = test_client.post(
+        "/v1/documents",
+        files=[("files[]", ("idx.pdf", MINIMAL_PDF, "application/pdf"))],
+    )
+    doc_id = response.json()["items"][0]["doc_id"]
+    job_id = UUID(response.json()["items"][0]["job_id"])
+    _wait_job(test_client, job_id)
+    state.indexer.chunks.clear()  # type: ignore[attr-defined]
+    listed = test_client.get(f"/v1/documents/{doc_id}/chunks")
+    assert listed.status_code == 503
+    assert listed.json()["error"] == "index_unavailable"
+
+
+def test_failed_job_chunks_409(client):
+    test_client, state = client
+
+    def broken(_pdf: Path, *, ocr: bool = False) -> IngestPdfResult:
+        raise ValueError("corrupt")
+
+    state.worker._ingest = broken  # type: ignore[method-assign]
+    response = test_client.post(
+        "/v1/documents",
+        files=[("files[]", ("broken.pdf", MINIMAL_PDF, "application/pdf"))],
+    )
+    doc_id = response.json()["items"][0]["doc_id"]
+    job_id = UUID(response.json()["items"][0]["job_id"])
+    _wait_job(test_client, job_id)
+    listed = test_client.get(f"/v1/documents/{doc_id}/chunks")
+    assert listed.status_code == 409
+    assert listed.json()["error"] == "document_not_ready"
 
 
 def test_unknown_job_and_document_404(client):
