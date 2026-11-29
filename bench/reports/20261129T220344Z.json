@@ -1,0 +1,1858 @@
+{
+  "run_id": "20261129T220344Z",
+  "generated_at": "2026-11-29T22:06:40.717559+00:00",
+  "golden_version": "golden-v1",
+  "git_commit": "de9bb3e76c0ceaad92669957c3b311644d6dd035",
+  "backend_url": "http://127.0.0.1:8000",
+  "config": {
+    "top_k": 30,
+    "golden": "golden/golden-v1.yaml",
+    "skip_ingest": false
+  },
+  "case_count": 40,
+  "evaluated_count": 40,
+  "skipped_abstain": 0,
+  "unmapped_doc_ids": 0,
+  "metrics": {
+    "bm25": {
+      "hit@1": 0.525,
+      "hit@5": 0.7,
+      "hit@10": 0.725,
+      "recall@1": 0.525,
+      "recall@5": 0.7,
+      "recall@10": 0.725,
+      "recall@30": 0.8
+    },
+    "knn": {
+      "hit@1": 0.525,
+      "hit@5": 0.725,
+      "hit@10": 0.775,
+      "recall@1": 0.525,
+      "recall@5": 0.725,
+      "recall@10": 0.7688,
+      "recall@30": 0.8688
+    },
+    "rrf": {
+      "hit@1": 0.5,
+      "hit@5": 0.75,
+      "hit@10": 0.825,
+      "recall@1": 0.5,
+      "recall@5": 0.75,
+      "recall@10": 0.825,
+      "recall@30": 0.8688
+    }
+  },
+  "failures": [
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-001",
+      "query": "Na której stronie dokumentu według spisu treści znajduje się rozdział „Suma ubezpieczenia”?",
+      "reasons": [
+        "ev0:wrong_document"
+      ]
+    },
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-002",
+      "query": "Na jakiej stronie według spisu treści rozpoczynają się informacje na temat ustalenia wysokości i zakresu szkody?",
+      "reasons": [
+        "ev0:wrong_document"
+      ]
+    },
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-004",
+      "query": "Na której stronie w spisie treści umieszczono sekcję „Składka ubezpieczeniowa”?",
+      "reasons": [
+        "ev0:page_out_of_range"
+      ]
+    },
+    {
+      "case_id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-001",
+      "query": "Dzień dobry, zablokowałem sobie rozmowy z konsultantem przez telefon, gdzie mogę to z powrotem odkręcić?",
+      "reasons": [
+        "ev0:page_out_of_range"
+      ]
+    },
+    {
+      "case_id": "colloquial-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-001",
+      "query": "czy jak mój zwierzak kogoś czymś zarazi, to ubezpieczyciel pokryje koszty?",
+      "reasons": [
+        "ev0:wrong_document"
+      ]
+    },
+    {
+      "case_id": "colloquial-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-002",
+      "query": "od jakiej kwoty w ogóle wypłacacie odszkodowanie za zniszczone rzeczy, bo słyszałem że drobnych szkód nie pokrywacie?",
+      "reasons": [
+        "ev0:page_out_of_range"
+      ]
+    },
+    {
+      "case_id": "colloquial-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-004",
+      "query": "czy jak w wynajmowanym mieszkaniu zwyczajnie zedrze się podłoga od chodzenia, to ubezpieczenie to ogarnie?",
+      "reasons": [
+        "miss@10"
+      ]
+    }
+  ],
+  "per_case": [
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-004",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci-004",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-004",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-regulamin-zawierania-umow-ubezpieczenia-pko-dzieck-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-regulamin-zawierania-umow-ubezpieczenia-pko-dzieck-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-regulamin-zawierania-umow-ubezpieczenia-pko-dzieck-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-regulamin-zawierania-umow-ubezpieczenia-pko-dzieck-004",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.75,
+            "30": 0.75
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.75
+          }
+        }
+      }
+    },
+    {
+      "case_id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-004",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-toip-42-czesc-xi-inne-czynnosci-i-uslugi-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-toip-42-czesc-xi-inne-czynnosci-i-uslugi-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-toip-42-czesc-xi-inne-czynnosci-i-uslugi-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-toip-42-czesc-xi-inne-czynnosci-i-uslugi-004",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-004",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "colloquial-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "colloquial-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "colloquial-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "colloquial-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-004",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 0.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka-002",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka-003",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "table_lookup-pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka-004",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": true,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 1.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    },
+    {
+      "case_id": "prose-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-001",
+      "stages": {
+        "bm25": {
+          "hit_at": {
+            "1": false,
+            "5": true,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 1.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        },
+        "knn": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": false
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 0.0,
+            "30": 1.0
+          }
+        },
+        "rrf": {
+          "hit_at": {
+            "1": false,
+            "5": false,
+            "10": true
+          },
+          "recall_at": {
+            "1": 0.0,
+            "5": 0.0,
+            "10": 1.0,
+            "30": 1.0
+          }
+        }
+      }
+    }
+  ]
+}

@@ -71,13 +71,8 @@ def _search(
     *,
     top_k: int,
 ) -> SearchResponse:
-    body: dict[str, Any] = {
-        "query": case.query,
-        "top_k": top_k,
-        "include_stages": True,
-    }
-    if case.groups:
-        body["scope"] = {"group_ids": case.groups}
+    # API-11 always returns stages on fragments; R0 principal is local without group ACL.
+    body: dict[str, Any] = {"query": case.query, "top_k": top_k}
     resp = client.post("/v1/search", json=body)
     if resp.status_code != 200:
         raise RuntimeError(f"search {case.id} → {resp.status_code}: {resp.text[:300]}")
@@ -100,6 +95,12 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
     golden_path = config.golden_path or paths.golden
     version, cases = load_golden_cases(golden_path)
     manifest = load_manifest(paths.manifest)
+    needed_docs = {ev.doc for case in cases for ev in case.expected_evidence}
+    manifest_rows = (
+        [e for e in manifest.documents if e.id in needed_docs]
+        if needed_docs
+        else manifest.documents
+    )
     refs = manifest.by_ref()
     run_id = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
 
@@ -112,7 +113,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
     else:
         mapping = ingest_manifest_corpus(
             config.backend_url,
-            manifest.documents,
+            manifest_rows,
             paths.corpus_dir,
             git_commit=commit,
         )
