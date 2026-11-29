@@ -108,6 +108,9 @@ export async function getIngestJob(jobId: string): Promise<IngestJobStatus> {
   return parseJson(response);
 }
 
+/** Po tylu zdarzeniach CONNECTING bez odzyskania połączenia kończymy SSE z błędem. */
+export const MAX_SSE_CONNECTING_ATTEMPTS = 12;
+
 export function watchJobEvents(
   jobId: string,
   onStatus: (status: IngestJobStatus) => void,
@@ -116,8 +119,10 @@ export function watchJobEvents(
 ): () => void {
   const url = `/v1/jobs/${encodeURIComponent(jobId)}/events`;
   const source = new EventSource(url);
+  let connectingAttempts = 0;
 
   const onStatusEvent = (ev: Event) => {
+    connectingAttempts = 0;
     const msg = ev as MessageEvent<string>;
     try {
       onStatus(parseJsonFrame<IngestJobStatus>(msg.data, "status"));
@@ -148,6 +153,14 @@ export function watchJobEvents(
       return;
     }
     if (source.readyState === EventSource.CONNECTING) {
+      connectingAttempts += 1;
+      if (connectingAttempts >= MAX_SSE_CONNECTING_ATTEMPTS) {
+        onError(
+          `Nie udało się przywrócić połączenia SSE (job ${jobId}) po ${MAX_SSE_CONNECTING_ATTEMPTS} próbach.`,
+        );
+        source.close();
+        return;
+      }
       onReconnecting?.();
     }
   };

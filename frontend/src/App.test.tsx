@@ -360,6 +360,248 @@ it("uploads PDF and completes ingest via EventSource without 409 alert", async (
   expect(es.close).toHaveBeenCalled();
 });
 
+it("omits scope in search by default and sends doc_ids when scoped", async () => {
+  const sseBody = [
+    "event: result",
+    'data: {"trace_id":"tr_scope","query_class":"retrieve","abstain":false,"degraded":[],"results":[],"timings_ms":{}}',
+    "",
+    "",
+  ].join("\n");
+  const jobStatus = {
+    job_id: "job-scope",
+    batch_id: "batch-scope",
+    doc_id: "doc-scope",
+    status: "completed",
+    chunks_count: 1,
+    error_code: null,
+    created_at: "t",
+    updated_at: "t",
+  };
+  const searchBodies: Array<Record<string, unknown>> = [];
+
+  vi.stubGlobal("EventSource", MockEventSource);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/documents" && init?.method === "POST") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              batch_id: "batch-scope",
+              items: [
+                {
+                  filename: "scope.pdf",
+                  status: "queued",
+                  doc_id: "doc-scope",
+                  job_id: "job-scope",
+                },
+              ],
+            }),
+            { status: 202 },
+          ),
+        );
+      }
+      if (url.startsWith("/v1/documents/doc-scope/chunks")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              doc_id: "doc-scope",
+              items: [],
+              next_offset: null,
+            }),
+          ),
+        );
+      }
+      if (url === "/v1/search" && init?.method === "POST") {
+        searchBodies.push(
+          JSON.parse(String(init.body)) as Record<string, unknown>,
+        );
+        return Promise.resolve(
+          new Response(sseBody, {
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  const uploadInput = document.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+  fireEvent.change(uploadInput, {
+    target: {
+      files: [new File(["%PDF"], "scope.pdf", { type: "application/pdf" })],
+    },
+  });
+  await waitFor(() => expect(MockEventSource.instances[0]).toBeTruthy());
+  MockEventSource.instances[0]!.emit(
+    "status",
+    new MessageEvent("status", { data: JSON.stringify(jobStatus) }),
+  );
+  await screen.findByRole("button", { name: /Pokaż chunki/i });
+
+  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  await waitFor(() => expect(searchBodies.length).toBe(1));
+  expect(searchBodies[0]?.scope).toBeUndefined();
+
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: new RegExp("Szukaj tylko w", "i") }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: /Szukaj/i }));
+  await waitFor(() => expect(searchBodies.length).toBe(2));
+  expect(searchBodies[1]?.scope).toEqual({ doc_ids: ["doc-scope"] });
+});
+
+it("ignores stale chunk response after switching documents", async () => {
+  vi.stubGlobal("EventSource", MockEventSource);
+  let resolveDoc1: ((value: Response) => void) | undefined;
+  const doc1Chunks = new Promise<Response>((resolve) => {
+    resolveDoc1 = resolve;
+  });
+  const slowChunksResponse = new Response(
+    JSON.stringify({
+      doc_id: "doc-slow",
+      items: [
+        {
+          chunk_id: "slow",
+          doc_id: "doc-slow",
+          title: "Slow",
+          page: 1,
+          page_end: null,
+          section: null,
+          path: "/",
+          kind: "text",
+          text: "stale slow chunks",
+          content_hash: "h",
+          owner_id: "o",
+          group_ids: [],
+        },
+      ],
+      next_offset: null,
+    }),
+  );
+
+  const completed = (docId: string, jobId: string, filename: string) => ({
+    job_id: jobId,
+    batch_id: "batch-race",
+    doc_id: docId,
+    status: "completed",
+    chunks_count: 1,
+    error_code: null,
+    created_at: "t",
+    updated_at: "t",
+    filename,
+  });
+
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/documents") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              batch_id: "batch-race",
+              items: [
+                {
+                  filename: "slow.pdf",
+                  status: "queued",
+                  doc_id: "doc-slow",
+                  job_id: "job-slow",
+                },
+                {
+                  filename: "fast.pdf",
+                  status: "queued",
+                  doc_id: "doc-fast",
+                  job_id: "job-fast",
+                },
+              ],
+            }),
+            { status: 202 },
+          ),
+        );
+      }
+      if (url.startsWith("/v1/documents/doc-slow/chunks")) {
+        return doc1Chunks;
+      }
+      if (url.startsWith("/v1/documents/doc-fast/chunks")) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              doc_id: "doc-fast",
+              items: [
+                {
+                  chunk_id: "fast",
+                  doc_id: "doc-fast",
+                  title: "Fast",
+                  page: 1,
+                  page_end: null,
+                  section: null,
+                  path: "/",
+                  kind: "text",
+                  text: "fresh fast chunks",
+                  content_hash: "h2",
+                  owner_id: "o",
+                  group_ids: [],
+                },
+              ],
+              next_offset: null,
+            }),
+          ),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  const uploadInput = document.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+  fireEvent.change(uploadInput, {
+    target: {
+      files: [
+        new File(["%PDF"], "slow.pdf", { type: "application/pdf" }),
+        new File(["%PDF"], "fast.pdf", { type: "application/pdf" }),
+      ],
+    },
+  });
+  await waitFor(() => expect(MockEventSource.instances.length).toBe(2));
+  MockEventSource.instances[0]!.emit(
+    "status",
+    new MessageEvent("status", {
+      data: JSON.stringify(completed("doc-slow", "job-slow", "slow.pdf")),
+    }),
+  );
+  MockEventSource.instances[1]!.emit(
+    "status",
+    new MessageEvent("status", {
+      data: JSON.stringify(completed("doc-fast", "job-fast", "fast.pdf")),
+    }),
+  );
+  const showButtons = await screen.findAllByRole("button", {
+    name: /Pokaż chunki/i,
+  });
+  fireEvent.click(showButtons[1]!);
+  expect(await screen.findByText("fresh fast chunks")).toBeTruthy();
+  resolveDoc1?.(slowChunksResponse);
+  await waitFor(() => {
+    expect(screen.queryByText("stale slow chunks")).toBeNull();
+  });
+  expect(screen.getByText("fresh fast chunks")).toBeTruthy();
+});
+
 it("shows per-row stream error and closes EventSource on contract error", async () => {
   vi.stubGlobal("EventSource", MockEventSource);
   vi.stubGlobal(

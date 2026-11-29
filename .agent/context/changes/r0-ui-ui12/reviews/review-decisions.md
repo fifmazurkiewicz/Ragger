@@ -12,7 +12,7 @@
 - Rationale: Mock opt-in (`VITE_MOCK_API=1`), compose `VITE_MOCK_API=0`, baner i nagłówek `X-Mock`.
 - Status: verified
 - Follow-up: `frontend/vite.config.ts`, `docker-compose.yml`, `App.tsx`
-- Evidence: `vite.config.test.ts`, mock header test w `App.test.tsx`
+- Evidence: `vite.config.test.ts` (odczyt źródeł), mock header w `App.test.tsx`; luka testowa zamknięta 2026-11-29 (verification.md)
 - Re-evaluation trigger: —
 
 ## REV-02 — EventSource reconnect po error/EOF
@@ -22,10 +22,10 @@
 - Impact: correctness, operations
 - Decision: Fix now
 - Owner: cursor
-- Rationale: Zamykanie źródła po `error` (MessageEvent), błąd wiersza, CLOSED/CONNECTING.
+- Rationale: Zamykanie źródła po `error` (MessageEvent), błąd wiersza, CLOSED/CONNECTING; limit `MAX_SSE_CONNECTING_ATTEMPTS`.
 - Status: verified
 - Follow-up: `frontend/src/api/client.ts`, `App.tsx`
-- Evidence: `client.test.ts`, `App.test.tsx` (SSE ingest)
+- Evidence: `client.test.ts` (CONNECTING limit), `App.test.tsx` (SSE ingest)
 - Re-evaluation trigger: —
 
 ## REV-03 — wyścigi chunków i fałszywy 409
@@ -38,7 +38,7 @@
 - Rationale: Bez `loadChunks` przed `completed`; 409 jako status; `requestId` + AbortController.
 - Status: verified
 - Follow-up: `App.tsx`, `getDocumentChunks(signal)`
-- Evidence: upload test bez „jeszcze gotowy"; `client.test.ts` 409
+- Evidence: upload test bez „jeszcze gotowy"; wyścig chunków w `App.test.tsx`; `loadChunks` poza updaterem; `client.test.ts` 409
 - Re-evaluation trigger: —
 
 ## REV-04 — scope search bez komunikatu
@@ -51,7 +51,7 @@
 - Rationale: Checkbox „Szukaj tylko w …", domyślnie cały indeks.
 - Status: verified
 - Follow-up: `App.tsx`
-- Evidence: UI + logika scope w `onSearch`
+- Evidence: `App.test.tsx` (`scope`/`doc_ids` on/off w POST `/v1/search`)
 - Re-evaluation trigger: —
 
 ## REV-05 — brak etykiety pola wyszukiwania
@@ -140,9 +140,9 @@
 - Decision: Fix now
 - Owner: cursor
 - Rationale: reset input, unsubscribe poprzednich jobów, klucze rejected.
-- Status: verified
+- Status: fixed, verification gap
 - Follow-up: `App.tsx`
-- Evidence: upload RTL + SSE tests
+- Evidence: upload RTL + SSE tests; brak testu wielokrotnego uploadu (verification.md REV-11)
 - Re-evaluation trigger: —
 
 ## REV-12 — PlainText
@@ -165,10 +165,10 @@
 - Impact: plan fidelity
 - Decision: Fix now
 - Owner: cursor
-- Rationale: 32 testy Vitest (upload, SSE, 409, search errors, parser, mock gating).
-- Status: verified
+- Rationale: Vitest: upload, SSE, 409, search scope, wyścig chunków, CONNECTING limit, parser, mock gating ze źródeł.
+- Status: fixed, verification gap
 - Follow-up: `App.test.tsx`, `client.test.ts`, `sse.test.ts`, `vite.config.test.ts`
-- Evidence: `npm test` 32/32
+- Evidence: `npm test` (patrz progress); nadal brak: AbortError search, 403/406/429, wielokrotny upload, `next_offset` (verification.md REV-13)
 - Re-evaluation trigger: —
 
 ## REV-14 — dokumentacja / diagram

@@ -3,6 +3,7 @@ import {
   describeSearchHttpError,
   getDocumentChunks,
   HttpError,
+  MAX_SSE_CONNECTING_ATTEMPTS,
   searchDocuments,
   uploadDocuments,
   watchJobEvents,
@@ -179,6 +180,24 @@ describe("watchJobEvents", () => {
     source.readyState = MockEventSource.CONNECTING;
     source.emit("error", new Event("error"));
     expect(onReconnecting).toHaveBeenCalled();
+  });
+
+  it("gives up after repeated CONNECTING without recovery", () => {
+    const onReconnecting = vi.fn();
+    const onError = vi.fn();
+    watchJobEvents("job-1", vi.fn(), onError, onReconnecting);
+    const source = MockEventSource.instances[0]!;
+    source.readyState = MockEventSource.CONNECTING;
+    for (let i = 0; i < MAX_SSE_CONNECTING_ATTEMPTS - 1; i += 1) {
+      source.emit("error", new Event("error"));
+    }
+    expect(onReconnecting).toHaveBeenCalledTimes(
+      MAX_SSE_CONNECTING_ATTEMPTS - 1,
+    );
+    expect(onError).not.toHaveBeenCalled();
+    source.emit("error", new Event("error"));
+    expect(onError).toHaveBeenCalledWith(expect.stringMatching(/próbach/));
+    expect(source.close).toHaveBeenCalled();
   });
 });
 

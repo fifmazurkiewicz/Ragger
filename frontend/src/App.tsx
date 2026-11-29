@@ -128,6 +128,7 @@ export default function App() {
   const jobUnsubRef = useRef<Map<string, () => void>>(new Map());
   const chunksAbortRef = useRef<AbortController | null>(null);
   const chunksRequestRef = useRef(0);
+  const pendingAutoLoadDocIdRef = useRef<string | null>(null);
 
   const [backendHealth, setBackendHealth] = useState<BackendHealth>("loading");
   const [uploadBusy, setUploadBusy] = useState(false);
@@ -254,67 +255,71 @@ export default function App() {
     [loadChunks, uploadRows],
   );
 
-  const attachJobWatch = useCallback(
-    (item: QueuedUploadItem) => {
-      if (jobUnsubRef.current.has(item.job_id)) return;
+  const attachJobWatch = useCallback((item: QueuedUploadItem) => {
+    if (jobUnsubRef.current.has(item.job_id)) return;
 
-      const clearSub = () => {
-        jobUnsubRef.current.get(item.job_id)?.();
-        jobUnsubRef.current.delete(item.job_id);
-      };
+    const clearSub = () => {
+      jobUnsubRef.current.get(item.job_id)?.();
+      jobUnsubRef.current.delete(item.job_id);
+    };
 
-      const stop = watchJobEvents(
-        item.job_id,
-        (status) => {
-          setUploadRows((rows) =>
-            rows.map((row) =>
-              row.kind === "job" && row.job_id === item.job_id
-                ? {
-                    ...row,
-                    job: status,
-                    streamError: null,
-                    connectingHint: null,
-                  }
-                : row,
-            ),
-          );
-          if (status.status === "completed") {
-            setActiveDocId((current) => {
-              if (current === null) {
-                void loadChunks(status.doc_id, 0, false);
-                return status.doc_id;
-              }
-              return current;
-            });
-          }
-          if (TERMINAL_JOB.has(status.status)) {
-            clearSub();
-          }
-        },
-        (message) => {
-          setUploadRows((rows) =>
-            rows.map((row) =>
-              row.kind === "job" && row.job_id === item.job_id
-                ? { ...row, streamError: message, connectingHint: null }
-                : row,
-            ),
-          );
+    const stop = watchJobEvents(
+      item.job_id,
+      (status) => {
+        setUploadRows((rows) =>
+          rows.map((row) =>
+            row.kind === "job" && row.job_id === item.job_id
+              ? {
+                  ...row,
+                  job: status,
+                  streamError: null,
+                  connectingHint: null,
+                }
+              : row,
+          ),
+        );
+        if (status.status === "completed") {
+          setActiveDocId((current) => {
+            if (current === null) {
+              pendingAutoLoadDocIdRef.current = status.doc_id;
+              return status.doc_id;
+            }
+            return current;
+          });
+        }
+        if (TERMINAL_JOB.has(status.status)) {
           clearSub();
-        },
-        () => {
-          setUploadRows((rows) =>
-            rows.map((row) =>
-              row.kind === "job" && row.job_id === item.job_id
-                ? { ...row, connectingHint: "Łączenie ponowne…" }
-                : row,
-            ),
-          );
-        },
-      );
-      jobUnsubRef.current.set(item.job_id, stop);
-    },
-    [loadChunks],
-  );
+        }
+      },
+      (message) => {
+        setUploadRows((rows) =>
+          rows.map((row) =>
+            row.kind === "job" && row.job_id === item.job_id
+              ? { ...row, streamError: message, connectingHint: null }
+              : row,
+          ),
+        );
+        clearSub();
+      },
+      () => {
+        setUploadRows((rows) =>
+          rows.map((row) =>
+            row.kind === "job" && row.job_id === item.job_id
+              ? { ...row, connectingHint: "Łączenie ponowne…" }
+              : row,
+          ),
+        );
+      },
+    );
+    jobUnsubRef.current.set(item.job_id, stop);
+  }, []);
+
+  useEffect(() => {
+    const docId = pendingAutoLoadDocIdRef.current;
+    if (!docId) return;
+    pendingAutoLoadDocIdRef.current = null;
+    void loadChunks(docId, 0, false);
+  }, [activeDocId, loadChunks]);
 
   useEffect(() => {
     const unsubs = jobUnsubRef;
