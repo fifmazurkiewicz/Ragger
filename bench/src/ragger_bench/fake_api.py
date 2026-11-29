@@ -31,6 +31,8 @@ class FakeStackState:
     jobs: dict[str, dict[str, Any]] = field(default_factory=dict)
     search_hits: list[FakeSearchHit] = field(default_factory=list)
     pages: PageCache | None = None
+    required_api_key: str | None = None
+    seen_api_keys: list[str | None] = field(default_factory=list)
 
 
 def _uuid_for(state: FakeStackState, manifest_id: str) -> str:
@@ -80,7 +82,17 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
             self.end_headers()
             self.wfile.write(body)
 
+        def _authorized(self) -> bool:
+            key = self.headers.get("X-API-Key")
+            state.seen_api_keys.append(key)
+            if state.required_api_key is not None and key != state.required_api_key:
+                self._json(401, {"error": "invalid_api_key", "detail": "invalid_api_key"})
+                return False
+            return True
+
         def do_POST(self) -> None:
+            if not self._authorized():
+                return
             path = urlparse(self.path).path
             if path == "/v1/documents":
                 self._upload()
@@ -90,6 +102,8 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
                 self._json(404, {"error": "not_found"})
 
         def do_GET(self) -> None:
+            if not self._authorized():
+                return
             path = urlparse(self.path).path
             if path.startswith("/v1/jobs/"):
                 job_id = path.removeprefix("/v1/jobs/").strip("/")

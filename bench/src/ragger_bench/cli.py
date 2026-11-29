@@ -227,6 +227,7 @@ def cmd_run(args: argparse.Namespace, paths: Paths) -> int:
         skip_ingest=args.skip_ingest,
         ingest_only=args.ingest_only,
         top_k=args.top_k,
+        api_key_env=args.api_key_env,
     )
     try:
         outcome = run_benchmark(paths, config)
@@ -332,6 +333,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--skip-ingest", action="store_true", help="użyj corpus/doc_id_map.yaml")
     run.add_argument("--ingest-only", action="store_true", help="tylko upload korpusu i mapa UUID")
+    run.add_argument(
+        "--api-key-env",
+        default=None,
+        metavar="ZMIENNA",
+        help="nazwa zmiennej środowiskowej z kluczem API (nagłówek X-API-Key); sam klucz nie trafia do argv ani raportu",
+    )
     run.add_argument("--top-k", type=_positive_int, default=30, help="top_k w /v1/search")
 
     pr = sub.add_parser("promote", help="zaakceptowani → golden/<wersja>.yaml")

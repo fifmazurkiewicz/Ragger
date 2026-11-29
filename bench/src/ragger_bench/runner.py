@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,6 +33,7 @@ class RunConfig:
     ingest_only: bool = False
     top_k: int = 30
     timeout_s: float = 120.0
+    api_key_env: str | None = None  # NAZWA zmiennej środowiskowej; wartość nigdy do raportu
 
 
 @dataclass
@@ -89,7 +91,18 @@ def count_unmapped_fragments(responses: list[SearchResponse], mapping: dict[str,
     return len(seen)
 
 
+def resolve_api_headers(api_key_env: str | None) -> dict[str, str]:
+    """`X-API-Key` z zmiennej środowiskowej (D-12); brak zmiennej = błąd, nie cichy brak auth."""
+    if not api_key_env:
+        return {}
+    key = os.environ.get(api_key_env, "").strip()
+    if not key:
+        raise RuntimeError(f"zmienna środowiskowa {api_key_env} jest pusta lub nieustawiona")
+    return {"X-API-Key": key}
+
+
 def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
+    headers = resolve_api_headers(config.api_key_env)
     repo_root = paths.root.parent
     commit = git_head_commit(repo_root)
     golden_path = config.golden_path or paths.golden
@@ -116,6 +129,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
             manifest_rows,
             paths.corpus_dir,
             git_commit=commit,
+            headers=headers,
         )
 
     if config.ingest_only:
@@ -124,7 +138,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
             golden_version=version,
             git_commit=commit,
             backend_url=config.backend_url,
-            config={"ingest_only": True},
+            config={"ingest_only": True, "api_key_env": config.api_key_env},
             case_count=len(cases),
             evaluated_count=0,
             skipped_abstain=0,
@@ -141,7 +155,9 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
     skipped_abstain = 0
 
     timeout = httpx.Timeout(config.timeout_s)
-    with httpx.Client(base_url=config.backend_url.rstrip("/"), timeout=timeout) as client:
+    with httpx.Client(
+        base_url=config.backend_url.rstrip("/"), timeout=timeout, headers=headers
+    ) as client:
         for case in cases:
             if case.must_abstain:
                 skipped_abstain += 1
@@ -181,6 +197,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                 else golden_path
             ),
             "skip_ingest": config.skip_ingest,
+            "api_key_env": config.api_key_env,
         },
         case_count=len(cases),
         evaluated_count=evaluated,
