@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "4ea7e646-f19a-4525-af7b-dda9f2167ff3",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.architecture.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
+  "specification": {
+    "sha256": "9ea12a8e9bdbb107c654609cd03cd6c8b366995dd08d939d33819d5dc2ec24dc",
+    "bytes": 5040
+  },
+  "artifact": {
+    "sha256": "7f75184298ee4196b2dd0ae836e820150a1bbefb1eff8dc71dbd595b7b6fbb7a",
+    "bytes": 757000
+  }
+}

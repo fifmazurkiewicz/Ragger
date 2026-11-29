@@ -5,6 +5,17 @@
 - Green: `QDRANT_TEST_URL=http://127.0.0.1:16333 uv run pytest -q --tb=short`:
   58 PASS (w tym prawdziwy Qdrant v1.16.3 i lokalny PL model).
 - `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy src`: PASS.
+- Final po wzmocnieniu guard i przypięciu modelu: **59 PASS**, ruff/format/mypy
+  PASS, `uv build` PASS (sdist + wheel).
+- Celowe zepsucie sortowania embeddingów (odwrócenie wyników batch): test
+  `batch_preserves_order...` RED (1 failed). Przywrócono kod; pełny GREEN 59 PASS.
+- Archify: source pinned do fda612c; validate/deliver/strict check/browser-check
+  PASS. Pierwszy browser-check nie mógł uruchomić Chrome w sandboxie; ponowiony
+  poza sandboxem zakończył się PASS. Bez perceptual review/capture.
+- Niezależny reviewer `/root/review_idx02`: approve bez findings; 19 nowych
+  testów uruchomionych niezależnie PASS. Znane ograniczenia w docs/development.md.
+- Niezależny re-review fda612c po wzmocnieniu guard: approve, 20 nowych testów
+  PASS, dokumentacja zgodna z implementacją.
 - Bez Qdrant: 45 PASS/12 skip przed dodaniem testu prawdziwego modelu PL.
 - Live smoke 2026-11-29: `uv run --env-file ../.env python scripts/smoke_embeddings.py`.
   3 fragmenty korpusu PKO zapisane w golden-v1 (PDF/cache stron nieobecny w worktree),
@@ -21,6 +32,7 @@
 | batch_preserves_order... | batching, ordering, timeout, LRU i kopie | brak sortowania index/cache copy/eviction |
 | provider_failures... (10 wariantów) | timeout/status/malformed bezpieczne i bez cache | ujawniony błąd lub zwrot wadliwego wektora |
 | real_network_is_blocked... | syntetyczny klucz nie pozwala na TCP | usunięcie socket guard |
+| integration_marker_does_not_allow_openrouter | marker Qdrant nie zezwala na obcą sieć/DNS/UDP | poszerzenie allowlisty |
 | missing_key_never_calls_transport | brak kosztu bez konfiguracji | usunięcie key check |
 | flexion_shared_weights... | wspólne lematy i TF bez IDF, restart | zmiana wag lub ID przy odczycie |
 | oov_and_punctuation... | OOV bez wzrostu słownika | query grow=True |
