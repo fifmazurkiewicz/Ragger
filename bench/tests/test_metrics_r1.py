@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import datetime as dt
+
 from ragger_bench.metrics import (
     drex_filter_precision_for_case,
     evaluate_case_stage,
@@ -10,7 +12,7 @@ from ragger_bench.metrics import (
     summarize_cost,
     summarize_latency,
 )
-from ragger_bench.models import GoldenCase, ManifestEntry
+from ragger_bench.models import DocType, GoldenCase, ManifestEntry
 from ragger_bench.search import (
     DrexStage,
     FragmentStages,
@@ -81,8 +83,8 @@ def test_drex_filter_precision_rejects_decoy() -> None:
             file="pdf/x.pdf",
             url="https://example.invalid/x.pdf",
             bank="ing",
-            type="toip",
-            version_date="2026-11-22",
+            type=DocType.TOIP,
+            version_date=dt.date(2026, 11, 22),
             sha256="0" * 64,
             pages=2,
         )
@@ -100,8 +102,8 @@ def test_trail_and_funnel() -> None:
             file="pdf/x.pdf",
             url="https://example.invalid/x.pdf",
             bank="ing",
-            type="toip",
-            version_date="2026-11-22",
+            type=DocType.TOIP,
+            version_date=dt.date(2026, 11, 22),
             sha256="0" * 64,
             pages=2,
         )
@@ -136,8 +138,8 @@ def test_evaluate_rerank_stage() -> None:
             file="pdf/x.pdf",
             url="https://example.invalid/x.pdf",
             bank="ing",
-            type="toip",
-            version_date="2026-11-22",
+            type=DocType.TOIP,
+            version_date=dt.date(2026, 11, 22),
             sha256="0" * 64,
             pages=2,
         )

@@ -264,7 +264,8 @@ def aggregate_recall(rows: list[CaseStageMetrics], k: int) -> float:
 def aggregate_mean(rows: list[CaseStageMetrics], attr: str) -> float:
     if not rows:
         return 0.0
-    return sum(getattr(r, attr) for r in rows) / len(rows)
+    total = sum(float(getattr(r, attr)) for r in rows)
+    return total / len(rows)
 
 
 def aggregate_drex_precision(rows: list[CaseStageMetrics]) -> float | None:
