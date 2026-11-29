@@ -9,11 +9,17 @@ import {
 } from "./api/client";
 import type {
   DocumentChunk,
+  DrexRejectedItem,
   Fragment,
   IngestJobStatus,
   QueuedUploadItem,
   StageEvent,
 } from "./api/types";
+import { SearchFunnel } from "./components/search/SearchFunnel";
+import {
+  DREX_P_YES_THRESHOLD,
+  formatStageChips,
+} from "./components/search/stageChips";
 
 type BackendHealth = "loading" | "ok" | "down";
 
@@ -35,6 +41,15 @@ type UploadRow =
 
 const TERMINAL_JOB = new Set(["completed", "failed"]);
 const MOCK_SEARCH_ENABLED = import.meta.env.VITE_MOCK_API === "1";
+const DIAGNOSTIC_PREF_KEY = "ragger.diagnosticMode";
+
+function readDiagnosticPref(): boolean {
+  try {
+    return localStorage.getItem(DIAGNOSTIC_PREF_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 const DEGRADED_LABELS: Record<string, string> = {
   router_timeout: "Router: limit czasu",
@@ -100,16 +115,6 @@ function ingestErrorLabel(
   }
 }
 
-function stageLabel(
-  name: string,
-  pos?: { rank: number | null; score: number | null },
-) {
-  if (!pos || pos.rank == null) return `${name}: —`;
-  const score =
-    pos.score != null ? ` (${pos.score.toFixed(pos.score < 1 ? 3 : 1)})` : "";
-  return `${name}: #${pos.rank}${score}`;
-}
-
 function PlainText({
   text,
   className = "mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-800",
@@ -153,6 +158,14 @@ export default function App() {
     string | null
   >(null);
   const [searchDegraded, setSearchDegraded] = useState<string[]>([]);
+  const [searchTimingsMs, setSearchTimingsMs] = useState<Record<string, number>>(
+    {},
+  );
+  const [searchDrexRejected, setSearchDrexRejected] = useState<
+    DrexRejectedItem[]
+  >([]);
+  const [searchFunnelExpanded, setSearchFunnelExpanded] = useState(false);
+  const [diagnosticMode, setDiagnosticMode] = useState(readDiagnosticPref);
   const [searchMockBanner, setSearchMockBanner] = useState(MOCK_SEARCH_ENABLED);
   const [searchScopeDocOnly, setSearchScopeDocOnly] = useState(false);
   const [searchResultsAnnounced, setSearchResultsAnnounced] = useState("");
@@ -415,6 +428,9 @@ export default function App() {
       setSearchAbstain(data.abstain);
       setSearchAbstainMessage(data.message ?? null);
       setSearchDegraded(data.degraded ?? []);
+      setSearchTimingsMs(data.timings_ms ?? {});
+      setSearchDrexRejected(data.drex_rejected ?? []);
+      setSearchFunnelExpanded(diagnosticMode);
       if (data.mock) setSearchMockBanner(true);
       const count = data.results.length;
       setSearchResultsAnnounced(
@@ -439,8 +455,20 @@ export default function App() {
     activeDocFailed,
     activeDocId,
     query,
+    diagnosticMode,
     searchScopeDocOnly,
   ]);
+
+  const onDiagnosticModeChange = useCallback((enabled: boolean) => {
+    setDiagnosticMode(enabled);
+    setSearchFunnelExpanded(enabled);
+    try {
+      if (enabled) localStorage.setItem(DIAGNOSTIC_PREF_KEY, "1");
+      else localStorage.removeItem(DIAGNOSTIC_PREF_KEY);
+    } catch {
+      /* preferencje opcjonalne */
+    }
+  }, []);
 
   const healthText =
     backendHealth === "loading"
@@ -470,7 +498,7 @@ export default function App() {
         <div className="mx-auto flex max-w-5xl flex-wrap items-baseline justify-between gap-3 px-4 py-5 sm:px-6">
           <div>
             <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
-              Ragger · UI-12 · R0
+              Ragger · UI-13 · R1
             </p>
             <h1 className="text-2xl font-semibold tracking-tight">
               Ingest na API · {searchTitleSuffix}
@@ -623,6 +651,15 @@ export default function App() {
                 Zakres: wszystkie gotowe dokumenty w indeksie.
               </p>
             )}
+            <label className="flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={diagnosticMode}
+                onChange={(e) => onDiagnosticModeChange(e.target.checked)}
+                className="size-4 rounded border-slate-300"
+              />
+              Tryb diagnostyczny (pełny lejek, odrzuceni na Drex)
+            </label>
           </div>
           {searchBusy ? (
             <p className="mt-3 text-sm text-slate-600" role="status">
@@ -637,21 +674,16 @@ export default function App() {
               {searchError}
             </p>
           ) : null}
-          {searchDegraded.length > 0 ? (
-            <p className="mt-3 text-sm text-amber-800" role="status">
-              Obniżona jakość rankingu:{" "}
-              {searchDegraded.map((d) => DEGRADED_LABELS[d] ?? d).join(" · ")}
-            </p>
-          ) : null}
-          {searchStages.length > 0 ? (
-            <ul className="mt-3 space-y-1 font-mono text-xs text-slate-600">
-              {searchStages.map((s, index) => (
-                <li key={`stage-${index}-${s.stage}`}>
-                  {s.stage}: {s.candidates} kandydatów · {s.elapsed_ms} ms
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <SearchFunnel
+            stageEvents={searchStages}
+            timingsMs={searchTimingsMs}
+            degraded={searchDegraded}
+            degradedLabels={DEGRADED_LABELS}
+            drexRejected={searchDrexRejected}
+            diagnosticMode={diagnosticMode}
+            expanded={searchFunnelExpanded}
+            onToggleExpanded={() => setSearchFunnelExpanded((v) => !v)}
+          />
           {traceId ? (
             <p className="mt-2 font-mono text-xs text-slate-500">
               trace_id: {traceId}
@@ -864,11 +896,23 @@ function ResultsList({ fragments }: { fragments: Fragment[] }) {
             className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-800"
           />
           {item.stages ? (
-            <p className="mt-2 font-mono text-xs text-slate-600">
-              {stageLabel("BM25", item.stages.bm25)} ·{" "}
-              {stageLabel("kNN", item.stages.knn)} ·{" "}
-              {stageLabel("RRF", item.stages.rrf)}
-            </p>
+            <ul
+              className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600"
+              aria-label={`Etapy rankingu dla wyniku #${item.rank}`}
+            >
+              {formatStageChips(item.stages).map((chip) => (
+                <li key={chip} className="font-mono">
+                  {chip}
+                </li>
+              ))}
+              {item.stages.drex?.p_yes != null &&
+              item.stages.drex.p_yes < DREX_P_YES_THRESHOLD ? (
+                <li className="text-amber-800">
+                  odpadł na Drex: P(tak) {item.stages.drex.p_yes.toFixed(2)} &lt;{" "}
+                  {DREX_P_YES_THRESHOLD}
+                </li>
+              ) : null}
+            </ul>
           ) : null}
         </li>
       ))}

@@ -102,11 +102,23 @@ it.each([
 it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   const sseBody = [
     "event: stage",
-    'data: {"stage":"bm25_knn","elapsed_ms":1,"candidates":1}',
+    'data: {"stage":"bm25_knn","elapsed_ms":41,"candidates":30}',
+    "",
+    "",
+    "event: stage",
+    'data: {"stage":"rrf","elapsed_ms":3,"candidates":30}',
+    "",
+    "",
+    "event: stage",
+    'data: {"stage":"drex","elapsed_ms":388,"candidates":11}',
+    "",
+    "",
+    "event: stage",
+    'data: {"stage":"rerank","elapsed_ms":210,"candidates":1}',
     "",
     "",
     "event: result",
-    'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03}}}],"timings_ms":{"total":50}}',
+    'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03},"drex":{"p_yes":0.97},"rerank":{"rank":1,"score":0.91}}}],"timings_ms":{"bm25_knn":41,"rrf":3,"drex":388,"rerank":210,"total":642}}',
     "",
     "",
   ].join("\n");
@@ -141,8 +153,10 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   await waitFor(() => {
     expect(screen.getByText("Fragment testowy")).toBeTruthy();
   });
-  expect(screen.getByText(/BM25: #1/)).toBeTruthy();
-  expect(screen.getByText(/bm25_knn/)).toBeTruthy();
+  expect(screen.getByText(/BM25 #1/)).toBeTruthy();
+  expect(screen.getByText(/Jak to znaleziono/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /pokaż lejek/i }));
+  expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
 });
 
 it("shows abstain message and degraded flags", async () => {
@@ -175,7 +189,7 @@ it("shows abstain message and degraded flags", async () => {
   expect(
     (await screen.findAllByText(/Doprecyzuj kwotę/)).length,
   ).toBeGreaterThan(0);
-  expect(screen.getByText(/Obniżona jakość rankingu/)).toBeTruthy();
+  expect(screen.getByText(/Tryb awaryjny rankingu/)).toBeTruthy();
 });
 
 it("shows API-11 unavailable on search 404", async () => {

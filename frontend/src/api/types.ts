@@ -18,10 +18,25 @@ export type StagePos = {
   score: number | null;
 };
 
+export type DrexStage = {
+  p_yes: number | null;
+  rank?: number | null;
+};
+
 export type Stages = {
   bm25?: StagePos;
   knn?: StagePos;
   rrf?: StagePos;
+  drex?: DrexStage;
+  rerank?: StagePos;
+};
+
+/** Propozycja UX (mock R1) — lista odrzuconych na Drex Max; docelowo SH-13. */
+export type DrexRejectedItem = {
+  chunk_id: string;
+  source: { label: string };
+  page: number;
+  p_yes: number;
 };
 
 export type Fragment = {
@@ -52,6 +67,7 @@ export type SearchResponse = {
   >;
   results: Fragment[];
   timings_ms: Record<string, number>;
+  drex_rejected?: DrexRejectedItem[];
 };
 
 export type StageEvent = {

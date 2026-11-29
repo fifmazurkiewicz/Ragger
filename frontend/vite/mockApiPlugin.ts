@@ -58,8 +58,10 @@ function mockSearchResults(query: string) {
     const bm25Rank = index + 1;
     const knnRank = index === 0 ? 2 : index === 1 ? 1 : index + 2;
     const rrfRank = index + 1;
+    const cohereRank = index + 1;
+    const pYes = index === 0 ? 0.97 : 0.88 - index * 0.05;
     return {
-      rank: rrfRank,
+      rank: cohereRank,
       chunk_id: chunk.chunk_id,
       doc_id: docId,
       title: "TOiP PKO BP (mock)",
@@ -72,10 +74,21 @@ function mockSearchResults(query: string) {
         bm25: { rank: bm25Rank, score: 12.4 - index },
         knn: { rank: knnRank, score: 0.88 - index * 0.05 },
         rrf: { rank: rrfRank, score: 0.031 - index * 0.004 },
+        drex: { p_yes: pYes },
+        rerank: { rank: cohereRank, score: 0.91 - index * 0.04 },
       },
     };
   });
 }
+
+const MOCK_DREX_REJECTED = [
+  {
+    chunk_id: "chk_pko_09_rej",
+    source: { label: "TOiP PKO BP, s. 9" },
+    page: 9,
+    p_yes: 0.41,
+  },
+];
 
 function writeSse(res: ServerResponse, event: string, payload: unknown): void {
   res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
@@ -100,17 +113,27 @@ export function mockApiPlugin(): Plugin {
           };
           const query = typeof body.query === "string" ? body.query : "";
           const top_k = typeof body.top_k === "number" ? body.top_k : 5;
+          const degradedQuery = query.toLowerCase().includes("degraded");
           const results = mockSearchResults(query).slice(0, top_k);
           const trace_id = `mock_${randomUUID().slice(0, 12)}`;
+          const afterRrf = 30;
+          const afterDrex = 11;
           const payload = {
             trace_id,
             query_class: "retrieve" as const,
             rewritten_query: null,
             abstain: results.length === 0,
             message: null,
-            degraded: [] as string[],
+            degraded: degradedQuery ? (["rerank_skipped"] as const) : ([] as const),
             results,
-            timings_ms: { bm25_knn: 41, rrf: 8, total: 52 },
+            drex_rejected: MOCK_DREX_REJECTED,
+            timings_ms: {
+              bm25_knn: 41,
+              rrf: 3,
+              drex: 388,
+              rerank: degradedQuery ? undefined : 210,
+              total: degradedQuery ? 432 : 642,
+            },
           };
 
           res.statusCode = 200;
@@ -120,13 +143,25 @@ export function mockApiPlugin(): Plugin {
           writeSse(res, "stage", {
             stage: "bm25_knn",
             elapsed_ms: 41,
-            candidates: 30,
+            candidates: afterRrf,
           });
           writeSse(res, "stage", {
             stage: "rrf",
-            elapsed_ms: 8,
-            candidates: results.length,
+            elapsed_ms: 3,
+            candidates: afterRrf,
           });
+          writeSse(res, "stage", {
+            stage: "drex",
+            elapsed_ms: 388,
+            candidates: afterDrex,
+          });
+          if (!degradedQuery) {
+            writeSse(res, "stage", {
+              stage: "rerank",
+              elapsed_ms: 210,
+              candidates: results.length,
+            });
+          }
           writeSse(res, "result", payload);
           res.end();
         } catch {
