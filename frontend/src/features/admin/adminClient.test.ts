@@ -7,6 +7,8 @@ afterEach(() => {
 
 describe("describeAdminHttpError", () => {
   it("explains missing admin routes", () => {
-    expect(describeAdminHttpError(404)).toMatch(/nie jest jeszcze zamontowane/i);
+    expect(describeAdminHttpError(404)).toMatch(
+      /nie jest jeszcze zamontowane/i,
+    );
   });
 });

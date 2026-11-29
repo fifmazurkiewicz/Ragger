@@ -11,9 +11,10 @@ export function AdminFeature() {
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-medium">Aplikacje i grupy ACL</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Kontrakt{" "}
-          <code className="text-xs">GET /v1/admin/applications</code>,{" "}
-          <code className="text-xs">PUT /v1/admin/keys/&#123;id&#125;/groups</code>{" "}
+          Kontrakt <code className="text-xs">GET /v1/admin/applications</code>,{" "}
+          <code className="text-xs">
+            PUT /v1/admin/keys/&#123;id&#125;/groups
+          </code>{" "}
           (D-12, PR #12/#17). Zapis aktualizuje wszystkie aktywne klucze danej
           aplikacji.
         </p>
@@ -115,7 +116,9 @@ export function AdminFeature() {
                 type="button"
                 className="mt-3 min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white disabled:opacity-50"
                 disabled={
-                  !ws.selectedApp || ws.saveBusy || ws.draftGroupIds.length === 0
+                  !ws.selectedApp ||
+                  ws.saveBusy ||
+                  ws.draftGroupIds.length === 0
                 }
                 onClick={() => void ws.saveApplicationGroups()}
               >
@@ -136,7 +139,9 @@ export function AdminFeature() {
         {ws.issuedKey ? (
           <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
             <p className="font-medium text-emerald-950">Nowy klucz (skopiuj)</p>
-            <code className="mt-1 block break-all text-xs">{ws.issuedKey.key}</code>
+            <code className="mt-1 block break-all text-xs">
+              {ws.issuedKey.key}
+            </code>
             <p className="mt-1 text-xs text-emerald-900">
               key_id: {ws.issuedKey.key_id}
             </p>

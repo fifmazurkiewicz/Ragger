@@ -24,7 +24,9 @@ export function describeAdminHttpError(
     case 401:
       return detail ?? "Wymagana sesja administratora.";
     case 409:
-      return detail ?? "Konflikt (np. grupa już istnieje lub klucz unieważniony).";
+      return (
+        detail ?? "Konflikt (np. grupa już istnieje lub klucz unieważniony)."
+      );
     default:
       return detail ?? `HTTP ${status}`;
   }

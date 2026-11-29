@@ -62,7 +62,8 @@ export function useAdminWorkspace() {
   }, []);
 
   useEffect(() => {
-    void refresh();
+    // Odroczone do microtaska: refresh() ustawia stan synchronicznie na starcie.
+    queueMicrotask(() => void refresh());
     return () => abortRef.current?.abort();
   }, [refresh]);
 
@@ -96,7 +97,9 @@ export function useAdminWorkspace() {
   const saveApplicationGroups = useCallback(async () => {
     if (!selectedApp) return;
     if (draftGroupIds.length === 0) {
-      setSaveMessage("Aplikacja musi mieć co najmniej jedną grupę (fail-closed).");
+      setSaveMessage(
+        "Aplikacja musi mieć co najmniej jedną grupę (fail-closed).",
+      );
       return;
     }
     const active = activeKeysForApp(selectedApp);
