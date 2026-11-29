@@ -68,8 +68,8 @@ export default function App() {
               Search · {ws.searchTitleSuffix}
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              <code className="text-xs">POST /v1/search</code> — fragmenty BM25 /
-              kNN / RRF. Upload PDF jest w zakładce Dokumenty; odpowiedź LLM w
+              <code className="text-xs">POST /v1/search</code> — fragmenty BM25
+              / kNN / RRF. Upload PDF jest w zakładce Dokumenty; odpowiedź LLM w
               Answer (D-120).
             </p>
           </header>
@@ -93,9 +93,7 @@ export default function App() {
             searchDegraded={ws.searchDegraded}
             searchDrexRejected={ws.searchDrexRejected}
             searchFunnelExpanded={ws.searchFunnelExpanded}
-            onToggleFunnelExpanded={() =>
-              ws.setSearchFunnelExpanded((v) => !v)
-            }
+            onToggleFunnelExpanded={() => ws.setSearchFunnelExpanded((v) => !v)}
             traceId={ws.traceId}
             searchAbstain={ws.searchAbstain}
             searchAbstainMessage={ws.searchAbstainMessage}
