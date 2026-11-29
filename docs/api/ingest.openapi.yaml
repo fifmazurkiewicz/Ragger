@@ -1,0 +1,179 @@
+openapi: 3.1.0
+info:
+  title: Ragger R0 Ingest API
+  version: 1.0.0
+  description: Kontrakty SH-13; brak implementacji. R0 local owner, group_ids=[],
+    bez target, wersji i dedup R5. Każdy upload tworzy nowe ID. ACL fail-closed jak
+    spec.md; niedostępne zasoby 404.
+security: []
+paths:
+  /v1/documents:
+    post:
+      operationId: uploadDocuments
+      description: 202 również gdy wszystkie rejected. Jeden job na przyjęty PDF;
+        kolejność items jak files[]. MIME application/pdf i sygnatura PDF; błąd pliku
+        nie odrzuca reszty. Uszkodzenie wykryte później daje failed. Bez limitu rozmiaru;
+        filename tylko basename.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - files[]
+              properties:
+                files[]:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - batch_id
+                - items
+                properties:
+                  batch_id: &id001
+                    type: string
+                    format: uuid
+                  items:
+                    type: array
+                    minItems: 1
+                    items:
+                      oneOf:
+                      - type: object
+                        additionalProperties: false
+                        required:
+                        - filename
+                        - status
+                        - doc_id
+                        - job_id
+                        properties:
+                          filename:
+                            type: string
+                          status:
+                            const: queued
+                          doc_id: *id001
+                          job_id: *id001
+                      - type: object
+                        additionalProperties: false
+                        required:
+                        - filename
+                        - status
+                        - error
+                        properties:
+                          filename:
+                            type: string
+                          status:
+                            const: rejected
+                          error:
+                            $ref: search.openapi.yaml#/components/schemas/Error
+        '400': &id002
+          description: Bezpieczny błąd przed startem streamu
+          content:
+            application/json:
+              schema:
+                $ref: search.openapi.yaml#/components/schemas/Error
+        '422': *id002
+  /v1/jobs/{job_id}:
+    get:
+      operationId: getJob
+      parameters:
+      - &id003
+        name: job_id
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: search.openapi.yaml#/components/schemas/JobStatus
+        '404': *id002
+        '422': *id002
+  /v1/jobs/{job_id}/events:
+    get:
+      operationId: jobEvents
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: 'Natychmiast snapshot, potem zmiany: event: status, data: JobStatus
+            JSON. Terminal completed/failed raz i EOF. Reconnect daje snapshot, bez
+            Last-Event-ID/replay. Heartbeat jako komentarz. Błąd po starcie: event
+            error, data Error i EOF. Ramki kończą się dwoma LF.'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              x-events:
+                status:
+                  $ref: search.openapi.yaml#/components/schemas/JobStatus
+                error:
+                  $ref: search.openapi.yaml#/components/schemas/Error
+              example: 'event: status
+
+                data: {"job_id":"00000000-0000-0000-0000-000000000001","batch_id":"00000000-0000-0000-0000-000000000002","doc_id":"00000000-0000-0000-0000-000000000003","status":"completed","chunks_count":0,"error_code":null,"created_at":"2026-11-29T00:00:00Z","updated_at":"2026-11-29T00:00:00Z"}
+
+
+                '
+        '404': *id002
+        '422': *id002
+  /v1/documents/{doc_id}/chunks:
+    get:
+      operationId: listChunks
+      description: Tylko completed, inaczej 409. Kolejność page, chunk_id. ACL obejmuje
+        dokument i wszystkie chunki; bez wektorów i storage_key.
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema: *id001
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 100
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - doc_id
+                - items
+                - next_offset
+                properties:
+                  doc_id: *id001
+                  items:
+                    type: array
+                    items:
+                      $ref: search.openapi.yaml#/components/schemas/Chunk
+                  next_offset:
+                    type:
+                    - integer
+                    - 'null'
+                    minimum: 0
+        '404': *id002
+        '409': *id002
+        '422': *id002

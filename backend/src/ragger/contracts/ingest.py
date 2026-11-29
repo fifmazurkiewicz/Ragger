@@ -1,0 +1,80 @@
+"""Public job snapshots and security-log allowlist."""
+
+from datetime import datetime
+from typing import Literal, Self
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class JobStatus(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    job_id: UUID
+    batch_id: UUID
+    doc_id: UUID
+    status: Literal["queued", "parsing", "chunking", "indexing", "completed", "failed"]
+    chunks_count: int = Field(ge=0)
+    error_code: (
+        Literal[
+            "invalid_pdf",
+            "parse_failed",
+            "index_unavailable",
+            "embedding_unavailable",
+            "interrupted",
+        ]
+        | None
+    )
+    created_at: datetime
+    updated_at: datetime
+
+    @model_validator(mode="after")
+    def consistent(self) -> Self:
+        if (self.status == "failed") != (self.error_code is not None):
+            raise ValueError("failed requires error_code; other states forbid it")
+        for dt in (self.created_at, self.updated_at):
+            offset = dt.utcoffset()
+            if offset is None or offset.total_seconds() != 0:
+                raise ValueError("timestamps must be UTC")
+        if self.updated_at < self.created_at:
+            raise ValueError("updated_at precedes created_at")
+        return self
+
+
+class SecurityLog(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    event: Literal["forbidden_group"]
+    principal_kind: Literal["local", "user", "api_key"]
+    principal_id: str = Field(min_length=1)
+    requested_group_id: str = Field(min_length=1)
+    trace_id: str = Field(min_length=1)
+
+
+class Document(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doc_id: UUID
+    filename: str = Field(min_length=1)
+    title: str = Field(min_length=1)
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+    owner_id: str = Field(min_length=1)
+    group_ids: list[str]
+    storage_key: str = Field(min_length=1)
+    created_at: datetime
+
+    @model_validator(mode="after")
+    def consistent(self) -> Self:
+        if "/" in self.filename or "\\" in self.filename:
+            raise ValueError("filename must be basename")
+        if (
+            self.storage_key.startswith("/")
+            or ".." in self.storage_key
+            or "\\" in self.storage_key
+        ):
+            raise ValueError("unsafe storage key")
+        if not self.owner_id.strip() or any(not g.strip() for g in self.group_ids):
+            raise ValueError("empty ACL identifier")
+        if len(set(self.group_ids)) != len(self.group_ids):
+            raise ValueError("duplicate groups")
+        offset = self.created_at.utcoffset()
+        if offset is None or offset.total_seconds() != 0:
+            raise ValueError("timestamps must be UTC")
+        return self

@@ -78,3 +78,18 @@ abuse z mapy; testy asercji na wyniku, nie na mockach.
   `complete(messages) -> str`), wstrzykiwany do generatora; nigdy prawdziwa sieć.
 - Jeden test: `cd bench && uv run pytest tests/test_validate.py -k quote`.
 - Wzór do skopiowania: `bench/tests/test_validate.py`.
+
+## 8. R0 — SH-13 kontrakty
+
+Źródła: SH-13/ING-01/API-11/UI-12 w roadmapie, ADR 0001, D-115/D-116.
+Oceny nie obniżają istniejącej głębokości testów. Kontrakty nie dowodzą działania
+pipeline'u; przed odbiorem R0 obowiązują testy rzeczywistych integracji.
+
+| Scenariusz | Wpływ | Prawdop. | Teraz / przy implementacji |
+|---|---|---|---|
+| Obce chunki/status joba ujawnione użytkownikowi (abuse) | wysoki | średnie | brak ACL odrzucony modelem / prawdziwy Qdrant + API AUTH-04 |
+| Job completed mimo błędu indeksu | średni | średnie | fake error/retry i status model / worker ING-01 |
+| Utrata relacji dokument-job | wysoki | niskie | SQLite FK i constraints / trwałość SH-11/ING-01 |
+| UI nie kończy SSE lub myli pozycje retrieverów | średni | wysokie | schematy i przykłady / API-11 + UI-12 |
+| Błędny PDF odrzuca dobrą resztę paczki | średni | średnie | rozłączne upload items / multipart ING-01 |
+| Sekret lub zapytanie trafia do logu odmowy | wysoki | niskie | zamknięty SecurityLog / przechwycenie wyjść QA-24 |
