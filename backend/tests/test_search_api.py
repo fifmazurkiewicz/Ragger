@@ -167,6 +167,9 @@ def test_accept_negotiation(accept, status, media):
 
     app = FastAPI()
     app.include_router(router)
+    app.dependency_overrides[get_principal] = lambda: Principal(
+        owner_id="local", group_ids=()
+    )
     app.state.search = EmptyPipeline()
     with TestClient(app) as api:
         r = api.post(
@@ -204,6 +207,9 @@ def test_search_error_and_forbidden_log_never_leak_secrets(
 
     app = FastAPI()
     app.include_router(router)
+    app.dependency_overrides[get_principal] = lambda: Principal(
+        owner_id="local", group_ids=()
+    )
     app.state.search = BrokenPipeline()
     headers = {"Accept": "text/event-stream"} if sse else {}
     with TestClient(app) as api, capture_all_logs(caplog):
@@ -259,6 +265,9 @@ def test_search_rejects_invalid_input(body):
 
     app = FastAPI()
     app.include_router(router)
+    app.dependency_overrides[get_principal] = lambda: Principal(
+        owner_id="local", group_ids=()
+    )
     with TestClient(app) as api:
         assert api.post("/v1/search", json=body).status_code == 400
 
@@ -269,6 +278,9 @@ def test_validation_error_does_not_echo_secret(monkeypatch, caplog):
     set_secret_env(monkeypatch)
     app = FastAPI()
     app.include_router(router)
+    app.dependency_overrides[get_principal] = lambda: Principal(
+        owner_id="local", group_ids=()
+    )
     with TestClient(app) as api, capture_all_logs(caplog):
         for body in (
             {"query": "text", "owner_id": SECRETS["OPENROUTER_API_KEY"]},

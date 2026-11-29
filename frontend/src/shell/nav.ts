@@ -1,9 +1,4 @@
-export type AppNavId =
-  | "search"
-  | "answer"
-  | "documents"
-  | "quality"
-  | "admin";
+export type AppNavId = "search" | "answer" | "documents" | "quality" | "admin";
 
 export const NAV_ITEMS: ReadonlyArray<{
   id: AppNavId;

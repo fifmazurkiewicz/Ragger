@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 
+from ragger.auth.deps import require_api_key
+from ragger.auth.keys import Principal as KeyPrincipal
 from ragger.contracts.chunks import Chunk
 from ragger.contracts.ingest import SecurityLog
 from ragger.contracts.search import (
@@ -47,9 +49,13 @@ class SearchRoute(APIRoute):
 router = APIRouter(prefix="/v1", tags=["search"], route_class=SearchRoute)
 
 
-def get_principal() -> Principal:
-    """Trusted R0 identity. Request bodies/headers never supply ACL identity."""
-    return Principal(owner_id="local", group_ids=())
+def get_principal(
+    key: Annotated[KeyPrincipal, Depends(require_api_key("read"))],
+) -> Principal:
+    """Adapt the authenticated key without inventing document ownership."""
+    return Principal(
+        owner_id=None, group_ids=tuple(sorted(key.group_ids)), kind=key.kind, id=key.id
+    )
 
 
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
@@ -174,6 +180,8 @@ async def search_events(
     responses={
         200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}},
         400: {"model": Error},
+        401: {"model": Error},
+        429: {"model": Error},
         403: {"model": Error},
         406: {"model": Error},
         503: {"model": Error},
@@ -197,8 +205,10 @@ async def search(
             if group not in principal.group_ids:
                 record = SecurityLog(
                     event="forbidden_group",
-                    principal_kind="local" if principal.owner_id == "local" else "user",
-                    principal_id=principal.owner_id,
+                    principal_kind=principal.kind
+                    if principal.kind == "api_key"
+                    else ("local" if principal.owner_id == "local" else "user"),
+                    principal_id=principal.id or principal.owner_id or "unknown",
                     requested_group_id=group,
                     trace_id=trace_id,
                 )

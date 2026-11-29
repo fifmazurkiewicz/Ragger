@@ -11,9 +11,9 @@ from pathlib import Path
 from uuid import UUID
 
 from ragger.contracts.ingest import JobStatus
+from ragger.db.migrations import migrate
 
 LOCAL_OWNER = "local"
-SCHEMA = Path(__file__).resolve().parents[1] / "contracts" / "schema.sql"
 
 
 def utc_now() -> datetime:
@@ -44,12 +44,7 @@ class IngestStore:
         self._lock = threading.Lock()
 
     def init_schema(self) -> None:
-        row = self._conn.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='documents'"
-        ).fetchone()
-        if row is None:
-            self._conn.executescript(SCHEMA.read_text())
-            self._conn.commit()
+        migrate(self._conn)
 
     def close(self) -> None:
         self._conn.close()

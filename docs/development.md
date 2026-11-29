@@ -186,3 +186,18 @@ Principal pochodzi z serwera (R0 local, bez grup). Ciało nie ustawia owner ani 
 `?debug=true` dodaje obiekt `trace` ze wszystkimi kandydatami bm25/knn/rrf i pozycjami obu list po fuzji, bez tekstu. Domyślnie trace jest pominięty. X-Trace-Id zgadza się z trace_id. R0 używa lokalnego correlation ID; eksport śladów do Langfuse pozostaje QA-01. Sentry SDK/ingestion nie są dodawane do istniejącego local-only kontraktu; brak monitoringu pozostaje produkcyjną luką gotowości.
 
 Weryfikacja bez kosztów: `cd backend`, następnie `QDRANT_TEST_URL=http://127.0.0.1:16333 uv run pytest`. Testy API korzystają z prawdziwego Qdrant w losowych kolekcjach i httpx.MockTransport wyłącznie na granicy embeddingów.
+
+## Klucze API (AUTH-06)
+
+Ustaw lokalnie `RAGGER_API_KEY_PEPPER` (≥32 znaki, np. `openssl rand -hex 32`; nie commituj).
+`cd backend && uv run ragger-admin group create support` →
+`uv run ragger-admin key create --app simplybot --group support --scope read` (klucz pokazany raz) →
+`key list | rotate KEY_ID | revoke KEY_ID`. Dostęp do tras przez `X-API-Key` włącza API-04.
+
+Rotacja: `key rotate KEY_ID [--grace SEKUNDY]` wystawia nowy klucz, a stary działa jeszcze przez okno przejściowe
+(domyślnie `RAGGER_API_KEY_ROTATION_GRACE_SECONDS=300`; `--grace 0` = odwołanie od razu); `key revoke` kończy okno natychmiast.
+Limity są w pamięci procesu (jeden worker w R3): `rate_limit_per_minute` per klucz oraz 10 nieudanych uwierzytelnień
+na minutę per adres klienta (potem 429 bez sprawdzania klucza). Restart zeruje liczniki, a przy wielu workerach limit się
+mnoży — znane ograniczenie do czasu wspólnego magazynu (np. Redis) przy skalowaniu. Za proxy adres klienta musi pochodzić
+z zaufanego nagłówka (uvicorn `--proxy-headers`), inaczej wszyscy klienci dzielą jeden licznik.
+

@@ -20,6 +20,7 @@ SECRETS: dict[str, str] = {
     "LANGFUSE_PUBLIC_KEY": "pk-lf-QA24synthPublic5b8e2c40",
     "LANGFUSE_SECRET_KEY": "sk-lf-QA24synthSecret7d1a9e63",
     "SENTRY_DSN": "https://QA24synthsentrykey0a1b2c@o424242.ingest.sentry.io/4242424",
+    "RAGGER_API_KEY_PEPPER": "QA24synthPepper9a8b7c6d5e4f3210abcd",
     "RAGGER_API_KEY": "rgr-QA24synthApiKey6c4f8b20",
 }
 FRAGMENT_LEN = 12  # long enough not to match plain words such as "OpenRouter"
