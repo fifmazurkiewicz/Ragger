@@ -13,7 +13,8 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
   frontend), CI w `.github/workflows/ci.yml`.
 - **Golden set:** `bench/` (`ragger-bench`): import korpusu, ekstrakcja Docling,
   generator kandydatów, lokalny widok przeglądu, promocja i walidator.
-  Golden v1 = tylko PKO BP (119 PDF w `dane/PKOBP/`, poza gitem).
+  Golden v1 = tylko PKO BP (119 PDF w `dane/PKOBP/`, poza gitem); dziś ROBOCZY —
+  100 kandydatów (`review_status: pending`) czeka na przegląd właściciela.
 - **Następny krok:** przyrost R0 — upload PDF → Docling → chunki → Qdrant →
   `/v1/search` (BM25 ‖ kNN → RRF) → fragmenty w UI + hit@k na golden v1.
 

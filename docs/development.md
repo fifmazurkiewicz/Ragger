@@ -26,8 +26,9 @@ No local model service. No production packaging or deployment is configured.
 
 In `bench/`: `uv sync --locked` (add `--extra extract` for Docling), then the
 `ragger-bench` CLI: `import ../dane/PKOBP/manifest.yaml --bank-id pko`, `extract`,
-`generate --dry-run` (cost estimate; a real `generate` calls OpenRouter and is paid),
-`review` (http://127.0.0.1:8766), `promote`, `validate`. Details: `bench/README.md`.
+`generate --dry-run` (cost estimate; a real `generate` calls OpenRouter and is paid — load the key with
+`uv run --env-file ../.env ...` and keep `--max-cost-usd` below the owner's budget),
+`review` (http://127.0.0.1:8767), `promote`, `validate`. Details: `bench/README.md`.
 The corpus lives in `dane/<Bank>/` outside git; `bench/corpus/manifest.yaml` (tracked)
 records URL and sha256 of every PDF. Golden v1 covers PKO BP only (D-98).
 

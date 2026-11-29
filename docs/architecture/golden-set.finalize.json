@@ -5,15 +5,15 @@
   "status": "pass",
   "type": "dataflow",
   "quality": "showcase",
-  "startedAt": "2026-11-29T00:05:22.673Z",
+  "startedAt": "2026-11-29T00:39:22.490Z",
   "specification": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.dataflow.json",
-    "sha256": "d4fc35ac736d6d6077be2433ff13166658ca5eedf25990b87fdd071bb3c36c66",
+    "sha256": "84c9cb9de1086493ac7ded15c2bc6a410e2405c55eebbca75157610bc1f1b6e8",
     "bytes": 6371
   },
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
-    "sha256": "df00baf3f926645113463fe6d8ffff144ba214a31f5df37d59cf7e0aa736f87a",
+    "sha256": "b55c3502378f06921f4d0170bb3f5b4ff3e9e7267f459b32342dd71508d483af",
     "bytes": 760332
   },
   "stages": {
@@ -40,7 +40,7 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "d4fc35ac736d6d6077be2433ff13166658ca5eedf25990b87fdd071bb3c36c66",
+          "sha256": "84c9cb9de1086493ac7ded15c2bc6a410e2405c55eebbca75157610bc1f1b6e8",
           "bytes": 6371
         },
         "validation": {
@@ -56,7 +56,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 677,
+      "durationMs": 591,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
@@ -72,18 +72,18 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "cbf28a51-88ad-47ab-8691-cb48c9f61932",
+        "receiptId": "40adf59e-2a59-4b8f-9b65-0888857fa436",
         "ok": true,
         "command": "deliver",
         "type": "dataflow",
         "input": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.dataflow.json",
         "output": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
         "specification": {
-          "sha256": "d4fc35ac736d6d6077be2433ff13166658ca5eedf25990b87fdd071bb3c36c66",
+          "sha256": "84c9cb9de1086493ac7ded15c2bc6a410e2405c55eebbca75157610bc1f1b6e8",
           "bytes": 6371
         },
         "artifact": {
-          "sha256": "df00baf3f926645113463fe6d8ffff144ba214a31f5df37d59cf7e0aa736f87a",
+          "sha256": "b55c3502378f06921f4d0170bb3f5b4ff3e9e7267f459b32342dd71508d483af",
           "bytes": 760332
         },
         "validation": {
@@ -117,7 +117,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 219,
+      "durationMs": 214,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
@@ -129,7 +129,7 @@
         "ok": true,
         "file": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
         "artifact": {
-          "sha256": "df00baf3f926645113463fe6d8ffff144ba214a31f5df37d59cf7e0aa736f87a",
+          "sha256": "b55c3502378f06921f4d0170bb3f5b4ff3e9e7267f459b32342dd71508d483af",
           "bytes": 760332
         },
         "checks": [
@@ -247,13 +247,13 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "cbf28a51-88ad-47ab-8691-cb48c9f61932"
+        "deliveryReceiptId": "40adf59e-2a59-4b8f-9b65-0888857fa436"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1126,
+      "durationMs": 952,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
@@ -271,10 +271,10 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "cbf28a51-88ad-47ab-8691-cb48c9f61932",
+        "deliveryReceiptId": "40adf59e-2a59-4b8f-9b65-0888857fa436",
         "artifact": {
           "path": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
-          "sha256": "df00baf3f926645113463fe6d8ffff144ba214a31f5df37d59cf7e0aa736f87a",
+          "sha256": "b55c3502378f06921f4d0170bb3f5b4ff3e9e7267f459b32342dd71508d483af",
           "bytes": 760332
         },
         "state": {
@@ -969,8 +969,8 @@
     "browserCheckReceipt": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-11-29T00:05:24.874Z",
-  "durationMs": 2200,
+  "finishedAt": "2026-11-29T00:39:24.380Z",
+  "durationMs": 1890,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

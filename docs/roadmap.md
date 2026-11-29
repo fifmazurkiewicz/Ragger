@@ -46,9 +46,8 @@ Jedno miejsce na sprawy, których agent nie rozstrzyga. Decyzje z opcjami są te
 | Sprawa | Gdzie | Co odblokowuje |
 |---|---|---|
 | Akceptacja ADR 0001 i kontraktu `/v1/search` (szkic OpenAPI) | Q-49 · `docs/adr/0001-stack-and-service-boundaries.md` | SH-04 Done, API-11 (R0), API-01 (R3) |
-| Budżet płatnego `generate`: szacunek **≈ $0.42** (~76 wywołań × ~1,7 tys. tok. wejścia; maks. **$0.44** przy limicie 80; przy tokenach rozumowania do ~2–3×) | Q-48 · `bench/README.md` | QA-04 → golden v1 → QA-22 |
 | Oceny ryzyk (wpływ, prawdopodobieństwo) w strategii testów | Q-50 · `docs/testing-strategy.md` | SH-10 Done, obniżanie głębokości testów |
-| Przegląd kandydatów golden setu (cel 80–100 zaakceptowanych) | `ragger-bench review` (po `generate`) | golden-v1.yaml |
+| Przegląd 150 kandydatów (roboczy golden-v1 = pierwszych 100, D-118); cel 80–100 zaakceptowanych | `cd bench && uv run ragger-bench review` → http://127.0.0.1:8767 | zweryfikowany golden-v1 → QA-22 |
 | Akceptacja diagramów | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html` | — |
 
 ## Podział pracy (R0–R3)
@@ -107,7 +106,7 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | API-11 | `POST /v1/search` roboczy: JSON, BM25 ‖ kNN → RRF, `include_stages`, bez klucza (localhost); pola wg szkicu OpenAPI | Planned | 👤 codex · R0 · IDX-04 |
 | UI-12 | Widok R0: upload PDF, status ingestu, lista chunków dokumentu, pytanie → lista fragmentów z pozycjami BM25/kNN/RRF | Planned | 👤 cursor · R0 · ING-01, API-11; proxy Vite dziś tylko `/health` — dodać `/v1` |
 | QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`, `kind`) + walidator | Done | 2026-11-29: `bench/` (`ragger-bench validate`), D-105–D-107 |
-| QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | Blocked | 👤 claude · R0 · narzędzia gotowe, korpus wyekstrahowany (QA-23); **płatny `generate` czeka na budżet właściciela (Q-48: szacunek ≈ $0.42, maks. $0.44)**; potem przegląd → golden-v1 |
+| QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | 👤 claude · R0 · 2026-11-29: 150 kandydatów (48 wywołań, $0.3727, budżet < 1 USD); golden-v1 ROBOCZY = pierwszych 100 (`status: draft`, `review_status: pending`, D-118); czeka na przegląd właściciela (`ragger-bench review`, http://127.0.0.1:8767) |
 | QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Planned | 👤 claude · MVP · QA-03 |
 | QA-20 | Zebranie dokumentów do pierwszego golden setu | Done | 2026-11-29: golden v1 = tylko PKO BP — 119 PDF / 660 stron w `dane/PKOBP/` (sha256 OK, D-98) |
 | QA-23 | Ekstrakcja Docling korpusu PKO → `bench/corpus/pages/` | Done | 2026-11-29: 119/119 dokumentów, 660 stron (241 z tabelami, 11 prawie pustych → kandydaci na OCR); Docling 2.154.0 |

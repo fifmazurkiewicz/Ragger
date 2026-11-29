@@ -125,7 +125,7 @@
     {
       "id": "review",
       "type": "frontend",
-      "label": "review :8766",
+      "label": "review :8767",
       "sublabel": "akceptuj · popraw · odrzuć",
       "stage": 3,
       "row": 0,

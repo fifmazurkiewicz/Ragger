@@ -719,7 +719,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-48 · Budżet na płatne generowanie kandydatów golden setu
 - Zakres: MVP
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Bez kandydatów nie ma golden v1, a bez golden setu R0 nie zmierzy, czy wyszukiwanie trafia. Generowanie to jedyny płatny krok przed R0: model pisze ~150 pytań na podstawie stron PDF PKO, potem Ty je przeglądasz.
 
@@ -729,7 +729,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Zgoda do $0.50** — dokładnie szacunek; jeśli model zużyje więcej tokenów, przebieg skończy się na mniejszej liczbie kandydatów.
 3. **Wstrzymaj** — golden set ręcznie albo później; R0 bez pomiaru hit@k.
 
-**Odpowiedź:**
+**Odpowiedź:** własna: zgoda na płatny `generate` przy koszcie < 1 USD (łączny budżet 0,99 USD liczony z `usage.cost` OpenRoutera, księga `bench/golden/spend.yaml`). Bez czekania na przegląd: pierwszych 100 poprawnych kandydatów (walidacja cytatu + dedup) → `golden-v1.yaml` jako ROBOCZY (`status: draft`, `review_status: pending`); właściciel przejrzy je w `ragger-bench review`. Wynik: 150 kandydatów w 48 wywołaniach, koszt 0,3727 USD (2026-11-29) — D-118
 
 ## Q-49 · Akceptacja ADR 0001 i kontraktu `/v1/search`
 - Zakres: MVP

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import datetime as dt
+import math
 import os
 import re
 import sys
@@ -17,6 +19,8 @@ from .store import (
     load_candidates,
     load_manifest,
     load_yaml,
+    record_spend,
+    spent_total,
     update_candidates,
 )
 from .validate import PageCache, Report, validate_file
@@ -33,7 +37,14 @@ def _print_report(report: Report) -> int:
 def cmd_validate(args: argparse.Namespace, paths: Paths) -> int:
     refs = load_manifest(paths.manifest).by_ref()
     pages = None if args.schema_only else PageCache(paths.pages_dir)
-    return _print_report(validate_file(Path(args.file), refs, pages))
+    path = Path(args.file)
+    data = load_yaml(path)
+    if isinstance(data, dict) and data.get("status") == "draft":
+        print(
+            f"⚠ ROBOCZY golden set ({data.get('version')}): review_status: "
+            f"{data.get('review_status')} — niezweryfikowany przez właściciela"
+        )
+    return _print_report(validate_file(path, refs, pages))
 
 
 def cmd_import(args: argparse.Namespace, paths: Paths) -> int:
@@ -81,6 +92,7 @@ def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
         OpenRouterLLM,
         estimate_cost,
         generate,
+        known_prices,
         plan_quotas,
     )
 
@@ -109,10 +121,24 @@ def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
                 f"≈ ${est.worst_usd:.2f} (orientacyjnie: ~3,5 znaku/token, 250 tok./kandydata)"
             )
         return 0
-    try:
-        llm = OpenRouterLLM(
-            os.environ.get("OPENROUTER_API_KEY", ""), model=args.model or DEFAULT_MODEL
+    model = args.model or DEFAULT_MODEL
+    if not known_prices(model):
+        print(
+            f"✗ brak cennika dla {model}: limit kosztu działa tylko dla {DEFAULT_MODEL}",
+            file=sys.stderr,
         )
+        return 2
+    spent = spent_total(paths.spend)
+    remaining = args.max_cost_usd - spent
+    print(
+        f"Budżet: ${args.max_cost_usd:.2f} łącznie, wydano dotąd ${spent:.4f}, "
+        f"zostaje ${remaining:.4f}"
+    )
+    if remaining <= 0:
+        print("✗ budżet wyczerpany — żadnych płatnych wywołań", file=sys.stderr)
+        return 2
+    try:
+        llm = OpenRouterLLM(os.environ.get("OPENROUTER_API_KEY", ""), model=model)
     except LLMError as exc:
         print(f"✗ {exc}", file=sys.stderr)
         return 2
@@ -128,6 +154,18 @@ def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
 
         update_candidates(paths.candidates, append)
 
+    run = {
+        "id": dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ"),
+        "model": model,
+        "calls": 0,
+        "cost_usd": 0.0,
+    }
+
+    def spend(cost: float) -> None:  # ledger updated after every paid call
+        run["calls"] = int(run["calls"]) + 1
+        run["cost_usd"] = round(float(run["cost_usd"]) + cost, 6)
+        record_spend(paths.spend, run)
+
     result = generate(
         llm,
         manifest.documents,
@@ -135,6 +173,8 @@ def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
         existing,
         quotas,
         max_calls=args.max_calls,
+        max_cost_usd=remaining,
+        on_spend=spend,
         seed=args.seed,
         reserved_ids=_golden_ids(paths),
         on_batch=persist,
@@ -145,6 +185,12 @@ def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
         f"{dict(result.per_kind())}"
     )
     print(f"Odrzucone: {dict(result.rejected)}")
+    exact = result.calls - result.cost_estimated_calls
+    print(
+        f"Koszt: ${result.cost_usd:.4f} ({exact}/{result.calls} wywołań z kosztem podanym przez "
+        f"OpenRouter, reszta liczona jako najgorszy przypadek); łącznie wydano "
+        f"${spent + result.cost_usd:.4f} z budżetu ${args.max_cost_usd:.2f}"
+    )
     if result.skipped:
         print(f"Pominięte typy: {result.skipped}")
     if result.stopped:
@@ -183,14 +229,30 @@ def cmd_promote(args: argparse.Namespace, paths: Paths) -> int:
             PageCache(paths.pages_dir),
             version=args.version,
             force=args.force,
+            draft_limit=args.draft,
         )
     except FileExistsError as exc:
         print(f"✗ {exc}", file=sys.stderr)
         return 1
     code = _print_report(report)
     if code == 0:
-        print(f"Zapisano {n} case'ów do {out} (cel 80–100)")
+        kind = "ROBOCZY (review_status: pending)" if args.draft is not None else "zweryfikowany"
+        print(f"Zapisano {n} case'ów do {out} — {kind} (cel 80–100)")
     return code
+
+
+def _budget(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError("budżet musi być skończoną liczbą > 0")
+    return value
+
+
+def _positive_int(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError("wymagana liczba ≥ 1")
+    return value
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -218,14 +280,28 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--model", default=None)
     g.add_argument("--seed", type=int, default=0)
     g.add_argument("--dry-run", action="store_true", help="pokaż plan bez wywołań LLM")
+    g.add_argument(
+        "--max-cost-usd",
+        type=_budget,
+        default=0.99,
+        help="łączny budżet USD dla wszystkich przebiegów (golden/spend.yaml); przerywa, "
+        "zanim kolejne wywołanie mogłoby go przekroczyć",
+    )
 
     r = sub.add_parser("review", help="lokalny widok przeglądu na 127.0.0.1")
-    r.add_argument("--port", type=int, default=8766)
+    r.add_argument("--port", type=int, default=8767)
     r.add_argument("--no-browser", action="store_true")
 
     pr = sub.add_parser("promote", help="zaakceptowani → golden/<wersja>.yaml")
     pr.add_argument("--version", default="golden-v1", help="np. golden-v2")
     pr.add_argument("--force", action="store_true", help="nadpisz istniejącą wersję")
+    pr.add_argument(
+        "--draft",
+        type=_positive_int,
+        default=None,
+        metavar="N",
+        help="roboczy set: pierwszych N poprawnych kandydatów, oznaczony jako niezweryfikowany",
+    )
     return p
 
 
@@ -242,7 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     try:
         return handlers[args.cmd](args, paths)
-    except CandidateFileError as exc:
+    except (CandidateFileError, ValueError) as exc:
         print(f"✗ {exc}", file=sys.stderr)
         return 2
 

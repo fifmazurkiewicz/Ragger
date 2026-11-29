@@ -323,4 +323,72 @@ def test_promote_does_not_overwrite_published_version(corpus: Corpus) -> None:
     assert main(["--root", root, "promote"]) == 1
     assert corpus.paths.golden.read_text(encoding="utf-8") == published
     assert main(["--root", root, "promote", "--version", "../../evil"]) == 2
+    app_for(corpus).review("abstain-001", "accept")
     assert main(["--root", root, "promote", "--version", "golden-v2"]) == 0
+
+
+# --- draft golden v1 (owner decision: first 100 valid, review_status pending) ---------------
+
+
+def test_draft_takes_first_valid_non_rejected_and_is_marked_unreviewed(corpus: Corpus) -> None:
+    bad_quote = lookup_case(
+        id="bad-001",
+        query="Pytanie z cytatem spoza strony?",
+        expected_evidence=[{"doc": "ing-toip", "page": 1, "quote": "tego nie ma w PDF"}],
+    )
+    seed(
+        corpus,
+        bad_quote,
+        lookup_case(),
+        abstain_case(),
+        abstain_case(id="abstain-002", query="Ile kosztuje kredyt w Pekao?"),
+    )
+    app_for(corpus).review("abstain-001", "reject")
+    n, report = promote(
+        app_for(corpus).candidates, corpus.paths.golden, corpus.refs, corpus.pages, draft_limit=2
+    )
+    assert report.ok and n == 2
+    golden = yaml.safe_load(corpus.paths.golden.read_text(encoding="utf-8"))
+    assert (golden["status"], golden["review_status"]) == ("draft", "pending")
+    assert "NIEZWERYFIKOWANI" in golden["note"]
+    assert [c["id"] for c in golden["cases"]] == ["fees-atm-abroad-001", "abstain-002"]
+
+
+def test_draft_can_be_replaced_by_reviewed_set_but_reviewed_set_is_protected(
+    corpus: Corpus, capsys: pytest.CaptureFixture[str]
+) -> None:
+    seed(corpus, lookup_case())
+    root = str(corpus.paths.root)
+    assert main(["--root", root, "promote", "--draft", "100"]) == 0
+    assert main(["--root", root, "validate", str(corpus.paths.golden)]) == 0
+    assert "ROBOCZY golden set" in capsys.readouterr().out
+    app_for(corpus).review("fees-atm-abroad-001", "accept")
+    assert main(["--root", root, "promote"]) == 0  # draft replaced without --force
+    golden = yaml.safe_load(corpus.paths.golden.read_text(encoding="utf-8"))
+    assert (golden["status"], golden["review_status"]) == ("reviewed", "accepted")
+    assert main(["--root", root, "promote", "--draft", "100"]) == 1  # reviewed set protected
+
+
+def test_promote_with_nothing_accepted_keeps_the_draft(corpus: Corpus) -> None:
+    seed(corpus, lookup_case())
+    root = str(corpus.paths.root)
+    assert main(["--root", root, "promote", "--draft", "100"]) == 0
+    draft = corpus.paths.golden.read_text(encoding="utf-8")
+    assert main(["--root", root, "promote"]) == 2  # 0 accepted: refused, draft untouched
+    assert corpus.paths.golden.read_text(encoding="utf-8") == draft
+
+
+def test_draft_size_must_be_positive(corpus: Corpus) -> None:
+    seed(corpus, lookup_case())
+    with pytest.raises(SystemExit):
+        main(["--root", str(corpus.paths.root), "promote", "--draft", "0"])
+    assert not corpus.paths.golden.exists()
+
+
+def test_draft_skips_duplicate_questions_instead_of_failing(corpus: Corpus) -> None:
+    dup = lookup_case(id="fees-atm-abroad-002")  # same query, different id
+    seed(corpus, lookup_case(), dup, abstain_case())
+    n, report = promote(
+        app_for(corpus).candidates, corpus.paths.golden, corpus.refs, corpus.pages, draft_limit=10
+    )
+    assert report.ok and n == 2

@@ -1,0 +1,6 @@
+runs:
+- id: 20261129T002600Z
+  model: google/gemini-3.8-flash
+  calls: 48
+  cost_usd: 0.3727
+  note: pierwszy przebieg, koszt z usage.cost (log z 2026-11-29)

@@ -21,8 +21,9 @@ NOW = dt.datetime(2026, 11, 29, tzinfo=dt.UTC)
 class FakeLLM:
     model = "fake/model"
 
-    def __init__(self, replies: list[str]) -> None:
+    def __init__(self, replies: list[str], cost: float | None = None) -> None:
         self.replies = replies
+        self.last_cost: float | None = cost
         self.prompts: list[list[dict[str, str]]] = []
 
     def complete(self, messages: list[dict[str, str]]) -> str:
@@ -290,3 +291,151 @@ def test_cost_estimate_needs_page_text(corpus: Corpus) -> None:
     for f in corpus.paths.pages_dir.iterdir():
         f.unlink()
     assert estimate_cost(corpus.docs, corpus.pages, {Kind.PROSE: 4}) is None
+
+
+# --- hard cost cap (owner condition: < 1 USD, Q-48) ----------------------------------------
+
+
+def many_abstain(n: int) -> list[str]:
+    # word sets do not overlap, so no reply is rejected as a near-duplicate
+    return [
+        reply(
+            {
+                "query": f"Pytanie{i} alfa{i} beta{i} gamma{i}?",
+                "reference_answer": "Brak w korpusie.",
+            }
+        )
+        for i in range(n)
+    ]
+
+
+def test_run_stops_before_next_call_could_exceed_cost_limit(corpus: Corpus) -> None:
+    from ragger_bench.generate import worst_case_call_cost
+
+    llm = FakeLLM(many_abstain(50), cost=0.01)
+    result = generate(
+        llm,
+        corpus.docs,
+        corpus.pages,
+        [],
+        {Kind.ABSTAIN: 50},
+        per_call=1,
+        max_calls=50,
+        max_cost_usd=0.05,
+    )
+    worst = max(worst_case_call_cost(p) for p in llm.prompts)
+    assert len(llm.prompts) == result.calls  # the check runs before the call, not after
+    assert result.stopped.startswith("limit kosztu")
+    assert result.cost_usd == pytest.approx(0.01 * result.calls)
+    assert result.cost_usd + worst > 0.05  # stopping was necessary
+    assert result.cost_usd <= 0.05  # and the limit was never crossed
+
+
+def test_unknown_call_cost_is_counted_as_worst_case(corpus: Corpus) -> None:
+    from ragger_bench.generate import worst_case_call_cost
+
+    llm = FakeLLM([reply(GOOD)], cost=None)
+    result = generate(llm, corpus.docs, corpus.pages, [], {Kind.TABLE_LOOKUP: 1}, max_cost_usd=1.0)
+    assert result.cost_estimated_calls == 1
+    assert result.cost_usd == pytest.approx(worst_case_call_cost(llm.prompts[0]))
+
+
+def test_openrouter_request_caps_output_and_reads_billed_cost() -> None:
+    from ragger_bench.generate import MAX_OUTPUT_TOKENS
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        assert body["max_tokens"] == MAX_OUTPUT_TOKENS
+        assert body["usage"] == {"include": True}
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "{}"}}],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 500, "cost": 0.00287},
+            },
+        )
+
+    llm = OpenRouterLLM(SECRET, transport=httpx.MockTransport(handler))
+    llm.complete([{"role": "user", "content": "x"}])
+    assert llm.last_cost == pytest.approx(0.00287)
+
+
+def test_cost_falls_back_to_token_counts_when_provider_omits_it() -> None:
+    from ragger_bench.generate import PRICE_IN, PRICE_OUT
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": "{}"}}],
+                "usage": {"prompt_tokens": 1000, "completion_tokens": 500},
+            },
+        )
+
+    llm = OpenRouterLLM(SECRET, transport=httpx.MockTransport(handler))
+    llm.complete([{"role": "user", "content": "x"}])
+    assert llm.last_cost == pytest.approx(1000 * PRICE_IN + 500 * PRICE_OUT)
+
+
+def test_failed_call_is_charged_as_worst_case(corpus: Corpus) -> None:
+    from ragger_bench.generate import worst_case_call_cost
+
+    llm = FailingLLM(LLMError("OpenRouter niedostępny: ConnectError"))
+    result = generate(
+        llm, corpus.docs, corpus.pages, [], {Kind.PROSE: 1}, max_calls=1, max_cost_usd=1.0
+    )
+    assert result.cost_usd == pytest.approx(worst_case_call_cost(llm.prompts[0]))
+
+
+def test_billed_cost_above_bound_stops_the_run(corpus: Corpus) -> None:
+    llm = FakeLLM(many_abstain(10), cost=5.0)  # provider bills far more than the bound
+    result = generate(
+        llm, corpus.docs, corpus.pages, [], {Kind.ABSTAIN: 10}, per_call=1, max_cost_usd=100.0
+    )
+    assert result.calls == 1
+    assert "przekroczył górne oszacowanie" in result.stopped
+
+
+@pytest.mark.parametrize("limit", [float("nan"), float("inf"), 0.0, -1.0])
+def test_invalid_cost_limit_is_rejected(corpus: Corpus, limit: float) -> None:
+    with pytest.raises(ValueError, match="limit kosztu"):
+        generate(FakeLLM([]), corpus.docs, corpus.pages, [], {Kind.PROSE: 1}, max_cost_usd=limit)
+
+
+@pytest.mark.parametrize("arg", ["nan", "inf", "0", "-1"])
+def test_cli_rejects_invalid_budget(corpus: Corpus, arg: str) -> None:
+    from ragger_bench.cli import main
+
+    with pytest.raises(SystemExit):
+        main(["--root", str(corpus.paths.root), "generate", "--max-cost-usd", arg])
+
+
+def test_cli_refuses_model_without_known_prices(
+    corpus: Corpus, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ragger_bench.cli import main
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", SECRET)
+    assert main(["--root", str(corpus.paths.root), "generate", "--model", "x/expensive"]) == 2
+
+
+def test_budget_is_cumulative_across_runs(
+    corpus: Corpus, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from ragger_bench.cli import main
+    from ragger_bench.store import record_spend, spent_total
+
+    record_spend(corpus.paths.spend, {"id": "earlier", "model": "m", "calls": 48, "cost_usd": 0.98})
+    monkeypatch.setenv("OPENROUTER_API_KEY", SECRET)
+    # 0.01 USD left: smaller than any call's worst case, so no paid call may start
+    calls: list[int] = []
+
+    def fake_complete(self: object, messages: list[dict[str, str]]) -> str:
+        calls.append(1)
+        return "{}"
+
+    monkeypatch.setattr("ragger_bench.generate.OpenRouterLLM.complete", fake_complete)
+    assert main(["--root", str(corpus.paths.root), "generate", "--max-cost-usd", "0.99"]) == 0
+    assert calls == []
+    assert spent_total(corpus.paths.spend) == pytest.approx(0.98)
+    assert "zostaje $0.0100" in capsys.readouterr().out

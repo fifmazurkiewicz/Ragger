@@ -24,7 +24,7 @@ from .store import dump_yaml, file_lock, load_candidates, save_candidates
 from .validate import PageLookup, check_case, format_pydantic
 
 HOST = "127.0.0.1"
-DEFAULT_PORT = 8766
+DEFAULT_PORT = 8767  # 8765/8766 are used by scripts/roadmap_server.py
 MAX_BODY = 64 * 1024
 TARGET = (80, 100)
 

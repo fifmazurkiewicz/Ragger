@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import random
 import re
 from collections import Counter
@@ -37,6 +38,7 @@ DEFAULT_MIX: dict[Kind, float] = {
 
 class LLM(Protocol):
     model: str
+    last_cost: float | None  # USD of the last call as reported by the provider, if known
 
     def complete(self, messages: list[dict[str, str]]) -> str: ...
 
@@ -48,6 +50,8 @@ class LLMError(RuntimeError):
 
 
 FATAL_STATUSES = {401, 402, 403, 429}
+MAX_OUTPUT_TOKENS = 4000
+MESSAGE_OVERHEAD_TOKENS = 100  # chat template / format tokens per message, not visible in text  # caps the cost of a single call (reasoning tokens included)
 STALL_LIMIT = 3  # consecutive calls with no accepted candidate before a kind is dropped
 ERROR_LIMIT = 3  # consecutive provider errors before the run stops
 
@@ -63,6 +67,7 @@ class OpenRouterLLM:
         if not api_key:
             raise LLMError("brak OPENROUTER_API_KEY (ustaw go lokalnie, np. w .env)")
         self.model = model
+        self.last_cost: float | None = None
         self._client = httpx.Client(
             timeout=timeout,
             transport=transport,
@@ -75,7 +80,10 @@ class OpenRouterLLM:
             "messages": messages,
             "temperature": 0.7,
             "response_format": {"type": "json_object"},
+            "max_tokens": MAX_OUTPUT_TOKENS,
+            "usage": {"include": True},  # OpenRouter returns the billed cost in usage.cost
         }
+        self.last_cost = None
         try:
             resp = self._client.post(OPENROUTER_URL, json=body)
         except httpx.HTTPError as exc:
@@ -85,9 +93,37 @@ class OpenRouterLLM:
                 f"OpenRouter HTTP {resp.status_code}", fatal=resp.status_code in FATAL_STATUSES
             )
         try:
-            return str(resp.json()["choices"][0]["message"]["content"])
-        except (KeyError, IndexError, ValueError):
+            data = resp.json()
+            content = str(data["choices"][0]["message"]["content"])
+        except (KeyError, IndexError, ValueError, TypeError):
             raise LLMError("OpenRouter: nieoczekiwany format odpowiedzi") from None
+        self.last_cost = _reported_cost(data.get("usage"))
+        return content
+
+
+def _reported_cost(usage: Any) -> float | None:
+    """Billed USD from OpenRouter usage; token counts × list price as a fallback."""
+    if not isinstance(usage, dict):
+        return None
+    cost = usage.get("cost")
+    if isinstance(cost, int | float) and cost >= 0:
+        return float(cost)
+    prompt, completion = usage.get("prompt_tokens"), usage.get("completion_tokens")
+    if isinstance(prompt, int) and isinstance(completion, int):
+        return prompt * PRICE_IN + completion * PRICE_OUT
+    return None
+
+
+def worst_case_call_cost(messages: list[dict[str, str]]) -> float:
+    """Upper bound for one call: generous input estimate + the full output token cap."""
+    chars = sum(len(m["content"]) for m in messages)
+    input_tokens = chars / 2.0 + MESSAGE_OVERHEAD_TOKENS * len(messages)
+    return input_tokens * PRICE_IN + MAX_OUTPUT_TOKENS * PRICE_OUT
+
+
+def known_prices(model: str) -> bool:
+    """Cost control uses list prices of the default model only."""
+    return model == DEFAULT_MODEL
 
 
 def plan_quotas(
@@ -235,6 +271,8 @@ class GenerationResult:
     added: list[Candidate] = field(default_factory=list)
     rejected: Counter[str] = field(default_factory=Counter)
     calls: int = 0
+    cost_usd: float = 0.0
+    cost_estimated_calls: int = 0  # calls without a provider-reported cost (counted worst-case)
     skipped: dict[str, str] = field(default_factory=dict)  # kind -> reason
     stopped: str = ""  # reason the run ended early
 
@@ -270,10 +308,14 @@ def generate(
     max_calls: int = 80,
     seed: int = 0,
     reserved_ids: set[str] | None = None,
+    max_cost_usd: float | None = None,
+    on_spend: Callable[[float], None] = lambda _c: None,
     on_batch: Callable[[list[Candidate]], None] = lambda _c: None,
     now: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.UTC),
     log: Callable[[str], None] = lambda _m: None,
 ) -> GenerationResult:
+    if max_cost_usd is not None and not (math.isfinite(max_cost_usd) and max_cost_usd > 0):
+        raise ValueError(f"niepoprawny limit kosztu: {max_cost_usd}")
     rng = random.Random(seed)
     refs = {d.id: d for d in docs} | {d.file: d for d in docs}
     pool = load_source_pages(docs, pages)
@@ -303,17 +345,45 @@ def generate(
     while any(v > 0 for v in remaining.values()) and result.calls < max_calls:
         kind = max(remaining, key=lambda k: remaining[k])
         sources = pick_sources(kind, pool, rng)
+        messages = build_messages(kind, sources, min(per_call, remaining[kind]))
+        worst = worst_case_call_cost(messages)
+        if max_cost_usd is not None and result.cost_usd + worst > max_cost_usd:
+            result.stopped = (
+                f"limit kosztu: wydano ${result.cost_usd:.4f}, kolejne wywołanie mogłoby "
+                f"kosztować do ${worst:.4f} (limit ${max_cost_usd:.2f})"
+            )
+            log(result.stopped)
+            break
         result.calls += 1
+
+        def charge(bound: float) -> bool:
+            """Add the call's cost; False when the provider billed more than the bound."""
+            cost = getattr(llm, "last_cost", None)
+            if cost is None:
+                result.cost_estimated_calls += 1
+                cost = bound
+            result.cost_usd += cost
+            on_spend(cost)
+            return cost <= bound
+
         try:
-            text = llm.complete(build_messages(kind, sources, min(per_call, remaining[kind])))
+            text = llm.complete(messages)
         except LLMError as exc:
+            breached = not charge(worst)  # an unknown outcome is counted as the worst case
             log(f"[{kind.value}] {exc}")
             result.rejected["llm_error"] += 1
             errors += 1
-            if exc.fatal or errors >= ERROR_LIMIT:
+            if breached or exc.fatal or errors >= ERROR_LIMIT:
                 result.stopped = f"przerwano: {exc}"
                 break
             continue
+        if not charge(worst):
+            result.stopped = (
+                f"przerwano: koszt wywołania ${llm.last_cost:.4f} przekroczył górne oszacowanie "
+                f"${worst:.4f} — przerywam, żeby nie przekroczyć budżetu"
+            )
+            log(result.stopped)
+            break
         errors = 0
         before = len(result.added)
         items = _parse_llm_items(text)

@@ -40,6 +40,10 @@ class Paths:
         return self.root / "golden" / "candidates.yaml"
 
     @property
+    def spend(self) -> Path:
+        return self.root / "golden" / "spend.yaml"
+
+    @property
     def golden(self) -> Path:
         return self.root / "golden" / "golden-v1.yaml"
 
@@ -135,6 +139,41 @@ def save_candidates(path: Path, candidates: list[Candidate]) -> None:
     atomic_write(path, dump_yaml(payload))
 
 
-def save_golden(path: Path, cases: list[GoldenCase], version: str) -> None:
-    payload = {"version": version, "cases": [c.model_dump(mode="json") for c in cases]}
+def save_golden(
+    path: Path,
+    cases: list[GoldenCase],
+    version: str,
+    *,
+    status: str = "reviewed",
+    review_status: str = "accepted",
+    note: str = "",
+) -> None:
+    payload: dict[str, Any] = {"version": version, "status": status, "review_status": review_status}
+    if note:
+        payload["note"] = note
+    payload["cases"] = [c.model_dump(mode="json") for c in cases]
     atomic_write(path, dump_yaml(payload))
+
+
+# --- spend ledger (owner's budget covers all generate runs, not one) -------------------------
+
+
+def load_spend(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    data = load_yaml(path) or {}
+    runs = data.get("runs") if isinstance(data, dict) else None
+    if not isinstance(runs, list) or not all(isinstance(r, dict) for r in runs):
+        raise CandidateFileError(f"{path}: oczekiwano mapy z listą 'runs'")
+    return runs
+
+
+def spent_total(path: Path) -> float:
+    return sum(float(r.get("cost_usd", 0.0)) for r in load_spend(path))
+
+
+def record_spend(path: Path, run: dict[str, Any]) -> None:
+    """Insert or update the run with the same ``id`` (called after every paid call)."""
+    with file_lock(path):
+        runs = [r for r in load_spend(path) if r.get("id") != run["id"]]
+        atomic_write(path, dump_yaml({"runs": [*runs, run]}))

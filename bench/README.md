@@ -11,14 +11,18 @@ uv sync --locked                          # + `--extra extract` dla Doclinga (ci
 uv run ragger-bench import ../dane/PKOBP/manifest.yaml --bank-id pko   # jeden manifest na bank: dane/<Bank>/
 uv run ragger-bench extract               # Docling → corpus/pages/<doc>.json (sprawdza sha256)
 uv run ragger-bench generate --dry-run    # plan kwot + szacunek kosztu, bez wywołań (dziś ≈ $0.42, maks. $0.44)
-uv run ragger-bench generate              # PŁATNE: OpenRouter, wymaga OPENROUTER_API_KEY; zapis po każdym wywołaniu, stop przy 401/402/429
-uv run ragger-bench review                # http://127.0.0.1:8766 — akceptuj / popraw / odrzuć
-uv run ragger-bench promote               # zaakceptowani → golden/golden-v1.yaml (nie nadpisuje; --version golden-vN, --force)
+uv run --env-file ../.env ragger-bench generate --max-cost-usd 0.99   # PŁATNE; twardy limit kosztu z usage.cost OpenRoutera; zapis po każdym wywołaniu, stop przy 401/402/429
+uv run ragger-bench review                # http://127.0.0.1:8767 — akceptuj / popraw / odrzuć
+uv run ragger-bench promote               # zaakceptowani → golden/golden-v1.yaml (nie nadpisuje zweryfikowanego; --version golden-vN, --force)
+uv run ragger-bench promote --draft 100   # roboczy set: pierwszych 100 poprawnych, oznaczony review_status: pending
 uv run ragger-bench validate golden/golden-v1.yaml [--schema-only]
 ```
 
 Stan 2026-11-29: korpus PKO zaimportowany i wyekstrahowany (119 dokumentów, 660 stron);
-kandydatów jeszcze nie ma — płatny `generate` czeka na budżet właściciela.
+`generate` dał 150 kandydatów w 48 wywołaniach za 0,3727 USD (limit 0,99 USD).
+**`golden/golden-v1.yaml` jest ROBOCZY** (`status: draft`, `review_status: pending`, D-118):
+pierwszych 100 kandydatów po automatycznej walidacji, niezweryfikowanych przez właściciela.
+Po przeglądzie `uv run ragger-bench promote` zastąpi go zweryfikowanym setem.
 Przepływ: `docs/architecture/golden-set.html`.
 
 Pliki:
