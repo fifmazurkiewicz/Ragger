@@ -26,11 +26,11 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 | Plan i przyrosty R0–R7, sprawy czekające na właściciela | [`docs/roadmap.md`](docs/roadmap.md), tablica [`docs/roadmap-kanban.html`](docs/roadmap-kanban.html) |
 | Wizja i rejestr decyzji | [`docs/vision.md`](docs/vision.md), [`docs/open-questions.md`](docs/open-questions.md) |
 | Pipeline, golden set, ewaluacja, Langfuse | [`docs/quality-vision.md`](docs/quality-vision.md) |
-| Stack, granice serwisu, budżet latencji | [`docs/adr/0001-stack-and-service-boundaries.md`](docs/adr/0001-stack-and-service-boundaries.md) (proponowana) |
-| Kontrakt `/v1/search` (SimplyBot) | [`docs/api/search.openapi.yaml`](docs/api/search.openapi.yaml) (szkic) |
+| Stack, granice serwisu, budżet latencji | [`docs/adr/0001-stack-and-service-boundaries.md`](docs/adr/0001-stack-and-service-boundaries.md) (zaakceptowana, D-112) |
+| Kontrakt `/v1/search` (SimplyBot) | [`docs/api/search.openapi.yaml`](docs/api/search.openapi.yaml) (v1, zaakceptowany) |
 | API indeksowania | [`docs/ingest-api.md`](docs/ingest-api.md) |
-| Diagramy | [`docs/architecture/overview.html`](docs/architecture/overview.html), [`query-pipeline.html`](docs/architecture/query-pipeline.html), [`golden-set.html`](docs/architecture/golden-set.html) |
-| Strategia testów (draft) | [`docs/testing-strategy.md`](docs/testing-strategy.md) |
+| Diagramy | [`overview.html`](docs/architecture/overview.html) (stan dziś), [`r0-target.html`](docs/architecture/r0-target.html) (docelowy R0), [`query-pipeline.html`](docs/architecture/query-pipeline.html), [`golden-set.html`](docs/architecture/golden-set.html) |
+| Strategia testów (potwierdzona, D-116) | [`docs/testing-strategy.md`](docs/testing-strategy.md) |
 
 ## Korpus
 

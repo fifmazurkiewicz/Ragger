@@ -37,6 +37,7 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 | R5 | Dokumenty jako produkt: API indeksowania, katalog, wersje, kosz, ślad ingestu, profile chunkowania | Planned | R4 |
 | R6 | Czat, router, agentic, MCP, głos | Planned | R2, R4 |
 | R7 | Jakość pogłębiona i kolejne banki: RAGAS/DeepEval, Langfuse datasets, Promptfoo, bramka CI, porównania między bankami | Planned | R2 |
+| R8 | GUARDRAILS (odłożone): injection w PDF, XSS w widokach z treścią dokumentów | Planned | R2 |
 
 ## Czeka na właściciela
 
@@ -45,10 +46,10 @@ Jedno miejsce na sprawy, których agent nie rozstrzyga. Decyzje z opcjami są te
 
 | Sprawa | Gdzie | Co odblokowuje |
 |---|---|---|
-| Akceptacja ADR 0001 i kontraktu `/v1/search` (szkic OpenAPI) | Q-49 · `docs/adr/0001-stack-and-service-boundaries.md` | SH-04 Done, API-11 (R0), API-01 (R3) |
-| Oceny ryzyk (wpływ, prawdopodobieństwo) w strategii testów | Q-50 · `docs/testing-strategy.md` | SH-10 Done, obniżanie głębokości testów |
 | Przegląd 150 kandydatów (roboczy golden-v1 = pierwszych 100, D-118); cel 80–100 zaakceptowanych | `cd bench && uv run ragger-bench review` → http://127.0.0.1:8767 | zweryfikowany golden-v1 → QA-22 |
-| Akceptacja diagramów | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html` | — |
+| Akceptacja diagramów | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html`, `r0-target.html` | — |
+
+Rozstrzygnięte 2026-11-29: ADR 0001 (Q-49), oceny ryzyk (Q-50), budżet `generate` (Q-48), budżet latencji (Q-47).
 
 ## Podział pracy (R0–R3)
 
@@ -81,36 +82,36 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | SH-01 | Repo + agent-toolkit `init/install/setup/check` (backend) | Done | 2026-11-28; `check: clean` |
 | SH-02 | Zbudować indeks Graft (`npx -y @nanonets/graft build`) | Done | 2026-11-29: indeks Graft zbudowany przez koordynatora (`graft/` ignorowany przez git, `.ignore` przywraca go do wyszukiwania) |
 | SH-03 | Wcześniejsze podejście do RAG właściciela | Done | 2026-11-28: brak, budujemy od nowa |
-| SH-04 | `problem-framing` + ADR: stack, granice serwisu, budżet latencji, kontrakt API | In progress | R0 · ADR 0001 + `docs/api/search.openapi.yaml` (szkice); budżet rozstrzygnięty (D-111: p95 ≤ 2 s); **czeka na akceptację właściciela (Q-49)**; rozbieżności ze skeletonem → SH-11, SH-12 albo zamknięte (`sh-04-adr/research.md`) |
+| SH-04 | `problem-framing` + ADR: stack, granice serwisu, budżet latencji, kontrakt API | Done | 2026-11-29: ADR 0001 i kontrakt `/v1/search` zaakceptowane (Q-49 → D-112…D-115) |
 | SH-05 | Szkielet monorepo: `backend/` (uv, Python 3.12, FastAPI, src layout, ruff/mypy/pytest) + `frontend/` (React + Vite + Tailwind) | Done | 2026-11-29: ragger-codex, `feat/skeleton` 8219623 (FastAPI `/health`, React/Vite/Tailwind); scalone do `feat/golden-set-v1` |
-| SH-06 | CI: Gitleaks + lint/format/type/test dla backendu i frontendu; diagnoza: GitHub nie tworzy żadnych runów (0 runów, brak check suite github-actions) — do sprawdzenia billing/blokada Actions na koncie | In progress | 👤 claude · R0 · repo publiczne od 2026-11-29 (gitleaks na całej historii czysty), więc blokada Actions powinna zniknąć; Done po zielonym CI na PR `feat/golden-set-v1` → `main` |
+| SH-06 | CI: Gitleaks + lint/format/type/test dla backendu i frontendu oraz bench | Done | 2026-11-29: zielone CI na PR #1; PR #1 scalony do `main` (potwierdzenie właściciela) |
 | SH-07 | `docker-compose`: Qdrant (przypięta wersja, wolumen, dashboard tylko na localhost:6333) + backend + frontend | Done | 2026-11-29: ragger-codex; Qdrant v1.16.3, wolumen, porty na 127.0.0.1; `docker compose up` jeszcze niesprawdzony |
 | SH-08 | `.env.example`: `OPENROUTER_API_KEY`, `LANGFUSE_*`, `SENTRY_DSN`; bez sekretów w repo | Done | 2026-11-29: unia zmiennych obu gałęzi (OPENROUTER, LANGFUSE_*, SENTRY_DSN, QDRANT_URL, BACKEND_URL) |
 | SH-09 | Diagram Archify `docs/architecture/overview.*` | Done | 2026-11-28; aktualizowany po decyzjach |
-| SH-10 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (cudze dokumenty, injection w PDF) | In progress | 2026-11-29: draft `docs/testing-strategy.md`; oceny ryzyk czekają na właściciela |
+| SH-10 | `docs/testing-strategy.md` (`test-strategy`): ryzyka, abuse case (cudze dokumenty, injection w PDF) | Done | 2026-11-29: mapa ryzyk potwierdzona przez właściciela (Q-50 → D-116); GUARDRAILS odłożone (D-117) |
 | SH-11 | Compose: trwały wolumen `ragger_data` dla PDF-ów i SQLite backendu (rozbieżność ADR #2) | Planned | 👤 claude · R0 · przed ING-01 (ADR 0001) |
-| SH-13 | Krok 0 R0 — kontrakty przed pracą równoległą: schemat chunka i metadanych, kolekcja Qdrant (named vectors, payload, ACL), SQLite (`documents`, `ingest_jobs`), granica `index_chunks(chunks)`, OpenAPI endpointów ingestu (upload, status joba SSE, lista chunków) i `/v1/search`; ryzyka R0 w `testing-strategy.md` | Planned | 👤 claude · R0 · SH-04; odblokowuje pracę codexa i cursora |
+| SH-13 | Krok 0 R0 — kontrakty przed pracą równoległą: schemat chunka i metadanych, kolekcja Qdrant (named vectors, payload, ACL), SQLite (`documents`, `ingest_jobs`), granica `index_chunks(chunks)`, OpenAPI endpointów ingestu (upload, status joba SSE, lista chunków) i `/v1/search` (zdarzenia SSE `stage`/`result`, `stages.bm25/knn/rrf`, 403 + log bezpieczeństwa); ryzyka R0 w `testing-strategy.md` | Planned | 👤 claude · R0 · SH-04; odblokowuje pracę codexa i cursora |
 | SH-12 | Sprawdzić `docker compose up --build` całego stosu przez OrbStack (Qdrant już działa: 127.0.0.1:6333, v1.16.3) (rozbieżność ADR #7) | Planned | 👤 codex · R0 · SH-07 |
 | ING-01 | Upload wielu PDF w jednej paczce + kolejka w procesie + job per plik + postęp przez SSE | Planned | 👤 claude · R0 · SH-05, SH-11; w R0 minimalne SQLite: `documents`, `ingest_jobs` (bez użytkowników) (D-05, D-23) |
 | ING-02 | Docling → Markdown z nagłówkami i tabelami, bez OCR (OCR jako wariant benchmarku) | Planned | 👤 claude · MVP · ING-01 (D-24) |
 | ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Planned | 👤 claude · MVP · ING-02 (D-06) |
 | ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | 👤 codex · MVP · ING-03 (D-22) |
 | ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Planned | 👤 claude · MVP · ING-03 |
-| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | 👤 claude · MVP · ING-03 |
 | IDX-01 | Kolekcja Qdrant: named vectors `dense` (1024) + `sparse` (BM25, modyfikator IDF), indeksy payload (ACL, dokument) | Planned | 👤 codex · MVP · SH-07 |
 | IDX-02 | Embeddingi `baai/bge-m3` przez OpenRouter (ingest i zapytania), cache embeddingów zapytań | Planned | 👤 codex · MVP · IDX-01 (D-46) |
 | IDX-03 | Zapytanie batch: BM25 top 50 i kNN top 50 z filtrem ACL | Planned | 👤 codex · MVP · IDX-02, ING-04 |
 | IDX-04 | RRF w kodzie (k=60, wagi 1/1) → top 30; pozycje z obu list w trace'ie | Planned | 👤 codex · MVP · IDX-03 (D-49) |
 | IDX-07 | Obiekt śladu etapów: lista kandydatów (ID, rank, score, P) po każdym etapie, zwracana w trybie debug i zapisywana w trace'ie | Planned | 👤 codex · MVP · IDX-04 |
-| AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Planned | 👤 codex · R0 · IDX-01; w R0 jeden lokalny właściciel, pole i filtr od pierwszego dnia (D-02) |
-| API-11 | `POST /v1/search` roboczy: JSON, BM25 ‖ kNN → RRF, `include_stages`, bez klucza (localhost); pola wg szkicu OpenAPI | Planned | 👤 codex · R0 · IDX-04 |
-| UI-12 | Widok R0: upload PDF, status ingestu, lista chunków dokumentu, pytanie → lista fragmentów z pozycjami BM25/kNN/RRF | Planned | 👤 cursor · R0 · ING-01, API-11; proxy Vite dziś tylko `/health` — dodać `/v1` |
+| AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Planned | 👤 codex · R0 · IDX-01; jeden lokalny właściciel, pole i filtr od pierwszego dnia; **obowiązkowy test integracyjny na prawdziwym Qdrant z próbą cudzego `owner_id`/`group_id`** (D-02, D-116) |
+| API-11 | `POST /v1/search` w R0: SSE od startu (`text/event-stream`: zdarzenia `stage` + `result`, D-114) i JSON jako drugi tryb; BM25 ‖ kNN → RRF w kodzie, w każdym fragmencie pozycje i score z list BM25, kNN i RRF (D-113); grupa spoza uprawnień → 403 + log bezpieczeństwa (D-115); bez klucza (localhost) | Planned | 👤 codex · R0 · IDX-04 |
+| UI-12 | Widok R0: upload PDF, status ingestu (SSE), lista chunków dokumentu, pytanie → wyniki strumieniowane z `/v1/search` (SSE) z pozycjami i score BM25 / kNN / RRF | Planned | 👤 cursor · R0 · ING-01, API-11; proxy Vite dziś tylko `/health` — dodać `/v1` |
 | QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`, `kind`) + walidator | Done | 2026-11-29: `bench/` (`ragger-bench validate`), D-105–D-107 |
 | QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | 👤 claude · R0 · 2026-11-29: 150 kandydatów (48 wywołań, $0.3727, budżet < 1 USD); golden-v1 ROBOCZY = pierwszych 100 (`status: draft`, `review_status: pending`, D-118); czeka na przegląd właściciela (`ragger-bench review`, http://127.0.0.1:8767) |
 | QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Planned | 👤 claude · MVP · QA-03 |
 | QA-20 | Zebranie dokumentów do pierwszego golden setu | Done | 2026-11-29: golden v1 = tylko PKO BP — 119 PDF / 660 stron w `dane/PKOBP/` (sha256 OK, D-98) |
 | QA-23 | Ekstrakcja Docling korpusu PKO → `bench/corpus/pages/` | Done | 2026-11-29: 119/119 dokumentów, 660 stron (241 z tabelami, 11 prawie pustych → kandydaci na OCR); Docling 2.154.0 |
 | QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | Planned | 👤 claude · R0 · QA-04, QA-05, API-11 |
+| QA-24 | Test: klucze (OpenRouter, Langfuse, Sentry, API) nie trafiają do logów, odpowiedzi API, eventów ani raportów bench — syntetyczny sekret w środowisku, sprawdzenie wyjść | Planned | 👤 claude · R0 · D-116 |
 
 ### R1 — przyrost / R1
 
@@ -226,6 +227,17 @@ Gotowe, gdy: Werdykt nocnego benchmarku z sędziami LLM i pytaniami porównawczy
 | UI-06 | Widok ostatniego werdyktu benchmarku (lejek per etap, case'y z regresją) | Planned | P1 · QA-08 |
 | OPS-03 | Re-benchmark przed zmianą modelu lub promptu na `production` | Planned | P1 · QA-08 |
 | OPS-04 | Cykl utrzymania: `agent-toolkit update/check`, `implementation-review`, archiwizacja zmian | Planned | SH-01 |
+
+### R8 — przyrost / R8
+
+Gotowe, gdy: spreparowany PDF z instrukcjami nie zmienia odpowiedzi ani wyników, a treść z PDF nie wykonuje się w żadnym widoku.
+
+Ścieżka **GUARDRAILS (GR)**, odłożona poza R0 (D-117).
+
+| ID | Zadanie | Status | Zależności / uwagi |
+|---|---|---|---|
+| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | GR · odłożone (D-117); dziś: treść PDF jako dane w promptach generatora |
+| GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Planned | GR · odłożone (D-117); dziś: `textContent`, CSP, test API w `bench` |
 
 ## Komentarze
 

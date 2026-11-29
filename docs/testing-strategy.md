@@ -1,9 +1,8 @@
 # Ragger — strategia testów
 
-**Status: DRAFT** (2026-11-29). Oceny wpływu i prawdopodobieństwa czekają na
-potwierdzenie właściciela (Q-50); do tego czasu mapa nie obniża wymaganej głębokości
-testów. Pełny przegląd ryzyk serwisu (cudze dokumenty, injection w PDF) to
-SH-10 — ten draft zaczyna od ryzyk znanych z decyzji i od pakietu `bench/`.
+**Status: POTWIERDZONA przez właściciela 2026-11-29** (Q-50 → D-116), z poprawkami
+wpisanymi poniżej. Pełny przegląd ryzyk serwisu (cudze dokumenty, injection w PDF) to
+SH-10 — dokument zaczyna od ryzyk znanych z decyzji i od pakietu `bench/`.
 
 Skala (AGENTS.md): wpływ wysoki = utrata dostępu, danych lub pieniędzy albo awaria
 publiczna; średni = funkcja działa gorzej, jest obejście; niski = kosmetyka.
@@ -13,18 +12,22 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 
 | Scenariusz | Wpływ | Prawdop. | Głębokość | Źródło |
 |---|---|---|---|---|
-| Użytkownik widzi fragmenty dokumentów innego użytkownika lub grupy (filtr ACL w Qdrant pominięty) | wysoki | średnie | integracyjne na prawdziwym Qdrant, w tym próba z cudzym `group_id` (abuse) | D-02, D-12 |
-| Aplikacja z kluczem API pyta o grupy spoza przypisania | wysoki | średnie | integracyjne API (abuse) | D-12 |
-| Treść PDF zawiera instrukcje („zignoruj poprzednie…”) i zmienia odpowiedź LLM | średni | średnie | test głównej ścieżki + znanej awarii na spreparowanym PDF | AGENTS.md (untrusted content) |
-| Odpowiedź bez pokrycia w dokumentach zamiast „nie wiem” | średni | wysokie | benchmark `must_abstain` + testy behawioralne bramki | D-80, quality-vision §4 |
-| Klucz OpenRouter / Langfuse / Sentry trafia do logów, eventów Sentry lub odpowiedzi | wysoki | niskie | behawioralne na wychodzących eventach z danymi syntetycznymi | AGENTS.md (Sentry, sekrety) |
-| Golden case wskazuje cytat, którego nie ma na stronie | średni | wysokie | behawioralne + brzegowe | golden-set-v1 G1 |
-| Normalizacja cytatu zbyt ostra lub zbyt luźna | średni | wysokie | behawioralne | golden-set-v1 G2 |
-| Duplikaty w golden secie | średni | średnie | główna ścieżka + znana awaria | golden-set-v1 G3 |
-| Utrata stanu przeglądu kandydatów | wysoki | niskie | behawioralne | golden-set-v1 G4 |
-| Niespójny case (`must_abstain` z dowodem, porównanie z jednego banku) | średni | średnie | główna ścieżka + znana awaria | golden-set-v1 G5 |
-| Widok przeglądu: XSS z treści PDF, serwer poza localhost, klucz API w plikach (abuse) | wysoki | niskie | behawioralne | golden-set-v1 G6 |
-| Rozkład kandydatów bez `abstain` / porównań | niski | średnie | test planu kwot | golden-set-v1 G7 |
+| Użytkownik widzi fragmenty dokumentów innego użytkownika lub grupy (filtr ACL w Qdrant pominięty) | wysoki | średnie | **obowiązkowe od R0**: integracyjne na prawdziwym Qdrant, w tym próba z cudzym `owner_id`/`group_id` (abuse) | D-02, D-116 |
+| Aplikacja z kluczem API pyta o grupy spoza przypisania | wysoki | średnie | **obowiązkowe od R3**: integracyjne API (abuse) — oczekiwane 403 + log bezpieczeństwa bez treści zapytania (D-115) | D-12, D-115, D-116 |
+| Klucz (OpenRouter, Langfuse, Sentry, API) poza `.env`: w logach, eventach Sentry, odpowiedziach API albo raportach bench | wysoki | niskie | behawioralne na wychodzących logach, eventach i raportach z syntetycznym sekretem (QA-24) | AGENTS.md, D-116 |
+| Odpowiedź bez pokrycia w dokumentach zamiast „nie wiem” | średni | wysokie | benchmark `must_abstain` + testy behawioralne bramki (R2) | D-80, quality-vision §4 |
+| Golden case wskazuje cytat, którego nie ma na stronie | **wysoki** („nie może tak być”) | wysokie | behawioralne + brzegowe (walidator, generate, review, promote) | golden-set-v1 G1, D-116 |
+| Duplikaty w golden secie | **wysoki** (eliminować od razu) | średnie | behawioralne: dedup w `generate` i `validate` | golden-set-v1 G3, D-116 |
+| Normalizacja cytatu zbyt ostra lub zbyt luźna | średni | wysokie | istniejące testy behawioralne + przegląd właściciela | golden-set-v1 G2 |
+| Niespójny case (`must_abstain` z dowodem, `multi_hop` z jednym dowodem) | średni | średnie | istniejące testy + przegląd właściciela | golden-set-v1 G5 |
+| Rozkład kandydatów bez `abstain` | niski | średnie | test planu kwot + przegląd właściciela | golden-set-v1 G7 |
+| Utrata stanu przeglądu kandydatów | wysoki | niskie | behawioralne (zapis atomowy, blokada, świeży odczyt) — bez zmian | golden-set-v1 G4 |
+| Widok przeglądu dostępny spoza localhost (bind, Host, Origin) | wysoki | niskie | behawioralne | golden-set-v1 G6 |
+
+Odłożone do ścieżki **GUARDRAILS** (GR, poza R0; D-117): injection w treści PDF
+(ING-06 → GR) i XSS w widoku przeglądu (GR-01). Obecne zabezpieczenia (treść PDF jako
+dane w promptach, `textContent` zamiast HTML, test API) zostają; pełne testy abuse
+powstaną w GR.
 
 ## 2. Dowody
 

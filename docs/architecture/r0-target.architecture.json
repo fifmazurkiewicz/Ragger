@@ -1,0 +1,445 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ragger — widok docelowy R0 (plan): indeksowanie i wyszukiwanie",
+    "output": "docs/architecture/r0-target.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/Ragger.git",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "cdf0faff1510457fbbe8a74157539047f9be9941"
+    }
+  },
+  "components": [
+    {
+      "id": "ui-index",
+      "type": "frontend",
+      "label": "UI: Indeksowanie",
+      "sublabel": "upload PDF · statusy · podgląd chunków",
+      "pos": [
+        40,
+        80
+      ],
+      "size": [
+        220,
+        80
+      ],
+      "tag": "cursor · plan UI-12",
+      "sources": [
+        {
+          "path": "docs/roadmap.md",
+          "line": 108,
+          "end_line": 108,
+          "label": "UI-12"
+        },
+        {
+          "path": "frontend/src/App.tsx",
+          "line": 1,
+          "end_line": 46,
+          "label": "dziś: skeleton"
+        }
+      ]
+    },
+    {
+      "id": "ingest-api",
+      "type": "backend",
+      "label": "Ingest API",
+      "sublabel": "POST /v1/documents · jobs SSE · chunks",
+      "pos": [
+        380,
+        80
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "tag": "claude · plan ING-01",
+      "sources": [
+        {
+          "path": "docs/ingest-api.md",
+          "line": 29,
+          "end_line": 38,
+          "label": "endpointy R0"
+        },
+        {
+          "path": "docs/roadmap.md",
+          "line": 95,
+          "end_line": 95,
+          "label": "ING-01"
+        }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "type": "backend",
+      "label": "Pipeline ingestu",
+      "sublabel": "Docling → chunking (sekcja/strona/typ)",
+      "pos": [
+        740,
+        80
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "tag": "claude · plan ING-02/03",
+      "sources": [
+        {
+          "path": "docs/roadmap.md",
+          "line": 96,
+          "end_line": 97,
+          "label": "ING-02, ING-03"
+        }
+      ]
+    },
+    {
+      "id": "indexer",
+      "type": "backend",
+      "label": "Indeksowanie",
+      "sublabel": "lematy spaCy + embeddingi bge-m3",
+      "pos": [
+        1100,
+        80
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "tag": "codex · plan ING-04/IDX-02",
+      "sources": [
+        {
+          "path": "docs/roadmap.md",
+          "line": 98,
+          "end_line": 98,
+          "label": "ING-04"
+        },
+        {
+          "path": "docs/roadmap.md",
+          "line": 102,
+          "end_line": 102,
+          "label": "IDX-02"
+        }
+      ]
+    },
+    {
+      "id": "sqlite",
+      "type": "database",
+      "label": "SQLite + PDF",
+      "sublabel": "documents · ingest_jobs · wolumen ragger_data",
+      "pos": [
+        380,
+        280
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "tag": "claude · plan SH-11",
+      "sources": [
+        {
+          "path": "docs/roadmap.md",
+          "line": 92,
+          "end_line": 93,
+          "label": "SH-11, SH-13"
+        }
+      ]
+    },
+    {
+      "id": "openrouter",
+      "type": "cloud",
+      "label": "OpenRouter",
+      "sublabel": "baai/bge-m3 (1024)",
+      "pos": [
+        1460,
+        280
+      ],
+      "size": [
+        200,
+        80
+      ],
+      "tag": "HTTPS",
+      "sources": [
+        {
+          "path": "docs/roadmap.md",
+          "line": 102,
+          "end_line": 102,
+          "label": "IDX-02"
+        }
+      ]
+    },
+    {
+      "id": "qdrant",
+      "type": "database",
+      "label": "Qdrant v1.16.3",
+      "sublabel": "dense + sparse · payload ACL",
+      "pos": [
+        1100,
+        280
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "tag": "codex · IDX-01",
+      "sources": [
+        {
+          "path": "docker-compose.yml",
+          "line": 2,
+          "end_line": 7,
+          "label": "działa dziś"
+        },
+        {
+          "path": "docs/roadmap.md",
+          "line": 101,
+          "end_line": 101,
+          "label": "IDX-01"
+        }
+      ]
+    },
+    {
+      "id": "ui-search",
+      "type": "frontend",
+      "label": "UI: Wyszukiwanie",
+      "sublabel": "pytanie → fragmenty + pozycje",
+      "pos": [
+        40,
+        480
+      ],
+      "size": [
+        220,
+        80
+      ],
+      "tag": "cursor · plan UI-12",
+      "sources": [
+        {
+          "path": "docs/roadmap.md",
+          "line": 108,
+          "end_line": 108,
+          "label": "UI-12"
+        }
+      ]
+    },
+    {
+      "id": "search-api",
+      "type": "backend",
+      "label": "POST /v1/search",
+      "sublabel": "SSE (stage, result) + JSON",
+      "pos": [
+        380,
+        480
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "tag": "codex · plan API-11",
+      "sources": [
+        {
+          "path": "docs/api/search.openapi.yaml",
+          "line": 16,
+          "end_line": 60,
+          "label": "kontrakt"
+        },
+        {
+          "path": "docs/roadmap.md",
+          "line": 107,
+          "end_line": 107,
+          "label": "API-11"
+        }
+      ]
+    },
+    {
+      "id": "retrieval",
+      "type": "backend",
+      "label": "BM25 ‖ kNN → RRF",
+      "sublabel": "osobne listy → RRF · pozycje obu list",
+      "pos": [
+        1100,
+        480
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "tag": "codex · plan IDX-03/04",
+      "sources": [
+        {
+          "path": "docs/roadmap.md",
+          "line": 103,
+          "end_line": 104,
+          "label": "IDX-03, IDX-04"
+        }
+      ]
+    },
+    {
+      "id": "bench",
+      "type": "backend",
+      "label": "ragger-bench run",
+      "sublabel": "golden v1 → hit@k · recall",
+      "pos": [
+        380,
+        660
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "tag": "claude · plan QA-22",
+      "sources": [
+        {
+          "path": "docs/roadmap.md",
+          "line": 114,
+          "end_line": 114,
+          "label": "QA-22"
+        },
+        {
+          "path": "bench/src/ragger_bench/cli.py",
+          "line": 33,
+          "end_line": 60,
+          "label": "dziś: CLI bench"
+        }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Ekran 1 — indeksowanie",
+      "wraps": [
+        "ui-index",
+        "ingest-api",
+        "pipeline",
+        "indexer"
+      ]
+    },
+    {
+      "kind": "region",
+      "label": "Ekran 2 — wyszukiwanie",
+      "wraps": [
+        "ui-search",
+        "search-api",
+        "retrieval"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "upload",
+      "from": "ui-index",
+      "to": "ingest-api",
+      "label": "upload PDF · SSE postęp",
+      "variant": "emphasis"
+    },
+    {
+      "id": "enqueue",
+      "from": "ingest-api",
+      "to": "pipeline",
+      "label": "job per plik",
+      "variant": "emphasis"
+    },
+    {
+      "id": "chunks",
+      "from": "pipeline",
+      "to": "indexer",
+      "label": "chunki + metadane",
+      "variant": "emphasis"
+    },
+    {
+      "id": "jobs",
+      "from": "ingest-api",
+      "to": "sqlite",
+      "label": "job, status, chunki",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "upsert",
+      "from": "indexer",
+      "to": "qdrant",
+      "label": "upsert dense+sparse",
+      "variant": "emphasis",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "embed",
+      "from": "indexer",
+      "to": "openrouter",
+      "label": "embeddingi",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "top"
+    },
+    {
+      "id": "ask",
+      "from": "ui-search",
+      "to": "search-api",
+      "label": "pytanie · SSE wyniki",
+      "variant": "emphasis"
+    },
+    {
+      "id": "query",
+      "from": "search-api",
+      "to": "retrieval",
+      "label": "zapytanie + ACL",
+      "variant": "emphasis"
+    },
+    {
+      "id": "batch",
+      "from": "retrieval",
+      "to": "qdrant",
+      "label": "batch BM25 ‖ kNN",
+      "variant": "emphasis",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "query-embed",
+      "from": "retrieval",
+      "to": "openrouter",
+      "label": "embedding pytania",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "bottom"
+    },
+    {
+      "id": "measure",
+      "from": "bench",
+      "to": "search-api",
+      "label": "golden v1",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Wykonawcy (Podział pracy R0)",
+      "items": [
+        "claude: ingest (API, kolejka, Docling, chunking, SQLite), kontrakty SH-13, bench",
+        "codex: lematy, embeddingi, Qdrant, BM25 ‖ kNN → RRF, /v1/search",
+        "cursor: UI — ekran indeksowania i ekran wyszukiwania"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Stan",
+      "items": [
+        "Dziś działa: Qdrant v1.16.3 w compose, skeleton UI i FastAPI /health, ragger-bench",
+        "Reszta to plan R0 (tag „plan”); kontrakty najpierw w SH-13",
+        "ADR 0001 zaakceptowany (D-112); /v1/search z SSE od R0 (D-114); 403 + log bezpieczeństwa (D-115)"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Ekran indeksowania",
+      "items": [
+        "Upload wielu PDF → job w SQLite → postęp przez SSE",
+        "Lista dokumentów ze statusami → podgląd chunków (sekcja, strona, typ)"
+      ]
+    }
+  ]
+}

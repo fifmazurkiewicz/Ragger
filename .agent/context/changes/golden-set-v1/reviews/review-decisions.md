@@ -121,3 +121,16 @@ Kanoniczny rekord dyspozycji (agent-toolkit `review-decisions`). Widok: `review-
 - Status: verified
 - Follow-up: —
 - Evidence: `bench/tests` — test_ids_already_in_golden_set_are_not_reused; pełny zestaw 84 passed (2026-11-29)
+
+
+## REV-011 — QA-24 poza tabelą roadmapy
+
+- Finding: `implementation-review.md` — Handoff R0
+- Severity: low
+- Impact: correctness
+- Decision: Fix now
+- Owner: Codex
+- Rationale: Zadanie musi pozostać w tabeli Markdown.
+- Status: verified
+- Follow-up: usunięto pustą linię przed QA-24; odświeżono roadmap-kanban.html
+- Evidence: kontrola ciągłości tabeli i `git diff --check` PASS (2026-11-29)

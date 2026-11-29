@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 1.0.0-draft
+  version: 1.0.0
   description: |
     Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera (ADR 0001, D-13, D-71).
-    Status: szkic do potwierdzenia (SH-04, Q-47). Kanoniczny dokument: zmiany wymagają
+    Status: zaakceptowany (Q-49 → D-112, 2026-11-29). Kanoniczny dokument: zmiany wymagają
     aktualizacji tego pliku; test kontraktu (API-01) porównuje go z OpenAPI z FastAPI.
 servers:
   - url: http://127.0.0.1:8000
@@ -49,7 +49,9 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "403":
-          description: Grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego pomijania)
+          description: |
+            Grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego pomijania). Serwer zapisuje
+            log bezpieczeństwa: id klucza albo użytkownika i żądaną grupę, bez treści zapytania (D-115).
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "429": { $ref: "#/components/responses/Error" }
         "503":
@@ -88,7 +90,6 @@ components:
             properties:
               role: { enum: [user, assistant] }
               content: { type: string, maxLength: 4000 }
-        include_stages: { type: boolean, default: false, description: "Pozycje i score'y per etap w wynikach" }
     SearchResponse:
       type: object
       required: [trace_id, query_class, abstain, degraded, results, timings_ms]
@@ -115,7 +116,7 @@ components:
           description: 'Czas per etap, np. {"bm25_knn": 41, "drex": 388, "rerank": 210, "total": 790}'
     Fragment:
       type: object
-      required: [rank, chunk_id, doc_id, title, page, text, score, source]
+      required: [rank, chunk_id, doc_id, title, page, text, score, source, stages]
       properties:
         rank: { type: integer, minimum: 1 }
         chunk_id: { type: string }
@@ -137,7 +138,11 @@ components:
           $ref: "#/components/schemas/Stages"
     Stages:
       type: object
-      description: Tylko gdy include_stages=true (playground, benchmark)
+      required: [bm25, knn, rrf]
+      description: |
+        Zawsze w odpowiedzi (D-113): pozycja i score z listy BM25, z listy kNN i po RRF —
+        widać, co dał każdy retriever. `rank: null` = fragment nie trafił na tę listę.
+        `drex` i `rerank` pojawiają się od R1.
       properties:
         bm25: { $ref: "#/components/schemas/StagePos" }
         knn: { $ref: "#/components/schemas/StagePos" }

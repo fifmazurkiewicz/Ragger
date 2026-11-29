@@ -1,8 +1,9 @@
 # Progress — golden-set-v1
 
 Kanoniczny zapis wykonania. Stan na 2026-11-29: **bezpieczny punkt zatrzymania** —
-właściciel wstrzymał development przez claude (koszty); dalsze decyzje i diagram R0
-przejmuje ragger-codex.
+handoff decyzji właściciela i diagramu R0 zastosowany przez ragger-codex na
+`feat/r0-search`; bez implementacji IDX/API/compose. SH-13 (kontrakty, Claude) nadal
+blokuje pełne R0 search.
 
 | Krok | Status | Notatka |
 |---|---|---|
@@ -15,7 +16,8 @@ przejmuje ragger-codex.
 | Roboczy golden-v1 | Done | D-118: pierwszych 100 poprawnych, `status: draft`, `review_status: pending` |
 | Implementation review | Done | runda 1: 10 ustaleń (`reviews/`); runda 2 (limit kosztu, draft): niezależny agent, 7 ustaleń naprawionych — niżej |
 | Dokumenty + tablica | Done | Q-48 → D-118, QA-04, README, `bench/README.md`, `docs/development.md` (port 8767, `--env-file`) |
-| PR #1 → `main` | Open | CI zielone (gitleaks, backend, frontend, bench); scalenie zablokował klasyfikator uprawnień — czeka na właściciela |
+| PR #1 → `main` / SH-06 | Done | CI zielone (gitleaks, backend, frontend, bench); PR #1 scalony według potwierdzenia właściciela |
+| Handoff decyzji i diagramu R0 | Done | Zastosowano brakujące zmiany patcha z zachowaniem aktualizacji PR #1; D-112…D-117, ADR/OpenAPI/ryzyka/roadmapa; diagram w `docs/architecture/r0-target.*` |
 
 ## Runda 2 przeglądu (niezależny agent) — wszystkie Fix now, verified
 
@@ -32,9 +34,14 @@ Nie zrobione z przeglądu: jawny parametr `reasoning` dla OpenRoutera (API niezw
 ## Niezrobione (przekazane albo czeka na właściciela)
 
 - **Przegląd 150 kandydatów przez właściciela** w `cd bench && uv run ragger-bench review` (http://127.0.0.1:8767; 8766 zajmuje `scripts/roadmap_server.py`), potem `uv run ragger-bench promote` → zweryfikowany golden-v1 (zastępuje roboczy bez `--force`).
-- **Scalenie PR #1** do `main` (merge commit) i SH-06 Done po scaleniu.
-- **Decyzje właściciela z 2026-11-29, NIEZAPISANE w repo — przejmuje ragger-codex:** ADR 0001 zaakceptowany (Q-49), RRF w kodzie z pozycjami obu list, SSE w `/v1/search` od R0, 403 + log bezpieczeństwa, oceny ryzyk (Q-50), ścieżka GUARDRAILS (ING-06, GR-01). Gotowy szkic zmian (nie zastosowany): `handoff/owner-decisions-not-applied.patch` (ADR, OpenAPI, testing-strategy, open-questions, vision D-112…D-117, roadmapa, renderer). Numery D-112…D-117 są zarezerwowane na te decyzje.
-- **Diagram docelowy R0 — przejmuje ragger-codex:** źródło przeszło wszystkie bramki Archify, zostało w `handoff/r0-target.architecture.json` (bez HTML w `docs/`).
 - Wpisy w rejestrze decyzji wymagają aktualizacji po przeglądzie: rozkład `kind` w roboczym secie (32/26/20/12/10) odbiega od planu, bo to pierwsze 100 w kolejności generowania.
 - Archiwizacja zmiany i lekcje do Grafta — po zweryfikowanym golden-v1.
 - Uwaga dla przeglądu: część pytań `abstain` może mieć jednak odpowiedź w korpusie (np. ubezpieczenia podróżne PKO) — sprawdzić w review.
+
+## Weryfikacja handoff R0 — 2026-11-29
+
+- Archify: validate, deliver, check i browser-check PASS (ponowienie poza sandboxem); bez ręcznej oceny wizualnej. Źródło identyczne z handoff.
+- Roadmapa i tablica odświeżone; `git diff --check` PASS. Dedykowany formatter docs nie jest skonfigurowany.
+- Niezależny implementation-review: approve po poprawce tabeli QA-24 (REV-011).
+- Graft `check`: niedostępny, Permission denied również poza sandboxem; użyto skupionych odczytów.
+- IDX-01, API-11 i SH-12 nierozpoczęte; pełne R0 search nadal czeka na SH-13 (Claude).
