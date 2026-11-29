@@ -14,3 +14,5 @@ Brak findings kodu w niezależnym implementation-review. Brak Skip i wyjątków.
   i ponowić pełny nieosłabiony CI. Bez analizy wartości nie orzekamy false positive.
 - Acceptance: pełny CI success; potem roadmap IDX-02/ING-04 z Blocked na Done.
 - Nie zmieniamy obcych katalogów/gałęzi ani zakresu skanu lub allowlist.
+
+Aktualizacja CI-001: verified. Właściciel potwierdził false positive; zaakceptowany cherry-pick 8ba0bad stosuje allowlistę tylko syntetycznego markera. CI 46296494704 success.

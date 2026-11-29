@@ -44,7 +44,7 @@ def test_text_to_both_vectors_visible_retry_and_safe_failure(tmp_path, failure):
             json={
                 "status": "ok",
                 "time": 0,
-                "result": [stored[i] for i in body["ids"]],
+                "result": [stored[i] for i in body["ids"] if i in stored],
             },
         )
 

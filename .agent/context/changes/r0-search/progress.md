@@ -3,7 +3,7 @@
 Specyfikacja i plan: zaakceptowane przez koordynatora (polecenie właściciela).
 
 - [x] Krok 0: cherry-pick 8ba0bad → 3d837fe, wyłącznie syntetyczna allowlista QA24synth.
-- [ ] Krok 1: REV-01 i REV-02, testy real Qdrant.
+- [x] Krok 1: REV-01 i REV-02, testy real Qdrant.
 - [ ] IDX-03: BM25 i kNN top50, ACL.
 - [ ] IDX-04: RRF k=60, wagi 1/1, top30.
 - [ ] IDX-07: debug trace.
@@ -11,3 +11,5 @@ Specyfikacja i plan: zaakceptowane przez koordynatora (polecenie właściciela).
 - [ ] Implementation-review i pełne CI.
 
 Graft check: Permission denied; użyto dokumentacji i focused rg. Bez płatnych wywołań.
+
+Krok 1: 61 PASS (real Qdrant), mypy PASS. Krok 0 CI 46296494704 success.

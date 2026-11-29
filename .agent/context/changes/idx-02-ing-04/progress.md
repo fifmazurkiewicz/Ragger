@@ -25,3 +25,7 @@ Lokalny Gitleaks v8.24.3 na samej historii feat/r0-search: 47 commits, 0 finding
 Pełny zakres po git fetch: 70 commits, 3 findings w 5ff5a537 (tylko origin/feat/r0-qa24).
 Nie zmieniono cudzej gałęzi ani reguł CI/Gitleaks. CI-001 wymaga koordynacji;
 roadmap celowo Blocked zamiast Done do uzyskania zielonego pełnego CI.
+
+## Odblokowanie 2026-11-29
+
+[x] CI-001 rozwiązany: syntetyczne false positives QA24synth, cherry-pick 8ba0bad → 3d837fe. Pełny CI 46296494704 success (4 jobs). Status Done.

@@ -307,3 +307,89 @@ def test_incompatible_collection_is_never_recreated(server_url, mismatch):
             await client.close()
 
     asyncio.run(scenario())
+
+
+@pytest.mark.integration
+def test_other_owner_cannot_replace_existing_chunk(server_url):
+    from ragger.contracts.index import IndexingError
+
+    async def scenario():
+        client = AsyncQdrantClient(url=server_url)
+        name = "test_" + uuid4().hex
+        index = QdrantIndex(client, collection_name=name)
+        original = chunk()
+
+        async def supplied(items):
+            return {c.chunk_id: vectors() for c in items}
+
+        index.vector_provider = supplied
+        try:
+            await index.provision()
+            await index.index_chunks([original])
+            with pytest.raises(IndexingError, match="index_unavailable"):
+                await index.index_chunks(
+                    [original.model_copy(update={"owner_id": "mallory"})]
+                )
+            hits = await index.query(
+                principal=Principal(owner_id="alice", group_ids=()),
+                vector=vectors().dense,
+                using="dense",
+            )
+            assert [p.payload for p in hits] == [original.model_dump(mode="json")]
+            assert (
+                await index.query(
+                    principal=Principal(owner_id="mallory", group_ids=()),
+                    vector=vectors().dense,
+                    using="dense",
+                )
+                == []
+            )
+        finally:
+            await client.delete_collection(name)
+            await client.close()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.integration
+def test_dictionary_epoch_must_match_collection(server_url, tmp_path):
+    from ragger.bm25 import PolishBM25
+    from ragger.contracts.index import IndexingError
+
+    async def scenario():
+        client = AsyncQdrantClient(url=server_url)
+        name = "test_" + uuid4().hex
+        first = PolishBM25(tmp_path / "first.sqlite3")
+        index = QdrantIndex(
+            client, collection_name=name, dictionary_id=first.dictionary_id
+        )
+        try:
+            await index.provision()
+            restarted = QdrantIndex(
+                client,
+                collection_name=name,
+                dictionary_id=PolishBM25(first.path).dictionary_id,
+            )
+            await restarted.provision()
+            assert restarted.ready
+            replacement = PolishBM25(tmp_path / "replacement.sqlite3")
+            wrong = QdrantIndex(
+                client, collection_name=name, dictionary_id=replacement.dictionary_id
+            )
+            with pytest.raises(IndexingError, match="index_unavailable"):
+                await wrong.provision()
+            assert not wrong.ready
+            await index.provision()
+            assert (
+                await index.query(
+                    principal=Principal(owner_id="alice", group_ids=()),
+                    vector=vectors().dense,
+                    using="dense",
+                )
+                == []
+            )
+        finally:
+            await client.delete_collection(name)
+            await client.close()
+
+    asyncio.run(scenario())

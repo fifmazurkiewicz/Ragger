@@ -6,6 +6,7 @@ from collections import Counter
 from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
+from uuid import uuid4
 
 import spacy
 from qdrant_client.models import SparseVector
@@ -55,6 +56,18 @@ class PolishBM25:
                 "lemma TEXT NOT NULL UNIQUE)"
             )
 
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS dictionary_identity (value TEXT NOT NULL)"
+            )
+            identity = db.execute("SELECT value FROM dictionary_identity").fetchone()
+            if identity is None:
+                self.dictionary_id = str(uuid4())
+                db.execute(
+                    "INSERT INTO dictionary_identity VALUES (?)", (self.dictionary_id,)
+                )
+            else:
+                self.dictionary_id = identity[0]
+
     def lemmas(self, text: str) -> list[str]:
         if self._nlp is None:
             self._nlp = load_polish_model()
@@ -83,6 +96,10 @@ class PolishBM25:
                 db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT value FROM metadata").fetchall() != [(METADATA,)]:
                 raise ValueError("BM25 configuration mismatch; reindex required")
+            if db.execute("SELECT value FROM dictionary_identity").fetchall() != [
+                (self.dictionary_id,)
+            ]:
+                raise ValueError("BM25 dictionary mismatch; reindex required")
             for lemma, tf in counts.items():
                 row = db.execute(
                     "SELECT id FROM terms WHERE lemma=?", (lemma,)

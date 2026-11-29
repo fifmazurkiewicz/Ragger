@@ -156,3 +156,7 @@ This checks transport and encoding, not retrieval quality or full PDF ingestion.
 
 Current diagram: [editable source](architecture/idx-02-ing-04.architecture.json),
 [HTML](architecture/idx-02-ing-04.html).
+
+### Bezpieczne powiązanie BM25 i Qdrant
+
+Słownik SQLite ma trwały UUID, a kolekcja Qdrant marker tej samej epoki (bez ACL i bez wektorów, niewidoczny w retrieval). Brak/inna epoka na niepustej kolekcji blokuje provisioning (`index_unavailable`). Przywróć zgodny komplet z backupu; nie usuwaj słownika ani markera w celu obejścia blokady. Starsze niepuste kolekcje bez markera wymagają świadomego reindexu. Na Render słownik musi żyć na trwałym dysku; ten etap nie wdraża Render. R0 dopuszcza jeden writer backendu; przed zapisem z wielu procesów potrzebne owner-scoped ID lub atomowy warunkowy zapis. Retry tego samego owner zachowuje chunk_id; obcy owner jest odrzucany przed kosztem embeddingu.

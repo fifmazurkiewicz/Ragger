@@ -4,6 +4,7 @@ Principal is trusted server context, never a request-body identity. The raw
 client is private; all retrieval exposed here passes through acl_filter.
 """
 
+import asyncio
 import json
 import math
 from collections.abc import Awaitable, Callable, Mapping, Sequence
@@ -21,6 +22,7 @@ from ragger.contracts.index import IndexingError
 
 CONTRACT = json.loads(files("ragger.contracts").joinpath("qdrant.json").read_text())
 COLLECTION = str(CONTRACT["collection_name"])
+DICTIONARY_POINT = "21c81dad-b388-5e81-a4cc-730c0c66bd91"
 
 
 class Principal(BaseModel):
@@ -113,11 +115,14 @@ class QdrantIndex:
         *,
         vector_provider: VectorProvider | None = None,
         collection_name: str = COLLECTION,
+        dictionary_id: str | None = None,
     ) -> None:
         self._client = client
         self.collection_name = collection_name
         self.vector_provider = vector_provider
         self.ready = False
+        self.dictionary_id = dictionary_id
+        self._write_lock = asyncio.Lock()
 
     async def provision(self) -> None:
         """Create or verify; never recreate a mismatching collection."""
@@ -163,9 +168,40 @@ class QdrantIndex:
                 await self._client.create_payload_index(
                     self.collection_name, field, m.PayloadSchemaType(kind), wait=True
                 )
+        if self.dictionary_id is not None:
+            try:
+                marker = await self._client.retrieve(
+                    self.collection_name, [DICTIONARY_POINT]
+                )
+                if marker:
+                    if marker[0].payload != {"bm25_dictionary_id": self.dictionary_id}:
+                        raise IndexingError("index_unavailable")
+                else:
+                    if (
+                        await self._client.count(self.collection_name, exact=True)
+                    ).count:
+                        raise IndexingError("index_unavailable")
+                    await self._client.upsert(
+                        self.collection_name,
+                        [
+                            m.PointStruct(
+                                id=DICTIONARY_POINT,
+                                vector={},
+                                payload={"bm25_dictionary_id": self.dictionary_id},
+                            )
+                        ],
+                        wait=True,
+                    )
+            except Exception:
+                raise IndexingError("index_unavailable") from None
         self.ready = True
 
     async def index_chunks(self, chunks: Sequence[Chunk]) -> None:
+        # R0 has one backend writer. Serialize the owner check and write within it.
+        async with self._write_lock:
+            await self._index_chunks(chunks)
+
+    async def _index_chunks(self, chunks: Sequence[Chunk]) -> None:
         if not chunks:
             return
         chunks = tuple(chunks)
@@ -176,6 +212,20 @@ class QdrantIndex:
             raise IndexingError("index_unavailable")
         if self.vector_provider is None:
             raise IndexingError("embedding_unavailable")
+        try:
+            existing = await self._client.retrieve(
+                self.collection_name,
+                [str(c.chunk_id) for c in chunks],
+                with_payload=True,
+            )
+            owners = {str(c.chunk_id): c.owner_id for c in chunks}
+            if any(
+                not p.payload or p.payload.get("owner_id") != owners[str(p.id)]
+                for p in existing
+            ):
+                raise IndexingError("index_unavailable")
+        except Exception:
+            raise IndexingError("index_unavailable") from None
         try:
             supplied = await self.vector_provider(chunks)
         except Exception:
