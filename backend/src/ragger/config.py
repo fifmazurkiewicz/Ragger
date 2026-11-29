@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr = SecretStr("")
     langfuse_base_url: HttpUrl = HttpUrl("https://cloud.langfuse.com")
     sentry_dsn: SecretStr = SecretStr("")
+    # AUTH-06: HMAC pepper of API-key hashes. Never in SQLite; losing it voids all keys.
+    ragger_api_key_pepper: SecretStr = SecretStr("")
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")

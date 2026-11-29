@@ -4,6 +4,9 @@ version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi[standard-no-fastapi-cloud-cli]>=0.115,<1", "pydantic-settings>=2,<3"]
 
+[project.scripts]
+ragger-admin = "ragger.cli:main"
+
 [tool.uv.sources]
 ragger-docling = { path = "../packages/ragger-docling", editable = true }
 

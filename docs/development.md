@@ -66,3 +66,10 @@ Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `
 Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
 Compose: `docker compose config --no-env-resolution` (or plain `docker compose config` with no credentials set; plain output may include local secrets).
 CI uses frozen uv/npm locks, Python 3.12 and Node 24. Gitleaks scans history without a paid action license. Workflow runs on pushes to main, PRs and manual dispatch (jobs: gitleaks, backend, frontend, bench; actions pinned to commit SHAs). Known blocker: GitHub has created no Actions runs for this repo so far — the owner checks billing / Actions lock (SH-06).
+
+## Klucze API (AUTH-06)
+
+Ustaw lokalnie `RAGGER_API_KEY_PEPPER` (≥32 znaki, np. `openssl rand -hex 32`; nie commituj).
+`cd backend && uv run ragger-admin group create support` →
+`uv run ragger-admin key create --app simplybot --group support --scope read` (klucz pokazany raz) →
+`key list | rotate KEY_ID | revoke KEY_ID`. Dostęp do tras przez `X-API-Key` włącza API-04.

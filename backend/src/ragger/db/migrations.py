@@ -1,0 +1,30 @@
+"""Ordered SQLite migrations tracked by PRAGMA user_version."""
+
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+CONTRACTS = Path(__file__).resolve().parents[1] / "contracts"
+# version -> script; v1 = documents + ingest_jobs (SH-11), v2 = auth (AUTH-01)
+MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (1, "schema.sql"),
+    (2, "auth_schema.sql"),
+)
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    version = int(conn.execute("PRAGMA user_version").fetchone()[0])
+    if (
+        version == 0
+        and conn.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='documents'"
+        ).fetchone()
+    ):
+        version = 1  # database created before versioning
+        conn.execute("PRAGMA user_version=1")
+    for target, script in MIGRATIONS:
+        if target > version:
+            conn.executescript((CONTRACTS / script).read_text())
+            conn.execute(f"PRAGMA user_version={target}")
+    conn.commit()
