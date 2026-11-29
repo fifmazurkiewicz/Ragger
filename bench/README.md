@@ -18,7 +18,12 @@ uv run ragger-bench promote --draft 100   # roboczy set: pierwszych 100 poprawny
 uv run ragger-bench validate golden/golden-v1.yaml [--schema-only]
 uv run ragger-bench run --backend http://127.0.0.1:8000   # ingest + golden → raport w reports/
 uv run ragger-bench run --skip-ingest                      # z corpus/doc_id_map.yaml
+uv run ragger-bench compare --current reports/20260101T120000Z.json   # vs bench/baseline/report.json (albo git main)
+uv run ragger-bench compare --current reports/foo.json --ci         # kod 1 przy regresji (QA-17)
 ```
+
+Tolerancje werdyktu: `baseline/tolerances.yaml` (D-38). Baseline z `main`: zapisz raport referencyjny jako
+`baseline/report.json` po stabilnym przebiegu na golden v1.
 
 Stan 2026-11-29: korpus PKO zaimportowany i wyekstrahowany (119 dokumentów, 660 stron);
 `generate` dał 150 kandydatów w 48 wywołaniach za 0,3727 USD (limit 0,99 USD).

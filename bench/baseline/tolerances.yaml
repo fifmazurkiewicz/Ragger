@@ -1,0 +1,20 @@
+# Tolerancje werdyktu (D-38, docs/quality-vision.md § Werdykt).
+# Regresja metryki: current < baseline - tolerance (metryki „wyżej = lepiej”).
+# latency: regresja gdy current > baseline + tolerance_ms.
+
+default: 0.02
+metrics:
+  hit@1: 0.02
+  hit@5: 0.02
+  hit@10: 0.02
+  recall@1: 0.02
+  recall@5: 0.02
+  recall@10: 0.02
+  recall@30: 0.03
+  mrr: 0.02
+  ndcg@10: 0.02
+  filter_precision: 0.03
+latency_ms:
+  total_p50_ms: 30
+  total_p95_ms: 75
+case_regression_threshold: 3

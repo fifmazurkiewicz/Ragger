@@ -1,10 +1,11 @@
-"""ragger-bench CLI: validate, extract, generate, review, promote, run."""
+"""ragger-bench CLI: validate, extract, generate, review, promote, run, compare."""
 
 from __future__ import annotations
 
 import argparse
 import contextlib
 import datetime as dt
+import json
 import math
 import os
 import re
@@ -214,6 +215,45 @@ def cmd_review(args: argparse.Namespace, paths: Paths) -> int:
     return 0
 
 
+def cmd_compare(args: argparse.Namespace, paths: Paths) -> int:
+    from .compare import (
+        compare_reports,
+        load_run_report,
+        load_tolerances,
+        resolve_baseline_report,
+        write_compare_report,
+    )
+
+    current_path = Path(args.current)
+    if not current_path.is_absolute():
+        current_path = paths.root / current_path
+    try:
+        current = load_run_report(current_path)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"✗ raport bieżący: {exc}", file=sys.stderr)
+        return 2
+    try:
+        baseline, source = resolve_baseline_report(paths, args.baseline, try_git=not args.no_git)
+    except (OSError, ValueError, json.JSONDecodeError, FileNotFoundError) as exc:
+        print(f"✗ baseline: {exc}", file=sys.stderr)
+        return 2
+
+    tol_cfg = load_tolerances(paths)
+    result = compare_reports(baseline, current, tol_cfg=tol_cfg)
+    md_path, json_path = write_compare_report(result, paths.reports_dir)
+    print(
+        f"Werdykt: {result.overall_verdict.value}"
+        + (" — REGRESJA" if result.regression else "")
+        + f" (baseline: {source})"
+    )
+    print(f"Raport: {md_path}\n        {json_path}")
+    if result.case_regressions:
+        print(f"Case'y dobrze→źle: {len(result.case_regressions)}")
+    if args.ci and result.regression:
+        return 1
+    return 0
+
+
 def cmd_run(args: argparse.Namespace, paths: Paths) -> int:
     from .ingest import IngestError
     from .runner import RunConfig, run_benchmark
@@ -344,6 +384,31 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="roboczy set: pierwszych N poprawnych kandydatów, oznaczony jako niezweryfikowany",
     )
+
+    cmp = sub.add_parser(
+        "compare",
+        help="bieżący raport JSON vs baseline — werdykt per etap (QA-08)",
+    )
+    cmp.add_argument(
+        "--current",
+        required=True,
+        help="ścieżka do raportu .json z `run` (względem bench/ lub absolutna)",
+    )
+    cmp.add_argument(
+        "--baseline",
+        default="main",
+        help="main → bench/baseline/report.json lub git:origin/main; inna ścieżka do pliku",
+    )
+    cmp.add_argument(
+        "--no-git",
+        action="store_true",
+        help="nie szukaj baseline w git, gdy brak pliku lokalnego",
+    )
+    cmp.add_argument(
+        "--ci",
+        action="store_true",
+        help="kod wyjścia 1 przy regresji (bramka CI, QA-17)",
+    )
     return p
 
 
@@ -358,6 +423,7 @@ def main(argv: list[str] | None = None) -> int:
         "review": cmd_review,
         "promote": cmd_promote,
         "run": cmd_run,
+        "compare": cmd_compare,
     }
     try:
         return handlers[args.cmd](args, paths)
