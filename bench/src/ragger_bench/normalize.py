@@ -46,7 +46,11 @@ def normalize(text: str) -> str:
 
 def contains_quote(page_text: str, quote: str) -> bool:
     q = normalize(quote)
-    return bool(q) and q in normalize(page_text)
+    if not q:
+        return False
+    # Granice na znormalizowanym tekście: bez podciągów kwot („10 zł” w „110 zł”, „5%” w „1,5%”).
+    pattern = re.compile(rf"(?<![\w,.]){re.escape(q)}(?![\w])")
+    return pattern.search(normalize(page_text)) is not None
 
 
 _WORD = re.compile(r"\w+")

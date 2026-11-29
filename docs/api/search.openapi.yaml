@@ -66,7 +66,8 @@ paths:
             X-Trace-Id:
               schema:
                 type: string
-              description: = trace_id (Langfuse)
+              description: = trace_id; lokalny correlation ID w R0, integracja Langfuse
+                w QA-01.
           content:
             application/json:
               schema:
@@ -98,7 +99,12 @@ paths:
 
                 '
         '400':
-          $ref: '#/components/responses/Error'
+          description: Niepoprawny JSON, parametry lub scope; kod invalid_request/invalid_scope,
+            bez odbicia wejścia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Error'
         '403':
@@ -120,6 +126,15 @@ paths:
                 $ref: '#/components/schemas/Error'
         '406':
           $ref: '#/components/responses/Error'
+      parameters:
+      - name: debug
+        in: query
+        required: false
+        description: Opt-in ślad kandydatów R0 (ID, rank, score, P=null) dla bm25/knn/rrf;
+          bez tekstu. Domyślnie pole trace jest pominięte.
+        schema:
+          type: boolean
+          default: false
 components:
   securitySchemes:
     apiKey:
@@ -175,7 +190,7 @@ components:
           type: array
           maxItems: 5
           description: Ostatnie tury rozmowy do przepisania pytania (D-86); SimplyBot
-            może pominąć
+            może pominąć; R0 przyjmuje, ale nie przepisuje zapytania (router od R2).
           items:
             type: object
             required:
@@ -240,6 +255,9 @@ components:
             type: number
           description: 'Czas per etap, np. {"bm25_knn": 41, "drex": 388, "rerank":
             210, "total": 790}'
+        trace:
+          $ref: '#/components/schemas/SearchTrace'
+          description: Tylko debug=true; request-local, eksport do Langfuse jest QA-01.
     Fragment:
       type: object
       required:
@@ -594,4 +612,63 @@ components:
       - storage_key
       - created_at
       title: Document
+      type: object
+    TraceCandidate:
+      additionalProperties: false
+      properties:
+        chunk_id:
+          title: Chunk Id
+          type: string
+        rank:
+          minimum: 1
+          title: Rank
+          type: integer
+        score:
+          title: Score
+          type: number
+        p_yes:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: P Yes
+        bm25:
+          anyOf:
+          - $ref: '#/components/schemas/StagePos'
+          - type: 'null'
+          default: null
+        knn:
+          anyOf:
+          - $ref: '#/components/schemas/StagePos'
+          - type: 'null'
+          default: null
+      required:
+      - chunk_id
+      - rank
+      - score
+      title: TraceCandidate
+      type: object
+    SearchTrace:
+      additionalProperties: false
+      properties:
+        bm25:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Bm25
+          type: array
+        knn:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Knn
+          type: array
+        rrf:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Rrf
+          type: array
+      required:
+      - bm25
+      - knn
+      - rrf
+      title: SearchTrace
       type: object

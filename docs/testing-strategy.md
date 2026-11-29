@@ -41,12 +41,14 @@ błędów — projekt startuje, więc prawdopodobieństwa są założeniami.
 - `bench/`: pytest (`cd bench && uv run pytest`, 87 testów), ruff, mypy strict. Testy
   jednostkowe i integracyjne na plikach tymczasowych; serwer przeglądu testowany
   przez prawdziwe żądania HTTP na losowym porcie.
-- `backend/`: pytest (3 testy: `/health`, ustawienia), ruff, mypy strict, `uv build`.
+- `backend/`: pytest (39 testów, w tym kontrakty, `/health`, ustawienia i real Qdrant), ruff, mypy strict, `uv build`.
 - `frontend/`: vitest (6 testów `App`), eslint, prettier, `tsc`, `vite build`.
-- Brak testów integracyjnych z Qdrantem i end-to-end — pojawią się w R0 (ingest →
-  `/v1/search`).
-- CI: jeden workflow (gitleaks, backend, frontend, bench), ale GitHub nie tworzy runów
-  (SH-06, blocker po stronie właściciela).
+- IDX-01/AUTH-04: integracyjne testy prawdziwego Qdrant v1.16.3
+  (`QDRANT_TEST_URL`, marker `integration`), ACL dense/sparse, scope abuse,
+  provisioning/mismatch, upsert/retry/visibility. CI wymaga real service container.
+  End-to-end ingest → `/v1/search` pozostaje dalszą częścią R0.
+- CI: jeden workflow (gitleaks, backend, frontend, bench); workflow_dispatch działa
+  (np. run 46236315002 success, 2026-11-29). Backend ma service container Qdrant.
 
 ## 4. Fazy QA
 
@@ -93,3 +95,23 @@ pipeline'u; przed odbiorem R0 obowiązują testy rzeczywistych integracji.
 | UI nie kończy SSE lub myli pozycje retrieverów | średni | wysokie | schematy i przykłady / API-11 + UI-12 |
 | Błędny PDF odrzuca dobrą resztę paczki | średni | średnie | rozłączne upload items / multipart ING-01 |
 | Sekret lub zapytanie trafia do logu odmowy | wysoki | niskie | zamknięty SecurityLog / przechwycenie wyjść QA-24 |
+
+## 9. IDX-01 / AUTH-04
+
+Oceny i scenariusze: `.agent/context/changes/idx-01-auth-04/plan.md`.
+ACL zachowuje wysoki wpływ/średnie prawdopodobieństwo D-116. Sprawdzamy obcy
+owner/group/doc scope, brak principala, niepełny ACL i dozwolony współdzielony
+punkt na rzeczywistych zapytaniach dense oraz sparse. Celowe wyłączenie ACL musi
+powodować błąd testów. Weryfikacja schematu nie może kasować kolekcji z danymi.
+Błędy providera/Qdrant i brak widoczności nie mogą kończyć indeksowania sukcesem.
+
+## 10. IDX-02 / ING-04
+
+Scenariusze i oceny: `.agent/context/changes/idx-02-ing-04/plan.md`.
+Bezpieczne błędy embeddingów, batch/order/cache oraz adapter tekst→oba wektory
+sprawdzamy na `httpx.MockTransport`. Autouse `backend/tests/conftest.py` blokuje
+TCP/DNS; jedynym wyjątkiem są oznaczone testy Qdrant na wybranym porcie loopback.
+Obecność OPENROUTER_API_KEY nigdy nie włącza sieci w pytest. spaCy testuje się
+lokalnie na przypiętym modelu, słownik SQLite w tmp_path (restart i dwie instancje),
+TF na niezależnych oczekiwanych wartościach bez IDF. Osobny, jawnie płatny smoke
+nie jest częścią testów ani CI; usage/koszt zapisujemy w evidence zmiany.

@@ -1,10 +1,13 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Literal
 
+import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
+from qdrant_client import AsyncQdrantClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 
@@ -14,27 +17,74 @@ from ragger.api.ingest import (
     validation_exception_handler,
 )
 from ragger.app_state import build_state
+from ragger.bm25 import PolishBM25
+from ragger.config import Settings
+from ragger.embeddings import OpenRouterEmbeddings
+from ragger.indexing import TextChunkIndexer
+from ragger.logging_safety import install_log_redaction
+from ragger.search import SearchPipeline
+from ragger.search_api import router as search_router
 
 
 class Health(BaseModel):
     status: Literal["ok"] = "ok"
 
 
+async def _build_chunk_indexer(
+    settings: Settings, http: httpx.AsyncClient, client: AsyncQdrantClient
+) -> tuple[TextChunkIndexer, bool, SearchPipeline | None]:
+    embeddings = OpenRouterEmbeddings(
+        http, settings.openrouter_api_key.get_secret_value()
+    )
+    indexer = TextChunkIndexer(
+        client, embeddings, PolishBM25(settings.resolved_bm25_dictionary_path())
+    )
+    search: SearchPipeline | None = None
+    try:
+        await indexer.provision()
+        search = SearchPipeline(indexer, indexer.bm25, embeddings)
+        return indexer, True, search
+    except Exception:
+        logging.getLogger(__name__).warning("index_unavailable")
+        return indexer, False, None
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    state = build_state()
-    state.worker.start()
-    app.state.ragger = state
+    settings = Settings()
+    http = httpx.AsyncClient()
+    qdrant = AsyncQdrantClient(
+        url=str(settings.qdrant_url), timeout=2, check_compatibility=False
+    )
+    restore_logging = None
     try:
-        yield
+        indexer, index_ready, search = await _build_chunk_indexer(
+            settings, http, qdrant
+        )
+        app.state.embeddings = search.embeddings if search else None
+        app.state.index = indexer
+        app.state.index_ready = index_ready
+        app.state.search = search
+        state = build_state(settings, indexer=indexer)
+        restore_logging = install_log_redaction(state.settings)
+        state.worker.start()
+        app.state.ragger = state
+        try:
+            yield
+        finally:
+            await state.worker.stop()
+            state.store.close()
     finally:
-        await state.worker.stop()
-        state.store.close()
+        if restore_logging is not None:
+            restore_logging()
+        await qdrant.close()
+        await http.aclose()
 
 
 def create_app() -> FastAPI:
     application = FastAPI(title="Ragger", lifespan=lifespan)
     application.include_router(ingest_router)
+    application.include_router(search_router)
     application.add_exception_handler(
         RequestValidationError,
         validation_exception_handler,  # type: ignore[arg-type]

@@ -2,10 +2,18 @@
 name = "ragger"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["fastapi[standard-no-fastapi-cloud-cli]>=0.115,<1", "pydantic-settings>=2,<3"]
+dependencies = [
+    "fastapi[standard-no-fastapi-cloud-cli]>=0.115,<1",
+    "httpx>=0.28,<1",
+    "pl-core-news-sm==3.8.0",
+    "pydantic-settings>=2,<3",
+    "qdrant-client==1.16.2",
+    "spacy>=3.8,<3.9",
+]
 
 [tool.uv.sources]
 ragger-docling = { path = "../packages/ragger-docling", editable = true }
+pl-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/pl_core_news_sm-3.8.0/pl_core_news_sm-3.8.0-py3-none-any.whl" }
 
 [build-system]
 requires = ["hatchling"]
@@ -34,3 +42,4 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: requires real Qdrant v1.16.3 via QDRANT_TEST_URL"]

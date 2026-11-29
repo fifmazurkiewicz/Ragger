@@ -46,7 +46,7 @@ Jedno miejsce na sprawy, których agent nie rozstrzyga. Decyzje z opcjami są te
 
 | Sprawa | Gdzie | Co odblokowuje |
 |---|---|---|
-| Przegląd 150 kandydatów (roboczy golden-v1 = pierwszych 100, D-118); cel 80–100 zaakceptowanych | `cd bench && uv run ragger-bench review` → http://127.0.0.1:8767 | zweryfikowany golden-v1 → QA-22 |
+| Przegląd 150 kandydatów (roboczy golden-v1 = pierwsze 40, D-119; właściciel przejrzy całość później); cel 80–100 zaakceptowanych | `cd bench && uv run ragger-bench review` → http://127.0.0.1:8767 | zweryfikowany golden-v1 (QA-22 już odblokowane na roboczym secie) |
 | Akceptacja diagramów | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html`, `r0-target.html` | — |
 
 Rozstrzygnięte 2026-11-29: ADR 0001 (Q-49), oceny ryzyk (Q-50), budżet `generate` (Q-48), budżet latencji (Q-47).
@@ -111,12 +111,12 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | UI-15 | Klient SSE: parser `fetch`+stream, backoff, fallback polling ingestu; POST search SSE; bez `Last-Event-ID` na ingest (snapshot) | Done | 👤 cursor · R0 · P1 · UI-14, SH-13; `feat/r1-ui-sse` · `frontend-spec.md` §4.2 |
 | UI-16 | Shell i nawigacja docelowa (Szukaj, Dokumenty, Jakość, Admin), baner trybu lokalnego, pasek stanu usług | Done | 👤 cursor · R0 · P1 · UI-12; puste stany Jakość/Admin; proxy Qdrant `/qdrant/readyz` |
 | QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`, `kind`) + walidator | Done | 2026-11-29: `bench/` (`ragger-bench validate`), D-105–D-107 |
-| QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | 👤 claude · R0 · 2026-11-29: 150 kandydatów (48 wywołań, $0.3727, budżet < 1 USD); golden-v1 ROBOCZY = pierwszych 100 (`status: draft`, `review_status: pending`, D-118); czeka na przegląd właściciela (`ragger-bench review`, http://127.0.0.1:8767) |
-| QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Planned | 👤 claude · MVP · QA-03 |
+| QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | 👤 claude · R0 · 2026-11-29: 150 kandydatów (48 wywołań, $0.3727, budżet < 1 USD); golden-v1 ROBOCZY = pierwsze 40 (`status: draft`, `review_status: pending`, D-119, zastępuje 100 z D-118); czeka na przegląd właściciela (`ragger-bench review`, http://127.0.0.1:8767) |
+| QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Done | 2026-11-29: `bench/` (`match_evidence`, granice cytatu, `SearchFragment` extra=ignore); niezależny review REV-01…09 |
 | QA-20 | Zebranie dokumentów do pierwszego golden setu | Done | 2026-11-29: golden v1 = tylko PKO BP — 119 PDF / 660 stron w `dane/PKOBP/` (sha256 OK, D-98) |
 | QA-23 | Ekstrakcja Docling korpusu PKO → `bench/corpus/pages/` | Done | 2026-11-29: 119/119 dokumentów, 660 stron (241 z tabelami, 11 prawie pustych → kandydaci na OCR); Docling 2.154.0 |
-| QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | Planned | 👤 claude · R0 · QA-04, QA-05, API-11 |
-| QA-24 | Test: klucze (OpenRouter, Langfuse, Sentry, API) nie trafiają do logów, odpowiedzi API, eventów ani raportów bench — syntetyczny sekret w środowisku, sprawdzenie wyjść | Planned | 👤 claude · R0 · D-116 |
+| QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | In progress | 👤 cursor · R0 · 2026-11-29: część 1 — runner, ingest client, metryki, fake API, testy (sieć zablokowana); część 2 po API-11 na prawdziwym stosie |
+| QA-24 | Test: klucze (OpenRouter, Langfuse, Sentry, API) nie trafiają do logów, odpowiedzi API, eventów ani raportów bench — syntetyczny sekret w środowisku, sprawdzenie wyjść | Done | 2026-11-29: scalone z `feat/r0-qa24` |
 
 ### R1 — przyrost / R1
 

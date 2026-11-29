@@ -28,9 +28,14 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             tables=(),
         )
 
+    from ragger.index.memory import MemoryChunkIndexer
+
     app = create_app()
     with TestClient(app) as test_client:
         state = test_client.app.state.ragger
+        memory_index = MemoryChunkIndexer()
+        state.indexer = memory_index
+        state.worker._indexer = memory_index  # type: ignore[attr-defined]
         state.worker._ingest = stub_ingest  # type: ignore[method-assign]
         yield test_client, state
 
