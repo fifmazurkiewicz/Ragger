@@ -12,7 +12,7 @@ przejmuje ragger-codex.
 | Pakiet `bench/` (validate, import, extract, generate, review, promote) | Done | 108 testów, mypy strict, ruff |
 | Ekstrakcja Docling (QA-23) | Done | 119/119 dokumentów, 660 stron (241 z tabelami, 11 prawie pustych) |
 | Generowanie kandydatów | Done | zgoda < 1 USD (Q-48); 150 kandydatów w 48 wywołaniach, **$0.3727** (wszystkie koszty z `usage.cost` OpenRoutera); księga `bench/golden/spend.yaml`, budżet łączny 0,99 USD, zostaje ~$0.62 |
-| Roboczy golden-v1 | Done | D-118: pierwszych 100 poprawnych, `status: draft`, `review_status: pending` |
+| Roboczy golden-v1 | Done | D-118 → D-119: pierwsze 40 poprawnych (zmiana `chore/golden-v1-40`), `status: draft`, `review_status: pending` |
 | Implementation review | Done | runda 1: 10 ustaleń (`reviews/`); runda 2 (limit kosztu, draft): niezależny agent, 7 ustaleń naprawionych — niżej |
 | Dokumenty + tablica | Done | Q-48 → D-118, QA-04, README, `bench/README.md`, `docs/development.md` (port 8767, `--env-file`) |
 | PR #1 → `main` | Open | CI zielone (gitleaks, backend, frontend, bench); scalenie zablokował klasyfikator uprawnień — czeka na właściciela |
