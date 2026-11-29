@@ -22,6 +22,7 @@ from ragger.config import Settings
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.logging_safety import install_log_redaction
+from ragger.monitoring import capture_unexpected, init_monitoring, shutdown_monitoring
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
 
@@ -67,6 +68,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.search = search
         state = build_state(settings, indexer=indexer)
         restore_logging = install_log_redaction(state.settings)
+        init_monitoring(state.settings)
         state.worker.start()
         app.state.ragger = state
         try:
@@ -75,6 +77,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await state.worker.stop()
             state.store.close()
     finally:
+        shutdown_monitoring()
         if restore_logging is not None:
             restore_logging()
         await qdrant.close()
@@ -94,7 +97,13 @@ def create_app() -> FastAPI:
         StarletteHTTPException,
         starlette_http_exception_handler,  # type: ignore[arg-type]
     )
+    application.add_exception_handler(Exception, _unexpected_handler)
     return application
+
+
+def _unexpected_handler(_request: Request, exc: Exception) -> JSONResponse:
+    capture_unexpected(exc, component="api")
+    return JSONResponse(status_code=500, content={"error": "internal_error"})
 
 
 def _http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:

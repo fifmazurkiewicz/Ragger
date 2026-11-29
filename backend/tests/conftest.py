@@ -5,6 +5,10 @@ import socket
 from urllib.parse import urlsplit
 
 import pytest
+import sentry_sdk
+from sentry_sdk.transport import Transport
+
+from ragger import monitoring
 
 
 @pytest.fixture(autouse=True)
@@ -69,3 +73,16 @@ def server_url():
             pytest.fail("CI requires QDRANT_TEST_URL for real Qdrant integration")
         pytest.skip("Set QDRANT_TEST_URL to an isolated Qdrant v1.16.3")
     return url
+
+
+class _Discard(Transport):
+    def capture_envelope(self, envelope) -> None:  # noqa: ANN001
+        pass
+
+
+@pytest.fixture(autouse=True)
+def _no_sentry_network(monkeypatch: pytest.MonkeyPatch):
+    """OPS-01: no test may ever send to Sentry, even with a synthetic DSN set."""
+    monkeypatch.setattr(monitoring, "_transport", _Discard())
+    yield
+    sentry_sdk.get_global_scope().set_client(None)

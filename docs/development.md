@@ -50,10 +50,17 @@ records URL and sha256 of every PDF. Golden v1 covers PKO BP only (D-98).
 
 `.env.example` documents names only. Optional: create a local `.env` yourself for Compose; never commit it.
 Native backend reads exported environment variables (not implicit dotenv files).
-`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `RAGGER_DATA_DIR`, optional `BM25_DICTIONARY_PATH` are backend-only.
+`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `QDRANT_URL`, `RAGGER_DATA_DIR`, optional `BM25_DICTIONARY_PATH` are backend-only.
 `BACKEND_URL` configures the Vite server proxy, default http://127.0.0.1:8000.
 Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credential variables.
-Embedding HTTP client is initialized at startup; no paid requests occur until indexing/query embedding. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01; configured values alone do not activate telemetry.
+Embedding HTTP client is initialized at startup; no paid requests occur until indexing/query embedding. Langfuse integration remains QA-01. Sentry is enabled only with SENTRY_DSN.
+
+### Sentry (OPS-01, D-42)
+
+Backend only (`ragger/monitoring.py`, official `sentry-sdk`). Disabled while `SENTRY_DSN` is empty — a missing DSN is a production-readiness gap, not an error. `SENTRY_ENVIRONMENT` (default `local`) and `SENTRY_RELEASE` (e.g. git SHA, empty = unset) tag every event.
+Captured: unhandled API exceptions (HTTP 500 `{"error":"internal_error"}`), unhandled and terminal ingest-job failures (`parse_failed`, `ingest_unavailable`), and OpenRouter/Qdrant unavailability (`embedding_unavailable`, `index_unavailable`) as a technical event with only provider name and static code. Bad user input (`invalid_pdf`) is a product state and is not reported.
+Privacy: `before_send` rebuilds each event from an allowlist (exception type, module/function/line, static message code, tags `component|provider|error_code|stage`, release, environment). Exception messages, request data, headers, bodies, local variables, source context, file paths, user, server name and breadcrumbs are never sent. Tracing, profiling, replay and log forwarding are off; no default or auto-enabled integrations.
+Tests (`backend/tests/test_sentry_events.py`) use a capturing transport — no test sends to Sentry (`tests/conftest.py` enforces it). Before enabling a real DSN, repeat the check against the actual outbound event.
 
 ## Ingest (backend)
 

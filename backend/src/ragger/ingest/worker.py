@@ -13,6 +13,11 @@ from ragger.contracts.ingest import JobStatus
 from ragger.ingest import ingest_pdf, structural_chunks
 from ragger.ingest.chunking import ChunkingError
 from ragger.ingest.docling import IngestPdfResult
+from ragger.monitoring import (
+    capture_job_failure,
+    capture_provider_unavailable,
+    capture_unexpected,
+)
 
 if TYPE_CHECKING:
     from ragger.config import Settings
@@ -66,8 +71,9 @@ class IngestWorker:
             job_id = await self._queue.get()
             try:
                 await self._process(job_id)
-            except Exception:
+            except Exception as exc:
                 LOGGER.exception("Unhandled ingest failure for job %s", job_id)
+                capture_unexpected(exc, component="ingest")
                 status = self._store.update_job(
                     job_id, status="failed", error_code="interrupted"
                 )
@@ -108,6 +114,8 @@ class IngestWorker:
                 code = "invalid_pdf"
             else:
                 code = "parse_failed"
+            if code != "invalid_pdf":  # bad input is a product state, not an incident
+                capture_job_failure(code, stage="parsing", exc=exc)
             status = self._store.update_job(job_id, status="failed", error_code=code)
             if status is not None:
                 await self._hub.publish(status)
@@ -135,6 +143,10 @@ class IngestWorker:
         try:
             await self._indexer.index_chunks(chunks)
         except IndexingError as exc:
+            capture_provider_unavailable(
+                "openrouter" if exc.code == "embedding_unavailable" else "qdrant",
+                code=exc.code,
+            )
             status = self._store.update_job(
                 job_id, status="failed", error_code=exc.code
             )

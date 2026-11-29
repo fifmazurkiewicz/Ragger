@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr = SecretStr("")
     langfuse_base_url: HttpUrl = HttpUrl("https://cloud.langfuse.com")
     sentry_dsn: SecretStr = SecretStr("")
+    sentry_environment: str = "local"
+    sentry_release: str = ""
     # Service API key (R3 AUTH); declared now so it is redacted.
     ragger_api_key: SecretStr = SecretStr("")
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
