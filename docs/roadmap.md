@@ -154,8 +154,8 @@ Gotowe, gdy: SimplyBot z kluczem API dostaje fragmenty tylko ze swojej grupy, a 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | API-01 | `POST /search` (SSE: fragmenty po kolejnych etapach) + `trace_id`; OpenAPI jako kontrakt | Planned | 👤 codex · R3 · API-11, AUTH-06; stabilny kontrakt `docs/api/search.openapi.yaml` + SSE + test kontraktu (D-13) |
-| AUTH-01 | Schemat SQLite: users, groups, memberships, documents, ingest_jobs, api_keys; migracje | Planned | 👤 claude · R3 · w R3: `api_keys` + grupy; users/memberships w R4 (D-04) |
-| AUTH-06 | Klucze API per aplikacja przypisane do grup, zakresy `read`/`write`; rotacja, odwołanie, rate limit | Planned | 👤 codex · R3 · AUTH-01; grupy zakładane z CLI, UI w R4 (D-12) |
+| AUTH-01 | Schemat SQLite: users, groups, memberships, documents, ingest_jobs, api_keys; migracje | In progress | 👤 claude · R3 · w R3: `api_keys` + grupy; users/memberships w R4 (D-04) |
+| AUTH-06 | Klucze API per aplikacja przypisane do grup, zakresy `read`/`write`; rotacja, odwołanie, rate limit | In progress | 👤 codex · R3 · AUTH-01; grupy zakładane z CLI, UI w R4 (D-12) |
 | API-04 | Egzekwowanie sesji i kluczy API na wszystkich endpointach | Planned | 👤 codex · R3 (klucze) / R4 (sesje) · AUTH-06 |
 | AUTH-07 | Testy: user nie widzi cudzych dokumentów przez search, answer, MCP ani klucz API | Planned | 👤 claude · R3 (klucze, ACL) / R4 (sesje) · AUTH-04, AUTH-06 |
 

@@ -17,6 +17,7 @@ from ragger.api.ingest import (
     validation_exception_handler,
 )
 from ragger.app_state import build_state
+from ragger.auth.keys import ApiKeyService
 from ragger.bm25 import PolishBM25
 from ragger.config import Settings
 from ragger.embeddings import OpenRouterEmbeddings
@@ -67,6 +68,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.search = search
         state = build_state(settings, indexer=indexer)
         restore_logging = install_log_redaction(state.settings)
+        pepper = settings.ragger_api_key_pepper.get_secret_value()
+        app.state.api_keys = (
+            ApiKeyService(settings.sqlite_path(), pepper) if pepper else None
+        )
         state.worker.start()
         app.state.ragger = state
         try:
@@ -74,6 +79,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         finally:
             await state.worker.stop()
             state.store.close()
+            if app.state.api_keys is not None:
+                app.state.api_keys.close()
     finally:
         if restore_logging is not None:
             restore_logging()
@@ -99,7 +106,9 @@ def create_app() -> FastAPI:
 
 def _http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
     if isinstance(exc.detail, dict):
-        return JSONResponse(status_code=exc.status_code, content=exc.detail)
+        return JSONResponse(
+            status_code=exc.status_code, content=exc.detail, headers=exc.headers
+        )
     return JSONResponse(
         status_code=exc.status_code,
         content={"error": "error", "detail": str(exc.detail)},

@@ -11,14 +11,15 @@ info:
     aktualizacji tego pliku; test kontraktu (API-01) porównuje go z OpenAPI z FastAPI.
 
 
-    R0: principal serwerowy local, bez kluczy. Domyślny Accept/*/* = JSON; SSE przez
+    Faza B: principal aplikacji z Authorization Bearer; scope read, grupy z bazy. Domyślny Accept/*/* = JSON; SSE przez
     fetch POST.
 
     '
 servers:
 - url: http://127.0.0.1:8000
   description: lokalnie (D-17)
-security: []
+security:
+- ApiKeyBearer: []
 paths:
   /v1/search:
     post:
@@ -36,7 +37,7 @@ paths:
                   query: ile kosztuje wypłata z bankomatu za granicą
                   scope:
                     group_ids:
-                    - banki-toip
+                    - simplybot
                   top_k: 5
       responses:
         '200':
@@ -106,9 +107,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '401':
-          $ref: '#/components/responses/Error'
+          description: Brak/zły/odwołany Bearer; invalid_api_key, bez informacji o istnieniu klucza.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error' 
         '403':
-          description: "Grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego\
+          description: "insufficient_scope (brak read/grup) albo grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego\
             \ pomijania). Serwer zapisuje\nlog bezpieczeństwa: id klucza albo użytkownika\
             \ i żądaną grupę, bez treści zapytania (D-115).\n Przed startem SSE. Allowlist\
             \ logu: SecurityLog; nigdy query, PDF, nagłówki ani sekrety."
@@ -129,7 +139,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          description: Qdrant niedostępny — bez niego nie ma wyniku
+          description: Qdrant niedostępny (index_unavailable) lub brak konfiguracji AUTH (auth_unavailable)
           content:
             application/json:
               schema:
@@ -147,16 +157,10 @@ paths:
           default: false
 components:
   securitySchemes:
-    apiKey:
-      type: apiKey
-      in: header
-      name: X-API-Key
-      description: Klucz aplikacji przypisany do grup (D-12)
-    session:
-      type: apiKey
-      in: cookie
-      name: ragger_session
-      description: Sesja UI (D-01)
+    ApiKeyBearer:
+      type: http
+      scheme: bearer
+      description: Klucz aplikacji z zakresem read; bez legacy X-API-Key i bez sesji UI.
   responses:
     Error:
       description: Błąd

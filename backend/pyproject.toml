@@ -11,6 +11,9 @@ dependencies = [
     "spacy>=3.8,<3.9",
 ]
 
+[project.scripts]
+ragger-admin = "ragger.cli:main"
+
 [tool.uv.sources]
 ragger-docling = { path = "../packages/ragger-docling", editable = true }
 pl-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/pl_core_news_sm-3.8.0/pl_core_news_sm-3.8.0-py3-none-any.whl" }

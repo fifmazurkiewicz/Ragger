@@ -27,12 +27,16 @@ DICTIONARY_POINT = "21c81dad-b388-5e81-a4cc-730c0c66bd91"
 
 class Principal(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
-    owner_id: str = Field(min_length=1)
+    owner_id: str | None = Field(default=None, min_length=1)
     group_ids: tuple[str, ...]
+    kind: Literal["local", "user", "api_key"] = "user"
+    id: str | None = None
 
     @model_validator(mode="after")
     def identifiers(self) -> Self:
-        if not self.owner_id.strip() or any(not g.strip() for g in self.group_ids):
+        if (self.owner_id is not None and not self.owner_id.strip()) or any(
+            not g.strip() for g in self.group_ids
+        ):
             raise ValueError("empty ACL identifier")
         return self
 
@@ -48,15 +52,21 @@ def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Fil
     """(owner OR groups) AND scope; incomplete ACL never grants access."""
     if principal is None:
         raise PermissionError("principal_required")
-    allowed: list[m.Condition] = [
-        m.FieldCondition(key="owner_id", match=m.MatchValue(value=principal.owner_id))
-    ]
+    allowed: list[m.Condition] = []
+    if principal.owner_id is not None:
+        allowed.append(
+            m.FieldCondition(
+                key="owner_id", match=m.MatchValue(value=principal.owner_id)
+            )
+        )
     if principal.group_ids:
         allowed.append(
             m.FieldCondition(
                 key="group_ids", match=m.MatchAny(any=list(principal.group_ids))
             )
         )
+    if not allowed:
+        raise PermissionError("principal_has_no_grants")
     required: list[m.Condition] = [m.Filter(should=allowed)]
     if scope is not None:
         if scope.owner_id is not None:

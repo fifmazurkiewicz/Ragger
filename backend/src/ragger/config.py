@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import HttpUrl, SecretStr
+from pydantic import Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +13,10 @@ class Settings(BaseSettings):
     langfuse_secret_key: SecretStr = SecretStr("")
     langfuse_base_url: HttpUrl = HttpUrl("https://cloud.langfuse.com")
     sentry_dsn: SecretStr = SecretStr("")
+    # AUTH-06: HMAC pepper of API-key hashes. Never in SQLite; losing it voids all keys.
+    ragger_api_key_pepper: SecretStr = SecretStr("")
+    # AUTH-06: seconds a rotated key keeps working (no-downtime key switch).
+    ragger_api_key_rotation_grace_seconds: int = Field(default=300, ge=0)
     # Service API key (R3 AUTH); declared now so it is redacted.
     ragger_api_key: SecretStr = SecretStr("")
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
