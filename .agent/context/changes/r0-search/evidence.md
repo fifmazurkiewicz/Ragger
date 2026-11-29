@@ -34,3 +34,17 @@ Red: stage_trace nie istnieje. Green: 3 focused tests PASS, lint/mypy PASS.
 | debug_trace_has_all_candidates_positions_without_content | wszystkie listy i pozycje, null P, empty trace, brak tekstu | utrata listy lub payload tekstowy w trace |
 
 Ślad jest obiektem request-local, emitowanym wyłącznie opt-in debug. QA-01 Langfuse pozostaje osobnym zadaniem; żadnej nowej telemetrii ani zapisu treści do logów.
+
+## API-11
+Red: brak search_api. Green: 90 PASS z prawdziwym Qdrant; ruff check, format, mypy src, uv build PASS. Helper secret_leak.py przeniesiony byte-for-byte z origin/feat/r0-qa24 (bez zmian cudzej gałęzi). Żadnych płatnych żądań. FastAPI StreamingResponse sprawdzony w oficjalnej dokumentacji: https://fastapi.tiangolo.com/advanced/custom-response/ .
+
+| Test | Zachowanie | Regresja |
+|---|---|---|
+| search_json_sse_acl_scope_and_debug[False/True] | ingest tekstu przez TextChunkIndexer → real Qdrant → API, obce 70 punktów wykluczone, współdzielone widoczne, scope, debug, JSON/SSE, fallback | pominięcie ACL/ranków, zła serializacja, brak fallback |
+| accept_negotiation | JSON domyślny, SSE, q=0 i 406 | proste substring matching akceptuje wykluczony typ |
+| search_error_and_forbidden_log_never_leak_secrets[retrieval/result × JSON/SSE] | safe terminal error przed/po stage, 403 przed streamem, dokładna allowlista logu, helper QA24 log/stdout/HTTP/SSE | ujawnienie exception/traceback, result po error, query w logu |
+| search_rejects_invalid_input | długości, top_k, history, brak tożsamości w body | brak walidacji granicy |
+| validation_error_does_not_echo_secret | błędne pole/sekret nie odbite w 400 | domyślny FastAPI input echo |
+| runtime_matches_search_contract_required_fields_and_bounds | wymagane pola i limity kontraktu + media/statusy runtime | drift required/limit/status |
+
+Pełna równość OpenAPI (semantyka wszystkich pól) pozostaje API-01, test R0 obejmuje wymagane pola, limity i statusy. R0 history świadomie bez rewrite. Sentry/QA-01 to istniejące luki gotowości, nie włączono telemetryki.

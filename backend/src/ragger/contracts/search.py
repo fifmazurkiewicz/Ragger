@@ -1,12 +1,27 @@
 """Search response positions and opt-in R0 candidate trace."""
 
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
+from typing import Literal, Self
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    FiniteFloat,
+    field_validator,
+    model_validator,
+)
 
 
 class StagePos(BaseModel):
     model_config = ConfigDict(extra="forbid")
     rank: int | None = Field(ge=1)
     score: FiniteFloat | None
+
+    @model_validator(mode="after")
+    def paired(self) -> Self:
+        if (self.rank is None) != (self.score is None):
+            raise ValueError("rank and score must be paired")
+        return self
 
 
 class TraceCandidate(BaseModel):
@@ -24,3 +39,84 @@ class SearchTrace(BaseModel):
     bm25: list[TraceCandidate]
     knn: list[TraceCandidate]
     rrf: list[TraceCandidate]
+
+
+class SearchScope(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    group_ids: list[str] | None = Field(default=None, max_length=50)
+    doc_ids: list[str] | None = Field(default=None, max_length=200)
+
+    @field_validator("group_ids")
+    @classmethod
+    def nonblank_groups(cls, values: list[str] | None) -> list[str] | None:
+        if values is not None and any(not v.strip() for v in values):
+            raise ValueError("blank group")
+        return values
+
+
+class HistoryTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=4000)
+
+
+class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    query: str = Field(min_length=1, max_length=2000)
+    scope: SearchScope | None = None
+    top_k: int = Field(default=5, ge=1, le=30, strict=True)
+    history: list[HistoryTurn] = Field(default_factory=list, max_length=5)
+
+    @field_validator("query")
+    @classmethod
+    def nonblank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("blank query")
+        return value
+
+
+class Stages(BaseModel):
+    bm25: StagePos
+    knn: StagePos
+    rrf: StagePos
+
+
+class Source(BaseModel):
+    label: str
+    url: str | None = None
+
+
+class Fragment(BaseModel):
+    rank: int = Field(ge=1)
+    chunk_id: str
+    doc_id: str
+    title: str
+    page: int = Field(ge=1)
+    page_end: int | None = None
+    section: str | None = None
+    text: str
+    score: FiniteFloat
+    source: Source
+    stages: Stages
+
+
+class SearchResponse(BaseModel):
+    trace_id: str
+    query_class: Literal["retrieve"]
+    rewritten_query: str | None = None
+    message: str | None = None
+    abstain: bool
+    degraded: list[Literal["embedding_unavailable"]]
+    results: list[Fragment]
+    timings_ms: dict[str, float]
+    trace: SearchTrace | None = None
+
+
+class StageEvent(BaseModel):
+    stage: Literal["bm25_knn", "rrf"]
+    elapsed_ms: float = Field(ge=0)
+    candidates: int = Field(ge=0)
+
+
+class Error(BaseModel):
+    error: str
+    trace_id: str

@@ -160,3 +160,15 @@ Current diagram: [editable source](architecture/idx-02-ing-04.architecture.json)
 ### Bezpieczne powiązanie BM25 i Qdrant
 
 Słownik SQLite ma trwały UUID, a kolekcja Qdrant marker tej samej epoki (bez ACL i bez wektorów, niewidoczny w retrieval). Brak/inna epoka na niepustej kolekcji blokuje provisioning (`index_unavailable`). Przywróć zgodny komplet z backupu; nie usuwaj słownika ani markera w celu obejścia blokady. Starsze niepuste kolekcje bez markera wymagają świadomego reindexu. Na Render słownik musi żyć na trwałym dysku; ten etap nie wdraża Render. R0 dopuszcza jeden writer backendu; przed zapisem z wielu procesów potrzebne owner-scoped ID lub atomowy warunkowy zapis. Retry tego samego owner zachowuje chunk_id; obcy owner jest odrzucany przed kosztem embeddingu.
+
+### Wyszukiwanie R0
+
+`POST /v1/search` domyślnie zwraca JSON. `Accept: text/event-stream` daje `stage` bm25_knn, `stage` rrf, jeden `result` i EOF. Błąd po rozpoczęciu streamu daje `error` i EOF (bez result). Nie ma replay; nie ponawiamy automatycznie płatnych żądań. Nieobsługiwany Accept → 406. Błędne wejście → 400 bez odbijania danych; niedostępny indeks → JSON 503 albo SSE error po 200.
+
+BM25 top50 i kNN top50 używają filtra ACL przed ograniczeniem list, następnie RRF k=60, wagi 1/1 → top30; `top_k` 1..30 (domyślnie 5). Każdy fragment ma `stages.bm25/knn/rrf` z rank i score; brak na liście to oba null. Niedostępny embedding daje BM25 i `degraded=[embedding_unavailable]`, bez pomijania błędów Qdrant. Puste wyniki → abstain=true. History (max5) jest przyjmowane, ale R0 nie przepisuje pytania.
+
+Principal pochodzi z serwera (R0 local, bez grup). Ciało nie ustawia owner ani uprawnień. Scope tylko zawęża; grupa spoza principala daje 403 przed SSE i log z allowlistą SecurityLog, bez pytania i dokumentów. Dla R0 filtruj własne dokumenty przez doc_ids; nadawanie grup użytkownikom jest poza R0.
+
+`?debug=true` dodaje obiekt `trace` ze wszystkimi kandydatami bm25/knn/rrf i pozycjami obu list po fuzji, bez tekstu. Domyślnie trace jest pominięty. X-Trace-Id zgadza się z trace_id. R0 używa lokalnego correlation ID; eksport śladów do Langfuse pozostaje QA-01. Sentry SDK/ingestion nie są dodawane do istniejącego local-only kontraktu; brak monitoringu pozostaje produkcyjną luką gotowości.
+
+Weryfikacja bez kosztów: `cd backend`, następnie `QDRANT_TEST_URL=http://127.0.0.1:16333 uv run pytest`. Testy API korzystają z prawdziwego Qdrant w losowych kolekcjach i httpx.MockTransport wyłącznie na granicy embeddingów.

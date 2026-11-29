@@ -13,6 +13,8 @@ from ragger.config import Settings
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.qdrant import QdrantIndex
+from ragger.search import SearchPipeline
+from ragger.search_api import router as search_router
 
 
 @asynccontextmanager
@@ -29,6 +31,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     index = QdrantIndex(client)
     app.state.index = index
     app.state.index_ready = False
+    app.state.search = None
     try:
         try:
             index = TextChunkIndexer(
@@ -36,6 +39,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             )
             app.state.index = index
             app.state.bm25 = index.bm25
+            app.state.search = SearchPipeline(index, index.bm25, embeddings)
             await index.provision()
             app.state.index_ready = True
         except Exception:
@@ -48,6 +52,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Ragger", lifespan=lifespan)
+app.include_router(search_router)
 
 
 class Health(BaseModel):
