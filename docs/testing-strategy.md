@@ -43,8 +43,10 @@ błędów — projekt startuje, więc prawdopodobieństwa są założeniami.
   przez prawdziwe żądania HTTP na losowym porcie.
 - `backend/`: pytest (3 testy: `/health`, ustawienia), ruff, mypy strict, `uv build`.
 - `frontend/`: vitest (6 testów `App`), eslint, prettier, `tsc`, `vite build`.
-- Brak testów integracyjnych z Qdrantem i end-to-end — pojawią się w R0 (ingest →
-  `/v1/search`).
+- IDX-01/AUTH-04: integracyjne testy prawdziwego Qdrant v1.16.3
+  (`QDRANT_TEST_URL`, marker `integration`), ACL dense/sparse, scope abuse,
+  provisioning/mismatch, upsert/retry/visibility. CI wymaga real service container.
+  End-to-end ingest → `/v1/search` pozostaje dalszą częścią R0.
 - CI: jeden workflow (gitleaks, backend, frontend, bench), ale GitHub nie tworzy runów
   (SH-06, blocker po stronie właściciela).
 
@@ -93,3 +95,12 @@ pipeline'u; przed odbiorem R0 obowiązują testy rzeczywistych integracji.
 | UI nie kończy SSE lub myli pozycje retrieverów | średni | wysokie | schematy i przykłady / API-11 + UI-12 |
 | Błędny PDF odrzuca dobrą resztę paczki | średni | średnie | rozłączne upload items / multipart ING-01 |
 | Sekret lub zapytanie trafia do logu odmowy | wysoki | niskie | zamknięty SecurityLog / przechwycenie wyjść QA-24 |
+
+## 9. IDX-01 / AUTH-04
+
+Oceny i scenariusze: `.agent/context/changes/idx-01-auth-04/plan.md`.
+ACL zachowuje wysoki wpływ/średnie prawdopodobieństwo D-116. Sprawdzamy obcy
+owner/group/doc scope, brak principala, niepełny ACL i dozwolony współdzielony
+punkt na rzeczywistych zapytaniach dense oraz sparse. Celowe wyłączenie ACL musi
+powodować błąd testów. Weryfikacja schematu nie może kasować kolekcji z danymi.
+Błędy providera/Qdrant i brak widoczności nie mogą kończyć indeksowania sukcesem.

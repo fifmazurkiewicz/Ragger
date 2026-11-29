@@ -13,7 +13,11 @@ In `backend/`: `uv sync --frozen`, then `uv run uvicorn ragger.main:app --host 1
 In `frontend/`: `npm ci`, then `npm run dev`. Open http://127.0.0.1:5173.
 Vite proxies `/health` to port 8000; no browser CORS configuration needed.
 `GET /health` → `200 {"status":"ok"}` is process liveness, not Qdrant/provider readiness.
-No credentials, Qdrant or Docker are needed for this check. UI request times out after 5 seconds.
+No credentials, Qdrant or Docker are needed for this check. Startup attempts
+idempotent Qdrant provisioning; if unavailable or incompatible, liveness still
+works and `app.state.index_ready` is false. The index adapter refuses reads/writes
+until successfully provisioned. Restart after restoring Qdrant; no silent retries.
+UI request times out after 5 seconds.
 
 ## Compose
 
@@ -53,3 +57,45 @@ Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `
 Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
 Compose: `docker compose config --no-env-resolution` (or plain `docker compose config` with no credentials set; plain output may include local secrets).
 CI uses frozen uv/npm locks, Python 3.12 and Node 24. Gitleaks scans history without a paid action license. Workflow runs on pushes to main, PRs and manual dispatch (jobs: gitleaks, backend, frontend, bench; actions pinned to commit SHAs). Known blocker: GitHub has created no Actions runs for this repo so far — the owner checks billing / Actions lock (SH-06).
+
+## Qdrant adapter (IDX-01 / AUTH-04)
+
+`qdrant-client==1.16.2` is pinned for server v1.16.3 (same minor). FastAPI lifespan
+creates/verifies `ragger_chunks_v1` from `contracts/qdrant.json`, adds missing
+payload indexes, refuses incompatible vectors/index types or extra indexes, and
+never deletes/recreates existing data. Client closes on shutdown. Startup failure
+logs only `index_unavailable`, without SDK exception strings or payloads.
+
+`ragger.qdrant.QdrantIndex` implements `ChunkIndexer.index_chunks(chunks)`.
+Set its `vector_provider` to an async callable accepting `Sequence[Chunk]` and
+returning `Mapping[UUID, ChunkVectors]` with exactly the input chunk IDs. Supply
+1024 finite, nonzero dense values and sparse term weights **without IDF**.
+No embeddings/tokenizer/BM25 provider is implemented here (IDX-02 / ING-04).
+Empty batches do nothing; duplicate IDs and invalid vectors fail before writing.
+Upsert uses chunk_id, `wait=True`, then retrieves all IDs/payloads/both vectors to
+confirm visibility. Failures return `IndexingError`; partial writes may survive,
+and retrying the same IDs overwrites them. This is not atomic document replacement.
+
+All application retrieval uses `QdrantIndex.query(principal=..., vector=...,
+using="dense"|"sparse", scope=...)`. `Principal` comes from trusted server context
+(R0: `owner_id="local", group_ids=()`), never from request identity fields.
+`acl_filter` combines owner OR groups, requires both ACL fields and ANDs scope.
+`Scope` can narrow doc IDs, groups, owner; empty lists match nothing. Missing
+principal raises `PermissionError` before any network request. No arbitrary
+caller-supplied Qdrant filter or unfiltered application retrieve is exposed.
+The internal retrieve after upsert is write acknowledgement, not a read endpoint.
+API-level foreign-group 403/security log remains API-11 (no routes in this task).
+
+Tests use real Qdrant, never the client's local/in-memory mode:
+
+```sh
+docker run -d --name ragger-idx01-test -p 127.0.0.1:16333:6333 qdrant/qdrant:v1.16.3
+cd backend
+QDRANT_TEST_URL=http://127.0.0.1:16333 uv run pytest
+```
+
+Use an isolated test server: tests create/delete only random `test_*` collections;
+startup smoke additionally provisions the fixed contract collection without deletion.
+Without `QDRANT_TEST_URL` integration tests skip locally; in CI missing URL fails.
+CI supplies Qdrant v1.16.3 as a service container, waits for `/readyz`, and runs all
+tests, including marker `integration`. No credentials or paid API calls are used.

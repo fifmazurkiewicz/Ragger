@@ -2,7 +2,11 @@
 name = "ragger"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["fastapi[standard-no-fastapi-cloud-cli]>=0.115,<1", "pydantic-settings>=2,<3"]
+dependencies = [
+    "fastapi[standard-no-fastapi-cloud-cli]>=0.115,<1",
+    "pydantic-settings>=2,<3",
+    "qdrant-client==1.16.2",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -26,3 +30,4 @@ strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: requires real Qdrant v1.16.3 via QDRANT_TEST_URL"]

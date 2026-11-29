@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from ragger.main import app
@@ -5,8 +6,61 @@ from ragger.main import app
 
 def test_health_reports_liveness_without_exposing_secrets(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-provider-key")
+    monkeypatch.setenv("QDRANT_URL", "http://127.0.0.1:1")
     with TestClient(app) as client:
         response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
     assert "synthetic-provider-key" not in response.text
+
+
+def test_startup_without_qdrant_preserves_liveness_and_denies_index(monkeypatch):
+    import asyncio
+
+    from ragger.contracts.index import IndexingError
+    from ragger.qdrant import Principal
+
+    monkeypatch.setenv("QDRANT_URL", "http://127.0.0.1:1")
+    with TestClient(app) as client:
+        assert client.get("/health").json() == {"status": "ok"}
+        assert not app.state.index_ready
+        with pytest.raises(IndexingError):
+            asyncio.run(
+                app.state.index.query(
+                    principal=Principal(owner_id="local", group_ids=()),
+                    vector=[1.0] * 1024,
+                    using="dense",
+                )
+            )
+
+
+@pytest.mark.integration
+def test_startup_provisions_and_reuses_contract_collection(monkeypatch):
+    import os
+
+    server_url = os.environ.get("QDRANT_TEST_URL")
+    if not server_url:
+        if os.environ.get("CI"):
+            pytest.fail("CI requires QDRANT_TEST_URL")
+        pytest.skip("requires real Qdrant")
+    from qdrant_client import QdrantClient
+
+    monkeypatch.setenv("QDRANT_URL", server_url)
+    for _ in range(2):
+        with TestClient(app) as client:
+            assert client.get("/health").status_code == 200
+            assert app.state.index_ready
+            assert app.state.index.ready
+    qdrant = QdrantClient(url=server_url)
+    try:
+        info = qdrant.get_collection("ragger_chunks_v1")
+        assert set(info.payload_schema) == {
+            "doc_id",
+            "owner_id",
+            "group_ids",
+            "content_hash",
+            "page",
+        }
+
+    finally:
+        qdrant.close()

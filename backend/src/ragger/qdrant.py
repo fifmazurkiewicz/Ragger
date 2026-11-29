@@ -1,0 +1,246 @@
+"""Qdrant boundary: contract provisioning, externally supplied vectors and ACL.
+
+Principal is trusted server context, never a request-body identity. The raw
+client is private; all retrieval exposed here passes through acl_filter.
+"""
+
+import json
+import math
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from importlib.resources import files
+from typing import Literal, Self
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+from qdrant_client import AsyncQdrantClient
+from qdrant_client import models as m
+from qdrant_client.http.exceptions import UnexpectedResponse
+
+from ragger.contracts.chunks import Chunk
+from ragger.contracts.index import IndexingError
+
+CONTRACT = json.loads(files("ragger.contracts").joinpath("qdrant.json").read_text())
+COLLECTION = str(CONTRACT["collection_name"])
+
+
+class Principal(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    owner_id: str = Field(min_length=1)
+    group_ids: tuple[str, ...]
+
+    @model_validator(mode="after")
+    def identifiers(self) -> Self:
+        if not self.owner_id.strip() or any(not g.strip() for g in self.group_ids):
+            raise ValueError("empty ACL identifier")
+        return self
+
+
+class Scope(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
+    owner_id: str | None = None
+    group_ids: tuple[str, ...] | None = None
+    doc_ids: tuple[UUID, ...] | None = None
+
+
+def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Filter:
+    """(owner OR groups) AND scope; incomplete ACL never grants access."""
+    if principal is None:
+        raise PermissionError("principal_required")
+    allowed: list[m.Condition] = [
+        m.FieldCondition(key="owner_id", match=m.MatchValue(value=principal.owner_id))
+    ]
+    if principal.group_ids:
+        allowed.append(
+            m.FieldCondition(
+                key="group_ids", match=m.MatchAny(any=list(principal.group_ids))
+            )
+        )
+    required: list[m.Condition] = [m.Filter(should=allowed)]
+    if scope is not None:
+        if scope.owner_id is not None:
+            required.append(
+                m.FieldCondition(
+                    key="owner_id", match=m.MatchValue(value=scope.owner_id)
+                )
+            )
+        for key, values in (("group_ids", scope.group_ids), ("doc_id", scope.doc_ids)):
+            if values is not None:
+                required.append(
+                    m.FieldCondition(
+                        key=key, match=m.MatchAny(any=[str(v) for v in values])
+                    )
+                )
+    required.append(
+        m.FieldCondition(key="group_ids", values_count=m.ValuesCount(gte=0))
+    )
+    return m.Filter(
+        must=required,
+        must_not=[
+            m.IsNullCondition(is_null=m.PayloadField(key="owner_id")),
+            m.IsEmptyCondition(is_empty=m.PayloadField(key="owner_id")),
+            m.IsNullCondition(is_null=m.PayloadField(key="group_ids")),
+        ],
+    )
+
+
+class ChunkVectors(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    dense: list[float] = Field(min_length=1024, max_length=1024)
+    sparse: m.SparseVector
+
+    @model_validator(mode="after")
+    def valid(self) -> Self:
+        if not all(math.isfinite(v) for v in self.dense) or not any(self.dense):
+            raise ValueError("invalid dense vector")
+        ids, values = self.sparse.indices, self.sparse.values
+        if (
+            len(ids) != len(values)
+            or len(set(ids)) != len(ids)
+            or any(i < 0 or i > 2**32 - 1 for i in ids)
+            or not all(math.isfinite(v) and v >= 0 for v in values)
+        ):
+            raise ValueError("invalid sparse vector")
+        return self
+
+
+VectorProvider = Callable[[Sequence[Chunk]], Awaitable[Mapping[UUID, ChunkVectors]]]
+
+
+class QdrantIndex:
+    def __init__(
+        self,
+        client: AsyncQdrantClient,
+        *,
+        vector_provider: VectorProvider | None = None,
+        collection_name: str = COLLECTION,
+    ) -> None:
+        self._client = client
+        self.collection_name = collection_name
+        self.vector_provider = vector_provider
+        self.ready = False
+
+    async def provision(self) -> None:
+        """Create or verify; never recreate a mismatching collection."""
+        self.ready = False
+        if not await self._client.collection_exists(self.collection_name):
+            try:
+                await self._client.create_collection(
+                    self.collection_name,
+                    vectors_config={
+                        k: m.VectorParams(**v) for k, v in CONTRACT["vectors"].items()
+                    },
+                    sparse_vectors_config={
+                        k: m.SparseVectorParams(**v)
+                        for k, v in CONTRACT["sparse_vectors"].items()
+                    },
+                )
+            except UnexpectedResponse as exc:
+                # Concurrent backend startup may have created the same collection.
+                if exc.status_code != 409:
+                    raise
+        info = await self._client.get_collection(self.collection_name)
+        dense = info.config.params.vectors
+        sparse = info.config.params.sparse_vectors
+        if (
+            not isinstance(dense, dict)
+            or set(dense) != {"dense"}
+            or dense["dense"].size != CONTRACT["vectors"]["dense"]["size"]
+            or dense["dense"].distance != m.Distance.COSINE
+            or dense["dense"].multivector_config is not None
+            or sparse is None
+            or set(sparse) != {"sparse"}
+            or sparse["sparse"].modifier != m.Modifier.IDF
+        ):
+            raise ValueError("collection schema mismatch")
+        for field, kind in CONTRACT["payload_indexes"].items():
+            existing = info.payload_schema.get(field)
+            if existing is not None and existing.data_type.value != kind:
+                raise ValueError("payload schema mismatch")
+        if set(info.payload_schema) - set(CONTRACT["payload_indexes"]):
+            raise ValueError("unexpected payload schema")
+        for field, kind in CONTRACT["payload_indexes"].items():
+            if field not in info.payload_schema:
+                await self._client.create_payload_index(
+                    self.collection_name, field, m.PayloadSchemaType(kind), wait=True
+                )
+        self.ready = True
+
+    async def index_chunks(self, chunks: Sequence[Chunk]) -> None:
+        if not chunks:
+            return
+        chunks = tuple(chunks)
+        ids = {c.chunk_id for c in chunks}
+        if len(ids) != len(chunks):
+            raise ValueError("duplicate chunk IDs")
+        if not self.ready:
+            raise IndexingError("index_unavailable")
+        if self.vector_provider is None:
+            raise IndexingError("embedding_unavailable")
+        try:
+            supplied = await self.vector_provider(chunks)
+        except Exception:
+            raise IndexingError("embedding_unavailable") from None
+        if set(supplied) != ids:
+            raise ValueError("vector IDs must match chunk IDs")
+        # Revalidate even mutable SDK vectors supplied by a trusted provider.
+        vectors = {
+            key: ChunkVectors.model_validate(value.model_dump())
+            for key, value in supplied.items()
+        }
+        points = [
+            m.PointStruct(
+                id=str(c.chunk_id),
+                payload=c.model_dump(mode="json"),
+                vector={
+                    "dense": vectors[c.chunk_id].dense,
+                    "sparse": vectors[c.chunk_id].sparse,
+                },
+            )
+            for c in chunks
+        ]
+        try:
+            result = await self._client.upsert(self.collection_name, points, wait=True)
+            if result.status != m.UpdateStatus.COMPLETED:
+                raise IndexingError("index_unavailable")
+            # Retrieve is internal write acknowledgement, never exposed as a read API.
+            visible = await self._client.retrieve(
+                self.collection_name,
+                [str(c.chunk_id) for c in chunks],
+                with_payload=True,
+                with_vectors=True,
+            )
+            by_id = {str(p.id): p for p in visible}
+            for point in points:
+                actual = by_id.get(str(point.id))
+                if (
+                    actual is None
+                    or actual.payload != point.payload
+                    or not isinstance(actual.vector, dict)
+                    or set(actual.vector) != {"dense", "sparse"}
+                ):
+                    raise IndexingError("index_unavailable")
+        except Exception:
+            raise IndexingError("index_unavailable") from None
+
+    async def query(
+        self,
+        *,
+        principal: Principal | None,
+        vector: list[float] | m.SparseVector,
+        using: Literal["dense", "sparse"],
+        scope: Scope | None = None,
+        limit: int = 20,
+    ) -> list[m.ScoredPoint]:
+        query_filter = acl_filter(principal, scope)
+        if not self.ready:
+            raise IndexingError("index_unavailable")
+        result = await self._client.query_points(
+            self.collection_name,
+            query=vector,
+            using=using,
+            query_filter=query_filter,
+            limit=limit,
+            with_payload=True,
+            with_vectors=False,
+        )
+        return result.points
