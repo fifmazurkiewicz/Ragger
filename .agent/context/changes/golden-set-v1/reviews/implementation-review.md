@@ -20,3 +20,15 @@ Outcome of round 1: **revise** → all findings fixed (see `review-decisions.md`
 Verified OK by reviewer: atomic writes, manifest-only `/api/page`, 127.0.0.1 bind,
 JSON + Origin CSRF guard, no key in errors, CI validate loop keeps exit status,
 G1/G2/G3/G5/G7 behavioral depth.
+
+
+## Handoff R0 — 2026-11-29
+
+Niezależny przegląd przez świeżego agenta (read-only), zakres: diff względem HEAD
+po scaleniu PR #1 oraz nowe `docs/architecture/r0-target.*`.
+Jedno ustalenie low: pusta linia oddzielała QA-24 od tabeli roadmapy.
+Poprawione (REV-011); wynik: **approve**. Brak zmian implementacji IDX/API/compose.
+Decyzje Q-49/Q-50 i D-112…D-117 zgodne z handoff; Q-48/D-118 zachowane.
+Archify validate/deliver/check/browser-check PASS po ponowieniu poza sandboxem;
+bez ręcznej oceny wizualnej. `git diff --check` i regeneracja roadmapy PASS.
+Graft niedostępny (Permission denied). Brak dedykowanego checka formatowania docs.

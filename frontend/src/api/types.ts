@@ -1,0 +1,120 @@
+/** Typy z docs/api/search.openapi.yaml i docs/api/ingest.openapi.yaml (SH-13). */
+
+export type ApiError = {
+  error: string;
+  detail?: string | null;
+  trace_id?: string | null;
+};
+
+export type SearchRequest = {
+  query: string;
+  scope?: { group_ids?: string[]; doc_ids?: string[] };
+  top_k?: number;
+  include_stages?: boolean;
+};
+
+export type StagePos = {
+  rank: number | null;
+  score: number | null;
+};
+
+export type Stages = {
+  bm25?: StagePos;
+  knn?: StagePos;
+  rrf?: StagePos;
+};
+
+export type Fragment = {
+  rank: number;
+  chunk_id: string;
+  doc_id: string;
+  title: string;
+  page: number;
+  page_end?: number | null;
+  section?: string | null;
+  text: string;
+  score: number;
+  source: { label: string; url?: string | null };
+  stages?: Stages;
+};
+
+export type SearchResponse = {
+  trace_id: string;
+  query_class: "retrieve" | "decompose" | "clarify" | "refuse";
+  rewritten_query?: string | null;
+  abstain: boolean;
+  message?: string | null;
+  degraded: Array<
+    | "router_timeout"
+    | "embedding_unavailable"
+    | "drex_skipped"
+    | "rerank_skipped"
+  >;
+  results: Fragment[];
+  timings_ms: Record<string, number>;
+};
+
+export type StageEvent = {
+  stage: "router" | "bm25_knn" | "rrf" | "drex" | "rerank";
+  elapsed_ms: number;
+  candidates: number;
+};
+
+export type QueuedUploadItem = {
+  filename: string;
+  status: "queued";
+  doc_id: string;
+  job_id: string;
+};
+
+export type RejectedUploadItem = {
+  filename: string;
+  status: "rejected";
+  error: ApiError;
+};
+
+export type DocumentUploadItem = QueuedUploadItem | RejectedUploadItem;
+
+export type DocumentUploadResponse = {
+  batch_id: string;
+  items: DocumentUploadItem[];
+};
+
+export type IngestJobStatus = {
+  job_id: string;
+  batch_id: string;
+  doc_id: string;
+  status:
+    "queued" | "parsing" | "chunking" | "indexing" | "completed" | "failed";
+  chunks_count: number;
+  error_code:
+    | "invalid_pdf"
+    | "parse_failed"
+    | "index_unavailable"
+    | "embedding_unavailable"
+    | "interrupted"
+    | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DocumentChunk = {
+  chunk_id: string;
+  doc_id: string;
+  title: string;
+  page: number;
+  page_end: number | null;
+  section: string | null;
+  path: string;
+  kind: "text" | "table";
+  text: string;
+  content_hash: string;
+  owner_id: string;
+  group_ids: string[];
+};
+
+export type DocumentChunksResponse = {
+  doc_id: string;
+  items: DocumentChunk[];
+  next_offset: number | null;
+};
