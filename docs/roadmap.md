@@ -107,6 +107,9 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Planned | 👤 codex · R0 · IDX-01; jeden lokalny właściciel, pole i filtr od pierwszego dnia; **obowiązkowy test integracyjny na prawdziwym Qdrant z próbą cudzego `owner_id`/`group_id`** (D-02, D-116) |
 | API-11 | `POST /v1/search` w R0: SSE od startu (`text/event-stream`: zdarzenia `stage` + `result`, D-114) i JSON jako drugi tryb; BM25 ‖ kNN → RRF w kodzie, w każdym fragmencie pozycje i score z list BM25, kNN i RRF (D-113); grupa spoza uprawnień → 403 + log bezpieczeństwa (D-115); bez klucza (localhost) | Planned | 👤 codex · R0 · IDX-04 |
 | UI-12 | Widok R0: upload PDF, status ingestu (SSE), lista chunków dokumentu, pytanie → wyniki strumieniowane z `/v1/search` (SSE) z pozycjami i score BM25 / kNN / RRF | In progress | 👤 cursor · R0 · domknięcie luk verification UI-12 (scope, mock config, SSE limit, wyścig chunków); search do API-11; `feat/r0-ui` PR #5 |
+| UI-14 | Podział `App.tsx` na features, `api/http.ts` z `ApiError`, `AbortController` na zapytaniach, współdzielony mock API (dev + testy) zgodny z OpenAPI | Done | 👤 cursor · R0 · P1 · UI-12; `feat/r1-ui-shell` · spec `docs/ux/frontend-spec.md` §7–8 |
+| UI-15 | Klient SSE: parser `fetch`+stream, backoff, fallback polling ingestu; POST search SSE; bez `Last-Event-ID` na ingest (snapshot) | Done | 👤 cursor · R0 · P1 · UI-14, SH-13; `feat/r1-ui-sse` · `frontend-spec.md` §4.2 |
+| UI-16 | Shell i nawigacja docelowa (Szukaj, Dokumenty, Jakość, Admin), baner trybu lokalnego, pasek stanu usług | Done | 👤 cursor · R0 · P1 · UI-12; puste stany Jakość/Admin; proxy Qdrant `/qdrant/readyz` |
 | QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`, `kind`) + walidator | Done | 2026-11-29: `bench/` (`ragger-bench validate`), D-105–D-107 |
 | QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | 👤 claude · R0 · 2026-11-29: 150 kandydatów (48 wywołań, $0.3727, budżet < 1 USD); golden-v1 ROBOCZY = pierwsze 40 (`status: draft`, `review_status: pending`, D-119, zastępuje 100 z D-118); czeka na przegląd właściciela (`ragger-bench review`, http://127.0.0.1:8767) |
 | QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Done | 2026-11-29: `bench/` (`match_evidence`, granice cytatu, `SearchFragment` extra=ignore); niezależny review REV-01…09 |
@@ -126,7 +129,7 @@ Gotowe, gdy: To samo zapytanie przechodzi przez Drex Max i Cohere, a bench pokaz
 | IDX-08 | Budżety czasu i fallbacki: bez Drex Max → Cohere na top 30; bez Cohere → kolejność Drex Max/RRF; oznaczenie w trace'ie | Planned | 👤 codex · MVP · IDX-06 |
 | QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Planned | 👤 claude · MVP · QA-05, IDX-07 |
 | QA-07 | Metryki deterministyczne per etap: hit@1/5/10, recall@k, MRR, nDCG@10, precyzja filtra Drex Max, latencja, koszt | Planned | 👤 claude · MVP · QA-06 |
-| UI-13 | Lejek etapów w UI wyszukiwania: kto odpadł na Drex Max (P(tak)), pozycja po Cohere, fallbacki | Planned | 👤 cursor · R1 · IDX-07, IDX-06 |
+| UI-13 | Lejek etapów w UI wyszukiwania: kto odpadł na Drex Max (P(tak)), pozycja po Cohere, fallbacki | Done | 👤 cursor · R1 · IDX-07, IDX-06 |
 | QA-08 | Werdykt per etap vs baseline z `main` (tolerancje, ≥3 case'y dobrze→źle) i raport z listą case'ów | Planned | 👤 claude · MVP · QA-07 (D-38) |
 
 ### R2 — przyrost / R2

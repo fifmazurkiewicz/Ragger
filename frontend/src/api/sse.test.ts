@@ -1,8 +1,8 @@
-import { expect, it } from "vitest";
-import { readSseFrames } from "./sse";
+import { describe, expect, it } from "vitest";
+import { parseSseBlock, readSseFrames, sseReconnectDelayMs } from "./sse";
 
 async function collect(stream: ReadableStream<Uint8Array>) {
-  const out: { event: string; data: string }[] = [];
+  const out: { event: string; data: string; id?: string }[] = [];
   for await (const frame of readSseFrames(stream)) {
     out.push(frame);
   }
@@ -53,6 +53,27 @@ it("flushes trailing frame without final delimiter", async () => {
   const frames = await collect(streamFromString(body));
   expect(frames).toHaveLength(1);
   expect(frames[0]?.event).toBe("result");
+});
+
+it("parses id field when present", async () => {
+  const body = 'id: 42\nevent: status\ndata: {"status":"queued"}\n\n';
+  const frames = await collect(streamFromString(body));
+  expect(frames[0]?.id).toBe("42");
+});
+
+it("ignores id-only comments block", () => {
+  expect(parseSseBlock(": heartbeat\n")).toBeNull();
+});
+
+it("parseSseBlock returns null for event without data", () => {
+  expect(parseSseBlock("event: status\n")).toBeNull();
+});
+
+describe("sseReconnectDelayMs", () => {
+  it("grows with attempt index", () => {
+    expect(sseReconnectDelayMs(1)).toBeGreaterThanOrEqual(1000);
+    expect(sseReconnectDelayMs(4)).toBeGreaterThanOrEqual(8000);
+  });
 });
 
 it("parses frames split across chunk reads", async () => {

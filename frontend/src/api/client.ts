@@ -1,4 +1,10 @@
-import { readSseFrames } from "./sse";
+import { fetchJson, httpFetch, HttpError, parseApiError } from "./http";
+import {
+  MAX_SSE_RECONNECT_ATTEMPTS,
+  readSseFrames,
+  sleep,
+  sseReconnectDelayMs,
+} from "./sse";
 import type {
   ApiError,
   DocumentChunksResponse,
@@ -9,26 +15,7 @@ import type {
   StageEvent,
 } from "./types";
 
-export class HttpError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly body?: ApiError,
-  ) {
-    super(message);
-    this.name = "HttpError";
-  }
-}
-
-async function parseApiError(response: Response): Promise<ApiError | null> {
-  const text = await response.text();
-  if (!text) return null;
-  try {
-    return JSON.parse(text) as ApiError;
-  } catch {
-    return { error: `http_${response.status}`, detail: text };
-  }
-}
+export { HttpError } from "./http";
 
 async function parseJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -85,31 +72,127 @@ function formatStreamApiError(err: ApiError, httpStatus: number): HttpError {
 export async function fetchHealth(
   signal?: AbortSignal,
 ): Promise<{ status: string }> {
-  const response = await fetch("/health", { signal });
-  return parseJson(response);
+  return fetchJson<{ status: string }>("/health", { signal });
+}
+
+const QDRANT_READYZ_PATH = "/qdrant/readyz";
+
+export async function fetchQdrantReady(
+  signal?: AbortSignal,
+): Promise<{ status: "ok" | "down" }> {
+  if (import.meta.env.MODE === "test") {
+    return { status: "ok" };
+  }
+  try {
+    const response = await httpFetch(QDRANT_READYZ_PATH, { signal });
+    return { status: response.ok ? "ok" : "down" };
+  } catch {
+    return { status: "down" };
+  }
 }
 
 export async function uploadDocuments(
   files: File[],
+  signal?: AbortSignal,
 ): Promise<DocumentUploadResponse> {
   const form = new FormData();
   for (const file of files) {
     form.append("files[]", file);
   }
-  const response = await fetch("/v1/documents", {
+  const response = await httpFetch("/v1/documents", {
     method: "POST",
     body: form,
+    signal,
   });
   return parseJson(response);
 }
 
-export async function getIngestJob(jobId: string): Promise<IngestJobStatus> {
-  const response = await fetch(`/v1/jobs/${encodeURIComponent(jobId)}`);
-  return parseJson(response);
+export async function getIngestJob(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<IngestJobStatus> {
+  return fetchJson<IngestJobStatus>(`/v1/jobs/${encodeURIComponent(jobId)}`, {
+    signal,
+  });
 }
 
-/** Po tylu zdarzeniach CONNECTING bez odzyskania połączenia kończymy SSE z błędem. */
-export const MAX_SSE_CONNECTING_ATTEMPTS = 12;
+export { MAX_SSE_CONNECTING_ATTEMPTS, MAX_SSE_RECONNECT_ATTEMPTS } from "./sse";
+
+const TERMINAL_INGEST = new Set<IngestJobStatus["status"]>([
+  "completed",
+  "failed",
+]);
+
+const POLL_INTERVAL_START_MS = 1500;
+const POLL_INTERVAL_MAX_MS = 5000;
+
+function jobEventsUrl(jobId: string): string {
+  return `/v1/jobs/${encodeURIComponent(jobId)}/events`;
+}
+
+async function pollJobUntilTerminal(
+  jobId: string,
+  onStatus: (status: IngestJobStatus) => void,
+  onError: (message: string) => void,
+  onReconnecting: (() => void) | undefined,
+  signal: AbortSignal,
+): Promise<void> {
+  let interval = POLL_INTERVAL_START_MS;
+  while (!signal.aborted) {
+    onReconnecting?.();
+    try {
+      const status = await getIngestJob(jobId, signal);
+      onStatus(status);
+      if (TERMINAL_INGEST.has(status.status)) return;
+    } catch (error) {
+      if (signal.aborted) return;
+      const message =
+        error instanceof HttpError
+          ? (error.body?.detail ?? error.message)
+          : error instanceof Error
+            ? error.message
+            : "Polling statusu ingestu nie powiódł się.";
+      onError(message);
+      return;
+    }
+    await sleep(interval, signal);
+    interval = Math.min(interval * 2, POLL_INTERVAL_MAX_MS);
+  }
+}
+
+async function consumeIngestSse(
+  response: Response,
+  onStatus: (status: IngestJobStatus) => void,
+  onError: (message: string) => void,
+): Promise<"terminal" | "eof" | "error"> {
+  if (!response.body) {
+    onError("Brak strumienia SSE ingestu.");
+    return "error";
+  }
+  for await (const frame of readSseFrames(response.body)) {
+    if (frame.event === "status") {
+      try {
+        const status = parseJsonFrame<IngestJobStatus>(frame.data, "status");
+        onStatus(status);
+        if (TERMINAL_INGEST.has(status.status)) return "terminal";
+      } catch {
+        onError("Nieprawidłowa ramka statusu ingestu.");
+        return "error";
+      }
+    } else if (frame.event === "error") {
+      try {
+        const body = parseJsonFrame<ApiError>(frame.data, "error");
+        onError(body.detail ?? body.error ?? "Błąd strumienia ingestu.");
+      } catch (error) {
+        onError(
+          error instanceof Error ? error.message : "Błąd strumienia ingestu.",
+        );
+      }
+      return "error";
+    }
+  }
+  return "eof";
+}
 
 export function watchJobEvents(
   jobId: string,
@@ -117,62 +200,68 @@ export function watchJobEvents(
   onError: (message: string) => void,
   onReconnecting?: () => void,
 ): () => void {
-  const url = `/v1/jobs/${encodeURIComponent(jobId)}/events`;
-  const source = new EventSource(url);
-  let connectingAttempts = 0;
+  const controller = new AbortController();
+  let reconnectAttempts = 0;
 
-  const onStatusEvent = (ev: Event) => {
-    connectingAttempts = 0;
-    const msg = ev as MessageEvent<string>;
-    try {
-      onStatus(parseJsonFrame<IngestJobStatus>(msg.data, "status"));
-    } catch {
-      onError("Nieprawidłowa ramka statusu ingestu.");
-      source.close();
-    }
+  const stop = () => {
+    controller.abort();
   };
 
-  const onStreamErrorEvent = (ev: Event) => {
-    if (ev instanceof MessageEvent) {
+  const run = async () => {
+    const { signal } = controller;
+    while (!signal.aborted) {
       try {
-        const body = parseJsonFrame<ApiError>(String(ev.data), "error");
-        onError(body.detail ?? body.error ?? "Błąd strumienia ingestu.");
+        const response = await httpFetch(jobEventsUrl(jobId), {
+          headers: { Accept: "text/event-stream" },
+          signal,
+        });
+        if (!response.ok) {
+          const body = await parseApiError(response);
+          throw new HttpError(
+            body?.detail ?? body?.error ?? `HTTP ${response.status}`,
+            response.status,
+            body ?? undefined,
+          );
+        }
+        reconnectAttempts = 0;
+        const outcome = await consumeIngestSse(response, onStatus, onError);
+        if (outcome === "terminal" || outcome === "error") return;
+        if (signal.aborted) return;
       } catch (error) {
-        onError(
-          error instanceof Error ? error.message : "Błąd strumienia ingestu.",
-        );
+        if (signal.aborted) return;
+        if (error instanceof HttpError && error.status === 404) {
+          onError(
+            `Połączenie SSE zakończone (job ${jobId}). Dokument mógł zostać usunięty lub wygasnąć.`,
+          );
+          return;
+        }
+        reconnectAttempts += 1;
+        if (reconnectAttempts >= MAX_SSE_RECONNECT_ATTEMPTS) {
+          try {
+            await pollJobUntilTerminal(
+              jobId,
+              onStatus,
+              onError,
+              onReconnecting,
+              signal,
+            );
+          } catch {
+            /* abort */
+          }
+          return;
+        }
+        onReconnecting?.();
+        try {
+          await sleep(sseReconnectDelayMs(reconnectAttempts), signal);
+        } catch {
+          return;
+        }
       }
-      source.close();
-      return;
-    }
-    if (source.readyState === EventSource.CLOSED) {
-      onError(
-        `Połączenie SSE zakończone (job ${jobId}). Dokument mógł zostać usunięty lub wygasnąć.`,
-      );
-      source.close();
-      return;
-    }
-    if (source.readyState === EventSource.CONNECTING) {
-      connectingAttempts += 1;
-      if (connectingAttempts >= MAX_SSE_CONNECTING_ATTEMPTS) {
-        onError(
-          `Nie udało się przywrócić połączenia SSE (job ${jobId}) po ${MAX_SSE_CONNECTING_ATTEMPTS} próbach.`,
-        );
-        source.close();
-        return;
-      }
-      onReconnecting?.();
     }
   };
 
-  source.addEventListener("status", onStatusEvent);
-  source.addEventListener("error", onStreamErrorEvent);
-
-  return () => {
-    source.removeEventListener("status", onStatusEvent);
-    source.removeEventListener("error", onStreamErrorEvent);
-    source.close();
-  };
+  void run();
+  return stop;
 }
 
 export async function getDocumentChunks(
@@ -185,7 +274,7 @@ export async function getDocumentChunks(
     offset: String(offset),
     limit: String(limit),
   });
-  const response = await fetch(
+  const response = await httpFetch(
     `/v1/documents/${encodeURIComponent(docId)}/chunks?${params}`,
     { signal },
   );
@@ -201,7 +290,7 @@ export async function searchDocuments(
   body: SearchRequest,
   signal?: AbortSignal,
 ): Promise<SearchStreamResult> {
-  const response = await fetch("/v1/search", {
+  const response = await httpFetch("/v1/search", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
