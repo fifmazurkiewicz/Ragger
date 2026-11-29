@@ -18,6 +18,7 @@ class JobStatus(BaseModel):
         Literal[
             "invalid_pdf",
             "parse_failed",
+            "ingest_unavailable",
             "index_unavailable",
             "embedding_unavailable",
             "interrupted",

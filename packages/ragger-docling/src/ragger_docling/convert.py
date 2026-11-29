@@ -53,11 +53,9 @@ def tables_markdown(document: DoclingDocument) -> list[tuple[int, int | None, st
                 last = max(valid)
                 page_end: int | None = last if last > first else None
             else:
-                first = 1
-                page_end = None
+                raise ValueError("table has no valid page in provenance")
         else:
-            first = 1
-            page_end = None
+            raise ValueError("table has no provenance")
         md = table.export_to_markdown(doc=document)
         out.append((first, page_end, str(md)))
     return out

@@ -75,6 +75,20 @@ def test_pipe_line_without_separator_is_text_not_table() -> None:
     assert any("| not table" in c.text for c in chunks)
 
 
+def test_multi_page_text_chunk_uses_start_page() -> None:
+    shared = "Paragraph shared across pages here"
+    pages = {
+        3: f"{shared}\nOnly on page three",
+        4: f"{shared}\nOnly on page four",
+    }
+    md = f"# T\n\n{shared}\nOnly on page four"
+    ingested = IngestPdfResult(markdown=md, pages=pages, tables=())
+    chunks = structural_chunks(DOC_ID, ingested, title="Doc")
+    body = next(c for c in chunks if c.kind == "text" and "page four" in c.text)
+    assert body.page == 3
+    assert body.page_end == 4
+
+
 def test_repeated_line_uses_monotonic_page_cursor() -> None:
     repeated = "Repeated footer line here"
     pages = {
@@ -92,7 +106,8 @@ def test_repeated_line_uses_monotonic_page_cursor() -> None:
     chunks = structural_chunks(DOC_ID, ingested, title="Doc")
     text = [c for c in chunks if c.kind == "text"]
     third = next(c for c in text if "page three" in c.text)
-    assert third.page == 3
+    assert third.page == 2
+    assert third.page_end == 3
 
 
 def test_explicit_title_keeps_first_heading_section() -> None:

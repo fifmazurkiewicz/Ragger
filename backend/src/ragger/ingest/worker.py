@@ -94,10 +94,21 @@ class IngestWorker:
             ingested: IngestPdfResult = await asyncio.to_thread(
                 self._ingest, path, ocr=False
             )
-        except Exception:
-            status = self._store.update_job(
-                job_id, status="failed", error_code="parse_failed"
+        except Exception as exc:
+            LOGGER.warning(
+                "Ingest parse failure for job %s (%s)",
+                job_id,
+                type(exc).__name__,
             )
+            if isinstance(exc, ImportError) or (
+                isinstance(exc, RuntimeError) and "Docling" in str(exc)
+            ):
+                code = "ingest_unavailable"
+            elif isinstance(exc, FileNotFoundError):
+                code = "invalid_pdf"
+            else:
+                code = "parse_failed"
+            status = self._store.update_job(job_id, status="failed", error_code=code)
             if status is not None:
                 await self._hub.publish(status)
             return

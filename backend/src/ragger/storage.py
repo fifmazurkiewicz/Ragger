@@ -38,7 +38,13 @@ def validate_pdf_upload(
 ) -> str | None:
     """Return rejection error code, or None when the file may be queued."""
     name = Path(filename).name
-    if not name or name != filename or "/" in filename or "\\" in filename:
+    if (
+        not name
+        or name in (".", "..")
+        or name != filename
+        or "/" in filename
+        or "\\" in filename
+    ):
         return "invalid_pdf"
     if content_type and content_type.split(";", 1)[0].strip().lower() != MIME_PDF:
         return "invalid_pdf"
@@ -51,3 +57,9 @@ def write_pdf(settings: Settings, doc_id: UUID, body: bytes) -> Path:
     path = pdf_storage_path(settings, doc_id)
     path.write_bytes(body)
     return path
+
+
+def remove_pdf(settings: Settings, doc_id: UUID) -> None:
+    path = pdf_storage_path(settings, doc_id)
+    if path.is_file():
+        path.unlink()

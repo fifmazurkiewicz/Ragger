@@ -5,10 +5,14 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 
 from ragger.api.ingest import router as ingest_router
-from ragger.api.ingest import validation_exception_handler
+from ragger.api.ingest import (
+    starlette_http_exception_handler,
+    validation_exception_handler,
+)
 from ragger.app_state import build_state
 
 
@@ -36,6 +40,10 @@ def create_app() -> FastAPI:
         validation_exception_handler,  # type: ignore[arg-type]
     )
     application.add_exception_handler(HTTPException, _http_exception_handler)  # type: ignore[arg-type]
+    application.add_exception_handler(
+        StarletteHTTPException,
+        starlette_http_exception_handler,  # type: ignore[arg-type]
+    )
     return application
 
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -40,6 +41,7 @@ class IngestStore:
         self._conn = sqlite3.connect(path, check_same_thread=False)
         self._conn.execute("PRAGMA foreign_keys=ON")
         self._conn.row_factory = sqlite3.Row
+        self._lock = threading.Lock()
 
     def init_schema(self) -> None:
         row = self._conn.execute(
@@ -51,6 +53,39 @@ class IngestStore:
 
     def close(self) -> None:
         self._conn.close()
+
+    def fail_incomplete_jobs(self) -> int:
+        """Mark jobs interrupted by process restart (in-memory queue/index lost)."""
+        updated_at = _iso(utc_now())
+        counts: list[int] = []
+
+        def work() -> None:
+            cur = self._conn.execute(
+                """
+                UPDATE ingest_jobs
+                SET status = 'failed', error_code = 'interrupted', updated_at = ?
+                WHERE status IN ('queued', 'parsing', 'chunking', 'indexing')
+                """,
+                (updated_at,),
+            )
+            counts.append(cur.rowcount)
+
+        self._run_tx(work)
+        return counts[0] if counts else 0
+
+    def latest_job_for_doc(self, doc_id: UUID) -> JobStatus | None:
+        row = self._conn.execute(
+            """
+            SELECT * FROM ingest_jobs
+            WHERE doc_id = ?
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (str(doc_id),),
+        ).fetchone()
+        if row is None:
+            return None
+        return _row_to_status(row)
 
     def queue_document(
         self,
@@ -145,7 +180,11 @@ class IngestStore:
         key = str(row["storage_key"])
         resolved = (data_dir / key).resolve()
         base = data_dir.resolve()
-        if not str(resolved).startswith(str(base)) or ".." in key:
+        try:
+            resolved.relative_to(base)
+        except ValueError:
+            return None
+        if ".." in key:
             return None
         return resolved
 
@@ -177,12 +216,13 @@ class IngestStore:
         return self.get_job(job_id)
 
     def _run_tx(self, fn: Callable[[], None]) -> None:
-        try:
-            fn()
-            self._conn.commit()
-        except Exception:
-            self._conn.rollback()
-            raise
+        with self._lock:
+            try:
+                fn()
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
 
 
 def _row_to_status(row: sqlite3.Row) -> JobStatus:
