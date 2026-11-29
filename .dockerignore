@@ -1,0 +1,17 @@
+# Repo-root build context (backend/Dockerfile). Mirrors backend/.dockerignore + monorepo noise.
+.git
+.github
+.agent
+.worktrees
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+dane
+bench
+frontend
+.env*
+*.md
+!backend/README.md
