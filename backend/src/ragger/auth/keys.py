@@ -207,6 +207,43 @@ class ApiKeyService:
         ).fetchone()
         return None if row is None else str(row["group_id"])
 
+    def get_group_row(self, group_id: str) -> tuple[str, str, str] | None:
+        row = self._conn.execute(
+            "SELECT group_id, name, created_at FROM groups WHERE group_id = ?",
+            (group_id,),
+        ).fetchone()
+        if row is None:
+            return None
+        return (str(row["group_id"]), str(row["name"]), str(row["created_at"]))
+
+    def list_group_rows(self) -> list[tuple[str, str, str]]:
+        rows = self._conn.execute(
+            "SELECT group_id, name, created_at FROM groups ORDER BY name"
+        ).fetchall()
+        out: list[tuple[str, str, str]] = []
+        for r in rows:
+            out.append((str(r["group_id"]), str(r["name"]), str(r["created_at"])))
+        return out
+
+    def unknown_group_ids(self, group_ids: list[str]) -> list[str]:
+        if not group_ids:
+            return []
+        placeholders = ",".join("?" for _ in group_ids)
+        found = {
+            str(r[0])
+            for r in self._conn.execute(
+                f"SELECT group_id FROM groups WHERE group_id IN ({placeholders})",
+                group_ids,
+            )
+        }
+        return sorted(set(group_ids) - found)
+
+    def _key_active_for_admin(self, row: sqlite3.Row) -> bool:
+        revoked = row["revoked_at"]
+        if revoked is None:
+            return True
+        return bool(revoked > _iso(utc_now()))
+
     # --- applications ---------------------------------------------------------
 
     def _application_groups(self, app_name: str) -> tuple[str, ...] | None:
@@ -257,6 +294,41 @@ class ApiKeyService:
                 "SELECT app_name FROM applications ORDER BY app_name"
             )
         ]
+
+    def list_applications_admin(self) -> list[tuple[str, int, tuple[str, ...]]]:
+        """Derived view: per app, active key count and union of key groups."""
+        now = _iso(utc_now())
+        apps = [
+            str(r[0])
+            for r in self._conn.execute(
+                "SELECT DISTINCT app_name FROM api_keys "
+                "WHERE revoked_at IS NULL OR revoked_at > ? "
+                "ORDER BY app_name",
+                (now,),
+            )
+        ]
+        result: list[tuple[str, int, tuple[str, ...]]] = []
+        for app_name in apps:
+            count = int(
+                self._conn.execute(
+                    "SELECT COUNT(*) FROM api_keys WHERE app_name = ? "
+                    "AND (revoked_at IS NULL OR revoked_at > ?)",
+                    (app_name, now),
+                ).fetchone()[0]
+            )
+            group_ids = tuple(
+                str(r[0])
+                for r in self._conn.execute(
+                    "SELECT DISTINCT g.group_id FROM api_key_groups g "
+                    "JOIN api_keys k ON k.key_id = g.key_id "
+                    "WHERE k.app_name = ? "
+                    "AND (k.revoked_at IS NULL OR k.revoked_at > ?) "
+                    "ORDER BY g.group_id",
+                    (app_name, now),
+                )
+            )
+            result.append((app_name, count, group_ids))
+        return result
 
     # --- keys -----------------------------------------------------------------
 
@@ -356,6 +428,48 @@ class ApiKeyService:
             revoked_at=row["revoked_at"],
             rotated_from=row["rotated_from"],
         )
+
+    def set_key_groups(self, key_id: str, group_ids: list[str]) -> KeyInfo:
+        if not group_ids:
+            raise ValueError("key requires at least one group")
+        unknown = self.unknown_group_ids(group_ids)
+        if unknown:
+            raise LookupError(f"unknown group: {unknown[0]}")
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT * FROM api_keys WHERE key_id = ?", (key_id,)
+            ).fetchone()
+            if row is None:
+                raise LookupError("unknown key")
+            if not self._key_active_for_admin(row):
+                raise RuntimeError("key revoked")
+            app_name = str(row["app_name"])
+            allowed = self._application_groups(app_name)
+            normalized = sorted(set(group_ids))
+            if allowed is None:
+                self._conn.execute("INSERT INTO applications VALUES (?)", (app_name,))
+                self._conn.executemany(
+                    "INSERT INTO application_groups VALUES (?,?)",
+                    [(app_name, g) for g in normalized],
+                )
+            else:
+                self._conn.execute(
+                    "DELETE FROM application_groups WHERE app_name=?", (app_name,)
+                )
+                self._conn.executemany(
+                    "INSERT INTO application_groups VALUES (?,?)",
+                    [(app_name, g) for g in normalized],
+                )
+            self._conn.execute("DELETE FROM api_key_groups WHERE key_id = ?", (key_id,))
+            self._conn.executemany(
+                "INSERT INTO api_key_groups (key_id, group_id) VALUES (?, ?)",
+                [(key_id, g) for g in normalized],
+            )
+            row = self._conn.execute(
+                "SELECT * FROM api_keys WHERE key_id = ?", (key_id,)
+            ).fetchone()
+        assert row is not None
+        return self._info(row)
 
     def revoke_key(self, key_id: str) -> bool:
         """True when a live key (or one in its rotation grace) was revoked now; False

@@ -1,0 +1,270 @@
+"""Admin HTTP API: groups, applications, keys (docs/api/admin.openapi.yaml)."""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from ragger.api.errors import api_error
+from ragger.auth.keys import ApiKeyService, IssuedKey, KeyInfo
+from ragger.auth.session import require_admin_session
+from ragger.db.store import _iso as iso_now
+from ragger.db.store import utc_now
+
+router = APIRouter(
+    prefix="/v1/admin",
+    tags=["admin"],
+    dependencies=[Depends(require_admin_session)],
+)
+
+KEY_ID_PATTERN = re.compile(r"^[0-9a-f]{16}$")
+Scope = Literal["read", "write"]
+
+
+def _api_keys(request: Request) -> ApiKeyService:
+    service: ApiKeyService | None = getattr(request.app.state, "api_keys", None)
+    if service is None:
+        raise api_error(503, "auth_unavailable")
+    return service
+
+
+class GroupOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    group_id: str
+    name: str
+    created_at: str
+
+
+class GroupList(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[GroupOut]
+
+
+class GroupCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=80)
+
+
+class ApplicationOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    app_name: str
+    groups: list[GroupOut]
+    active_keys: int = Field(ge=0)
+
+
+class ApplicationList(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[ApplicationOut]
+
+
+class KeyOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    key_id: str
+    app_name: str
+    group_ids: list[str]
+    scopes: list[Scope]
+    rate_limit_per_minute: int
+    created_at: str
+    revoked_at: str | None
+    rotated_from: str | None = None
+    expires_at: str | None = None
+
+    @field_validator("group_ids")
+    @classmethod
+    def non_empty_groups(cls, values: list[str]) -> list[str]:
+        if not values:
+            raise ValueError("group_ids required")
+        return values
+
+
+class KeyList(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[KeyOut]
+
+
+class KeyCreateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    app_name: str = Field(min_length=1, max_length=80)
+    group_ids: list[str] = Field(min_length=1)
+    scopes: list[Scope] = Field(default=["read"], min_length=1)
+    rate_limit_per_minute: int = Field(default=60, ge=1)
+
+    @field_validator("group_ids")
+    @classmethod
+    def unique_groups(cls, values: list[str]) -> list[str]:
+        if len(values) != len(set(values)):
+            raise ValueError("duplicate groups")
+        return values
+
+
+class IssuedKeyOut(KeyOut):
+    key: str = Field(min_length=16)
+
+
+class KeyGroupsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    group_ids: list[str] = Field(min_length=1)
+
+    @field_validator("group_ids")
+    @classmethod
+    def unique_groups(cls, values: list[str]) -> list[str]:
+        if len(values) != len(set(values)):
+            raise ValueError("duplicate groups")
+        return values
+
+
+class RotateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    grace_seconds: int | None = Field(default=None, ge=0, le=86400)
+
+
+def _expires_at(info: KeyInfo) -> str | None:
+    if info.revoked_at is None:
+        return None
+    now = iso_now(utc_now())
+    if info.revoked_at > now:
+        return info.revoked_at
+    return None
+
+
+def _key_out(info: KeyInfo) -> KeyOut:
+    return KeyOut(
+        key_id=info.key_id,
+        app_name=info.app_name,
+        group_ids=list(info.group_ids),
+        scopes=list(info.scopes),  # type: ignore[arg-type]
+        rate_limit_per_minute=info.rate_limit_per_minute,
+        created_at=info.created_at,
+        revoked_at=info.revoked_at,
+        rotated_from=info.rotated_from,
+        expires_at=_expires_at(info),
+    )
+
+
+def _issued_out(issued: IssuedKey, info: KeyInfo) -> IssuedKeyOut:
+    base = _key_out(info).model_dump()
+    base["key"] = issued.key
+    return IssuedKeyOut.model_validate(base)
+
+
+@router.get("/groups")
+def list_groups(request: Request) -> GroupList:
+    service = _api_keys(request)
+    return GroupList(
+        items=[
+            GroupOut(group_id=g, name=n, created_at=c)
+            for g, n, c in service.list_group_rows()
+        ]
+    )
+
+
+@router.post("/groups", status_code=201)
+def create_group(body: GroupCreate, request: Request) -> GroupOut:
+    service = _api_keys(request)
+    try:
+        group_id = service.create_group(body.name.strip())
+    except sqlite3.IntegrityError:
+        raise api_error(409, "group_exists") from None
+    row = service.get_group_row(group_id)
+    assert row is not None
+    return GroupOut(group_id=row[0], name=row[1], created_at=row[2])
+
+
+@router.get("/applications")
+def list_applications(request: Request) -> ApplicationList:
+    service = _api_keys(request)
+    groups_by_id = {
+        g: GroupOut(group_id=g, name=n, created_at=c)
+        for g, n, c in service.list_group_rows()
+    }
+    items: list[ApplicationOut] = []
+    for app_name, active_keys, group_ids in service.list_applications_admin():
+        items.append(
+            ApplicationOut(
+                app_name=app_name,
+                groups=[groups_by_id[g] for g in group_ids if g in groups_by_id],
+                active_keys=active_keys,
+            )
+        )
+    return ApplicationList(items=items)
+
+
+@router.get("/keys")
+def list_keys(request: Request) -> KeyList:
+    service = _api_keys(request)
+    return KeyList(items=[_key_out(k) for k in service.list_keys()])
+
+
+@router.post("/keys", status_code=201)
+def create_key(body: KeyCreateIn, request: Request) -> IssuedKeyOut:
+    service = _api_keys(request)
+    unknown = service.unknown_group_ids(body.group_ids)
+    if unknown:
+        raise api_error(404, "unknown_group")
+    try:
+        issued = service.create_key(
+            app_name=body.app_name.strip(),
+            group_ids=body.group_ids,
+            scopes=list(body.scopes),
+            rate_limit_per_minute=body.rate_limit_per_minute,
+        )
+    except ValueError:
+        raise api_error(422, "invalid_request") from None
+    info = service.get_key(issued.key_id)
+    assert info is not None
+    return _issued_out(issued, info)
+
+
+@router.put("/keys/{key_id}/groups")
+def set_key_groups(key_id: str, body: KeyGroupsIn, request: Request) -> KeyOut:
+    service = _api_keys(request)
+    if not KEY_ID_PATTERN.fullmatch(key_id):
+        raise api_error(404, "unknown_key")
+    try:
+        info = service.set_key_groups(key_id, body.group_ids)
+    except LookupError as exc:
+        if str(exc) == "unknown key":
+            raise api_error(404, "unknown_key") from None
+        raise api_error(404, "unknown_group") from None
+    except RuntimeError:
+        raise api_error(409, "key_revoked") from None
+    except ValueError:
+        raise api_error(422, "invalid_request") from None
+    return _key_out(info)
+
+
+@router.post("/keys/{key_id}/rotate", status_code=201)
+def rotate_key(
+    key_id: str, request: Request, body: RotateIn | None = None
+) -> IssuedKeyOut:
+    service = _api_keys(request)
+    if not KEY_ID_PATTERN.fullmatch(key_id):
+        raise api_error(404, "unknown_key")
+    existing = service.get_key(key_id)
+    if existing is None:
+        raise api_error(404, "unknown_key")
+    if existing.revoked_at is not None and existing.revoked_at <= iso_now(utc_now()):
+        raise api_error(409, "key_revoked")
+    grace = request.app.state.api_key_rotation_grace_seconds
+    if body is not None and body.grace_seconds is not None:
+        grace = body.grace_seconds
+    issued = service.rotate_key(key_id, grace_seconds=grace)
+    if issued is None:
+        raise api_error(409, "key_revoked")
+    info = service.get_key(issued.key_id)
+    assert info is not None
+    return _issued_out(issued, info)
+
+
+@router.post("/keys/{key_id}/revoke", status_code=204)
+def revoke_key(key_id: str, request: Request) -> None:
+    service = _api_keys(request)
+    if not KEY_ID_PATTERN.fullmatch(key_id):
+        raise api_error(404, "unknown_key")
+    if service.get_key(key_id) is None:
+        raise api_error(404, "unknown_key")
+    service.revoke_key(key_id)

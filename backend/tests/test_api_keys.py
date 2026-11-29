@@ -307,6 +307,17 @@ def test_duplicate_group_name_rejected(svc: ApiKeyService) -> None:
         svc.create_group("g")
 
 
+def test_set_key_groups_updates_binding_and_application_acl(svc: ApiKeyService) -> None:
+    a, b = svc.create_group("a"), svc.create_group("b")
+    issued = svc.create_key(app_name="app", group_ids=[a], scopes=["read"])
+    info = svc.set_key_groups(issued.key_id, [a, b])
+    assert set(info.group_ids) == {a, b}
+    assert set(svc._application_groups("app") or ()) == {a, b}
+    svc.revoke_key(issued.key_id)
+    with pytest.raises(RuntimeError):
+        svc.set_key_groups(issued.key_id, [a])
+
+
 # --- HTTP / CLI ---
 
 
