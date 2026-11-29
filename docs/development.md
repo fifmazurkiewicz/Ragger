@@ -56,7 +56,7 @@ Backend: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`;
 Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy`.
 Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
 Compose: `docker compose config --no-env-resolution` (or plain `docker compose config` with no credentials set; plain output may include local secrets).
-CI uses frozen uv/npm locks, Python 3.12 and Node 24. Gitleaks scans history without a paid action license. Workflow runs on pushes to main, PRs and manual dispatch (jobs: gitleaks, backend, frontend, bench; actions pinned to commit SHAs). Known blocker: GitHub has created no Actions runs for this repo so far — the owner checks billing / Actions lock (SH-06).
+CI uses frozen uv/npm locks, Python 3.12 and Node 24. Gitleaks scans history without a paid action license. Workflow runs on pushes to main, PRs and manual dispatch (jobs: gitleaks, backend, frontend, bench; actions pinned to commit SHAs). Manual dispatch is operational (run 46236315002 succeeded on 2026-11-29); feature branches without a PR use workflow_dispatch.
 
 ## Qdrant adapter (IDX-01 / AUTH-04)
 
@@ -99,3 +99,5 @@ startup smoke additionally provisions the fixed contract collection without dele
 Without `QDRANT_TEST_URL` integration tests skip locally; in CI missing URL fails.
 CI supplies Qdrant v1.16.3 as a service container, waits for `/readyz`, and runs all
 tests, including marker `integration`. No credentials or paid API calls are used.
+
+Diagram adaptera: [edytowalne źródło](architecture/idx-01-auth-04.architecture.json), [HTML](architecture/idx-01-auth-04.html) — automatyczne kontrole i browser-check Archify PASS.

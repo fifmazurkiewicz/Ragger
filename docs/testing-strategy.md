@@ -41,14 +41,14 @@ błędów — projekt startuje, więc prawdopodobieństwa są założeniami.
 - `bench/`: pytest (`cd bench && uv run pytest`, 87 testów), ruff, mypy strict. Testy
   jednostkowe i integracyjne na plikach tymczasowych; serwer przeglądu testowany
   przez prawdziwe żądania HTTP na losowym porcie.
-- `backend/`: pytest (3 testy: `/health`, ustawienia), ruff, mypy strict, `uv build`.
+- `backend/`: pytest (39 testów, w tym kontrakty, `/health`, ustawienia i real Qdrant), ruff, mypy strict, `uv build`.
 - `frontend/`: vitest (6 testów `App`), eslint, prettier, `tsc`, `vite build`.
 - IDX-01/AUTH-04: integracyjne testy prawdziwego Qdrant v1.16.3
   (`QDRANT_TEST_URL`, marker `integration`), ACL dense/sparse, scope abuse,
   provisioning/mismatch, upsert/retry/visibility. CI wymaga real service container.
   End-to-end ingest → `/v1/search` pozostaje dalszą częścią R0.
-- CI: jeden workflow (gitleaks, backend, frontend, bench), ale GitHub nie tworzy runów
-  (SH-06, blocker po stronie właściciela).
+- CI: jeden workflow (gitleaks, backend, frontend, bench); workflow_dispatch działa
+  (np. run 46236315002 success, 2026-11-29). Backend ma service container Qdrant.
 
 ## 4. Fazy QA
 
