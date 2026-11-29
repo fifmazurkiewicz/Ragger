@@ -83,7 +83,8 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
             self.wfile.write(body)
 
         def _authorized(self) -> bool:
-            key = self.headers.get("X-API-Key")
+            auth = self.headers.get("Authorization") or ""
+            key = auth.removeprefix("Bearer ") if auth.startswith("Bearer ") else None
             state.seen_api_keys.append(key)
             if state.required_api_key is not None and key != state.required_api_key:
                 self._json(401, {"error": "invalid_api_key", "detail": "invalid_api_key"})

@@ -337,7 +337,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--api-key-env",
         default=None,
         metavar="ZMIENNA",
-        help="nazwa zmiennej środowiskowej z kluczem API (nagłówek X-API-Key); sam klucz nie trafia do argv ani raportu",
+        help="nazwa zmiennej środowiskowej z kluczem API (nagłówek Authorization: Bearer); sam klucz nie trafia do argv ani raportu",
     )
     run.add_argument("--top-k", type=_positive_int, default=30, help="top_k w /v1/search")
 

@@ -92,13 +92,13 @@ def count_unmapped_fragments(responses: list[SearchResponse], mapping: dict[str,
 
 
 def resolve_api_headers(api_key_env: str | None) -> dict[str, str]:
-    """`X-API-Key` z zmiennej środowiskowej (D-12); brak zmiennej = błąd, nie cichy brak auth."""
+    """`Authorization: Bearer` z zmiennej środowiskowej (D-12); brak zmiennej = błąd, nie cichy brak auth."""
     if not api_key_env:
         return {}
     key = os.environ.get(api_key_env, "").strip()
     if not key:
         raise RuntimeError(f"zmienna środowiskowa {api_key_env} jest pusta lub nieustawiona")
-    return {"X-API-Key": key}
+    return {"Authorization": f"Bearer {key}"}
 
 
 def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
