@@ -1,0 +1,1098 @@
+documents:
+- id: pko-toip-01-postanowienia-ogolne
+  file: ../../dane/PKOBP/toip/01-postanowienia-ogolne.pdf
+  title: Postanowienia ogólne
+  url: https://www.pkobp.pl/api/public/5f661046-8920-4615-994a-27f24432bf44.pdf
+  bank: pko
+  type: toip
+  version_date: '2026-09-11'
+  sha256: 894c4066468fc618b3a6c585550a373f147d02bdee0b755affbe0c3920cbb21b
+  pages: 2
+- id: pko-toip-02-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+  file: ../../dane/PKOBP/toip/02-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f.pdf
+  title: Dział I. Rachunki oszczędnościowo-rozliczeniowe oraz karty debetowe w formie tradycyjnej Tabela
+    nr 1 PKO Konto za Zero
+  url: https://www.pkobp.pl/api/public/cf3ef277-43d1-49d6-b94f-ec268a7802bf.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 5acf9c745b33149427f7b62ccb313abb8d0a85d406fc1597069607a5a6c112e9
+  pages: 6
+- id: pko-toip-03-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+  file: ../../dane/PKOBP/toip/03-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f.pdf
+  title: Dział I. Rachunki oszczędnościowo-rozliczeniowe oraz karty debetowe w formie tradycyjnej Tabela
+    nr 2 PKO Konto bez Granic
+  url: https://www.pkobp.pl/api/public/0e444b40-12d8-430c-9cba-cf4637223e81.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 5ff38b0507eb59a6fb1f4ebaf0e0ca488b3ed82428419c2baea2844a1a028fef
+  pages: 4
+- id: pko-toip-04-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+  file: ../../dane/PKOBP/toip/04-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f.pdf
+  title: Dział I. Rachunki oszczędnościowo-rozliczeniowe oraz karty debetowe w formie tradycyjnej Tabela
+    nr 3 Konto Aurum
+  url: https://www.pkobp.pl/api/public/509b5cb0-05c5-4472-b950-ee940acc7671.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 4460c5dfcf969af72b1d55a08420d78744e6383ffa5278bc16909543c55d2c56
+  pages: 5
+- id: pko-toip-05-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+  file: ../../dane/PKOBP/toip/05-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f.pdf
+  title: Dział I. Rachunki oszczędnościowo-rozliczeniowe oraz karty debetowe w formie tradycyjnej Tabela
+    nr 4 Platinium II
+  url: https://www.pkobp.pl/api/public/8af32ac7-674c-43cb-a6d3-2ac505ddc73a.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: a45a705ff9a51be85cb1dd0ad4055a5d9bea9b983082aab2a034d42b11659541
+  pages: 4
+- id: pko-toip-06-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+  file: ../../dane/PKOBP/toip/06-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f.pdf
+  title: Dział I. Rachunki oszczędnościowo-rozliczeniowe oraz karty debetowe w formie tradycyjnej Tabela
+    nr 5 PKO Konto dla Młodych
+  url: https://www.pkobp.pl/api/public/cc56cff4-2b8c-43a0-b59b-2f4e922f10f9.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 9ca52a435b0d4907a16618ce386b4979819cf6ec22cc84e5331289881aea13c3
+  pages: 5
+- id: pko-toip-07-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+  file: ../../dane/PKOBP/toip/07-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f.pdf
+  title: Dział I. Rachunki oszczędnościowo-rozliczeniowe oraz karty debetowe w formie tradycyjnej Tabela
+    nr 6 Konto Dziecka
+  url: https://www.pkobp.pl/api/public/93697d81-cb0e-4cdc-a761-070df031c11f.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: b3997b6c93f8fcdae8fe894edb4ae4686d1b3865fc840e362f64a28b189ce5ac
+  pages: 1
+- id: pko-toip-08-dzial-ii-rachunki-oszczednosciowe-platne-na-zadanie-rachunki-walutowe
+  file: ../../dane/PKOBP/toip/08-dzial-ii-rachunki-oszczednosciowe-platne-na-zadanie-rachunki-walutowe.pdf
+  title: Dział II. Rachunki oszczędnościowe płatne na żądanie (rachunki walutowe) w walutach wymienialnych
+  url: https://www.pkobp.pl/api/public/625e619a-0dd8-497e-8546-beb7e4918cc1.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 802607357ba8e564dee5ce026195b47abb9941f74cd7c653fdfce1be0848ad6a
+  pages: 1
+- id: pko-toip-09-dzial-iii-rachunek-oszczednosciowy-plus
+  file: ../../dane/PKOBP/toip/09-dzial-iii-rachunek-oszczednosciowy-plus.pdf
+  title: Dział III. Rachunek Oszczędnościowy Plus
+  url: https://www.pkobp.pl/api/public/d05f46cb-2f45-423c-bf6e-d80e9a9fff61.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 857b60b180037ac486e1e824eaca1124faef0ca66f872347688480d9f9d88d7c
+  pages: 1
+- id: pko-toip-10-dzial-iv-pierwsze-konto-oszczednosciowe
+  file: ../../dane/PKOBP/toip/10-dzial-iv-pierwsze-konto-oszczednosciowe.pdf
+  title: Dział IV. Pierwsze Konto Oszczędnościowe
+  url: https://www.pkobp.pl/api/public/983f6b8e-58e0-4bc7-b753-a75a35b9a8dc.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: d5a975cb4d4f07b01478607c5aadbf2c2b1d94d8528dd1e2a0c75dd97195999f
+  pages: 1
+- id: pko-toip-11-dzial-v-podstawowy-rachunek-platniczy
+  file: ../../dane/PKOBP/toip/11-dzial-v-podstawowy-rachunek-platniczy.pdf
+  title: Dział V. Podstawowy Rachunek Płatniczy
+  url: https://www.pkobp.pl/api/public/30e7049b-cb7f-484e-a2f7-501602efabba.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 90bf74753dfb5e9ccb78e8de59764c77d80ee8d70ab60a3e3e6bf971eea7b4d5
+  pages: 2
+- id: pko-toip-12-dzial-vi-rachunki-szkolnej-kasy-oszczednosci
+  file: ../../dane/PKOBP/toip/12-dzial-vi-rachunki-szkolnej-kasy-oszczednosci.pdf
+  title: Dział VI. Rachunki Szkolnej Kasy Oszczędności
+  url: https://www.pkobp.pl/api/public/883734b6-6955-4442-aeaa-9864b56792fa.pdf
+  bank: pko
+  type: toip
+  version_date: '2026-09-15'
+  sha256: db21571bff6f228b04d510a2d653cb4db8792cfbfa9b4af9269bc6184e7fd2cc
+  pages: 1
+- id: pko-toip-13-dzial-vii-skarbonka
+  file: ../../dane/PKOBP/toip/13-dzial-vii-skarbonka.pdf
+  title: Dział VII. Skarbonka
+  url: https://www.pkobp.pl/api/public/21c65ef6-b89c-4a6b-80c8-a1b836c08399.pdf
+  bank: pko
+  type: toip
+  version_date: '2026-10-22'
+  sha256: d5eeb8d4e68f49b983812c283a2d01b32ca410ff97f611c7a85e487404c246e0
+  pages: 1
+- id: pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+  file: ../../dane/PKOBP/toip/14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f.pdf
+  title: Dział I. Rachunki oszczędnościowo-rozliczeniowe oraz karty debetowe w formie tradycyjnej
+  url: https://www.pkobp.pl/api/public/ca0817a7-cbae-47d0-9b0e-2fc4bffe0efd.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 35d947e50cb584ab2dd3eb54f3546f7f49b2d7dea14ca0357eb6318dd9e4d3b2
+  pages: 2
+- id: pko-toip-15-dzial-ii-rachunki-bankowe-tabela-nr-1
+  file: ../../dane/PKOBP/toip/15-dzial-ii-rachunki-bankowe-tabela-nr-1.pdf
+  title: Dział II. Rachunki bankowe Tabela nr 1
+  url: https://www.pkobp.pl/api/public/7574b7a1-12b2-4192-afa1-4d6357cbbfc7.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: dcc6bfbb8d505e9f1308de73f91ce5f635b14419af1fd7df3aa6d30ed94f00e5
+  pages: 2
+- id: pko-toip-16-dzial-ii-rachunki-bankowe-tabela-nr-2
+  file: ../../dane/PKOBP/toip/16-dzial-ii-rachunki-bankowe-tabela-nr-2.pdf
+  title: Dział II. Rachunki bankowe Tabela nr 2
+  url: https://www.pkobp.pl/api/public/c1daa8e5-26b3-47db-8141-8bb0d2cb257a.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: a844ace10d10ba8d80cfb8f84d887695ea8dfd3b8d92811cf410cadbc9128434
+  pages: 2
+- id: pko-toip-17-dzial-iii-rachunek-walutowy-adm-oferowany-do-30-pazdziernika-2014-r
+  file: ../../dane/PKOBP/toip/17-dzial-iii-rachunek-walutowy-adm-oferowany-do-30-pazdziernika-2014-r.pdf
+  title: Dział III. Rachunek walutowy Adm. (oferowany do 30 października 2014 r.)
+  url: https://www.pkobp.pl/api/public/6a4e1064-e65a-469a-93bb-fcad70759855.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 84bad25289fa9023ad62d8e9b3da64cdb464c7ef6ef0cc597c26f7e1fed4ab7a
+  pages: 1
+- id: pko-toip-18-dzial-iv-ror-depozyt-oferowany-do-dnia-31-lipca-2015-r-przez-skok-weso
+  file: ../../dane/PKOBP/toip/18-dzial-iv-ror-depozyt-oferowany-do-dnia-31-lipca-2015-r-przez-skok-weso.pdf
+  title: Dział IV. ROR Depozyt (oferowany do dnia 31 lipca 2015 r. przez SKOK „Wesoła”)
+  url: https://www.pkobp.pl/api/public/0aaa3574-d387-4274-97da-c13192c399bb.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 4e5872e676a87edfd7e7d4d534b216592bce92e4c9b9e104d7567300d03e09de
+  pages: 1
+- id: pko-toip-19-dzial-v-rachunek-lokacyjny-ike-oferowany-do-dnia-31-grudnia-2015-r
+  file: ../../dane/PKOBP/toip/19-dzial-v-rachunek-lokacyjny-ike-oferowany-do-dnia-31-grudnia-2015-r.pdf
+  title: Dział V. Rachunek lokacyjny IKE (oferowany do dnia 31 grudnia 2015 r.)
+  url: https://www.pkobp.pl/api/public/8e05ad97-35ce-4c6b-8a3d-ac6867200e2b.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: b99e89aecac4112c93c3b516b1a7c1a9b5a478b4ece6856ed4bbbc29827bfaa1
+  pages: 1
+- id: pko-toip-20-dzial-vi-oszczednosciowe-ksiazeczki-mieszkaniowe
+  file: ../../dane/PKOBP/toip/20-dzial-vi-oszczednosciowe-ksiazeczki-mieszkaniowe.pdf
+  title: Dział VI. Oszczędnościowe Książeczki Mieszkaniowe
+  url: https://www.pkobp.pl/api/public/ad3ce19a-3e8a-499f-b0af-abbc22d8d2c4.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: ff9e0f599abf74058bc2192091ffb46829e5aada86f60fbbdef4a5ecc29bf08a
+  pages: 1
+- id: pko-toip-21-dzial-i-karty-debetowe-dla-uzytkownikow-w-ofercie
+  file: ../../dane/PKOBP/toip/21-dzial-i-karty-debetowe-dla-uzytkownikow-w-ofercie.pdf
+  title: Dział I. Karty debetowe dla użytkowników w ofercie
+  url: https://www.pkobp.pl/api/public/86a4d71e-4674-4651-b646-c56c1845eea4.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 2973c1d8fbcd70a79b649b8000394de36e6a12637f267f50bf113357b68c36bd
+  pages: 1
+- id: pko-toip-22-dzial-ii-karta-debetowa-pko-junior-oferowana-do-dnia-24-wrzesnia-2025
+  file: ../../dane/PKOBP/toip/22-dzial-ii-karta-debetowa-pko-junior-oferowana-do-dnia-24-wrzesnia-2025.pdf
+  title: Dział II. Karta debetowa PKO Junior oferowana do dnia 24 września 2025 r
+  url: https://www.pkobp.pl/api/public/326845e9-960a-47ac-99f8-7f60013728db.pdf
+  bank: pko
+  type: toip
+  version_date: '2025-09-25'
+  sha256: 3021dcc32bd8cf26e5a7571b4dd47dd3bdcbc65cc84e6f0eba5f9d170c278e0a
+  pages: 1
+- id: pko-toip-23-dzial-iii-karty-debetowe-wycofane-z-oferty-w-formie-naklejki-zblizenio
+  file: ../../dane/PKOBP/toip/23-dzial-iii-karty-debetowe-wycofane-z-oferty-w-formie-naklejki-zblizenio.pdf
+  title: Dział III. Karty debetowe wycofane z oferty w formie naklejki zbliżeniowej
+  url: https://www.pkobp.pl/api/public/b329d9f1-bda0-4397-ac00-41888ad8626e.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: d57b322015ded6800cee560513f12295fd890310e8f41aad7d0da1b5da55bebf
+  pages: 1
+- id: pko-toip-24-dzial-iv-karty-debetowe-wycofane-z-oferty-do-rachunkow-walutowych-w-eu
+  file: ../../dane/PKOBP/toip/24-dzial-iv-karty-debetowe-wycofane-z-oferty-do-rachunkow-walutowych-w-eu.pdf
+  title: Dział IV. Karty debetowe wycofane z oferty do rachunków walutowych w EUR, USD, GBP
+  url: https://www.pkobp.pl/api/public/570cbbcf-2cd7-4b6c-a356-ec247db8bf70.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 2815ee82697326f8993fe06a400e4d0c37932ec3ed034eaede113dba0cb2a40a
+  pages: 1
+- id: pko-toip-25-dzial-v-karta-debetowa-do-pko-konta-dziecka
+  file: ../../dane/PKOBP/toip/25-dzial-v-karta-debetowa-do-pko-konta-dziecka.pdf
+  title: Dział V. Karta debetowa do PKO Konta-Dziecka
+  url: https://www.pkobp.pl/api/public/d6c4786e-99ff-4d98-a16a-059a3f1a2036.pdf
+  bank: pko
+  type: toip
+  version_date: '2025-08-25'
+  sha256: 90e1a5f5dd5dd45550adafe15962af74e800456e418ef68be582accc83fc8e2b
+  pages: 1
+- id: pko-toip-26-dzial-i-karty-kredytowe-w-ofercie
+  file: ../../dane/PKOBP/toip/26-dzial-i-karty-kredytowe-w-ofercie.pdf
+  title: Dział I. Karty kredytowe w ofercie
+  url: https://www.pkobp.pl/api/public/9f1a14a3-1d4a-4ba2-b1ec-cf787df3cb9e.pdf
+  bank: pko
+  type: toip
+  version_date: '2024-12-03'
+  sha256: c3866806670f107a0c0e132c541c0f381a8263ae9368fe282621e35e6d43795d
+  pages: 2
+- id: pko-toip-27-dzial-ii-karty-kredytowe-wycofane-z-oferty
+  file: ../../dane/PKOBP/toip/27-dzial-ii-karty-kredytowe-wycofane-z-oferty.pdf
+  title: Dział II. Karty kredytowe wycofane z oferty
+  url: https://www.pkobp.pl/api/public/4979c57c-383c-4d72-a5b0-f25ddcbf091d.pdf
+  bank: pko
+  type: toip
+  version_date: '2024-12-03'
+  sha256: 5b206be04f0bcff7a209554e2b4d9652e3cc7deb8081ecca90e4773844dc3752
+  pages: 2
+- id: pko-toip-28-dzial-i-kredyty-konsumpcyjne-tabela-nr-1
+  file: ../../dane/PKOBP/toip/28-dzial-i-kredyty-konsumpcyjne-tabela-nr-1.pdf
+  title: Dział I. Kredyty konsumpcyjne Tabela nr 1
+  url: https://www.pkobp.pl/api/public/011c055d-fb2c-4a3e-84ee-3d4ff01d8455.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 03ab44b65540f3b226db565b9b25df335cfcf931a27658504ec198c56f585c79
+  pages: 1
+- id: pko-toip-29-dzial-i-kredyty-konsumpcyjne-tabela-nr-2
+  file: ../../dane/PKOBP/toip/29-dzial-i-kredyty-konsumpcyjne-tabela-nr-2.pdf
+  title: Dział I. Kredyty konsumpcyjne Tabela nr 2
+  url: https://www.pkobp.pl/api/public/764bf215-dbf9-448e-a865-59e896774d88.pdf
+  bank: pko
+  type: toip
+  version_date: '2024-09-01'
+  sha256: 840e1c734cd91346a1c960f8e040f4b9ef4ca8add58e8769c38d047ca99520ed
+  pages: 1
+- id: pko-toip-30-dzial-i-kredyty-konsumpcyjne-tabela-nr-3
+  file: ../../dane/PKOBP/toip/30-dzial-i-kredyty-konsumpcyjne-tabela-nr-3.pdf
+  title: Dział I. Kredyty konsumpcyjne Tabela nr 3
+  url: https://www.pkobp.pl/api/public/84580c43-b37e-47c7-8d0e-fc8080418fb6.pdf
+  bank: pko
+  type: toip
+  version_date: '2024-09-01'
+  sha256: f804a18e49b77f2982c4534556405946f1d0de96a5e1bb45cc32f147776d219e
+  pages: 1
+- id: pko-toip-31-dzial-i-kredyty-konsumpcyjne-tabela-nr-4
+  file: ../../dane/PKOBP/toip/31-dzial-i-kredyty-konsumpcyjne-tabela-nr-4.pdf
+  title: Dział I. Kredyty konsumpcyjne Tabela nr 4
+  url: https://www.pkobp.pl/api/public/b3cdca30-a443-478f-b59f-04a7970ac84d.pdf
+  bank: pko
+  type: toip
+  version_date: '2025-07-25'
+  sha256: 94f643a6f92df2e9c04387a617ddb770073dc09c645178bfe207f42501fa031b
+  pages: 1
+- id: pko-toip-32-dzial-i-kredyty-konsumpcyjne-tabela-nr-5
+  file: ../../dane/PKOBP/toip/32-dzial-i-kredyty-konsumpcyjne-tabela-nr-5.pdf
+  title: Dział I. Kredyty konsumpcyjne Tabela nr 5
+  url: https://www.pkobp.pl/api/public/088d1609-e994-45a4-b7f8-79bade8924a9.pdf
+  bank: pko
+  type: toip
+  version_date: '2025-12-05'
+  sha256: be7f93392555a25663207de27450929cb50b8b708e42045b08552861a7cec881
+  pages: 1
+- id: pko-toip-33-dzial-ii-kredyty-mieszkaniowe-kredyt-konsolidacyjny-pozyczka-hipoteczn
+  file: ../../dane/PKOBP/toip/33-dzial-ii-kredyty-mieszkaniowe-kredyt-konsolidacyjny-pozyczka-hipoteczn.pdf
+  title: Dział II. Kredyty mieszkaniowe, Kredyt konsolidacyjny, Pożyczka hipoteczna i Limit hipoteczny
+  url: https://www.pkobp.pl/api/public/e694c18e-9d35-4d45-bb86-cb030f445e5e.pdf
+  bank: pko
+  type: toip
+  version_date: '2026-10-29'
+  sha256: fba06548380301bc308927dd225c5028b97e3aeab8e0892cec12fba3fb6c174e
+  pages: 2
+- id: pko-toip-34-dzial-iii-kredyt-na-zakup-papierow-wartosciowych-inwestor
+  file: ../../dane/PKOBP/toip/34-dzial-iii-kredyt-na-zakup-papierow-wartosciowych-inwestor.pdf
+  title: Dział III. Kredyt na zakup papierów wartościowych Inwestor
+  url: https://www.pkobp.pl/api/public/656f7698-5891-4ec7-8600-47fff8136c3f.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: a7fd271f5f4b1ace629f4b9bde2df7715696d976fd2a0e73a4cb7feb20caa819
+  pages: 1
+- id: pko-toip-35-dzial-iv-kredyty-konsumpcyjne-wycofane-z-oferty
+  file: ../../dane/PKOBP/toip/35-dzial-iv-kredyty-konsumpcyjne-wycofane-z-oferty.pdf
+  title: Dział IV. Kredyty konsumpcyjne wycofane z oferty
+  url: https://www.pkobp.pl/api/public/6bd1b638-a0c4-4e0a-b2a3-4ba73452fb1c.pdf
+  bank: pko
+  type: toip
+  version_date: '2024-09-01'
+  sha256: dbc913d54a50ac89ccc44bc101380434a309641e7510fbe4e58bb6587ff58dba
+  pages: 1
+- id: pko-toip-36-dzial-v-kredyty-mieszkaniowe-starego-portfela
+  file: ../../dane/PKOBP/toip/36-dzial-v-kredyty-mieszkaniowe-starego-portfela.pdf
+  title: Dział V. Kredyty mieszkaniowe „starego portfela”
+  url: https://www.pkobp.pl/api/public/760367ad-2aac-4690-a43b-b311241a4952.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: 4e2adb416f4cf270f6bc7826799afe0dd9987391eb90dcc9f8a7eb3673445628
+  pages: 1
+- id: pko-toip-37-czesc-vi-transakcje-kasowe-nie-zwiazane-z-obsluga-rachunkow-prowadzony
+  file: ../../dane/PKOBP/toip/37-czesc-vi-transakcje-kasowe-nie-zwiazane-z-obsluga-rachunkow-prowadzony.pdf
+  title: Część VI. Transakcje kasowe nie związane z obsługą rachunków prowadzonych w PKO BP S.A.
+  url: https://www.pkobp.pl/api/public/d584352f-9c19-48f0-b0f6-1f839df17153.pdf
+  bank: pko
+  type: toip
+  version_date: '2026-07-01'
+  sha256: b40824d5bba25805c968fb775490c20cde487a9128962cbb8f8f9f065f250fe4
+  pages: 1
+- id: pko-toip-38-czesc-vii-przelewy-zagraniczne-walutowe
+  file: ../../dane/PKOBP/toip/38-czesc-vii-przelewy-zagraniczne-walutowe.pdf
+  title: Część VII. Przelewy zagraniczne/walutowe
+  url: https://www.pkobp.pl/api/public/8db1cc78-d20b-434b-9aa8-3c906455d350.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: d71d2c254a9bae5d09450062b9139308daa932ee1a8b238753fb04ab3b8a0b6e
+  pages: 1
+- id: pko-toip-39-czesc-viii-przechowywanie-depozytow-obcych-oraz-wynajmowanie-skrytek-s
+  file: ../../dane/PKOBP/toip/39-czesc-viii-przechowywanie-depozytow-obcych-oraz-wynajmowanie-skrytek-s.pdf
+  title: Część VIII. Przechowywanie depozytów obcych oraz wynajmowanie skrytek sejfowych i kaset
+  url: https://www.pkobp.pl/api/public/d504efe9-6442-4844-85a4-a3371e2e2821.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: f50ba350c7bc7847fd9dc4562e8a44267154c228b3b7a535e3108bb1ef9bc853
+  pages: 1
+- id: pko-toip-40-czesc-ix-swiadczenie-uslugi-powiernictwa
+  file: ../../dane/PKOBP/toip/40-czesc-ix-swiadczenie-uslugi-powiernictwa.pdf
+  title: Część IX. Świadczenie usługi powiernictwa
+  url: https://www.pkobp.pl/api/public/29508e52-e8b7-41f1-95ab-e5078ab3420d.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: d6b41b31d9f6c335eeef4b2743d1edf962a8293da2ec0d3c79858f463d00da65
+  pages: 2
+- id: pko-toip-41-czesc-x-czynnosci-zwiazane-z-negocjowanymi-lokatami-negocjowanymi-tran
+  file: ../../dane/PKOBP/toip/41-czesc-x-czynnosci-zwiazane-z-negocjowanymi-lokatami-negocjowanymi-tran.pdf
+  title: 'Część X. Czynności związane z: negocjowanymi lokatami, negocjowanymi transakcjami wymiany walut
+    i transakcjami BM PKO Banku Polskiego'
+  url: https://www.pkobp.pl/api/public/b5d8ae29-3625-49bc-8661-b4391c47576e.pdf
+  bank: pko
+  type: toip
+  version_date: '2023-06-01'
+  sha256: cbf1a3b72f540489d1f4c539a03580a1d920f1a252f075275749999b588de7b2
+  pages: 1
+- id: pko-toip-42-czesc-xi-inne-czynnosci-i-uslugi
+  file: ../../dane/PKOBP/toip/42-czesc-xi-inne-czynnosci-i-uslugi.pdf
+  title: Część XI. Inne czynności i usługi
+  url: https://www.pkobp.pl/api/public/660d0b26-16ef-4940-8e3e-33d725b1d352.pdf
+  bank: pko
+  type: toip
+  version_date: '2024-09-02'
+  sha256: 375b464852c36c8ca528ad06f2b75956515f85a1da3d6e8252490d05c62ab32e
+  pages: 2
+- id: pko-toip-43-czesc-i-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pry
+  file: ../../dane/PKOBP/toip/43-czesc-i-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pry.pdf
+  title: Część I. Taryfa prowizji i opłat bankowych PKO BP dla Kont Inteligo Prywatnych (indywidualnych
+    i wspólnych) i firmowych dla Klientów, którzy zawarli umowę Konta Inteligo przed dniem 11 maja 2010
+    r.
+  url: https://www.pkobp.pl/api/public/8e041f1b-8137-48b2-9ec1-369991db54d4.pdf
+  bank: pko
+  type: toip
+  version_date: '2024-02-01'
+  sha256: 8b70593c03e6c362f66b431e3ea385780f341cb9250cc9ad0c45b73cd5e1faeb
+  pages: 9
+- id: pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr
+  file: ../../dane/PKOBP/toip/44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr.pdf
+  title: Część II. Taryfa prowizji i opłat bankowych PKO BP dla Kont Inteligo Prywatnych (indywidualnych
+    i wspólnych) i firmowych dla Klientów, którzy zawarli umowę Konta Inteligo od dnia 11 maja 2010 r.
+  url: https://www.pkobp.pl/api/public/0b3e2fe6-158b-4ab9-ba93-e6f40d7e7753.pdf
+  bank: pko
+  type: toip
+  version_date: '2024-02-01'
+  sha256: f4b6428f0dbb0ae2c80730e2a8da9c5d306a95e36b859e067312b81d31ed01ce
+  pages: 8
+- id: pko-oprocentowanie-01-komunikat-pko-banku-polskiego-zawiera-m-in-wartosci-oprocentowania-prz
+  file: ../../dane/PKOBP/oprocentowanie/01-komunikat-pko-banku-polskiego-zawiera-m-in-wartosci-oprocentowania-prz.pdf
+  title: Komunikat PKO Banku Polskiego (Zawiera m.in wartości oprocentowania przeterminowanego)
+  url: https://www.pkobp.pl/api/default/a8a3eeb5-9672-47de-810f-72f2cc48164a.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: null
+  sha256: d4277dffa02dbbeacf700587a66589991f684d1c6563d4f5e0d4e6c6ca94afbe
+  pages: 3
+- id: pko-oprocentowanie-02-zasady-i-terminy-kapitalizacji-odsetek-na-rachunkach-i-kredytach-w-pln
+  file: ../../dane/PKOBP/oprocentowanie/02-zasady-i-terminy-kapitalizacji-odsetek-na-rachunkach-i-kredytach-w-pln.pdf
+  title: Zasady i terminy kapitalizacji odsetek na rachunkach i kredytach w PLN dla klientów bankowości
+    detalicznej oraz małych i średnich przedsiębiorstw w PKO Banku Polskim S.A.
+  url: https://www.pkobp.pl/api/public/94bdf904-6a7e-413b-a62d-7941a6ee800d.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-09-15'
+  sha256: 8cd9208be9a5f51f9265039e097bb6e180a4bab66516424e3f4ae2304a6da4e6
+  pages: 4
+- id: pko-oprocentowanie-03-cz-i-rachunki-w-ofercie-dla-osob-fizycznych-umowy-zawarte-od-27-czerwc
+  file: ../../dane/PKOBP/oprocentowanie/03-cz-i-rachunki-w-ofercie-dla-osob-fizycznych-umowy-zawarte-od-27-czerwc.pdf
+  title: Cz I. Rachunki w ofercie dla osób fizycznych (umowy zawarte od 27 czerwca 2025 r.)
+  url: https://www.pkobp.pl/api/public/d3c0bcfd-72cc-4efc-b26d-bfa002e784c1.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-09-15'
+  sha256: 7bded24d208397005b364ff926d9f0673fd77cc9027c46020d28f5a326659cc2
+  pages: 1
+- id: pko-oprocentowanie-04-cz-ii-rachunki-wycofane-z-oferty-dla-osob-fizycznych-umowy-zawarte-do
+  file: ../../dane/PKOBP/oprocentowanie/04-cz-ii-rachunki-wycofane-z-oferty-dla-osob-fizycznych-umowy-zawarte-do.pdf
+  title: Cz II. Rachunki wycofane z oferty dla osób fizycznych (umowy zawarte do 26 czerwca 2025 r.)
+  url: https://www.pkobp.pl/api/public/c47027c2-fc20-4d17-a6ff-b0f95fd07e08.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 5d79c2fe8dcb7777aad014ec40a2659ef9bc44da001d0343007055c9368f7efc
+  pages: 1
+- id: pko-oprocentowanie-05-cz-iii-rachunki-wycofane-z-oferty-dla-osob-fizycznych
+  file: ../../dane/PKOBP/oprocentowanie/05-cz-iii-rachunki-wycofane-z-oferty-dla-osob-fizycznych.pdf
+  title: Cz III. Rachunki wycofane z oferty dla osób fizycznych
+  url: https://www.pkobp.pl/api/public/c97eb7ba-43ee-4615-afb2-cea0e4f650a1.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 127640fce656ddc7f5d664b0acde148bd44d9ec04126e909852e86d5ab72ce98
+  pages: 1
+- id: pko-oprocentowanie-06-cz-iv-oszczednosciowe-ksiazeczki-mieszkaniowe-wycofane-z-oferty
+  file: ../../dane/PKOBP/oprocentowanie/06-cz-iv-oszczednosciowe-ksiazeczki-mieszkaniowe-wycofane-z-oferty.pdf
+  title: Cz IV. Oszczędnościowe Książeczki Mieszkaniowe wycofane z oferty
+  url: https://www.pkobp.pl/api/public/4485bdc4-3356-43c7-bfe7-1ed73cdd994f.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 98eee9bd28100dd9323b341ed6e41e20b1407ff4d5f569f34f3d882c90b8eb00
+  pages: 1
+- id: pko-oprocentowanie-07-tabela-nr-3-oprocentowanie-pozyczek-i-kredytow-konsumpcyjnych-oraz-kar
+  file: ../../dane/PKOBP/oprocentowanie/07-tabela-nr-3-oprocentowanie-pozyczek-i-kredytow-konsumpcyjnych-oraz-kar.pdf
+  title: Tabela nr 3 Oprocentowanie pożyczek i kredytów konsumpcyjnych oraz kart kredytowych w ofercie
+    dla osób fizycznych
+  url: https://www.pkobp.pl/api/public/7441531c-62da-4f33-9018-4817a6efa93b.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-09-07'
+  sha256: fe78ed79ddcb5cfdc4f1e61cf2f38960310da2e5f7a4f6ce9acbce1cb1e671e5
+  pages: 1
+- id: pko-oprocentowanie-08-cz-i-kredyty-i-pozyczki-konsumpcyjne-wycofane-z-oferty
+  file: ../../dane/PKOBP/oprocentowanie/08-cz-i-kredyty-i-pozyczki-konsumpcyjne-wycofane-z-oferty.pdf
+  title: Cz I. Kredyty i pożyczki konsumpcyjne wycofane z oferty
+  url: https://www.pkobp.pl/api/public/846ff0be-5b0b-40bc-90d3-1387a0ba4aeb.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-09-07'
+  sha256: e9684e8a83b033b93a083d5b94c64a378e24d14d5d20da4fcf13d7c791e0ffbe
+  pages: 1
+- id: pko-oprocentowanie-09-cz-ii-karty-kredytowe-wycofane-z-oferty
+  file: ../../dane/PKOBP/oprocentowanie/09-cz-ii-karty-kredytowe-wycofane-z-oferty.pdf
+  title: Cz II. Karty kredytowe wycofane z oferty
+  url: https://www.pkobp.pl/api/public/dcd1ec7b-2708-42a4-84a8-1f12dbb6ffe5.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: fd30e1230e1436dfc892b1a74df3652bebc6126f568ad9d44539fb85fa4a6550
+  pages: 1
+- id: pko-oprocentowanie-10-cz-i-kredyty-na-finansowanie-nieruchomosci-kredyty-hipoteczne-kredyty
+  file: ../../dane/PKOBP/oprocentowanie/10-cz-i-kredyty-na-finansowanie-nieruchomosci-kredyty-hipoteczne-kredyty.pdf
+  title: Cz I. Kredyty na finansowanie nieruchomości, kredyty hipoteczne, kredyty konsolidacyjne oraz
+    pożyczka hipoteczna dla osób fizycznych
+  url: https://www.pkobp.pl/api/public/579f26f8-6d01-430c-a6ac-43620e525940.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-09-03'
+  sha256: de3f7a7c3f445ab44d4e169ab9d03457f9e103370f50997438e71f518df954bd
+  pages: 1
+- id: pko-oprocentowanie-11-tabela-nr-6-oprocentowanie-wycofanych-z-oferty-niekomercyjnych-kredyto
+  file: ../../dane/PKOBP/oprocentowanie/11-tabela-nr-6-oprocentowanie-wycofanych-z-oferty-niekomercyjnych-kredyto.pdf
+  title: Tabela nr 6 Oprocentowanie wycofanych z oferty niekomercyjnych kredytów na cele mieszkaniowe
+  url: https://www.pkobp.pl/api/public/789912e8-65b0-46c0-861b-0a566f3dfc1e.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 3fe1ada86ec0e175c424870f839b6463e81aef8b878c15ee73293fdf6a86354c
+  pages: 1
+- id: pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci
+  file: ../../dane/PKOBP/oprocentowanie/12-tabela-nr-7-wartosc-parametrow-zmiennosci.pdf
+  title: Tabela nr 7 Wartość parametrów zmienności
+  url: https://www.pkobp.pl/api/public/138d5004-b43b-46cf-851c-de1868e2e60b.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: ef7c56fdbb34b21333f2ed4d4790d845c3cbdd6061f624f20570c637ba70c026
+  pages: 1
+- id: pko-oprocentowanie-13-tabela-nr-9-oprocentowanie-kredytow-na-zakup-papierow-wartosciowych
+  file: ../../dane/PKOBP/oprocentowanie/13-tabela-nr-9-oprocentowanie-kredytow-na-zakup-papierow-wartosciowych.pdf
+  title: Tabela nr 9 Oprocentowanie kredytów na zakup papierów wartościowych
+  url: https://www.pkobp.pl/api/public/41599cf7-42eb-4d12-ae3d-9763c2f9099c.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 3ec2ab5f3220e9423e49ce620ccbb53d94d2b18c0fd44abefeadf413c1ddd78b
+  pages: 1
+- id: pko-oprocentowanie-14-tabela-nr-10-oprocentowanie-zadluzenia-przeterminowanego
+  file: ../../dane/PKOBP/oprocentowanie/14-tabela-nr-10-oprocentowanie-zadluzenia-przeterminowanego.pdf
+  title: Tabela nr 10 Oprocentowanie zadłużenia przeterminowanego
+  url: https://www.pkobp.pl/api/public/a35b09e2-1ba0-41ff-a736-7ed8f2162e02.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 73241be99bb6855394811820ad7af063e536dda63cbde9f3859d3a3860f2010b
+  pages: 1
+- id: pko-oprocentowanie-15-czesc-i-konto-inteligo-dla-klientow-ktorzy-zawarli-umowe-rachunku-bank
+  file: ../../dane/PKOBP/oprocentowanie/15-czesc-i-konto-inteligo-dla-klientow-ktorzy-zawarli-umowe-rachunku-bank.pdf
+  title: Część I. Konto Inteligo dla klientów którzy zawarli umowę rachunku bankowego Konta Inteligo przed
+    11 maja 2010 r.
+  url: https://www.pkobp.pl/api/public/5490372a-246a-4ce1-bfe9-effff64887e1.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: d132f27633870e161b3af2197cf68c841ae89751b946b23dcb6ae503f5916027
+  pages: 1
+- id: pko-oprocentowanie-16-czesc-ii-konto-inteligo-dla-klientow-ktorzy-zawarli-umowe-rachunku-ban
+  file: ../../dane/PKOBP/oprocentowanie/16-czesc-ii-konto-inteligo-dla-klientow-ktorzy-zawarli-umowe-rachunku-ban.pdf
+  title: Część II. Konto Inteligo dla klientów którzy zawarli umowę rachunku bankowego Konta Inteligo
+    od 11 maja 2010 r. 1)
+  url: https://www.pkobp.pl/api/public/c024b21d-a5bc-4860-8939-3a396035a7c5.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 38c6fc86eb7fdf36dd52bf65713c6bde31cf80e34833047b683ab31758d6e7dd
+  pages: 1
+- id: pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka
+  file: ../../dane/PKOBP/oprocentowanie/17-czesc-iii-inteligo-konto-dziecka.pdf
+  title: Część III. Inteligo Konto Dziecka
+  url: https://www.pkobp.pl/api/public/36cdb9fc-13da-4236-b960-2aca71a18106.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: ac1b97c451cca15ac44f9dae61a41c53f436f3ac996f274071a26d63fce2a143
+  pages: 1
+- id: pko-oprocentowanie-18-czesc-iv-rachunek-oszczednosciowy-w-ramach-kont-inteligo
+  file: ../../dane/PKOBP/oprocentowanie/18-czesc-iv-rachunek-oszczednosciowy-w-ramach-kont-inteligo.pdf
+  title: Część IV. Rachunek oszczędnościowy w ramach Kont Inteligo
+  url: https://www.pkobp.pl/api/public/06240f5a-a1ef-4250-852f-75fbfa8eb8d6.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: d9b0bedf3e2771817c27c532be55b261dcd661b2e372b76296e1f4d55f0cc947
+  pages: 1
+- id: pko-oprocentowanie-19-czesc-v-produkty-kredytowe-w-ramach-kont-inteligo
+  file: ../../dane/PKOBP/oprocentowanie/19-czesc-v-produkty-kredytowe-w-ramach-kont-inteligo.pdf
+  title: Część V. Produkty kredytowe w ramach Kont Inteligo
+  url: https://www.pkobp.pl/api/public/325e2c63-9516-4c80-827e-2d06bfb0ff7b.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: dd285f1e073093dd482f1f48ec7aab5d4727509358958b7622e81380d1f95eca
+  pages: 1
+- id: pko-oprocentowanie-20-czesc-vi-lokaty-w-ramach-kont-inteligo-wycofane-z-oferty
+  file: ../../dane/PKOBP/oprocentowanie/20-czesc-vi-lokaty-w-ramach-kont-inteligo-wycofane-z-oferty.pdf
+  title: Część VI. Lokaty w ramach Kont Inteligo wycofane z oferty
+  url: https://www.pkobp.pl/api/public/cb67d1f6-c3b8-4330-9636-18fd93d40eea.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: c2f4a14b250b0992166d6c7a7c3357575888dccab7036c20bb31e93609db2b9f
+  pages: 1
+- id: pko-oprocentowanie-21-czesc-vii-rachunek-oszczednosciowy-w-ramach-kont-inteligo-wycofany-z-o
+  file: ../../dane/PKOBP/oprocentowanie/21-czesc-vii-rachunek-oszczednosciowy-w-ramach-kont-inteligo-wycofany-z-o.pdf
+  title: Część VII. Rachunek oszczędnościowy w ramach Kont Inteligo wycofany z oferty (oferowany do 30
+    listopada 2019 r.)
+  url: https://www.pkobp.pl/api/public/25737645-0afd-475f-b311-1b9c801dbeba.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: f5322084469c0a973cdfe1b981a4c6c0e4d8e1577a5d14bea9e341ee0e501377
+  pages: 1
+- id: pko-oprocentowanie-22-oprocentowanie-lokat-w-ofercie
+  file: ../../dane/PKOBP/oprocentowanie/22-oprocentowanie-lokat-w-ofercie.pdf
+  title: Oprocentowanie lokat w ofercie
+  url: https://www.pkobp.pl/api/public/74855e77-d125-4c15-a42c-9567cfb2810e.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-11-02'
+  sha256: 0ad86c3b3800a171a0f14866b6e73745ca675ba200c1c788d8e48c39498da041
+  pages: 2
+- id: pko-oprocentowanie-23-oprocentowanie-lokat-w-ofercie-w-administrowaniu
+  file: ../../dane/PKOBP/oprocentowanie/23-oprocentowanie-lokat-w-ofercie-w-administrowaniu.pdf
+  title: Oprocentowanie lokat w ofercie w administrowaniu
+  url: https://www.pkobp.pl/api/public/7bb340f9-e379-4c44-836f-cd59f4a525c9.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-11-02'
+  sha256: de53f9e42f1628bedf1b82a35c8a18e1d5f860811c462dc7d5dcac35e326e3ec
+  pages: 3
+- id: pko-oprocentowanie-24-zasady-i-terminy-kapitalizacji-na-rachunkach-i-kredytach-w-walutach-ob
+  file: ../../dane/PKOBP/oprocentowanie/24-zasady-i-terminy-kapitalizacji-na-rachunkach-i-kredytach-w-walutach-ob.pdf
+  title: Zasady i terminy kapitalizacji na rachunkach i kredytach w walutach obcych w PKO Banku Polskim
+    S.A.
+  url: https://www.pkobp.pl/api/public/889b8dc5-f7ba-4889-aae4-5f5ebcffa4de.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 585897179d80b11692469129f2d3556fc616d77b1a532e22e10ab96806dfb98b
+  pages: 4
+- id: pko-oprocentowanie-25-tabela-1-oprocentowanie-rachunkow-oszczednosciowych-platnych-na-zadani
+  file: ../../dane/PKOBP/oprocentowanie/25-tabela-1-oprocentowanie-rachunkow-oszczednosciowych-platnych-na-zadani.pdf
+  title: Tabela 1. Oprocentowanie rachunków oszczędnościowych płatnych na żądanie i rachunków terminowych
+    lokat oszczędnościowych osób fizycznych w ofercie (umowy zawarte od 27 czerwca 2025 r.)
+  url: https://www.pkobp.pl/api/public/092b2cb6-40ee-41dc-b90b-6515b656da47.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-10-20'
+  sha256: 64f02a3979d5d0b32d980729bd8ca75fe0ba346f9e528f3bf12115833f660457
+  pages: 1
+- id: pko-oprocentowanie-26-tabela-1-oprocentowanie-rachunkow-oszczednosciowych-platnych-na-zadani
+  file: ../../dane/PKOBP/oprocentowanie/26-tabela-1-oprocentowanie-rachunkow-oszczednosciowych-platnych-na-zadani.pdf
+  title: Tabela 1. Oprocentowanie rachunków oszczędnościowych płatnych na żądanie i rachunków terminowych
+    lokat oszczędnościowych osób fizycznych - wycofane z oferty (umowy zawarte do 26 czerwca 2025 r.)
+  url: https://www.pkobp.pl/api/public/3f2eac2b-8c80-49e4-974c-25698505edbe.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 5a161fb6de053c2dbdde7ec7e7b38c5f457508084e6dc95d76371ab741e65083
+  pages: 1
+- id: pko-oprocentowanie-27-tabela-1-oprocentowanie-rachunkow-oszczednosciowych-platnych-na-zadani
+  file: ../../dane/PKOBP/oprocentowanie/27-tabela-1-oprocentowanie-rachunkow-oszczednosciowych-platnych-na-zadani.pdf
+  title: Tabela 1. Oprocentowanie rachunków oszczędnościowych płatnych na żądanie i rachunków terminowych
+    lokat oszczędnościowych osób fizycznych - pozostałe rachunki wycofane z oferty
+  url: https://www.pkobp.pl/api/public/63bd2a4d-5d10-4665-9538-b8d9ff456554.pdf
+  bank: pko
+  type: oprocentowanie
+  version_date: '2026-03-16'
+  sha256: 8fce8259fe6d0b83b49d6dcf88c5c22814682f1a69334d6bdcf74dc4496bd4f9
+  pages: 1
+- id: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy
+  file: ../../dane/PKOBP/produkty/bankowosc-elektroniczna/bankowosc-elektroniczna--przewodnik-serwis-internetowy.pdf
+  title: Przewodnik - serwis internetowy
+  url: https://www.pkobp.pl/api/public/5bf1390f-7ec5-40df-8cb5-7b6f0475999e.pdf
+  bank: pko
+  type: instrukcja
+  version_date: null
+  sha256: 30f5092c0163bad7170a3536655c611b1c1375c97df918e002c94c6f562fa004
+  pages: 26
+- id: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna
+  file: ../../dane/PKOBP/produkty/bankowosc-elektroniczna/bankowosc-elektroniczna--przewodnik-aplikacja-mobilna.pdf
+  title: Przewodnik - aplikacja mobilna
+  url: https://www.pkobp.pl/api/public/579de311-88e3-476b-a047-a3fb7f5ac8a3.pdf
+  bank: pko
+  type: instrukcja
+  version_date: null
+  sha256: c0217274eef66e28ca763bc82dd0a9243fb91a83e1b181dc26d30a950ea7d292
+  pages: 21
+- id: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-szczegolowe-warunki-swiadczenia-uslugi-bankowosci
+  file: ../../dane/PKOBP/produkty/bankowosc-elektroniczna/bankowosc-elektroniczna--szczegolowe-warunki-swiadczenia-uslugi-bankowosci-.pdf
+  title: Szczegółowe warunki świadczenia usługi bankowości elektronicznej i usługi bankowości telefonicznej
+    oraz składania oświadczeń
+  url: https://www.pkobp.pl/api/public/9b2f4820-176f-4c98-9dc8-7c5b4a86b265.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 4112aca23a5dd37e6df60b1307ef2dcddd8ceecefc4b7acff89d59c142dab1dc
+  pages: 12
+- id: pko-produkty-karty-karta-debetowa-dziecka-regulamin-konta-karty-pko-junior-oraz-karty-debeto
+  file: ../../dane/PKOBP/produkty/karty/karta-debetowa-dziecka--regulamin-konta-karty-pko-junior-oraz-karty-debeto.pdf
+  title: Regulamin Konta karty PKO Junior oraz karty debetowej PKO Junior
+  url: https://www.pkobp.pl/api/public/8fcbc6af-541d-438e-9638-58b10b0b276f.pdf
+  bank: pko
+  type: regulamin
+  version_date: null
+  sha256: 042ee803dc2beea2be4f5ff97ad1d2c7643bcdcb684e24a6f632a28c342a3dc6
+  pages: 4
+- id: pko-produkty-karty-karta-debetowa-dziecka-komunikat-dotyczacy-limitow-dla-karty-debetowej-pk
+  file: ../../dane/PKOBP/produkty/karty/karta-debetowa-dziecka--komunikat-dotyczacy-limitow-dla-karty-debetowej-pk.pdf
+  title: Komunikat dotyczący limitów dla karty debetowej PKO Junior
+  url: https://www.pkobp.pl/api/public/877766a5-daf4-4544-be25-b0f5b88f80d5.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 8ba972d0550ee7043e14f3b43facf3462c3b1f47798eff6c81f15513e3d80bc6
+  pages: 1
+- id: pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk
+  file: ../../dane/PKOBP/produkty/karty/karta-kredytowa-mastercard-pla--regulamin-wydawania-i-uzywania-karty-kredytowej-pk.pdf
+  title: Regulamin wydawania i używania karty kredytowej PKO BP SA dla umów zawartych od 27 czerwca 2025
+  url: https://www.pkobp.pl/api/public/5ca7cf34-8582-40c3-9d65-1e3c279933d2.pdf
+  bank: pko
+  type: regulamin
+  version_date: '2025-06-27'
+  sha256: 480bedf9a6c5d8776bd58157aec2132d07ed9ea7ae7994962374916f5771c496
+  pages: 11
+- id: pko-produkty-karty-karta-kredytowa-mastercard-pla-pko-mastercard-platinum-dokument-dot-oplat
+  file: ../../dane/PKOBP/produkty/karty/karta-kredytowa-mastercard-pla--pko-mastercard-platinum-dokument-dot-oplat.pdf
+  title: PKO Mastercard Platinum - dokument dot. opłat
+  url: https://www.pkobp.pl/api/public/a0c75261-4d1c-40ea-9343-ac18c99e77ec.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 9f8a516c598b79bc553dd51d420a8d84263e9545156e59bc560afcfdea3d7e17
+  pages: 3
+- id: pko-produkty-karty-karta-kredytowa-przejrzysta-dokument-dot-oplat-przejrzysta-karta-kredytowa-ze
+  file: ../../dane/PKOBP/produkty/karty/karta-kredytowa-przejrzysta--dokument-dot-oplat-przejrzysta-karta-kredytowa-ze-.pdf
+  title: Dokument dot. opłat - Przejrzysta karta kredytowa ze znakiem Visa
+  url: https://www.pkobp.pl/api/public/7c67f819-1f61-4772-b69b-aa907af33100.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 275d6e4c93d11e482ce3fcba2cf6ee241a8d3de4faa92dcb58d08c22c7c01875
+  pages: 3
+- id: pko-produkty-karty-karta-kredytowa-visa-infinite-dokument-dot-oplat
+  file: ../../dane/PKOBP/produkty/karty/karta-kredytowa-visa-infinite--dokument-dot-oplat.pdf
+  title: Dokument dot. opłat
+  url: https://www.pkobp.pl/api/public/e57060c5-c57a-4450-bb4c-b0fc1cbd61df.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: f98fc56379bc592acdacd4444cd4acec848fa58a775f071b18394a43a12a5ace
+  pages: 3
+- id: pko-produkty-karty-pko-place-pozniej-regulamin-pko-place-pozniej
+  file: ../../dane/PKOBP/produkty/karty/pko-place-pozniej--regulamin-pko-place-pozniej.pdf
+  title: Regulamin PKO Płacę później
+  url: https://www.pkobp.pl/api/public/bc44cdb5-79fd-43ec-ae63-50017362a00f.pdf
+  bank: pko
+  type: regulamin
+  version_date: '2025-08-29'
+  sha256: 9f3ab1c7022228bf5ec49d0e5de588d05a34cd579b06cf4de1210235c0607fd5
+  pages: 6
+- id: pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s
+  file: ../../dane/PKOBP/produkty/karty/uniwersalna-karta-do-konta--ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s.pdf
+  title: Ogólne warunki prowadzenia rachunków bankowych i świadczenia usług dla Klientów indywidualnych
+    przez PKO Bank Polski SA - dla umów zawartych od 27.06.25
+  url: https://www.pkobp.pl/api/public/ddfddd6c-3164-4d78-a895-2cfd1915ea6d.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 8e42059bc2677556f694011ccfc6beafdd48aca09db73a365197e4507ef7188a
+  pages: 22
+- id: pko-produkty-konta-konto-oszczednosciowe-dla-dzie-dokument-dotyczacy-oplat-pierwsze-konto-oszczednos
+  file: ../../dane/PKOBP/produkty/konta/konto-oszczednosciowe-dla-dzie--dokument-dotyczacy-oplat-pierwsze-konto-oszczednos.pdf
+  title: Dokument dotyczący opłat Pierwsze Konto Oszczędnościowe
+  url: https://www.pkobp.pl/api/public/b75bc63e-c5e6-476d-bfca-23ad05f1f48d.pdf
+  bank: pko
+  type: fid
+  version_date: null
+  sha256: 82335b935eb4dd03ebdeefe7612561a61ee28f22b9a71f150c3483f3bc1170d0
+  pages: 3
+- id: pko-produkty-konta-konto-oszczednosciowe-dokument-dotyczacy-oplat-rachunek-oszczednosciowy
+  file: ../../dane/PKOBP/produkty/konta/konto-oszczednosciowe--dokument-dotyczacy-oplat-rachunek-oszczednosciowy-.pdf
+  title: Dokument dotyczący opłat Rachunek Oszczędnościowy PLUS
+  url: https://www.pkobp.pl/api/public/6eb81903-b097-45bb-a74a-105722260938.pdf
+  bank: pko
+  type: fid
+  version_date: null
+  sha256: fac54292e16a8132bbef740c8c0862a1b4d3d3027a186e7049d1dc79f34ad996
+  pages: 3
+- id: pko-produkty-konta-wybierz-konto-dla-siebie-wykaz-uslug-reprezentatywnych-powiazanych-z-rachun
+  file: ../../dane/PKOBP/produkty/konta/wybierz-konto-dla-siebie--wykaz-uslug-reprezentatywnych-powiazanych-z-rachun.pdf
+  title: Wykaz usług reprezentatywnych powiązanych z rachunkiem płatniczym (Glosariusz pojęć)
+  url: https://www.pkobp.pl/api/public/9b6c0c4d-304e-4ac8-bf07-c77fdcd9f189.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 6b51ae90b810a6c799e14fea13850e3761ae9d2917b0ec596675c5c80cdbd8f7
+  pages: 1
+- id: pko-produkty-kredyty-kredyt-lub-pozyczka-ze-stala-s-informacje-o-stalej-stopie-procentowej-kredyt-pozy
+  file: ../../dane/PKOBP/produkty/kredyty/kredyt-lub-pozyczka-ze-stala-s--informacje-o-stalej-stopie-procentowej-kredyt-pozy.pdf
+  title: Informacje o stałej stopie procentowej (kredyt/pożyczka 5 lat)
+  url: https://www.pkobp.pl/api/public/ebf204ce-f7a2-4ff0-95d3-bbf26bfe8102.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: cb05891b8cfe556d07fc658180dbbbfb217604c074e0780d051454ade6cef21f
+  pages: 2
+- id: pko-produkty-oszczedzanie-inwestycje-autolokacja-iv-zasady-wpi-autolokacja-iv
+  file: ../../dane/PKOBP/produkty/oszczedzanie-inwestycje/autolokacja-iv--zasady-wpi-autolokacja-iv.pdf
+  title: Zasady WPI Autolokacja IV
+  url: https://www.pkobp.pl/api/public/a47ce79c-da41-4b33-b101-7761810b246c.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 5df8c3cfe3061544a2ab0b8b8012106724a08f01c77c8ad3cd8e897a233455eb
+  pages: 4
+- id: pko-produkty-oszczedzanie-inwestycje-autolokacja-iv-regulamin-swiadczenia-uslug-inwestycyjnych-obowiaz
+  file: ../../dane/PKOBP/produkty/oszczedzanie-inwestycje/autolokacja-iv--regulamin-swiadczenia-uslug-inwestycyjnych-obowiaz.pdf
+  title: Regulamin świadczenia usług inwestycyjnych - obowiązujący od 06.03.2026 r.
+  url: https://www.pkobp.pl/api/public/60938832-b3c9-4dd2-b42f-9b2e79ee6713.pdf
+  bank: pko
+  type: regulamin
+  version_date: '2026-03-06'
+  sha256: a754e6fefae6d2622e8df43efd57b964b792979352a08363b296a9214e8775c2
+  pages: 16
+- id: pko-produkty-oszczedzanie-inwestycje-autolokacja-iv-oprocentowanie-lokaty-w-ramach-autolokacji-iv
+  file: ../../dane/PKOBP/produkty/oszczedzanie-inwestycje/autolokacja-iv--oprocentowanie-lokaty-w-ramach-autolokacji-iv.pdf
+  title: Oprocentowanie lokaty w ramach Autolokacji IV
+  url: https://www.pkobp.pl/api/default/0bf93b88-acd0-4538-80a3-d10dd9547eb2.pdf
+  bank: pko
+  type: produkt
+  version_date: '2025-12-04'
+  sha256: df82f374835ab78c4e401256059ebf72ca471a35a38f49ded776957165de24f4
+  pages: 2
+- id: pko-produkty-oszczedzanie-inwestycje-fundusze-promocja-regulamin-zwolnienia-z-pobierania-wybranych-oplat
+  file: ../../dane/PKOBP/produkty/oszczedzanie-inwestycje/fundusze-promocja--regulamin-zwolnienia-z-pobierania-wybranych-oplat-.pdf
+  title: Regulamin zwolnienia z pobierania wybranych opłat w funduszach inwestycyjnych zarządzanych przez
+    PKO TFI S.A.
+  url: https://www.pkobp.pl/api/default/67565f50-7064-4447-9112-10d23c2ffb50.pdf
+  bank: pko
+  type: regulamin
+  version_date: null
+  sha256: ef7572c006607616eca55c6d7e03af3951b6be8e2258bc40b8a56da748c0b565
+  pages: 4
+- id: pko-produkty-oszczedzanie-inwestycje-kup-zloto-online-informacja-o-skladaniu-i-rozpatrywaniu-reklamacji
+  file: ../../dane/PKOBP/produkty/oszczedzanie-inwestycje/kup-zloto-online--informacja-o-skladaniu-i-rozpatrywaniu-reklamacji.pdf
+  title: Informacja o składaniu i rozpatrywaniu reklamacji
+  url: https://www.pkobp.pl/api/public/15b200d1-1ec2-4cb9-ad80-59a7c313a084.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 98698a5566941fa310d16db4b4a9afc611189f2cf61238ce10dcc13826bcfd06
+  pages: 1
+- id: pko-produkty-oszczedzanie-inwestycje-oszczednosciowe-ksiazeczki-mie-informator-okm-z-prawem-do-premii-gwarancyjnej
+  file: ../../dane/PKOBP/produkty/oszczedzanie-inwestycje/oszczednosciowe-ksiazeczki-mie--informator-okm-z-prawem-do-premii-gwarancyjnej.pdf
+  title: Informator OKM z prawem do premii gwarancyjnej
+  url: https://www.pkobp.pl/api/public/42df3c6b-47fb-4b59-9471-80b48aa6cf15.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 689a455559b977d585cd5efaa60985766bc7cf7344ad21969e98d294b9a1e5dc
+  pages: 27
+- id: pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego
+  file: ../../dane/PKOBP/produkty/oszczedzanie-inwestycje/pakiet-emerytalny--zasady-wyspecjalizowanego-programu-inwestycyjnego-.pdf
+  title: Zasady Wyspecjalizowanego Programu Inwestycyjnego "Pakiet Emerytalny PKO TFI (IKE+IKZE)"
+  url: https://www.pkobp.pl/api/public/a0564055-3673-4b65-8aed-2ca73e232fe8.pdf
+  bank: pko
+  type: produkt
+  version_date: '2023-09-29'
+  sha256: 45526777332548e6a7a66edd39e2d0e03c369a73e8097b33f296c23f3d49130a
+  pages: 9
+- id: pko-produkty-oszczedzanie-inwestycje-program-inwestycyjny-akcjomat-zasady-wpi-akcjomat-v
+  file: ../../dane/PKOBP/produkty/oszczedzanie-inwestycje/program-inwestycyjny-akcjomat---zasady-wpi-akcjomat-v.pdf
+  title: Zasady WPI Akcjomat V
+  url: https://www.pkobp.pl/api/public/a7f828bb-b927-46f4-8d95-51c0d4c15b60.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: b70bfc2774b9882a80ce33b015c9baf84a66b6af4f71605f7156856282f43f5f
+  pages: 4
+- id: pko-produkty-ubezpieczenia-bezpieczny-plan-karta-produktu
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/bezpieczny-plan--karta-produktu.pdf
+  title: Karta Produktu
+  url: https://www.pkobp.pl/api/public/65888308-5978-4269-aec4-5996fc29a8da.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 2b846aab9860146a842dd5bf729f4eb455e92439038f4a74a46c7aec513fbed8
+  pages: 4
+- id: pko-produkty-ubezpieczenia-bezpieczny-plan-ogolne-warunki-ubezpieczenia
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/bezpieczny-plan--ogolne-warunki-ubezpieczenia.pdf
+  title: Ogólne Warunki Ubezpieczenia
+  url: https://www.pkobp.pl/api/public/de0f761e-0372-4c3f-944c-b45bfdfd007f.pdf
+  bank: pko
+  type: warunki
+  version_date: '2022-07-25'
+  sha256: 8d3f9e7ecbe478f64dbd419d14292b399316c60def7f2d9759c01ec13040c7a4
+  pages: 5
+- id: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-wazne-informacje-ubezpieczenie-podrozne-dla-posiad
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/pakiet-ubezpieczen-pko-masterc--wazne-informacje-ubezpieczenie-podrozne-dla-posiad.pdf
+  title: Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Mastercard Platinum
+  url: https://www.pkobp.pl/api/public/37f0f928-8931-4fa9-8256-ca31ca1f5ac3.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: e6616de7e8638c27013168a139ed3cff580233d28c8a0fcd837d25dcf30ee0e3
+  pages: 7
+- id: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/pakiet-ubezpieczen-pko-masterc--ogolne-warunki-ubezpieczenia.pdf
+  title: Ogólne Warunki Ubezpieczenia
+  url: https://www.pkobp.pl/api/public/983e05ed-0c45-4061-bd90-14b73f775d3b.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 43d9220b159b0a78f0cb4cddaed33bb358ed65f9bf7174f558509a3759a6a4b2
+  pages: 54
+- id: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-visa-in-wazne-informacje-ubezpieczenie-podrozne-dla-posiad
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/pakiet-ubezpieczen-pko-visa-in--wazne-informacje-ubezpieczenie-podrozne-dla-posiad.pdf
+  title: Ważne informacje Ubezpieczenie podróżne dla posiadaczy i użytkowników kart PKO Visa Infinite
+  url: https://www.pkobp.pl/api/public/ba6f7b34-1097-4fd0-977d-4115787be855.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 3da5d843fddbaa31e9a5f9f5fddbe16b62ce5b7896b4a3362d70958ef4049dc0
+  pages: 7
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-ogolne-warunki-ubezpieczenia-pdf
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-dziecka--ogolne-warunki-ubezpieczenia-pdf.pdf
+  title: Ogólne Warunki Ubezpieczenia.pdf
+  url: https://www.pkobp.pl/api/public/0137a561-fdd5-4d53-93e4-46ca8dbeb82c.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 92b8947e278eb8b6e3ebeed957d7d6f26a5894e23edc87092281050c70c748b9
+  pages: 22
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-regulamin-zawierania-umow-ubezpieczenia-pko-dzieck
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-dziecka--regulamin-zawierania-umow-ubezpieczenia-pko-dzieck.pdf
+  title: Regulamin zawierania umów ubezpieczenia PKO Dziecko za pośrednictwem PKO Banku Polskiego
+  url: https://www.pkobp.pl/api/public/f2996d86-4f18-4929-9ebb-247b1bc95166.pdf
+  bank: pko
+  type: regulamin
+  version_date: null
+  sha256: 7937797eb5b932f02d1c3a0999299c239565410ccc58d2bbad34d1ec0b552382
+  pages: 9
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-informacja-o-produkcie-ubezpieczeniowym
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-dziecka--informacja-o-produkcie-ubezpieczeniowym.pdf
+  title: Informacja o produkcie ubezpieczeniowym
+  url: https://www.pkobp.pl/api/public/4de51668-d043-45b8-9643-7f89e4f46f5a.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 05dfa7d1d6b08b337bc8116e6d3885098fbeeec0d3d0cee122c0d66471157801
+  pages: 4
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-kredytu-hipotecz-dokument-zawierajacy-informacje-o-produkcie-ubezpi
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-kredytu-hipotecz--dokument-zawierajacy-informacje-o-produkcie-ubezpi.pdf
+  title: Dokument Zawierający Informacje o Produkcie Ubezpieczeniowym oraz Informacja dot. przetwarzania
+    danych osobowych
+  url: https://www.pkobp.pl/api/public/4146442f-4ac4-48d3-8fe5-cdd28b20cf9a.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: a96bb99e2e566822b27dc3eab6711b25d58b4d60f4e642310a71237c486eb061
+  pages: 4
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-kredytu-hipotecz-ogolne-warunki-ubezpieczenia-splaty-kredytu-hipote
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-kredytu-hipotecz--ogolne-warunki-ubezpieczenia-splaty-kredytu-hipote.pdf
+  title: Ogólne Warunki Ubezpieczenia Spłaty Kredytu Hipotecznego Pożyczki Hipotecznej na wypadek Utraty
+    Źródła Dochodu Poważnego Zachorowania i Pobytu w Szpitalu w NW
+  url: https://www.pkobp.pl/api/public/adde9573-06f9-466f-873d-f8fd9cf8a0bc.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 7eb06a1920e34e999e2801b54c306d4150a52d84b9d11ba2e77d67378baa1207
+  pages: 6
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-mieszkania-domu--warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-.pdf
+  title: Warunki ubezpieczenia PKO Dom umowy zawarte od 13.04.2026 r.
+  url: https://www.pkobp.pl/api/public/b1a49660-5547-444d-a620-81e156649878.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 6d47e5d8affa4296f2cdc031268ccc25d6e97e99c595eebdd3434456e663456d
+  pages: 71
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-informacje-o-produkcie-pko-dom-umowy-zawarte-od-13
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-mieszkania-domu--informacje-o-produkcie-pko-dom-umowy-zawarte-od-13.pdf
+  title: Informacje o produkcie PKO Dom umowy zawarte od 13.04.2026 r..
+  url: https://www.pkobp.pl/api/public/bb4fb5e5-5003-47a4-8531-75fdb3d25613.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 3362adc0b70d002780abd9e66ba568fd5bb2b1eb63c5ff0c3f5321f33b6a6657
+  pages: 6
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-na-wypadek-nowot-karta-produktu
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-na-wypadek-nowot--karta-produktu.pdf
+  title: Karta produktu
+  url: https://www.pkobp.pl/api/public/a3ab3ada-c8c2-47ae-ac8f-b0f5398d7b7a.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 3b8ede96c525cdaac09c03865804f8b2fdefb375e9e24341eb561b0b2e0a086d
+  pages: 5
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-na-zycie-do-kart-ogolne-warunki-ubezpieczenia-na-zycie
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-na-zycie-do-kart--ogolne-warunki-ubezpieczenia-na-zycie.pdf
+  title: Ogólne Warunki Ubezpieczenia na życie
+  url: https://www.pkobp.pl/api/public/d0e128b2-7ede-4057-8616-6eb366db9639.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 547c8c35be1b8aa0d034ebd92bfea9d95c4bc0ea0c937b145f5a5bf9c56d290d
+  pages: 5
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-na-zycie-do-kart-informacja-o-produkcie-ubezpieczenia-na-zycie-dla
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-na-zycie-do-kart--informacja-o-produkcie-ubezpieczenia-na-zycie-dla-.pdf
+  title: Informacja o produkcie ubezpieczenia na życie dla posiadaczy kart kredytowych w PKO Banku Polskim
+  url: https://www.pkobp.pl/api/public/905a3c30-0673-4250-90cf-829845968c2c.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 188c4476c77ac8f60f5673d6d3b7576ca780e54fb5e8a5888a850b69d9efff8e
+  pages: 4
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-na-zycie-do-kred-ogolne-warunki-ubezpieczenia-dla-kredytow-w-trakci
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-na-zycie-do-kred--ogolne-warunki-ubezpieczenia-dla-kredytow-w-trakci.pdf
+  title: Ogólne Warunki Ubezpieczenia dla Kredytów w trakcie spłaty składka miesięczna
+  url: https://www.pkobp.pl/api/public/5d9185be-b6fa-4b68-a48f-98d13735401a.pdf
+  bank: pko
+  type: warunki
+  version_date: '2024-11-04'
+  sha256: e19e37be402a5ef21391ba91b2fd6c31464de662ed13344426f2094d58f9c08c
+  pages: 6
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-na-zycie-do-kred-dokument-zawierajacy-informacje-o-produkcie-ubezpi
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-na-zycie-do-kred--dokument-zawierajacy-informacje-o-produkcie-ubezpi.pdf
+  title: Dokument Zawierający Informacje o Produkcie Ubezpieczeniowym – ubezpieczenie zawierane razem
+    z Umową Kredytu
+  url: https://www.pkobp.pl/api/public/13ebd1d4-d0ab-433b-b1c7-4838693a2107.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 1aadfa21ccf192524b67e50baf77d568022d8d886ba633878634b862f9247173
+  pages: 6
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-pozyczki-gotowko--warunki-ubezpieczenia-ochrona-dla-ciebie.pdf
+  title: Warunki Ubezpieczenia Ochrona dla Ciebie_
+  url: https://www.pkobp.pl/api/public/e64be9dd-cbe1-4702-88c5-eb68dd94fadf.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 3859dc8df573ecf3914334de5ddc03eb8669e462318a5c4acde8a1b385920375
+  pages: 6
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-karta-produktu-ubezpieczenia-ochrona-dla-ciebie-or
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-pozyczki-gotowko--karta-produktu-ubezpieczenia-ochrona-dla-ciebie-or.pdf
+  title: Karta Produktu Ubezpieczenia Ochrona dla Ciebie oraz informacja dot. przetwarzania danych osobowych
+  url: https://www.pkobp.pl/api/public/c6f1c400-cc62-4289-9c52-980b69e499c4.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 4fb3b14d41c09f062745db05c1064ca705ef0dbad54b1ac1038b8b99951437fd
+  pages: 6
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-szczegolowe-porownanie-wariantow-ac
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-samochodu-oc-ac--szczegolowe-porownanie-wariantow-ac.pdf
+  title: Szczegółowe porównanie wariantów AC
+  url: https://www.pkobp.pl/api/public/86bf0306-9799-42c7-a50c-1af6bf9c4cf0.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 946a8780d792d373875469e8377cad6e064fe23ebb03a528feee8661cc60f669
+  pages: 1
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-porownaj-warianty-auto-assistance
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-samochodu-oc-ac--porownaj-warianty-auto-assistance.pdf
+  title: Porównaj warianty Auto Assistance
+  url: https://www.pkobp.pl/api/default/36dccaa5-de38-4528-8e4c-eda7fe17833c.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 69196ddb79616788a51ea0d0c6d5c1b1e72e6bef67d5136d266ab99599807e4d
+  pages: 1
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-informacja-o-produkcie-ubezpieczeniowym-pko-moto-u
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-samochodu-oc-ac--informacja-o-produkcie-ubezpieczeniowym-pko-moto-u.pdf
+  title: Informacja o produkcie ubezpieczeniowym PKO Moto umowy zawarte od 03.07.2025 r.
+  url: https://www.pkobp.pl/api/public/acf85d69-3d9c-4461-9349-1cf7f3742107.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: ef189e973e2eaf84b5cc3b3d85072946cc8b18f2d7ae46fa013efde7ff3f083c
+  pages: 18
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-samochodu-oc-ac--warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29.pdf
+  title: Warunki Ubezpieczenia PKO Moto umowy zawarte od 29.07.2025 r.
+  url: https://www.pkobp.pl/api/public/7c69a450-dd53-4df2-a605-bd4df3e42f42.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 2a70783be49f28b40d604b3dfdc809fcde07c630b19218d21ef6357e758a7d25
+  pages: 55
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-turystyczne--ogolne-warunki-ubezpieczenia-moje-podroze24.pdf
+  title: Ogólne Warunki Ubezpieczenia Moje Podróże24
+  url: https://www.pkobp.pl/api/public/37b28488-4813-4246-ab6c-705a99ee913e.pdf
+  bank: pko
+  type: warunki
+  version_date: null
+  sha256: 58ea791b7048d23715a79013e6ef8461c58606e10078dfd9fb09b27045d356a1
+  pages: 27
+- id: pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-dokumentem-zawierajacym-informacje-o-produkcie-ube
+  file: ../../dane/PKOBP/produkty/ubezpieczenia/ubezpieczenie-turystyczne--dokumentem-zawierajacym-informacje-o-produkcie-ube.pdf
+  title: Dokumentem zawierającym informacje o produkcie ubezpieczeniowym
+  url: https://www.pkobp.pl/api/public/561ab433-1d29-4e1b-9ac9-17b53b90ed5c.pdf
+  bank: pko
+  type: produkt
+  version_date: null
+  sha256: 55aa1e3841effa829b6e94029352831e4f6f449f268e0428b7d5e50f6fc24699
+  pages: 7

@@ -684,6 +684,8 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:** własna: jeszcze nie wiem (2026-11-28)
 
+**Aktualizacja (2026-11-29):** mieszanka tabel i prozy; **golden v1 = tylko PKO BP** (`dane/PKOBP/`, 119 PDF). Pytania porównawcze między bankami wracają, gdy dojdzie drugi bank (np. `dane/VeloBank/`, QA-21) — D-98.
+
 ## Q-46 · Bez limitów uploadu: jak pracuje kolejka?
 - Zakres: MVP
 - Obszar: Ingest
@@ -698,3 +700,64 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 3. **Osobna kolejka dla dużych plików** — małe pliki nie czekają na duże.
 
 **Odpowiedź:** opcja 2: 2 joby równolegle (2026-11-28)
+
+## Q-47 · Budżet latencji `/v1/search` dla SimplyBota
+- Zakres: MVP
+- Obszar: API
+- Status: Rozstrzygnięte
+
+**Biznes:** SimplyBot to rozmowa głosowa: cisza dłuższa niż ok. 1,5 s brzmi jak zawieszenie. Budżet mówi, kiedy Ragger rezygnuje z wolniejszego etapu (Drex Max, Cohere), żeby zdążyć — kosztem nieco gorszej kolejności fragmentów.
+
+**Technika:** ADR 0001 (`docs/adr/0001-stack-and-service-boundaries.md`) proponuje budżety per etap i fallbacki; każdy fallback trafia do pola `degraded` i trace'u. Benchmark (QA-16) pokaże, ile jakości kosztuje pominięcie etapu.
+
+1. **p95 ≤ 1,2 s, p50 ≤ 0,8 s (rekomendowane)** — Drex Max 500 ms, Cohere 300 ms, po przekroczeniu fallback; mieści się w naturalnej pauzie rozmowy.
+2. **p95 ≤ 2 s** — więcej czasu na Drex Max i Cohere, mniej fallbacków; SimplyBot musi grać „chwileczkę” przy dłuższych zapytaniach.
+3. **Bez twardego budżetu w MVP** — mierzymy latencję w Langfuse i ustalamy budżet po pierwszym benchmarku.
+
+**Odpowiedź:** opcja 2: p95 ≤ 2 s (2026-11-29)
+
+## Q-48 · Budżet na płatne generowanie kandydatów golden setu
+- Zakres: MVP
+- Obszar: Jakość
+- Status: Rozstrzygnięte
+
+**Biznes:** Bez kandydatów nie ma golden v1, a bez golden setu R0 nie zmierzy, czy wyszukiwanie trafia. Generowanie to jedyny płatny krok przed R0: model pisze ~150 pytań na podstawie stron PDF PKO, potem Ty je przeglądasz.
+
+**Technika:** `ragger-bench generate --dry-run` (cennik `google/gemini-3.8-flash` z 2026-11-29: $0.825 / 1M tok. wejścia, $4.125 / 1M wyjścia): ~76 wywołań × ~1,7 tys. tokenów wejścia ≈ **$0.42**; limit 80 wywołań ≈ **$0.44**. Szacunek orientacyjny (~3,5 znaku/token, 250 tok./kandydata); tokeny rozumowania mogą podnieść koszt 2–3×. Generator przerywa przy 401/402/429 i zapisuje wynik po każdym wywołaniu.
+
+1. **Zgoda do $1 (rekomendowane)** — pokrywa szacunek z zapasem na tokeny rozumowania; jeden przebieg z limitem 80 wywołań.
+2. **Zgoda do $0.50** — dokładnie szacunek; jeśli model zużyje więcej tokenów, przebieg skończy się na mniejszej liczbie kandydatów.
+3. **Wstrzymaj** — golden set ręcznie albo później; R0 bez pomiaru hit@k.
+
+**Odpowiedź:** własna: zgoda na płatny `generate` przy koszcie < 1 USD (łączny budżet 0,99 USD liczony z `usage.cost` OpenRoutera, księga `bench/golden/spend.yaml`). Bez czekania na przegląd: pierwszych 100 poprawnych kandydatów (walidacja cytatu + dedup) → `golden-v1.yaml` jako ROBOCZY (`status: draft`, `review_status: pending`); właściciel przejrzy je w `ragger-bench review`. Wynik: 150 kandydatów w 48 wywołaniach, koszt 0,3727 USD (2026-11-29) — D-118
+
+## Q-49 · Akceptacja ADR 0001 i kontraktu `/v1/search`
+- Zakres: MVP
+- Obszar: Architektura
+- Status: Otwarte
+
+**Biznes:** ADR spisuje, co jest w Raggerze, a co poza nim (SimplyBot woła tylko `/v1/search`), jaki jest stack i budżet czasu (p95 ≤ 2 s, D-111). Po akceptacji SimplyBot może budować integrację na makiecie kontraktu, zanim pipeline będzie gotowy.
+
+**Technika:** `docs/adr/0001-stack-and-service-boundaries.md` + `docs/api/search.openapi.yaml`. Skeleton codexa jest z nim zgodny; rozbieżności (np. `/health` bez `/v1`, brak wolumenu danych) są w `.agent/context/changes/sh-04-adr/research.md` i zamienione na zadania SH-11, SH-12 albo zamknięte.
+
+1. **Akceptuję ADR i kontrakt jako `v1` (rekomendowane)** — SH-04 Done; zmiany kontraktu tylko kompatybilne wstecz albo `/v2`.
+2. **Akceptuję ADR, kontrakt jeszcze otwarty** — kontrakt stabilizujemy w R3 razem z SimplyBotem.
+3. **Do poprawy** — wpisz, co zmienić.
+
+**Odpowiedź:**
+
+## Q-50 · Oceny ryzyk w strategii testów
+- Zakres: MVP
+- Obszar: Jakość
+- Status: Otwarte
+
+**Biznes:** Oceny wpływu i prawdopodobieństwa decydują, ile testów piszemy dla danego obszaru. Dopóki ich nie potwierdzisz, mapa jest szkicem i agent nie może na jej podstawie zmniejszać głębokości testów.
+
+**Technika:** `docs/testing-strategy.md` §1: m.in. dostęp do cudzych dokumentów (wysoki/średnie), klucz API poza grupami (wysoki/średnie), injection z PDF (średni/średnie), wyciek klucza (wysoki/niskie), ryzyka golden setu G1–G7.
+
+1. **Potwierdzam oceny bez zmian (rekomendowane)** — mapa przestaje być draftem, SH-10 Done.
+2. **Potwierdzam z poprawkami** — wpisz, które oceny zmienić.
+3. **Odłóż** — mapa zostaje draftem; głębokość testów bez obniżeń.
+
+**Odpowiedź:**
+

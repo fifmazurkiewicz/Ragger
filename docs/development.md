@@ -1,0 +1,50 @@
+# Local development
+
+Requires Python 3.12, uv, Node 22.22.2+ (22.x) or 24.15.0+ (24.x); CI/Compose use Node 24, npm. Docker Compose v2 is optional for native development and required for the three-service stack.
+
+On the owner's Mac Docker comes from **OrbStack**: add `~/.orbstack/bin` to `PATH`
+(`export PATH="$HOME/.orbstack/bin:$PATH"`). Qdrant from this compose file already
+runs locally on http://127.0.0.1:6333 (v1.16.3): `docker compose up -d qdrant`,
+check with `curl -s http://127.0.0.1:6333/` or `docker compose ps`.
+
+## Native
+
+In `backend/`: `uv sync --frozen`, then `uv run uvicorn ragger.main:app --host 127.0.0.1 --port 8000 --reload`.
+In `frontend/`: `npm ci`, then `npm run dev`. Open http://127.0.0.1:5173.
+Vite proxies `/health` to port 8000; no browser CORS configuration needed.
+`GET /health` → `200 {"status":"ok"}` is process liveness, not Qdrant/provider readiness.
+No credentials, Qdrant or Docker are needed for this check. UI request times out after 5 seconds.
+
+## Compose
+
+`docker compose up --build` starts Qdrant, backend and the Vite development server.
+Ports 6333, 8000, 5173 bind only to loopback. Qdrant dashboard: http://127.0.0.1:6333/dashboard.
+Qdrant v1.16.3 persists in the `qdrant_data` named volume; `docker compose down` preserves it.
+No local model service. No production packaging or deployment is configured.
+
+## Bench (golden set)
+
+In `bench/`: `uv sync --locked` (add `--extra extract` for Docling), then the
+`ragger-bench` CLI: `import ../dane/PKOBP/manifest.yaml --bank-id pko`, `extract`,
+`generate --dry-run` (cost estimate; a real `generate` calls OpenRouter and is paid — load the key with
+`uv run --env-file ../.env ...` and keep `--max-cost-usd` below the owner's budget),
+`review` (http://127.0.0.1:8767), `promote`, `validate`. Details: `bench/README.md`.
+The corpus lives in `dane/<Bank>/` outside git; `bench/corpus/manifest.yaml` (tracked)
+records URL and sha256 of every PDF. Golden v1 covers PKO BP only (D-98).
+
+## Configuration
+
+`.env.example` documents names only. Optional: create a local `.env` yourself for Compose; never commit it.
+Native backend reads exported environment variables (not implicit dotenv files).
+`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL` are backend-only.
+`BACKEND_URL` configures the Vite server proxy, default http://127.0.0.1:8000.
+Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credential variables.
+Provider integrations are not initialized by the skeleton. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01; configured values alone do not activate telemetry.
+
+## Checks
+
+Backend: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy src`; `uv build`.
+Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy`.
+Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
+Compose: `docker compose config --no-env-resolution` (or plain `docker compose config` with no credentials set; plain output may include local secrets).
+CI uses frozen uv/npm locks, Python 3.12 and Node 24. Gitleaks scans history without a paid action license. Workflow runs on pushes to main, PRs and manual dispatch (jobs: gitleaks, backend, frontend, bench; actions pinned to commit SHAs). Known blocker: GitHub has created no Actions runs for this repo so far — the owner checks billing / Actions lock (SH-06).

@@ -1,0 +1,165 @@
+openapi: 3.1.0
+info:
+  title: Ragger Search API
+  version: 1.0.0-draft
+  description: |
+    Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera (ADR 0001, D-13, D-71).
+    Status: szkic do potwierdzenia (SH-04, Q-47). Kanoniczny dokument: zmiany wymagają
+    aktualizacji tego pliku; test kontraktu (API-01) porównuje go z OpenAPI z FastAPI.
+servers:
+  - url: http://127.0.0.1:8000
+    description: lokalnie (D-17)
+security:
+  - apiKey: []
+  - session: []
+paths:
+  /v1/search:
+    post:
+      operationId: search
+      summary: Fragmenty dokumentów z cytatami dla zapytania (bez generowania odpowiedzi)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SearchRequest" }
+            examples:
+              simplybot:
+                value:
+                  query: "ile kosztuje wypłata z bankomatu za granicą"
+                  scope: { group_ids: ["banki-toip"] }
+                  top_k: 5
+      responses:
+        "200":
+          description: |
+            `application/json` — pełny wynik. `text/event-stream` (gdy klient wyśle
+            `Accept: text/event-stream`) — zdarzenia `stage` po każdym etapie i jedno
+            końcowe `result` z tym samym schematem co odpowiedź JSON; przy błędzie `error`.
+          headers:
+            X-Trace-Id: { schema: { type: string }, description: "= trace_id (Langfuse)" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SearchResponse" }
+            text/event-stream:
+              schema:
+                type: string
+                description: |
+                  event: stage  data: StageEvent (JSON)
+                  event: result data: SearchResponse (JSON)
+                  event: error  data: Error (JSON)
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403":
+          description: Grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego pomijania)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/Error" }
+        "503":
+          description: Qdrant niedostępny — bez niego nie ma wyniku
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+components:
+  securitySchemes:
+    apiKey: { type: apiKey, in: header, name: X-API-Key, description: "Klucz aplikacji przypisany do grup (D-12)" }
+    session: { type: apiKey, in: cookie, name: ragger_session, description: "Sesja UI (D-01)" }
+  responses:
+    Error:
+      description: Błąd
+      content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+  schemas:
+    SearchRequest:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query: { type: string, minLength: 1, maxLength: 2000 }
+        scope:
+          type: object
+          additionalProperties: false
+          description: Tylko zawęża dostęp (D-72); brak = wszystko, do czego wywołujący ma dostęp
+          properties:
+            group_ids: { type: array, items: { type: string }, maxItems: 50 }
+            doc_ids: { type: array, items: { type: string }, maxItems: 200 }
+        top_k: { type: integer, minimum: 1, maximum: 30, default: 5 }
+        history:
+          type: array
+          maxItems: 5
+          description: Ostatnie tury rozmowy do przepisania pytania (D-86); SimplyBot może pominąć
+          items:
+            type: object
+            required: [role, content]
+            properties:
+              role: { enum: [user, assistant] }
+              content: { type: string, maxLength: 4000 }
+        include_stages: { type: boolean, default: false, description: "Pozycje i score'y per etap w wynikach" }
+    SearchResponse:
+      type: object
+      required: [trace_id, query_class, abstain, degraded, results, timings_ms]
+      properties:
+        trace_id: { type: string }
+        query_class: { enum: [retrieve, decompose, clarify, refuse], description: "Router (quality-vision §6)" }
+        rewritten_query: { type: [string, "null"] }
+        abstain:
+          type: boolean
+          description: true, gdy żaden fragment nie przeszedł Drex Max (D-80) albo router wybrał clarify/refuse
+        message:
+          type: [string, "null"]
+          description: Komunikat dla clarify/refuse (bez wyszukiwania)
+        degraded:
+          type: array
+          description: Pominięte lub zastąpione etapy (fallbacki z ADR 0001)
+          items: { enum: [router_timeout, embedding_unavailable, drex_skipped, rerank_skipped] }
+        results:
+          type: array
+          items: { $ref: "#/components/schemas/Fragment" }
+        timings_ms:
+          type: object
+          additionalProperties: { type: number }
+          description: 'Czas per etap, np. {"bm25_knn": 41, "drex": 388, "rerank": 210, "total": 790}'
+    Fragment:
+      type: object
+      required: [rank, chunk_id, doc_id, title, page, text, score, source]
+      properties:
+        rank: { type: integer, minimum: 1 }
+        chunk_id: { type: string }
+        doc_id: { type: string }
+        title: { type: string }
+        page: { type: integer, minimum: 1 }
+        page_end: { type: [integer, "null"] }
+        section: { type: [string, "null"] }
+        text: { type: string, description: "Treść fragmentu do cytowania" }
+        score: { type: number, description: "Score ostatniego wykonanego etapu (Cohere albo fallback)" }
+        source:
+          type: object
+          description: Dane do pola `sources` w SimplyBocie (D-28)
+          required: [label]
+          properties:
+            label: { type: string, example: "TOiP PKO BP, s. 4" }
+            url: { type: [string, "null"] }
+        stages:
+          $ref: "#/components/schemas/Stages"
+    Stages:
+      type: object
+      description: Tylko gdy include_stages=true (playground, benchmark)
+      properties:
+        bm25: { $ref: "#/components/schemas/StagePos" }
+        knn: { $ref: "#/components/schemas/StagePos" }
+        rrf: { $ref: "#/components/schemas/StagePos" }
+        drex: { type: object, properties: { p_yes: { type: number } } }
+        rerank: { $ref: "#/components/schemas/StagePos" }
+    StagePos:
+      type: object
+      properties:
+        rank: { type: [integer, "null"] }
+        score: { type: [number, "null"] }
+    StageEvent:
+      type: object
+      required: [stage, elapsed_ms]
+      properties:
+        stage: { enum: [router, bm25_knn, rrf, drex, rerank] }
+        elapsed_ms: { type: number }
+        candidates: { type: integer }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string, description: "Kod, np. forbidden_group, rate_limited, index_unavailable" }
+        detail: { type: string }
+        trace_id: { type: [string, "null"] }

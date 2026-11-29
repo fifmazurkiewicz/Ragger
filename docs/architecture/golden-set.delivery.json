@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "40adf59e-2a59-4b8f-9b65-0888857fa436",
+  "status": "current",
+  "command": "deliver",
+  "type": "dataflow",
+  "input": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.dataflow.json",
+  "output": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
+  "specification": {
+    "sha256": "84c9cb9de1086493ac7ded15c2bc6a410e2405c55eebbca75157610bc1f1b6e8",
+    "bytes": 6371
+  },
+  "artifact": {
+    "sha256": "b55c3502378f06921f4d0170bb3f5b4ff3e9e7267f459b32342dd71508d483af",
+    "bytes": 760332
+  }
+}

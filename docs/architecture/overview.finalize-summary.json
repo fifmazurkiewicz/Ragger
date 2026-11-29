@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.architecture.json",
-    "sha256": "54f15bd7c12121032c9a7562a76b9607ba5debe0488577266820ea61f26dcda1",
-    "bytes": 8338
+    "sha256": "0f8b5650b45e3621a1caad70638504ad02a29f92c90381b8d391adcb3c7462ff",
+    "bytes": 6552
   },
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/docs/architecture/overview.html",
-    "sha256": "9ac3dd465c48ee60db88e508308aab0e68f0e0d8d28830f24dacf4563b246d64",
-    "bytes": 783470
+    "sha256": "9ab8f3bca5928f4d5af1c19b90d5e9c739e1ae9f8a53cec329cc66b882b462a6",
+    "bytes": 766708
   },
   "gates": {
     "validate": "pass",
@@ -45,83 +45,5 @@
     "eventKey": "archify@sha256:932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea"
   },
   "visualReview": "not-requested",
-  "durationMs": 2049,
-  "visualReviewRecommendation": {
-    "action": "inspect-route-readability",
-    "signals": {
-      "resolvedCrossovers": 2,
-      "routesOverSuggestedBends": 1
-    },
-    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
-    "affectedRoutes": {
-      "crossings": [
-        {
-          "left": {
-            "id": "api-knn",
-            "from": "api",
-            "to": "knn",
-            "label": "wektor",
-            "collectionIndex": 3,
-            "artifactIndex": 4
-          },
-          "right": {
-            "id": "api-lf",
-            "from": "api",
-            "to": "langfuse",
-            "label": "span na każdy etap",
-            "collectionIndex": 11,
-            "artifactIndex": 12
-          },
-          "point": [
-            435,
-            306
-          ],
-          "sharedNode": "api"
-        },
-        {
-          "left": {
-            "id": "knn-rrf",
-            "from": "knn",
-            "to": "rrf",
-            "label": "pozycje",
-            "collectionIndex": 6,
-            "artifactIndex": 7
-          },
-          "right": {
-            "id": "api-lf",
-            "from": "api",
-            "to": "langfuse",
-            "label": "span na każdy etap",
-            "collectionIndex": 11,
-            "artifactIndex": 12
-          },
-          "point": [
-            717,
-            395
-          ]
-        }
-      ],
-      "detours": [
-        {
-          "relationship": {
-            "id": "api-lf",
-            "from": "api",
-            "to": "langfuse",
-            "label": "span na każdy etap",
-            "collectionIndex": 11,
-            "artifactIndex": 12
-          },
-          "bends": 4,
-          "stretch": 1
-        }
-      ],
-      "truncated": false
-    },
-    "hints": [
-      "api → knn and api → langfuse cross next to api: move node knn or langfuse so the two reach api from different sides (for example one level with it, one directly above or below it).",
-      "knn → rrf crosses api → langfuse: move the node of whichever is a branch, return, or second entrance to the other side of the main path, so that relationship runs through an empty corridor.",
-      "api → langfuse needs 4 bends: move node api or langfuse so they share a row or column with matching centers, or sit diagonally with a clear corner."
-    ],
-    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
-  }
+  "durationMs": 2386
 }

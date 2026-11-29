@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Przegląd golden setu</title>
+<style>
+  :root { --bg:#fafaf9; --fg:#1c1917; --muted:#57534e; --line:#d6d3d1; --card:#fff;
+    --accent:#1d4ed8; --ok:#15803d; --bad:#b91c1c; --mark:#fde68a; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1c1917; --fg:#f5f5f4; --muted:#a8a29e;
+    --line:#44403c; --card:#292524; --accent:#93c5fd; --ok:#86efac; --bad:#fca5a5; --mark:#854d0e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:10px 16px;
+    border-bottom:1px solid var(--line); }
+  h1 { font-size:16px; margin:0; }
+  .stats { color:var(--muted); }
+  main { display:grid; grid-template-columns:minmax(220px, 320px) 1fr; min-height:calc(100vh - 50px); }
+  @media (max-width: 800px) { main { grid-template-columns:1fr; } nav { max-height:40vh; } }
+  nav { border-right:1px solid var(--line); overflow:auto; }
+  nav ul { list-style:none; margin:0; padding:0; }
+  nav button { width:100%; min-height:44px; text-align:left; padding:8px 12px; border:0;
+    border-bottom:1px solid var(--line); background:none; color:inherit; font:inherit; cursor:pointer; }
+  nav button[aria-current="true"] { background:var(--card); box-shadow:inset 3px 0 var(--accent); }
+  .badge { font-size:12px; padding:1px 6px; border-radius:8px; border:1px solid var(--line); }
+  .accepted { color:var(--ok); } .rejected { color:var(--bad); }
+  section#detail { padding:16px; overflow:auto; }
+  .query { font-size:18px; font-weight:600; margin:0 0 6px; }
+  .meta { color:var(--muted); margin-bottom:12px; }
+  .ev { background:var(--card); border:1px solid var(--line); border-radius:6px; padding:10px; margin:8px 0; }
+  pre.page { white-space:pre-wrap; max-height:45vh; overflow:auto; background:var(--bg);
+    border:1px solid var(--line); padding:8px; font:12px/1.4 ui-monospace, monospace; }
+  mark { background:var(--mark); color:inherit; }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  textarea, input[type=text] { width:100%; font:12px/1.4 ui-monospace, monospace; padding:8px;
+    background:var(--card); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  textarea { min-height:260px; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .actions button, select { min-height:44px; padding:0 16px; border-radius:6px; border:1px solid var(--line);
+    background:var(--card); color:var(--fg); font:inherit; cursor:pointer; }
+  .actions button.primary { background:var(--accent); color:var(--bg); border-color:var(--accent); }
+  button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible {
+    outline:3px solid var(--accent); outline-offset:2px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  #msg { min-height:1.5em; margin-top:8px; }
+  #msg.error { color:var(--bad); } #msg.ok { color:var(--ok); }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Przegląd kandydatów golden setu</h1>
+  <span class="stats" id="stats" aria-live="polite">Ładowanie…</span>
+  <label for="filter" style="margin:0">Pokaż</label>
+  <select id="filter">
+    <option value="pending">oczekujące</option>
+    <option value="all">wszystkie</option>
+    <option value="accepted">zaakceptowane</option>
+    <option value="rejected">odrzucone</option>
+  </select>
+</header>
+<main>
+  <nav aria-label="Kandydaci"><ul id="list"></ul></nav>
+  <section id="detail" aria-live="polite"><p>Wybierz kandydata.</p></section>
+</main>
+<script>
+"use strict";
+let state = { candidates: [], stats: {} }, current = null;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = Object.assign(document.createElement(tag), props);
+  for (const k of kids) n.append(k);
+  return n;
+};
+const STATUS = { pending: "oczekuje", accepted: "zaakceptowany", rejected: "odrzucony" };
+
+async function load(keepId) {
+  try {
+    const r = await fetch("/api/state");
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    state = await r.json();
+  } catch (e) { $("stats").textContent = "Błąd ładowania: " + e.message; return; }
+  const s = state.stats;
+  $("stats").textContent = `zaakceptowane ${s.accepted} (cel ${s.target[0]}–${s.target[1]}) · ` +
+    `oczekujące ${s.pending} · odrzucone ${s.rejected}`;
+  renderList(keepId);
+}
+
+function visible() {
+  const f = $("filter").value;
+  return state.candidates.filter((c) => f === "all" || c.review.status === f);
+}
+
+function renderList(keepId) {
+  const items = visible(), list = $("list");
+  list.replaceChildren(...items.map((c) => {
+    const b = el("button", { type: "button" },
+      el("span", { className: "badge " + c.review.status, textContent: STATUS[c.review.status] }), " ",
+      el("span", { textContent: c.case.query }));
+    b.dataset.id = c.case.id;
+    b.addEventListener("click", () => select(c.case.id));
+    return el("li", {}, b);
+  }));
+  const next = items.find((c) => c.case.id === keepId) || items[0];
+  if (next) select(next.case.id); else { current = null; $("detail").replaceChildren(el("p", { textContent: "Brak kandydatów w tym widoku." })); }
+}
+
+function highlight(text, quote) {
+  const pre = el("pre", { className: "page" });
+  const esc = quote.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "[\\s|]+");
+  const m = esc ? new RegExp(esc, "i").exec(text) : null;
+  if (!m) { pre.textContent = text; return [pre, false]; }
+  pre.append(text.slice(0, m.index), el("mark", { textContent: m[0] }), text.slice(m.index + m[0].length));
+  return [pre, true];
+}
+
+async function showPage(box, ev) {
+  box.replaceChildren(el("p", { textContent: "Ładowanie strony…" }));
+  const r = await fetch(`/api/page?doc=${encodeURIComponent(ev.doc)}&page=${ev.page}`);
+  const data = await r.json();
+  if (!r.ok) { box.replaceChildren(el("p", { className: "rejected", textContent: data.errors.join("; ") })); return; }
+  const [pre, found] = highlight(data.text, ev.quote);
+  box.replaceChildren(el("p", { textContent: found ? "Cytat podświetlony." : "Nie znaleziono cytatu dosłownie (walidator normalizuje tekst — sprawdź ręcznie)." }), pre);
+  const mark = pre.querySelector("mark");
+  if (mark) mark.scrollIntoView({ block: "center" });
+}
+
+function select(id) {
+  current = state.candidates.find((c) => c.case.id === id);
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-current", String(b.dataset.id === id)));
+  const c = current.case, d = $("detail");
+  const evs = (c.expected_evidence || []).map((ev, i) => {
+    const box = el("div");
+    const btn = el("button", { type: "button", textContent: "Pokaż stronę" });
+    btn.addEventListener("click", () => showPage(box, ev));
+    if (i === 0) setTimeout(() => showPage(box, ev));
+    return el("div", { className: "ev" },
+      el("div", { textContent: `${ev.doc} · s. ${ev.page}` }),
+      el("div", { textContent: "„" + ev.quote + "”" }), btn, box);
+  });
+  const origin = current.origin ? ` · ${current.origin.model} ${current.origin.prompt_version}` : "";
+  d.replaceChildren(
+    el("p", { className: "query", textContent: c.query }),
+    el("div", { className: "meta", textContent: `${c.id} · ${c.kind} · ${STATUS[current.review.status]}${origin}` }),
+    el("div", { textContent: "Odpowiedź: " + (c.reference_answer || "—") }),
+    el("div", { textContent: "Fakty: " + ((c.expected_facts || []).join(" · ") || "—") }),
+    ...(c.must_abstain ? [el("p", { textContent: "must_abstain: brak dowodów — oceń, czy korpus na pewno nie odpowiada." })] : evs),
+    el("label", { htmlFor: "yaml", textContent: "Case (YAML) — popraw przed akceptacją" }),
+    el("textarea", { id: "yaml", value: current.yaml, spellcheck: false }),
+    el("label", { htmlFor: "note", textContent: "Notatka" }),
+    el("input", { id: "note", type: "text", value: current.review.note || "" }),
+    el("div", { className: "actions" },
+      action("accept", "Akceptuj (A)", true), action("save", "Zapisz poprawkę (S)"),
+      action("reject", "Odrzuć (R)"), action("reset", "Przywróć do oczekujących")),
+    el("div", { id: "msg", role: "status" }));
+}
+
+function action(name, label, primary) {
+  const b = el("button", { type: "button", textContent: label, className: primary ? "primary" : "" });
+  b.addEventListener("click", () => send(name));
+  return b;
+}
+
+async function send(name) {
+  if (!current) return;
+  const msg = $("msg"), yamlText = $("yaml").value;
+  const body = { id: current.case.id, action: name, note: $("note").value };
+  if (yamlText !== current.yaml) body.yaml = yamlText;
+  document.querySelectorAll(".actions button").forEach((b) => (b.disabled = true));
+  msg.className = ""; msg.textContent = "Zapisuję…";
+  try {
+    const r = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await r.json();
+    if (!r.ok) { msg.className = "error"; msg.textContent = data.errors.join(" · "); return; }
+    const items = visible(), i = items.findIndex((c) => c.case.id === current.case.id);
+    const nextId = name === "save" ? data.case.id : (items[i + 1] || items[i - 1] || {}).case?.id;
+    await load(nextId);
+    if (name === "save") { $("msg").className = "ok"; $("msg").textContent = "Zapisano."; }
+  } catch (e) { msg.className = "error"; msg.textContent = "Błąd: " + e.message; }
+  finally { document.querySelectorAll(".actions button").forEach((b) => (b.disabled = false)); }
+}
+
+document.addEventListener("keydown", (e) => {
+  if (["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName) || e.metaKey || e.ctrlKey) return;
+  const keys = { a: "accept", s: "save", r: "reject" };
+  if (keys[e.key]) { e.preventDefault(); send(keys[e.key]); }
+  if (e.key === "j" || e.key === "k") {
+    const items = visible(), i = items.findIndex((c) => c.case.id === current?.case.id);
+    const n = items[i + (e.key === "j" ? 1 : -1)]; if (n) select(n.case.id);
+  }
+});
+$("filter").addEventListener("change", () => renderList(current?.case.id));
+load();
+</script>
+</body>
+</html>
