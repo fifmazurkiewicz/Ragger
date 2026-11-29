@@ -30,7 +30,7 @@
 - [x] Poprawki REV-01…05,07…08 (kod + job `backend-ingest` w CI)
 - [x] Testy lokalne: bench 108 passed, backend 37 passed (w tym 6 ingest CI, korpus PKO)
 - [x] Lint/mypy: bench + backend (bez grupy ingest na domyślnym sync)
-- [ ] Push + zielone CI PR #3 → wtedy SH-11 / ING-02 / ING-03 → Done w roadmapie
+- [x] Push + zielone CI PR #3 (run 46237434288); SH-11 / ING-02 / ING-03 → Done w roadmapie
 
 ## Uwagi
 
