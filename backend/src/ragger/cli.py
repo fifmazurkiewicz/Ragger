@@ -31,12 +31,21 @@ def _parser() -> argparse.ArgumentParser:
     create.add_argument("--scope", action="append", choices=SCOPES, dest="scopes")
     create.add_argument("--rate-limit", type=int, default=DEFAULT_RATE_LIMIT)
     key.add_parser("list")
-    key.add_parser("rotate").add_argument("key_id")
+    rotate = key.add_parser("rotate")
+    rotate.add_argument("key_id")
+    rotate.add_argument(
+        "--grace",
+        type=int,
+        default=None,
+        help="seconds the old key stays valid (default: env grace setting)",
+    )
     key.add_parser("revoke").add_argument("key_id")
     return p
 
 
-def run(args: argparse.Namespace, service: ApiKeyService) -> int:
+def run(
+    args: argparse.Namespace, service: ApiKeyService, default_grace: int = 0
+) -> int:
     if args.area == "group":
         if args.cmd == "create":
             print(service.create_group(args.name))
@@ -71,14 +80,19 @@ def run(args: argparse.Namespace, service: ApiKeyService) -> int:
             print(f"{k.key_id}\t{k.app_name}\t{','.join(k.scopes)}\t{state}")
         return 0
     if args.cmd == "rotate":
-        rotated = service.rotate_key(args.key_id)
+        grace = args.grace if args.grace is not None else default_grace
+        if grace < 0:
+            print("--grace must be >= 0", file=sys.stderr)
+            return 2
+        rotated = service.rotate_key(args.key_id, grace)
         if rotated is None:
             print("unknown or already revoked key", file=sys.stderr)
             return 1
         print(f"key_id: {rotated.key_id}")
         print(f"key: {rotated.key}")
         print(
-            f"Old key {args.key_id} is revoked. Store the new key now.", file=sys.stderr
+            f"Old key {args.key_id} stops working in {grace}s. Store the new key now.",
+            file=sys.stderr,
         )
         return 0
     if not service.revoke_key(args.key_id):
@@ -99,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
         print(str(exc), file=sys.stderr)
         return 2
     try:
-        return run(args, service)
+        return run(args, service, settings.ragger_api_key_rotation_grace_seconds)
     except sqlite3.IntegrityError as exc:
         print(f"rejected: {exc.__class__.__name__}", file=sys.stderr)
         return 1

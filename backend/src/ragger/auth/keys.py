@@ -17,6 +17,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 from pathlib import Path
 from typing import Literal, NoReturn
 from uuid import uuid4
@@ -31,6 +32,8 @@ SCOPES: tuple[str, ...] = ("read", "write")
 KEY_PREFIX = "rgr_"
 MIN_PEPPER_LEN = 32
 DEFAULT_RATE_LIMIT = 60
+DEFAULT_MAX_FAILURES = 10  # failed authentications per client per minute
+DEFAULT_ROTATION_GRACE_SECONDS = 300
 
 
 class AuthError(Exception):
@@ -101,6 +104,41 @@ class RateLimiter:
             self._hits[key_id] = hits
 
 
+class FailureLimiter:
+    """Brute-force guard: failed authentications per client in a sliding minute.
+
+    In process, like RateLimiter: one worker in R3 (limits reset on restart and
+    multiply across workers). Once a client is over the limit it is refused
+    before any key is looked up, so guessing gets no further signal."""
+
+    def __init__(
+        self,
+        max_failures: int = DEFAULT_MAX_FAILURES,
+        clock: Callable[[], float] | None = None,
+    ) -> None:
+        self._max = max_failures
+        self._clock = clock or time.monotonic
+        self._fails: dict[str, list[float]] = {}
+        self._lock = threading.Lock()
+
+    def check(self, client: str) -> None:
+        now = self._clock()
+        with self._lock:
+            fails = [t for t in self._fails.get(client, []) if now - t < 60.0]
+            if fails:
+                self._fails[client] = fails
+            else:
+                self._fails.pop(client, None)
+            if len(fails) >= self._max:
+                raise AuthError(
+                    "rate_limited", retry_after=max(1, int(60 - (now - fails[0])) + 1)
+                )
+
+    def record(self, client: str) -> None:
+        with self._lock:
+            self._fails.setdefault(client, []).append(self._clock())
+
+
 def hash_key(key: str, pepper: str) -> str:
     return hmac.new(pepper.encode(), key.encode(), hashlib.sha256).hexdigest()
 
@@ -125,6 +163,7 @@ class ApiKeyService:
         path: Path,
         pepper: str,
         limiter: RateLimiter | None = None,
+        failures: FailureLimiter | None = None,
     ) -> None:
         if len(pepper) < MIN_PEPPER_LEN:
             raise ConfigError(
@@ -132,6 +171,7 @@ class ApiKeyService:
             )
         self._pepper = pepper
         self._limiter = limiter or RateLimiter()
+        self._failures = failures or FailureLimiter()
         self._conn = sqlite3.connect(path, check_same_thread=False, timeout=5.0)
         self._conn.execute("PRAGMA foreign_keys=ON")
         self._conn.row_factory = sqlite3.Row
@@ -251,20 +291,25 @@ class ApiKeyService:
         )
 
     def revoke_key(self, key_id: str) -> bool:
-        """True when a live key was revoked now; False if unknown or already revoked."""
+        """True when a live key (or one in its rotation grace) was revoked now; False
+        if unknown or already revoked."""
         with self._lock, self._conn:
             cur = self._conn.execute(
                 "UPDATE api_keys SET revoked_at = ? "
-                "WHERE key_id = ? AND revoked_at IS NULL",
-                (_iso(utc_now()), key_id),
+                "WHERE key_id = ? AND (revoked_at IS NULL OR revoked_at > ?)",
+                (_iso(utc_now()), key_id, _iso(utc_now())),
             )
         if cur.rowcount:
             log.info("api_key_revoked key_id=%s", key_id)
         return bool(cur.rowcount)
 
-    def rotate_key(self, key_id: str) -> IssuedKey | None:
-        """Issue a replacement (same app/groups/scopes/limit), revoking the old key in
-        one transaction. None when the key is unknown or already revoked."""
+    def rotate_key(self, key_id: str, grace_seconds: int = 0) -> IssuedKey | None:
+        """Issue a replacement (same app/groups/scopes/limit) and schedule the old
+        key's revocation in one transaction: now, or after `grace_seconds` so a
+        deployed app can switch keys without downtime. None when the key is unknown
+        or already revoked/rotated."""
+        if grace_seconds < 0:
+            raise ValueError("grace_seconds must be >= 0")
         new_id = secrets.token_hex(8)
         new_key = f"{KEY_PREFIX}{new_id}.{secrets.token_urlsafe(32)}"
         with self._lock, self._conn:
@@ -277,7 +322,7 @@ class ApiKeyService:
             info = self._info(old)
             self._conn.execute(
                 "UPDATE api_keys SET revoked_at = ? WHERE key_id = ?",
-                (_iso(utc_now()), key_id),
+                (_iso(utc_now() + timedelta(seconds=grace_seconds)), key_id),
             )
             self._insert_key(
                 new_id,
@@ -288,13 +333,25 @@ class ApiKeyService:
                 info.rate_limit_per_minute,
                 key_id,
             )
-        log.info("api_key_rotated key_id=%s new_key_id=%s", key_id, new_id)
+        log.info(
+            "api_key_rotated key_id=%s new_key_id=%s grace_s=%d",
+            key_id,
+            new_id,
+            grace_seconds,
+        )
         return IssuedKey(key_id=new_id, key=new_key)
 
     # --- verification -----------------------------------------------------------
 
-    def authenticate(self, key: str, scope: Scope) -> Principal:
-        """Raise AuthError unless `key` is live, has `scope` and is within its limit."""
+    def authenticate(
+        self, key: str, scope: Scope, client: str = "unknown"
+    ) -> Principal:
+        """Raise AuthError unless `key` is live, has `scope` and is within its limit.
+        `client` (e.g. source IP) scopes the failed-attempt limit."""
+        try:
+            self._failures.check(client)
+        except AuthError as exc:
+            self._deny(exc.code, None, exc.retry_after)
         key_id = _split(key)
         row = None
         if key_id is not None:
@@ -304,9 +361,11 @@ class ApiKeyService:
         # Hash even for unknown ids so timing does not reveal which ids exist.
         digest = hash_key(key, self._pepper)
         if row is None or not hmac.compare_digest(digest, row["key_hash"]):
+            self._failures.record(client)
             self._deny("invalid_key", None)
         assert row is not None and key_id is not None
-        if row["revoked_at"] is not None:
+        if row["revoked_at"] is not None and row["revoked_at"] <= _iso(utc_now()):
+            self._failures.record(client)
             self._deny("revoked", key_id)
         try:
             self._limiter.check(key_id, int(row["rate_limit_per_minute"]))

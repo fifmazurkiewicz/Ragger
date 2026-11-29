@@ -1,6 +1,6 @@
 # R3 — AUTH-01 (schemat grup + api_keys) i AUTH-06 (klucze API per aplikacja)
 
-Status: implementacja + testy + review (drugi przebieg) gotowe; draft PR.
+Status: implementacja + testy + review (drugi przebieg) gotowe; draft PR. Domknięcie luk (limit nieudanych prób, okno rotacji) — sekcja na końcu.
 Zaakceptowane przez koordynatora: specyfikacja i plan poniżej (bez bramki właściciela).
 Graft: MCP nie połączył się, `npx @nanonets/graft check` → „Permission denied”; orientacja
 przez `rg` i lekturę `docs/r0-contracts.md`, `schema.sql`, `store.py`.
@@ -62,3 +62,24 @@ FK `RESTRICT` blokuje usunięcie grupy z kluczami. Bez znalezisk blokujących.
   nie wymienią klucza atomowo.
 - `app.state.api_keys` i wymóg pieprza w lifespan — podpina API-04.
 - Właściciel potwierdza oceny ryzyka z tabeli.
+
+## Domknięcie luk AUTH-06 (2026-11-29)
+
+Zaakceptowane przez koordynatora (plan i decyzje poniżej).
+
+- **Limit nieudanych prób**: `FailureLimiter` — 10 nieudanych uwierzytelnień (nieznany/zdeformowany/odwołany
+  klucz) na minutę per klient (`request.client.host`); po przekroczeniu 429 + `Retry-After` i **bez**
+  sprawdzania klucza (brak sygnału dla zgadującego). Sukcesy, `insufficient_scope` i `rate_limited` nie liczą się.
+  Testy: `test_failed_attempts_are_limited_per_client`, `test_successful_and_scope_denied_…`, `test_http_brute_force_gets_429`.
+- **Okno przejściowe rotacji** (decyzja zamiast Q-xx): `rotate_key(grace_seconds)`; stary klucz dostaje
+  `revoked_at` w przyszłości i działa do tego czasu. Domyślnie 300 s (`RAGGER_API_KEY_ROTATION_GRACE_SECONDS`),
+  `--grace N` w CLI, `--grace 0` = poprzednie zachowanie; `revoke` kończy okno od razu; podwójna rotacja → None.
+  Rekomendacja: 300 s wystarcza na restart aplikacji; wyższa wartość wydłuża ekspozycję wyciekniętego klucza.
+  Testy: `test_rotation_grace_…`, `test_revoke_ends_grace_immediately`.
+- **Znane ograniczenie**: oba limity w pamięci procesu (jeden worker w R3); restart zeruje, wiele workerów
+  mnoży limit; za proxy potrzebne zaufane nagłówki (opisane w `docs/development.md`). Re-evaluacja: przy >1 workerze/instancji.
+- `RAGGER_API_KEY_PEPPER` i `RAGGER_API_KEY_ROTATION_GRACE_SECONDS` w `.env.example`, `docs/development.md`.
+- **Lista sekretów helpera QA-24**: helper (`tests/secret_leak.py`) istnieje tylko na `feat/r2-sentry`, nie w bazie tego
+  brancha, a cudzego branchu nie edytuję. Pieprz to `SecretStr`, więc `secret_values()` go redaguje automatycznie;
+  jawny wpis `RAGGER_API_KEY_PEPPER` w `SECRETS` do dodania po scaleniu QA-24 (otwarte).
+- Weryfikacja: ruff check/format, mypy src czyste; pytest 70 passed, 4 skipped.

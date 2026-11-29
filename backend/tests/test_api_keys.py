@@ -5,17 +5,20 @@ from __future__ import annotations
 
 import logging
 import sqlite3
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
+import ragger.auth.keys as keys_mod
 from ragger.auth.deps import require_api_key
 from ragger.auth.keys import (
     ApiKeyService,
     AuthError,
     ConfigError,
+    FailureLimiter,
     Principal,
     RateLimiter,
 )
@@ -40,7 +43,12 @@ def clock() -> Clock:
 
 @pytest.fixture()
 def svc(tmp_path: Path, clock: Clock):
-    service = ApiKeyService(tmp_path / "db.sqlite", PEPPER, RateLimiter(clock))
+    service = ApiKeyService(
+        tmp_path / "db.sqlite",
+        PEPPER,
+        RateLimiter(clock),
+        FailureLimiter(max_failures=4, clock=clock),
+    )
     yield service
     service.close()
 
@@ -149,6 +157,67 @@ def test_rate_limit_is_per_key_and_recovers(svc: ApiKeyService, clock: Clock) ->
     svc.authenticate(b.key, "read")  # another key is unaffected
     clock.now += 61
     svc.authenticate(a.key, "read")
+
+
+def test_failed_attempts_are_limited_per_client(
+    svc: ApiKeyService, clock: Clock
+) -> None:
+    """Abuse: guessing keys from one source is cut off, even for a valid key."""
+    good, _ = _key(svc)
+    guess = "rgr_" + "a" * 16 + ".guess"
+    for _i in range(4):
+        with pytest.raises(AuthError) as e:
+            svc.authenticate(guess, "read", client="1.2.3.4")
+        assert e.value.code == "invalid_key"
+    with pytest.raises(AuthError) as e:
+        svc.authenticate(guess, "read", client="1.2.3.4")
+    assert e.value.code == "rate_limited" and e.value.retry_after
+    with pytest.raises(AuthError) as e:  # blocked client gets no verdict on a real key
+        svc.authenticate(good.key, "read", client="1.2.3.4")
+    assert e.value.code == "rate_limited"
+    svc.authenticate(good.key, "read", client="5.6.7.8")  # other clients unaffected
+    clock.now += 61
+    svc.authenticate(good.key, "read", client="1.2.3.4")  # recovers after the window
+
+
+def test_successful_and_scope_denied_calls_do_not_count_as_failures(
+    svc: ApiKeyService,
+) -> None:
+    good, _ = _key(svc, limit=100)
+    for _i in range(10):
+        svc.authenticate(good.key, "read", client="c")
+    for _i in range(5):
+        with pytest.raises(AuthError) as e:
+            svc.authenticate(good.key, "write", client="c")
+        assert e.value.code == "insufficient_scope"
+
+
+def test_rotation_grace_keeps_old_key_until_it_expires(
+    svc: ApiKeyService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old, _ = _key(svc, scopes=("read",))
+    new = svc.rotate_key(old.key_id, grace_seconds=300)
+    assert new is not None
+    svc.authenticate(old.key, "read")  # both work during the grace window
+    svc.authenticate(new.key, "read")
+    assert svc.rotate_key(old.key_id) is None  # cannot be rotated twice
+    real = keys_mod.utc_now
+    monkeypatch.setattr(keys_mod, "utc_now", lambda: real() + timedelta(seconds=301))
+    with pytest.raises(AuthError) as e:
+        svc.authenticate(old.key, "read")
+    assert e.value.code == "revoked"
+    svc.authenticate(new.key, "read")
+
+
+def test_revoke_ends_grace_immediately(svc: ApiKeyService) -> None:
+    old, _ = _key(svc)
+    svc.rotate_key(old.key_id, grace_seconds=300)
+    assert svc.revoke_key(old.key_id) is True
+    with pytest.raises(AuthError) as e:
+        svc.authenticate(old.key, "read")
+    assert e.value.code == "revoked"
+    with pytest.raises(ValueError):
+        svc.rotate_key(old.key_id, grace_seconds=-1)
 
 
 def test_stored_hash_does_not_reveal_or_verify_key(
@@ -304,7 +373,7 @@ def test_cli_group_key_lifecycle(
     key_id = next(
         line.split(": ", 1)[1] for line in out.splitlines() if line.startswith("key_id")
     )
-    assert cli_main(["key", "rotate", key_id]) == 0
+    assert cli_main(["key", "rotate", key_id, "--grace", "0"]) == 0
     assert cli_main(["key", "revoke", key_id]) == 1  # already revoked by rotation
     svc = ApiKeyService(tmp_path / "sqlite" / "ragger.db", PEPPER)
     try:
@@ -321,3 +390,10 @@ def test_cli_refuses_without_pepper(
     monkeypatch.delenv("RAGGER_API_KEY_PEPPER", raising=False)
     assert cli_main(["group", "list"]) == 2
     assert "PEPPER" in capsys.readouterr().err
+
+
+def test_http_brute_force_gets_429(http: TestClient) -> None:
+    codes = [
+        http.get("/r", headers={"X-API-Key": f"bad{i}"}).status_code for i in range(6)
+    ]
+    assert codes == [401, 401, 401, 401, 429, 429]

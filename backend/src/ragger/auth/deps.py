@@ -21,7 +21,8 @@ def require_api_key(scope: Scope) -> Callable[[Request], Principal]:
         service: ApiKeyService = request.app.state.api_keys
         key = request.headers.get("x-api-key", "")
         try:
-            return service.authenticate(key, scope)
+            client = request.client.host if request.client else "unknown"
+            return service.authenticate(key, scope, client)
         except AuthError as exc:
             # Unknown and revoked keys look the same to the caller.
             code = (
