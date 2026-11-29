@@ -1,0 +1,370 @@
+openapi: 3.1.0
+info:
+  title: Ragger Admin API (aplikacja → grupy → klucz)
+  version: 0.1.0
+  description: |
+    Kontrakt zarządzania aplikacjami, grupami i kluczami API (AUTH-01/AUTH-06, D-12, D-120).
+    Status: PROPOZYCJA kontraktu przed implementacją — backend (`ragger-codex`) i Admin UI
+    (`ragger-cursor`) implementują go równolegle; zmiany tylko przez ten plik.
+
+    Model danych jest zgodny z PR #12: aplikacja = `app_name` klucza; klucz ma 1..N grup
+    (`api_key_groups`), scope `read|write`, limit na minutę. Osobnej tabeli aplikacji nie ma —
+    `GET /v1/admin/applications` to widok pochodny (klucze zgrupowane po `app_name`).
+
+    Zasady: pełny klucz (`key`) wraca WYŁĄCZNIE w odpowiedzi tworzącej/rotującej; baza trzyma
+    tylko hash, a list/get nigdy nie zwracają klucza ani hasha. Nieznany i unieważniony klucz
+    dają ten sam 401 `invalid_api_key`. Endpointy admina wymagają sesji UI (D-01); klucz
+    aplikacji z samym scope `read`/`write` nie daje dostępu do `/v1/admin/*`.
+    `PUT …/groups` jest NOWE względem CLI z #12 (CLI zmienia grupy przez rotację z nowym zestawem).
+servers:
+- url: http://127.0.0.1:8000
+  description: lokalnie (D-17)
+security:
+- session: []
+paths:
+  /v1/admin/groups:
+    get:
+      operationId: listGroups
+      responses:
+        '200':
+          description: Grupy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+      responses:
+        '201':
+          description: Utworzona grupa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        '401':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: Grupa o tej nazwie już istnieje (kod `group_exists`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /v1/admin/applications:
+    get:
+      operationId: listApplications
+      description: Widok pochodny — jedna pozycja na `app_name`, z sumą grup jej aktywnych kluczy.
+      responses:
+        '200':
+          description: Aplikacje i ich grupy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/Error'
+  /v1/admin/keys:
+    get:
+      operationId: listKeys
+      responses:
+        '200':
+          description: Klucze bez wartości sekretnej i bez hasha
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KeyInfo'
+        '401':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KeyCreate'
+      responses:
+        '201':
+          description: Klucz utworzony; `key` widoczny tylko tutaj
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedKey'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Nieznana grupa (kod `unknown_group`); klucz nie jest tworzony
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /v1/admin/keys/{key_id}/groups:
+    put:
+      operationId: setKeyGroups
+      description: |
+        PROPOZYCJA (nowe względem #12). Zastępuje cały zestaw grup klucza; pusty zestaw jest
+        odrzucany (klucz bez grup nie ma dostępu do niczego — fail-closed).
+      parameters:
+      - $ref: '#/components/parameters/KeyId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [group_ids]
+              properties:
+                group_ids:
+                  $ref: '#/components/schemas/GroupIds'
+      responses:
+        '200':
+          description: Zaktualizowany klucz
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KeyInfo'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Nieznany klucz (`unknown_key`) albo grupa (`unknown_group`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Klucz unieważniony (kod `key_revoked`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /v1/admin/keys/{key_id}/rotate:
+    post:
+      operationId: rotateKey
+      description: Wystawia nowy klucz z tymi samymi grupami/scope; stary działa jeszcze
+        `grace_seconds` (okno rotacji, AUTH-06), potem jest unieważniany.
+      parameters:
+      - $ref: '#/components/parameters/KeyId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                grace_seconds:
+                  type: integer
+                  minimum: 0
+                  maximum: 86400
+      responses:
+        '201':
+          description: Nowy klucz; `key` widoczny tylko tutaj
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedKey'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Nieznany klucz (kod `unknown_key`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Klucz unieważniony (kod `key_revoked`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/admin/keys/{key_id}/revoke:
+    post:
+      operationId: revokeKey
+      parameters:
+      - $ref: '#/components/parameters/KeyId'
+      responses:
+        '204':
+          description: Unieważniony (idempotentnie); od teraz 401 `invalid_api_key`
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Nieznany klucz (kod `unknown_key`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: ragger_session
+      description: Sesja UI (D-01)
+  parameters:
+    KeyId:
+      name: key_id
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{16}$'
+  responses:
+    Error:
+      description: Błąd (kody 401 `unauthorized`, 422 `invalid_request`); bez odbicia wejścia
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+        detail:
+          type: string
+    Scope:
+      type: string
+      enum: [read, write]
+    GroupIds:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        type: string
+        minLength: 1
+    Group:
+      type: object
+      required: [group_id, name, created_at]
+      properties:
+        group_id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    KeyCreate:
+      type: object
+      additionalProperties: false
+      required: [app_name, group_ids]
+      properties:
+        app_name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        group_ids:
+          $ref: '#/components/schemas/GroupIds'
+        scopes:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          default: [read]
+          items:
+            $ref: '#/components/schemas/Scope'
+        rate_limit_per_minute:
+          type: integer
+          minimum: 1
+          default: 60
+    KeyInfo:
+      description: Metadane klucza — nigdy wartość sekretna ani hash.
+      type: object
+      additionalProperties: false
+      required: [key_id, app_name, group_ids, scopes, rate_limit_per_minute, created_at, revoked_at]
+      properties:
+        key_id:
+          type: string
+          pattern: '^[0-9a-f]{16}$'
+        app_name:
+          type: string
+        group_ids:
+          $ref: '#/components/schemas/GroupIds'
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+        rate_limit_per_minute:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        rotated_from:
+          type:
+          - string
+          - 'null'
+        expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Koniec okna rotacji starego klucza; null = bez limitu.
+    IssuedKey:
+      description: KeyInfo + jednorazowa wartość klucza (nagłówek `X-API-Key`).
+      allOf:
+      - $ref: '#/components/schemas/KeyInfo'
+      - type: object
+        required: [key]
+        properties:
+          key:
+            type: string
+            minLength: 16
+    Application:
+      type: object
+      additionalProperties: false
+      required: [app_name, groups, active_keys]
+      properties:
+        app_name:
+          type: string
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/Group'
+        active_keys:
+          type: integer
+          minimum: 0
