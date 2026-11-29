@@ -6,7 +6,9 @@ services:
     volumes:
       - qdrant_data:/qdrant/storage
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
     environment:
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
@@ -14,9 +16,10 @@ services:
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
       SENTRY_DSN: ${SENTRY_DSN:-}
       QDRANT_URL: http://qdrant:6333
-      BM25_DICTIONARY_PATH: /data/bm25.sqlite3
+      RAGGER_DATA_DIR: /data
+      HF_HOME: /data/huggingface
     volumes:
-      - backend_state:/data
+      - ragger_data:/data
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -28,6 +31,7 @@ services:
     build: ./frontend
     environment:
       BACKEND_URL: http://backend:8000
+      VITE_MOCK_API: "0"
     ports:
       - "127.0.0.1:5173:5173"
     depends_on:
@@ -35,4 +39,4 @@ services:
         condition: service_healthy
 volumes:
   qdrant_data:
-  backend_state:
+  ragger_data:

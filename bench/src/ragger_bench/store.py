@@ -47,6 +47,10 @@ class Paths:
     def golden(self) -> Path:
         return self.root / "golden" / "golden-v1.yaml"
 
+    @property
+    def reports_dir(self) -> Path:
+        return self.root / "reports"
+
 
 def atomic_write(path: Path, text: str) -> None:
     """Write via temp file + rename so an interrupted write never truncates the target."""

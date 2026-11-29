@@ -14,14 +14,16 @@ uv run ragger-bench generate --dry-run    # plan kwot + szacunek kosztu, bez wyw
 uv run --env-file ../.env ragger-bench generate --max-cost-usd 0.99   # PŁATNE; twardy limit kosztu z usage.cost OpenRoutera; zapis po każdym wywołaniu, stop przy 401/402/429
 uv run ragger-bench review                # http://127.0.0.1:8767 — akceptuj / popraw / odrzuć
 uv run ragger-bench promote               # zaakceptowani → golden/golden-v1.yaml (nie nadpisuje zweryfikowanego; --version golden-vN, --force)
-uv run ragger-bench promote --draft 100   # roboczy set: pierwszych 100 poprawnych, oznaczony review_status: pending
+uv run ragger-bench promote --draft 40   # roboczy set: pierwszych 40 poprawnych, oznaczony review_status: pending
 uv run ragger-bench validate golden/golden-v1.yaml [--schema-only]
+uv run ragger-bench run --backend http://127.0.0.1:8000   # ingest + golden → raport w reports/
+uv run ragger-bench run --skip-ingest                      # z corpus/doc_id_map.yaml
 ```
 
 Stan 2026-11-29: korpus PKO zaimportowany i wyekstrahowany (119 dokumentów, 660 stron);
 `generate` dał 150 kandydatów w 48 wywołaniach za 0,3727 USD (limit 0,99 USD).
-**`golden/golden-v1.yaml` jest ROBOCZY** (`status: draft`, `review_status: pending`, D-118):
-pierwszych 100 kandydatów po automatycznej walidacji, niezweryfikowanych przez właściciela.
+**`golden/golden-v1.yaml` jest ROBOCZY** (`status: draft`, `review_status: pending`, D-118/D-119):
+pierwszych 40 kandydatów po automatycznej walidacji, niezweryfikowanych przez właściciela.
 Po przeglądzie `uv run ragger-bench promote` zastąpi go zweryfikowanym setem.
 Przepływ: `docs/architecture/golden-set.html`.
 

@@ -1,4 +1,4 @@
-"""ragger-bench CLI: validate, extract, generate, review, promote."""
+"""ragger-bench CLI: validate, extract, generate, review, promote, run."""
 
 from __future__ import annotations
 
@@ -214,6 +214,35 @@ def cmd_review(args: argparse.Namespace, paths: Paths) -> int:
     return 0
 
 
+def cmd_run(args: argparse.Namespace, paths: Paths) -> int:
+    from .ingest import IngestError
+    from .runner import RunConfig, run_benchmark
+
+    golden_path = Path(args.golden)
+    if not golden_path.is_absolute():
+        golden_path = paths.root / golden_path
+    config = RunConfig(
+        backend_url=args.backend,
+        golden_path=golden_path,
+        skip_ingest=args.skip_ingest,
+        ingest_only=args.ingest_only,
+        top_k=args.top_k,
+    )
+    try:
+        outcome = run_benchmark(paths, config)
+    except (IngestError, RuntimeError, ValueError) as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
+    print(f"Raport: {outcome.md_path}\n        {outcome.json_path}")
+    m = outcome.report.metrics.get("rrf", {})
+    if m:
+        print(
+            f"RRF hit@1={m.get('hit@1', 0):.2%} hit@5={m.get('hit@5', 0):.2%} "
+            f"hit@10={m.get('hit@10', 0):.2%}"
+        )
+    return outcome.exit_code
+
+
 def cmd_promote(args: argparse.Namespace, paths: Paths) -> int:
     from .promote import promote
 
@@ -292,6 +321,19 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--port", type=int, default=8767)
     r.add_argument("--no-browser", action="store_true")
 
+    run = sub.add_parser("run", help="golden set → /v1/search → hit@k/recall (QA-22)")
+    run.add_argument(
+        "--backend",
+        default="http://127.0.0.1:8000",
+        help="URL backendu (ingest + search)",
+    )
+    run.add_argument(
+        "--golden", default="golden/golden-v1.yaml", help="plik golden względem bench/"
+    )
+    run.add_argument("--skip-ingest", action="store_true", help="użyj corpus/doc_id_map.yaml")
+    run.add_argument("--ingest-only", action="store_true", help="tylko upload korpusu i mapa UUID")
+    run.add_argument("--top-k", type=_positive_int, default=30, help="top_k w /v1/search")
+
     pr = sub.add_parser("promote", help="zaakceptowani → golden/<wersja>.yaml")
     pr.add_argument("--version", default="golden-v1", help="np. golden-v2")
     pr.add_argument("--force", action="store_true", help="nadpisz istniejącą wersję")
@@ -315,6 +357,7 @@ def main(argv: list[str] | None = None) -> int:
         "generate": cmd_generate,
         "review": cmd_review,
         "promote": cmd_promote,
+        "run": cmd_run,
     }
     try:
         return handlers[args.cmd](args, paths)

@@ -1,0 +1,238 @@
+"""documents + ingest_jobs (schema.sql)."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from collections.abc import Callable
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import UUID
+
+from ragger.contracts.ingest import JobStatus
+
+LOCAL_OWNER = "local"
+SCHEMA = Path(__file__).resolve().parents[1] / "contracts" / "schema.sql"
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC).replace(microsecond=0)
+
+
+def _iso(dt: datetime) -> str:
+    if dt.tzinfo is None or dt.utcoffset() != UTC.utcoffset(dt):
+        raise ValueError("timestamps must be UTC")
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _parse_iso(value: str) -> datetime:
+    if value.endswith("Z"):
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    dt = datetime.fromisoformat(value)
+    if dt.tzinfo is None:
+        raise ValueError("timestamps must be UTC")
+    return dt
+
+
+class IngestStore:
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._conn = sqlite3.connect(path, check_same_thread=False)
+        self._conn.execute("PRAGMA foreign_keys=ON")
+        self._conn.row_factory = sqlite3.Row
+        self._lock = threading.Lock()
+
+    def init_schema(self) -> None:
+        row = self._conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='documents'"
+        ).fetchone()
+        if row is None:
+            self._conn.executescript(SCHEMA.read_text())
+            self._conn.commit()
+
+    def close(self) -> None:
+        self._conn.close()
+
+    def fail_incomplete_jobs(self) -> int:
+        """Mark jobs interrupted by process restart (in-memory queue/index lost)."""
+        updated_at = _iso(utc_now())
+        counts: list[int] = []
+
+        def work() -> None:
+            cur = self._conn.execute(
+                """
+                UPDATE ingest_jobs
+                SET status = 'failed', error_code = 'interrupted', updated_at = ?
+                WHERE status IN ('queued', 'parsing', 'chunking', 'indexing')
+                """,
+                (updated_at,),
+            )
+            counts.append(cur.rowcount)
+
+        self._run_tx(work)
+        return counts[0] if counts else 0
+
+    def latest_job_for_doc(self, doc_id: UUID) -> JobStatus | None:
+        row = self._conn.execute(
+            """
+            SELECT * FROM ingest_jobs
+            WHERE doc_id = ?
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (str(doc_id),),
+        ).fetchone()
+        if row is None:
+            return None
+        return _row_to_status(row)
+
+    def queue_document(
+        self,
+        *,
+        doc_id: UUID,
+        job_id: UUID,
+        batch_id: UUID,
+        filename: str,
+        title: str,
+        content_hash: str,
+        storage_key: str,
+        created_at: datetime,
+    ) -> None:
+        now = _iso(created_at)
+
+        def work() -> None:
+            self._conn.execute(
+                """
+                INSERT INTO documents
+                (doc_id, filename, title, content_hash, owner_id, group_ids,
+                 storage_key, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    str(doc_id),
+                    filename,
+                    title,
+                    content_hash,
+                    LOCAL_OWNER,
+                    json.dumps([]),
+                    storage_key,
+                    now,
+                ),
+            )
+            self._conn.execute(
+                """
+                INSERT INTO ingest_jobs
+                (job_id, batch_id, doc_id, status, chunks_count, error_code,
+                 created_at, updated_at)
+                VALUES (?, ?, ?, 'queued', 0, NULL, ?, ?)
+                """,
+                (str(job_id), str(batch_id), str(doc_id), now, now),
+            )
+
+        self._run_tx(work)
+
+    def get_job(self, job_id: UUID) -> JobStatus | None:
+        row = self._conn.execute(
+            "SELECT * FROM ingest_jobs WHERE job_id = ?", (str(job_id),)
+        ).fetchone()
+        if row is None:
+            return None
+        return _row_to_status(row)
+
+    def get_job_status_for_doc(self, doc_id: UUID) -> str | None:
+        row = self._conn.execute(
+            """
+            SELECT status FROM ingest_jobs
+            WHERE doc_id = ?
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            (str(doc_id),),
+        ).fetchone()
+        return None if row is None else str(row["status"])
+
+    def document_owned_by(self, doc_id: UUID, owner_id: str) -> bool:
+        row = self._conn.execute(
+            "SELECT 1 FROM documents WHERE doc_id = ? AND owner_id = ?",
+            (str(doc_id), owner_id),
+        ).fetchone()
+        return row is not None
+
+    def document_title(self, doc_id: UUID) -> str | None:
+        row = self._conn.execute(
+            "SELECT title FROM documents WHERE doc_id = ?", (str(doc_id),)
+        ).fetchone()
+        return None if row is None else str(row["title"])
+
+    def job_doc_path(self, job_id: UUID, data_dir: Path) -> Path | None:
+        row = self._conn.execute(
+            """
+            SELECT d.storage_key
+            FROM ingest_jobs j
+            JOIN documents d ON d.doc_id = j.doc_id
+            WHERE j.job_id = ?
+            """,
+            (str(job_id),),
+        ).fetchone()
+        if row is None:
+            return None
+        key = str(row["storage_key"])
+        resolved = (data_dir / key).resolve()
+        base = data_dir.resolve()
+        try:
+            resolved.relative_to(base)
+        except ValueError:
+            return None
+        if ".." in key:
+            return None
+        return resolved
+
+    def update_job(
+        self,
+        job_id: UUID,
+        *,
+        status: str,
+        chunks_count: int | None = None,
+        error_code: str | None = None,
+    ) -> JobStatus | None:
+        updated_at = _iso(utc_now())
+        current = self.get_job(job_id)
+        if current is None:
+            return None
+        count = current.chunks_count if chunks_count is None else chunks_count
+
+        def work() -> None:
+            self._conn.execute(
+                """
+                UPDATE ingest_jobs
+                SET status = ?, chunks_count = ?, error_code = ?, updated_at = ?
+                WHERE job_id = ?
+                """,
+                (status, count, error_code, updated_at, str(job_id)),
+            )
+
+        self._run_tx(work)
+        return self.get_job(job_id)
+
+    def _run_tx(self, fn: Callable[[], None]) -> None:
+        with self._lock:
+            try:
+                fn()
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+
+
+def _row_to_status(row: sqlite3.Row) -> JobStatus:
+    return JobStatus(
+        job_id=UUID(row["job_id"]),
+        batch_id=UUID(row["batch_id"]),
+        doc_id=UUID(row["doc_id"]),
+        status=row["status"],
+        chunks_count=int(row["chunks_count"]),
+        error_code=row["error_code"],
+        created_at=_parse_iso(row["created_at"]),
+        updated_at=_parse_iso(row["updated_at"]),
+    )

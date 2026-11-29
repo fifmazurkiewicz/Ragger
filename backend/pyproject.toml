@@ -11,12 +11,17 @@ dependencies = [
     "spacy>=3.8,<3.9",
 ]
 
+[tool.uv.sources]
+ragger-docling = { path = "../packages/ragger-docling", editable = true }
+pl-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/pl_core_news_sm-3.8.0/pl_core_news_sm-3.8.0-py3-none-any.whl" }
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = ["httpx>=0.28,<1", "pytest>=8,<10", "pyyaml>=6,<7", "ruff>=0.11,<1", "mypy>=1.15,<2"]
+ingest = ["ragger-docling"]
 
 [tool.fastapi]
 entrypoint = "ragger.main:app"
@@ -31,9 +36,10 @@ select = ["E", "F", "I", "UP", "B"]
 python_version = "3.12"
 strict = true
 
+[[tool.mypy.overrides]]
+module = ["docling.*", "ragger_docling.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["integration: requires real Qdrant v1.16.3 via QDRANT_TEST_URL"]
-
-[tool.uv.sources]
-pl-core-news-sm = { url = "https://github.com/explosion/spacy-models/releases/download/pl_core_news_sm-3.8.0/pl_core_news_sm-3.8.0-py3-none-any.whl" }

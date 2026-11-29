@@ -4,59 +4,109 @@ from contextlib import asynccontextmanager
 from typing import Literal
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
 from qdrant_client import AsyncQdrantClient
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import JSONResponse
 
+from ragger.api.ingest import router as ingest_router
+from ragger.api.ingest import (
+    starlette_http_exception_handler,
+    validation_exception_handler,
+)
+from ragger.app_state import build_state
 from ragger.bm25 import PolishBM25
 from ragger.config import Settings
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
-from ragger.qdrant import QdrantIndex
+from ragger.logging_safety import install_log_redaction
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
+
+
+class Health(BaseModel):
+    status: Literal["ok"] = "ok"
+
+
+async def _build_chunk_indexer(
+    settings: Settings, http: httpx.AsyncClient, client: AsyncQdrantClient
+) -> tuple[TextChunkIndexer, bool, SearchPipeline | None]:
+    embeddings = OpenRouterEmbeddings(
+        http, settings.openrouter_api_key.get_secret_value()
+    )
+    indexer = TextChunkIndexer(
+        client, embeddings, PolishBM25(settings.resolved_bm25_dictionary_path())
+    )
+    search: SearchPipeline | None = None
+    try:
+        await indexer.provision()
+        search = SearchPipeline(indexer, indexer.bm25, embeddings)
+        return indexer, True, search
+    except Exception:
+        logging.getLogger(__name__).warning("index_unavailable")
+        return indexer, False, None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = Settings()
     http = httpx.AsyncClient()
-    embeddings = OpenRouterEmbeddings(
-        http, settings.openrouter_api_key.get_secret_value()
-    )
-    app.state.embeddings = embeddings
-    client = AsyncQdrantClient(
+    qdrant = AsyncQdrantClient(
         url=str(settings.qdrant_url), timeout=2, check_compatibility=False
     )
-    index = QdrantIndex(client)
-    app.state.index = index
-    app.state.index_ready = False
-    app.state.search = None
+    restore_logging = None
     try:
+        indexer, index_ready, search = await _build_chunk_indexer(
+            settings, http, qdrant
+        )
+        app.state.embeddings = search.embeddings if search else None
+        app.state.index = indexer
+        app.state.index_ready = index_ready
+        app.state.search = search
+        state = build_state(settings, indexer=indexer)
+        restore_logging = install_log_redaction(state.settings)
+        state.worker.start()
+        app.state.ragger = state
         try:
-            index = TextChunkIndexer(
-                client, embeddings, PolishBM25(settings.bm25_dictionary_path)
-            )
-            app.state.index = index
-            app.state.bm25 = index.bm25
-            app.state.search = SearchPipeline(index, index.bm25, embeddings)
-            await index.provision()
-            app.state.index_ready = True
-        except Exception:
-            # Technical code only: SDK exceptions may contain private URLs/payloads.
-            logging.getLogger(__name__).warning("index_unavailable")
-        yield
+            yield
+        finally:
+            await state.worker.stop()
+            state.store.close()
     finally:
-        await client.close()
+        if restore_logging is not None:
+            restore_logging()
+        await qdrant.close()
         await http.aclose()
 
 
-app = FastAPI(title="Ragger", lifespan=lifespan)
-app.include_router(search_router)
+def create_app() -> FastAPI:
+    application = FastAPI(title="Ragger", lifespan=lifespan)
+    application.include_router(ingest_router)
+    application.include_router(search_router)
+    application.add_exception_handler(
+        RequestValidationError,
+        validation_exception_handler,  # type: ignore[arg-type]
+    )
+    application.add_exception_handler(HTTPException, _http_exception_handler)  # type: ignore[arg-type]
+    application.add_exception_handler(
+        StarletteHTTPException,
+        starlette_http_exception_handler,  # type: ignore[arg-type]
+    )
+    return application
 
 
-class Health(BaseModel):
-    status: Literal["ok"] = "ok"
+def _http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
+    if isinstance(exc.detail, dict):
+        return JSONResponse(status_code=exc.status_code, content=exc.detail)
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"error": "error", "detail": str(exc.detail)},
+    )
+
+
+app = create_app()
 
 
 @app.get("/health", tags=["health"])
