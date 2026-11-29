@@ -32,7 +32,8 @@ def create_app() -> FastAPI:
     application = FastAPI(title="Ragger", lifespan=lifespan)
     application.include_router(ingest_router)
     application.add_exception_handler(
-        RequestValidationError, validation_exception_handler  # type: ignore[arg-type]
+        RequestValidationError,
+        validation_exception_handler,  # type: ignore[arg-type]
     )
     application.add_exception_handler(HTTPException, _http_exception_handler)  # type: ignore[arg-type]
     return application

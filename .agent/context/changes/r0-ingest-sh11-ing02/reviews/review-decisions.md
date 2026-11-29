@@ -36,10 +36,10 @@ Kanoniczny rekord dyspozycji (koordynator: REV-01…05,07…08 Fix now; REV-06 �
 - Decision: Fix now
 - Owner: cursor; właściciel: Filip
 - Rationale: torch CPU index, warstwy Dockerfile, `HF_HOME` w Compose
-- Status: in progress
-- Follow-up: rozmiar obrazu po `docker build`
-- Evidence: `uv lock` bez `nvidia-*`/`triton`; Dockerfile/compose zaktualizowane; build lokalnie zablokowany (brak daemona Docker)
-- Re-evaluation trigger: pierwszy `docker build` na CI lub OrbStack
+- Status: verified
+- Follow-up: —
+- Evidence: `docker build -f backend/Dockerfile` OrbStack 2026-11-29, obraz **3.76GB** (CPU torch + Docling); `uv.lock` bez `nvidia-*`
+- Re-evaluation trigger: —
 
 ## REV-04 — `docling_pages` inny kształt niż stary extract
 
@@ -105,3 +105,7 @@ Kanoniczny rekord dyspozycji (koordynator: REV-01…05,07…08 Fix now; REV-06 �
 - Follow-up: dokumentacja
 - Evidence: `docs/development.md`; 2026-11-29
 - Re-evaluation trigger: —
+
+## REV-09 … REV-15 (review 2)
+
+Kanoniczny zapis: `reviews/review-decisions.md` w korzeniu repo (2026-11-29, koordynator Fix now / lesson / accepted risk).

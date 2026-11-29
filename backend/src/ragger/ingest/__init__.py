@@ -2,11 +2,12 @@
 
 from ragger.contracts.chunks import Chunk
 
-from .chunking import structural_chunks
+from .chunking import ChunkingError, structural_chunks
 from .docling import IngestPdfResult, IngestTable, ingest_pdf
 
 __all__ = [
     "Chunk",
+    "ChunkingError",
     "IngestPdfResult",
     "IngestTable",
     "ingest_pdf",

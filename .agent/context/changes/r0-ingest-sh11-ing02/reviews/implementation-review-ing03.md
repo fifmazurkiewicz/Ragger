@@ -1,25 +1,24 @@
-# Implementation review — ING-03
+# Implementation review — ING-03 (po review 2)
 
-**Reviewer:** bieżąca sesja (niezależny agent niedostępny — jawny drugi przebieg implementera)
+**Reviewer:** bieżąca sesja (jawny drugi przebieg po `independent-review-2.md`)
 
-**Verdict:** approve
+**Verdict:** approve po poprawkach REV-09…13, 15
 
 ## Zakres
 
-- `structural_chunks`, lokalny `Chunk` zgodny ze spec SH-13
-- Bez SQLite, endpointów, importu `ragger.contracts`
+- `structural_chunks` importuje `ragger.contracts.chunks.Chunk`
+- `tables_markdown` z `page_end`; dopasowanie tabel po ordinal markdown ↔ `ingest_pdf`
+- Testy jednostkowe w CI (`test_chunking_unit.py`)
 
 ## Findings
 
-| ID | Severity | Disposition |
-|----|----------|-------------|
-| — | — | Brak blokerów |
-
-## Uwagi (nieblokujące)
-
-- `page`/`page_end` dla tekstu heurystyka dopasowania linii do `pages`; w razie dryfu Doclinga warto test kontraktowy z mockiem stron.
-- `MAX_TABLE_CHARS=8000` — uzgodnione z D-78; tuning możliwy w ING-07.
+| ID | Disposition |
+|----|-------------|
+| REV-09…13, 15 | Fix now — zrealizowane |
+| REV-14 | lesson (miękki limit nagłówka tabeli) |
 
 ## Dowód
 
-- `uv run ruff check .`, `mypy src`, `pytest` (13 passed lokalnie z korpusem PKO)
+- `uv run pytest` 53 passed (backend, z korpusem PKO)
+- `uv run ruff check/format`, `mypy src`
+- `docker build -f backend/Dockerfile` → 3.76GB (OrbStack, CPU torch)

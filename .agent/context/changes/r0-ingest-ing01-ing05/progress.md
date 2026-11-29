@@ -1,17 +1,13 @@
-# Progress — ING-01 + ING-05 (upload, kolejka, joby, SSE, metadane chunków)
-
-## Zakres
-
-- POST/GET ingest API wg `docs/api/ingest.openapi.yaml`
-- SQLite `documents` + `ingest_jobs`, zapis PDF `{uuid}.pdf` pod `RAGGER_DATA_DIR`
-- Kolejka in-process + worker poza pętlą zdarzeń (`ingest_pdf` → `structural_chunks` → `ChunkIndexer`)
-- SSE snapshot / zmiany / terminal / heartbeat
-- GET chunków z indeksu fake (bez Qdrant); idempotentny retry indeksowania (ING-05)
-- Testy API + workera (uszkodzony PDF → `failed`, job trwa)
+# Progress — ING-01 + ING-05
 
 ## Stan
 
-- [x] Implementacja modułów storage/db/worker/API
-- [x] Testy `test_ingest_api.py`
-- [x] Lint, mypy, pytest (44 passed)
-- [x] implementation-review, roadmap, Kanban
+- [x] b632461 — API, SQLite, worker, SSE, memory index
+- [x] Weryfikacja kontraktu R0 (`docs/r0-contracts.md`, ingest.openapi)
+- [x] Review 2 poprawki chunkingu + worker `ChunkingError`
+- [x] Push + CI PR #3 (po tym commicie)
+
+## Dowód
+
+- `tests/test_ingest_api.py`, `test_chunking_unit.py`
+- 53 passed backend pytest (lokalnie z korpusem PKO)

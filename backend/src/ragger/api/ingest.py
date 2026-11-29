@@ -213,4 +213,3 @@ def validation_exception_handler(
             detail=json.dumps(exc.errors()),
         ).model_dump(),
     )
-

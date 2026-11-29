@@ -11,6 +11,7 @@ from uuid import UUID
 from ragger.contracts.index import ChunkIndexer, IndexingError
 from ragger.contracts.ingest import JobStatus
 from ragger.ingest import ingest_pdf, structural_chunks
+from ragger.ingest.chunking import ChunkingError
 from ragger.ingest.docling import IngestPdfResult
 
 if TYPE_CHECKING:
@@ -106,7 +107,15 @@ class IngestWorker:
             return
 
         title = self._store.document_title(job.doc_id) or "PDF"
-        chunks = structural_chunks(job.doc_id, ingested, title=title)
+        try:
+            chunks = structural_chunks(job.doc_id, ingested, title=title)
+        except ChunkingError as exc:
+            status = self._store.update_job(
+                job_id, status="failed", error_code=exc.code
+            )
+            if status is not None:
+                await self._hub.publish(status)
+            return
 
         job = await self._advance(job_id, "indexing")
         if job is None:

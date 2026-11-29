@@ -1,38 +1,36 @@
-# Progress — r0-ingest (SH-11, ING-02, ING-03)
+# Progress — r0-ingest (SH-11, ING-02, ING-03, ING-01)
 
-## Zakres
+## Niezależny review 2
 
-- SH-11: wolumen `ragger_data`, `RAGGER_DATA_DIR`, dokumentacja
-- ING-02: `ingest_pdf`, pakiet `ragger-docling`, refaktoryzacja `bench/extract.py`
-- ING-03: `structural_chunks`, `ragger.contracts.Chunk` (po scaleniu SH-13)
-- Poza zakresem: SQLite, endpointy (ING-01 po SH-13)
+- [x] REV-09…13, 15: Fix now → `reviews/review-decisions.md` (zaakceptowane przez koordynatora)
+- [x] REV-14: lesson w progress + review-decisions
+- [x] REV-04 re-extract: accepted risk (bench extract --force)
+- [x] `independent-review-2.md` w repo
+- [x] `docker build` + rozmiar **3.76GB**
+- [x] `test_chunking_unit.py` w CI `backend-ingest`
 
-## Niezależny review (8a68ad1) — dyspozycja
+## ING-01 (b632461) — weryfikacja zakresu
 
-- [x] REV-01…05, REV-07…08: Fix now → `reviews/review-decisions.md`
-- [x] REV-06: wymaganie ING-01 (poniżej), bez kodu w tym przyroście
-- [x] Scalenie `origin/feat/r0-search` (SH-13 kontrakty)
-- [x] Usunięto lokalny `ingest/chunks.py` → `ragger.contracts.chunks.Chunk`
-- [x] Bench mypy (`docling_pages` → `dict[int, str]`)
-- [ ] Dowód `docker build` + rozmiar obrazu (OrbStack niedostępny lokalnie — czeka na CI/właściciela)
+Zaakceptowane przez koordynatora — kontynuacja bez bramki akceptacji.
 
-## Wymaganie ING-01 (REV-06)
+| Wymaganie | Stan |
+|---|---|
+| POST `/v1/documents` mixed batch 202 | OK |
+| Pliki `{uuid}.pdf` pod `RAGGER_DATA_DIR` | OK |
+| SQLite wg `schema.sql` | OK |
+| Worker poza pętlą (`asyncio.to_thread`) | OK |
+| Statusy + `error_code` | OK (+ `ChunkingError`) |
+| GET `/v1/jobs/{id}`, SSE events | OK |
+| GET chunks 409/404 | OK |
+| ING-05 idempotentny retry indeksu | OK (`test_index_retry_is_idempotent`) |
+| Uszkodzony PDF → `failed` | OK |
 
-- `ensure_data_dirs()` tworzy `pdfs/` i `sqlite/` pod `RAGGER_DATA_DIR`
-- Zapis plików jako `{uuid}.pdf`, oryginalna nazwa tylko w SQLite
-- Walidacja: resolved path musi pozostać pod `ragger_data_dir` (brak `..` w ścieżce)
-- Obraz: non-root `USER` + `chown` na `/data`
-- `.env.example`: native dev ≠ `/data` (już doprecyzowane)
+## Uwagi REV-14
 
-## Stan
+- Nagłówek tabeli szerszy niż `MAX_TABLE_CHARS` (8000) może dać chunk dłuższy niż limit (D-78).
+- Pojedyncza linia >1500 znaków dzielona co 1500 bez granic słów.
 
-- [x] Branch `feat/r0-ingest` + merge SH-13
-- [x] Poprawki REV-01…05,07…08 (kod + job `backend-ingest` w CI)
-- [x] Testy lokalne: bench 108 passed, backend 37 passed (w tym 6 ingest CI, korpus PKO)
-- [x] Lint/mypy: bench + backend (bez grupy ingest na domyślnym sync)
-- [x] Push + zielone CI PR #3 (run 46237434288); SH-11 / ING-02 / ING-03 → Done w roadmapie
+## Dowód (2026-11-29)
 
-## Uwagi
-
-- Korpus `dane/PKOBP` poza gitem; testy integracyjne PKO skip bez korpusu (lokalnie z korpusem).
-- REV-04: re-extract wielostronicowych PDF na korpusie właściciela — do wykonania przy następnym `bench extract --force` (kształt cache przywrócony).
+- Backend: `pytest` 53 passed, ruff, mypy
+- Push `feat/r0-ingest` → CI PR #3

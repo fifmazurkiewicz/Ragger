@@ -13,6 +13,7 @@ from pathlib import Path
 class IngestTable:
     index: int
     page: int
+    page_end: int | None
     markdown: str
 
 
@@ -34,9 +35,8 @@ def ingest_pdf(pdf: Path, *, ocr: bool = False) -> IngestPdfResult:
     document = convert_pdf(pdf, ocr=ocr)
     raw_tables = tables_markdown(document)
     tables = tuple(
-        IngestTable(index=i, page=page, markdown=md)
-        for i, (page, md) in enumerate(raw_tables)
-        if page >= 1
+        IngestTable(index=i, page=page, page_end=page_end, markdown=md)
+        for i, (page, page_end, md) in enumerate(raw_tables)
     )
     return IngestPdfResult(
         markdown=full_markdown(document),

@@ -41,11 +41,23 @@ def pages_markdown(document: DoclingDocument) -> dict[int, str]:
     return {n: str(document.export_to_markdown(page_no=n)) for n in page_nos}
 
 
-def tables_markdown(document: DoclingDocument) -> list[tuple[int, str]]:
-    """(page_no, markdown) per table in document order; page 0 when provenance missing."""
-    out: list[tuple[int, str]] = []
+def tables_markdown(document: DoclingDocument) -> list[tuple[int, int | None, str]]:
+    """(page, page_end, markdown) per table in document order."""
+    out: list[tuple[int, int | None, str]] = []
     for table in document.tables:
-        page_no = int(table.prov[0].page_no) if table.prov else 0
+        if table.prov:
+            pages = sorted({int(p.page_no) for p in table.prov})
+            valid = [p for p in pages if p >= 1]
+            if valid:
+                first = min(valid)
+                last = max(valid)
+                page_end: int | None = last if last > first else None
+            else:
+                first = 1
+                page_end = None
+        else:
+            first = 1
+            page_end = None
         md = table.export_to_markdown(doc=document)
-        out.append((page_no, str(md)))
+        out.append((first, page_end, str(md)))
     return out
