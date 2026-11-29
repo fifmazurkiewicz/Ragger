@@ -113,7 +113,7 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | QA-20 | Zebranie dokumentów do pierwszego golden setu | Done | 2026-11-29: golden v1 = tylko PKO BP — 119 PDF / 660 stron w `dane/PKOBP/` (sha256 OK, D-98) |
 | QA-23 | Ekstrakcja Docling korpusu PKO → `bench/corpus/pages/` | Done | 2026-11-29: 119/119 dokumentów, 660 stron (241 z tabelami, 11 prawie pustych → kandydaci na OCR); Docling 2.154.0 |
 | QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | Planned | 👤 claude · R0 · QA-04, QA-05, API-11 |
-| QA-24 | Test: klucze (OpenRouter, Langfuse, Sentry, API) nie trafiają do logów, odpowiedzi API, eventów ani raportów bench — syntetyczny sekret w środowisku, sprawdzenie wyjść | Planned | 👤 claude · R0 · D-116 |
+| QA-24 | Test: klucze (OpenRouter, Langfuse, Sentry, API) nie trafiają do logów, odpowiedzi API, eventów ani raportów bench — syntetyczny sekret w środowisku, sprawdzenie wyjść | In progress | 👤 claude · R0 · D-116; draft PR `feat/r0-qa24`; maskowanie logów + testy backend/bench; `/v1/search` do dopisania przy API-11; `.agent/context/changes/qa-24-secret-leaks/progress.md` |
 
 ### R1 — przyrost / R1
 

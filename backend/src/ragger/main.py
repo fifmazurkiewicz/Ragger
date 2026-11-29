@@ -14,6 +14,7 @@ from ragger.api.ingest import (
     validation_exception_handler,
 )
 from ragger.app_state import build_state
+from ragger.logging_safety import install_log_redaction
 
 
 class Health(BaseModel):
@@ -23,11 +24,13 @@ class Health(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     state = build_state()
+    restore_logging = install_log_redaction(state.settings)
     state.worker.start()
     app.state.ragger = state
     try:
         yield
     finally:
+        restore_logging()
         await state.worker.stop()
         state.store.close()
 
