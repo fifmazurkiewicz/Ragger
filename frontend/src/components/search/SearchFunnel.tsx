@@ -32,13 +32,11 @@ export function SearchFunnel({
 }: SearchFunnelProps) {
   if (stageEvents.length === 0 && degraded.length === 0) return null;
 
-  const totalMs =
-    typeof timingsMs.total === "number" ? timingsMs.total : null;
+  const totalMs = typeof timingsMs.total === "number" ? timingsMs.total : null;
   const summary = funnelSummaryLine(totalMs, degraded, degradedLabels);
   const showDetail = diagnosticMode || expanded;
   const rows = buildFunnelRows(stageEvents, timingsMs, degraded);
-  const budgetExceeded =
-    totalMs != null && totalMs > SEARCH_BUDGET_MS;
+  const budgetExceeded = totalMs != null && totalMs > SEARCH_BUDGET_MS;
 
   return (
     <div className="mt-4 space-y-3">
@@ -70,7 +68,10 @@ export function SearchFunnel({
 
       {showDetail ? (
         <section aria-labelledby="search-funnel-heading">
-          <h3 id="search-funnel-heading" className="text-sm font-medium text-slate-800">
+          <h3
+            id="search-funnel-heading"
+            className="text-sm font-medium text-slate-800"
+          >
             Lejek wyszukiwania
           </h3>
           <div
@@ -108,7 +109,8 @@ export function SearchFunnel({
 
           {totalMs != null ? (
             <p className="mt-2 text-sm text-slate-700" role="status">
-              Razem {Math.round(totalMs)} ms / budżet {SEARCH_BUDGET_MS / 1000} s
+              Razem {Math.round(totalMs)} ms / budżet {SEARCH_BUDGET_MS / 1000}{" "}
+              s
               {budgetExceeded ? (
                 <span className="text-amber-800">
                   {" "}
@@ -144,7 +146,9 @@ function FunnelTableRow({
     <>
       <tr
         className={
-          row.skipped ? "bg-slate-50 text-slate-500 line-through decoration-slate-400" : ""
+          row.skipped
+            ? "bg-slate-50 text-slate-500 line-through decoration-slate-400"
+            : ""
         }
       >
         <th scope="row" className="px-3 py-2 font-medium text-slate-800">
@@ -169,7 +173,9 @@ function FunnelTableRow({
             </div>
           ) : null}
         </td>
-        <td className="px-3 py-2 text-slate-600">{formatElapsed(row.elapsedMs)}</td>
+        <td className="px-3 py-2 text-slate-600">
+          {formatElapsed(row.elapsedMs)}
+        </td>
       </tr>
       {drexRejected.length > 0 ? (
         <tr>
@@ -183,8 +189,7 @@ function FunnelTableRow({
                   <li key={item.chunk_id}>
                     <span className="font-medium">{item.source.label}</span>
                     {" · "}
-                    P(tak) {item.p_yes.toFixed(2)} &lt;{" "}
-                    {DREX_P_YES_THRESHOLD}
+                    P(tak) {item.p_yes.toFixed(2)} &lt; {DREX_P_YES_THRESHOLD}
                   </li>
                 ))}
               </ul>

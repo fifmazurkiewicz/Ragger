@@ -3,12 +3,13 @@ import { DREX_P_YES_THRESHOLD } from "./funnelUtils";
 
 export { DREX_P_YES_THRESHOLD };
 
-function posChip(name: string, pos?: { rank: number | null; score: number | null }) {
+function posChip(
+  name: string,
+  pos?: { rank: number | null; score: number | null },
+) {
   if (!pos || pos.rank == null) return `${name} —`;
   const score =
-    pos.score != null
-      ? ` (${pos.score.toFixed(pos.score < 1 ? 3 : 1)})`
-      : "";
+    pos.score != null ? ` (${pos.score.toFixed(pos.score < 1 ? 3 : 1)})` : "";
   return `${name} #${pos.rank}${score}`;
 }
 

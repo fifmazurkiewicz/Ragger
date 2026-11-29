@@ -32,9 +32,7 @@ it("shows funnel table with stage names when expanded", () => {
   expect(screen.getByRole("rowheader", { name: /RRF/i })).toBeTruthy();
   expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
   expect(screen.getByRole("rowheader", { name: /Cohere/i })).toBeTruthy();
-  expect(
-    screen.getByRole("row", { name: /Drex Max.*30 → 11/i }),
-  ).toBeTruthy();
+  expect(screen.getByRole("row", { name: /Drex Max.*30 → 11/i })).toBeTruthy();
 });
 
 it("marks skipped stages with text, not color alone", () => {
@@ -54,12 +52,12 @@ it("marks skipped stages with text, not color alone", () => {
     />,
   );
 
-  expect(screen.getAllByText(/pominięto: drex_skipped/i).length).toBeGreaterThan(
-    0,
-  );
-  expect(screen.getAllByText(/pominięto: rerank_skipped/i).length).toBeGreaterThan(
-    0,
-  );
+  expect(
+    screen.getAllByText(/pominięto: drex_skipped/i).length,
+  ).toBeGreaterThan(0);
+  expect(
+    screen.getAllByText(/pominięto: rerank_skipped/i).length,
+  ).toBeGreaterThan(0);
 });
 
 it("lists drex rejections in diagnostic mode", () => {

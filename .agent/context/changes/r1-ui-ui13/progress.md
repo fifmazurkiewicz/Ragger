@@ -9,4 +9,4 @@
 | Testy Vitest/RTL | done | 40/40 |
 | Roadmap + kanban | done | UI-13 Done |
 | Implementation-review | done | approve |
-| Draft PR | in progress | |
+| Draft PR | done | https://github.com/fifmazurkiewicz/Ragger/pull/9 |

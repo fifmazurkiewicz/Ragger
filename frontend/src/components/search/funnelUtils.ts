@@ -121,8 +121,7 @@ export function buildFunnelRows(
   });
 
   const drexSkipped = degraded.includes("drex_skipped");
-  const drexVisible =
-    drexSkipped || drex != null || timingsMs.drex != null;
+  const drexVisible = drexSkipped || drex != null || timingsMs.drex != null;
   if (drexVisible) {
     push({
       key: "drex",

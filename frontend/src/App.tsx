@@ -158,9 +158,9 @@ export default function App() {
     string | null
   >(null);
   const [searchDegraded, setSearchDegraded] = useState<string[]>([]);
-  const [searchTimingsMs, setSearchTimingsMs] = useState<Record<string, number>>(
-    {},
-  );
+  const [searchTimingsMs, setSearchTimingsMs] = useState<
+    Record<string, number>
+  >({});
   const [searchDrexRejected, setSearchDrexRejected] = useState<
     DrexRejectedItem[]
   >([]);
@@ -908,8 +908,8 @@ function ResultsList({ fragments }: { fragments: Fragment[] }) {
               {item.stages.drex?.p_yes != null &&
               item.stages.drex.p_yes < DREX_P_YES_THRESHOLD ? (
                 <li className="text-amber-800">
-                  odpadł na Drex: P(tak) {item.stages.drex.p_yes.toFixed(2)} &lt;{" "}
-                  {DREX_P_YES_THRESHOLD}
+                  odpadł na Drex: P(tak) {item.stages.drex.p_yes.toFixed(2)}{" "}
+                  &lt; {DREX_P_YES_THRESHOLD}
                 </li>
               ) : null}
             </ul>

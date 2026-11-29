@@ -124,7 +124,9 @@ export function mockApiPlugin(): Plugin {
             rewritten_query: null,
             abstain: results.length === 0,
             message: null,
-            degraded: degradedQuery ? (["rerank_skipped"] as const) : ([] as const),
+            degraded: degradedQuery
+              ? (["rerank_skipped"] as const)
+              : ([] as const),
             results,
             drex_rejected: MOCK_DREX_REJECTED,
             timings_ms: {
