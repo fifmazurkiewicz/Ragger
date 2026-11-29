@@ -1,0 +1,176 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "IDX-01 / AUTH-04 — granica indeksu Qdrant",
+    "output": "docs/architecture/idx-01-auth-04.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/Ragger.git",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "a6cbd55c79635cb62ba93eb759ff307d66a83b7f"
+    }
+  },
+  "components": [
+    {
+      "id": "principal",
+      "type": "security",
+      "label": "Principal serwerowy",
+      "sublabel": "owner + grupy; scope zawęża",
+      "pos": [
+        40,
+        240
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/qdrant.py",
+          "line": 26,
+          "end_line": 83
+        }
+      ]
+    },
+    {
+      "id": "adapter",
+      "type": "backend",
+      "label": "QdrantIndex",
+      "sublabel": "ACL · walidacja · upsert",
+      "pos": [
+        520,
+        240
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/qdrant.py",
+          "line": 109,
+          "end_line": 246
+        }
+      ]
+    },
+    {
+      "id": "qdrant",
+      "type": "database",
+      "label": "ragger_chunks_v1",
+      "sublabel": "dense 1024 Cosine · sparse IDF",
+      "pos": [
+        1030,
+        240
+      ],
+      "size": [
+        240,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/contracts/qdrant.json",
+          "line": 1,
+          "end_line": 6
+        }
+      ]
+    },
+    {
+      "id": "startup",
+      "type": "backend",
+      "label": "FastAPI lifespan",
+      "sublabel": "błąd → indeks zamknięty",
+      "pos": [
+        520,
+        40
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/main.py",
+          "line": 14,
+          "end_line": 31
+        }
+      ]
+    },
+    {
+      "id": "vectors",
+      "type": "external",
+      "label": "VectorProvider (wstrzykiwany)",
+      "sublabel": "gotowe dense + sparse po UUID",
+      "pos": [
+        520,
+        460
+      ],
+      "size": [
+        230,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/qdrant.py",
+          "line": 86,
+          "end_line": 106
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "read",
+      "from": "principal",
+      "to": "adapter",
+      "label": "query: principal wymagany",
+      "variant": "security"
+    },
+    {
+      "id": "store",
+      "from": "adapter",
+      "to": "qdrant",
+      "label": "ACL query / upsert + readback",
+      "variant": "emphasis"
+    },
+    {
+      "id": "boot",
+      "from": "startup",
+      "to": "adapter",
+      "label": "provision / verify"
+    },
+    {
+      "id": "supply",
+      "from": "vectors",
+      "to": "adapter",
+      "label": "index_chunks: wektory"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Odczyt",
+      "items": [
+        "(owner LUB grupy) ORAZ scope; brak principala odrzucony przed siecią",
+        "Oba pola ACL wymagane; zapytania dense i sparse używają jednego filtra"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Zapis i gotowość",
+      "items": [
+        "chunk_id = UUID punktu; wait=true i readback przed sukcesem",
+        "Provisioning idempotentny; niezgodny schemat odrzucony bez kasowania"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Granica zadania",
+      "items": [
+        "Brak endpointów search/ingest i providerów embedding/BM25 do kolejnych zadań",
+        "Prawdziwy Qdrant v1.16.3 w lokalnych testach oraz jako service container CI"
+      ]
+    }
+  ]
+}

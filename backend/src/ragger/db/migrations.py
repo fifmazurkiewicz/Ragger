@@ -10,6 +10,7 @@ CONTRACTS = Path(__file__).resolve().parents[1] / "contracts"
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, "schema.sql"),
     (2, "auth_schema.sql"),
+    (3, "applications_schema.sql"),
 )
 
 

@@ -11,14 +11,15 @@ info:
     aktualizacji tego pliku; test kontraktu (API-01) porównuje go z OpenAPI z FastAPI.
 
 
-    R0: principal serwerowy local, bez kluczy. Domyślny Accept/*/* = JSON; SSE przez
+    Faza B: principal aplikacji z Authorization Bearer; scope read, grupy z bazy. Domyślny Accept/*/* = JSON; SSE przez
     fetch POST.
 
     '
 servers:
 - url: http://127.0.0.1:8000
   description: lokalnie (D-17)
-security: []
+security:
+- ApiKeyBearer: []
 paths:
   /v1/search:
     post:
@@ -36,7 +37,7 @@ paths:
                   query: ile kosztuje wypłata z bankomatu za granicą
                   scope:
                     group_ids:
-                    - banki-toip
+                    - simplybot
                   top_k: 5
       responses:
         '200':
@@ -66,7 +67,8 @@ paths:
             X-Trace-Id:
               schema:
                 type: string
-              description: = trace_id (Langfuse)
+              description: = trace_id; lokalny correlation ID w R0, integracja Langfuse
+                w QA-01.
           content:
             application/json:
               schema:
@@ -98,11 +100,25 @@ paths:
 
                 '
         '400':
-          $ref: '#/components/responses/Error'
+          description: Niepoprawny JSON, parametry lub scope; kod invalid_request/invalid_scope,
+            bez odbicia wejścia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '401':
-          $ref: '#/components/responses/Error'
+          description: Brak/zły/odwołany Bearer; invalid_api_key, bez informacji o istnieniu klucza.
+          headers:
+            WWW-Authenticate:
+              schema:
+                type: string
+              example: Bearer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error' 
         '403':
-          description: "Grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego\
+          description: "insufficient_scope (brak read/grup) albo grupa w `scope` spoza uprawnień klucza/użytkownika (bez cichego\
             \ pomijania). Serwer zapisuje\nlog bezpieczeństwa: id klucza albo użytkownika\
             \ i żądaną grupę, bez treści zapytania (D-115).\n Przed startem SSE. Allowlist\
             \ logu: SecurityLog; nigdy query, PDF, nagłówki ani sekrety."
@@ -111,27 +127,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          $ref: '#/components/responses/Error'
+          description: rate_limited — limit per klucz lub nieudanych prób klienta; przed SSE.
+          headers:
+            Retry-After:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error' 
         '503':
-          description: Qdrant niedostępny — bez niego nie ma wyniku
+          description: Qdrant niedostępny (index_unavailable) lub brak konfiguracji AUTH (auth_unavailable)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '406':
           $ref: '#/components/responses/Error'
+      parameters:
+      - name: debug
+        in: query
+        required: false
+        description: Opt-in ślad kandydatów R0 (ID, rank, score, P=null) dla bm25/knn/rrf;
+          bez tekstu. Domyślnie pole trace jest pominięte.
+        schema:
+          type: boolean
+          default: false
 components:
   securitySchemes:
-    apiKey:
-      type: apiKey
-      in: header
-      name: X-API-Key
-      description: Klucz aplikacji przypisany do grup (D-12)
-    session:
-      type: apiKey
-      in: cookie
-      name: ragger_session
-      description: Sesja UI (D-01)
+    ApiKeyBearer:
+      type: http
+      scheme: bearer
+      description: Klucz aplikacji z zakresem read; bez legacy X-API-Key i bez sesji UI.
   responses:
     Error:
       description: Błąd
@@ -175,7 +202,7 @@ components:
           type: array
           maxItems: 5
           description: Ostatnie tury rozmowy do przepisania pytania (D-86); SimplyBot
-            może pominąć
+            może pominąć; R0 przyjmuje, ale nie przepisuje zapytania (router od R2).
           items:
             type: object
             required:
@@ -240,6 +267,9 @@ components:
             type: number
           description: 'Czas per etap, np. {"bm25_knn": 41, "drex": 388, "rerank":
             210, "total": 790}'
+        trace:
+          $ref: '#/components/schemas/SearchTrace'
+          description: Tylko debug=true; request-local, eksport do Langfuse jest QA-01.
     Fragment:
       type: object
       required:
@@ -594,4 +624,63 @@ components:
       - storage_key
       - created_at
       title: Document
+      type: object
+    TraceCandidate:
+      additionalProperties: false
+      properties:
+        chunk_id:
+          title: Chunk Id
+          type: string
+        rank:
+          minimum: 1
+          title: Rank
+          type: integer
+        score:
+          title: Score
+          type: number
+        p_yes:
+          anyOf:
+          - type: number
+          - type: 'null'
+          default: null
+          title: P Yes
+        bm25:
+          anyOf:
+          - $ref: '#/components/schemas/StagePos'
+          - type: 'null'
+          default: null
+        knn:
+          anyOf:
+          - $ref: '#/components/schemas/StagePos'
+          - type: 'null'
+          default: null
+      required:
+      - chunk_id
+      - rank
+      - score
+      title: TraceCandidate
+      type: object
+    SearchTrace:
+      additionalProperties: false
+      properties:
+        bm25:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Bm25
+          type: array
+        knn:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Knn
+          type: array
+        rrf:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Rrf
+          type: array
+      required:
+      - bm25
+      - knn
+      - rrf
+      title: SearchTrace
       type: object

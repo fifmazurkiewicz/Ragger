@@ -13,7 +13,11 @@ In `backend/`: `uv sync --frozen`, then `uv run uvicorn ragger.main:app --host 1
 In `frontend/`: `npm ci`, then `npm run dev`. Open http://127.0.0.1:5173.
 Vite proxies `/health` to port 8000; no browser CORS configuration needed.
 `GET /health` → `200 {"status":"ok"}` is process liveness, not Qdrant/provider readiness.
-No credentials, Qdrant or Docker are needed for this check. UI request times out after 5 seconds.
+No credentials, Qdrant or Docker are needed for this check. Startup attempts
+idempotent Qdrant provisioning; if unavailable or incompatible, liveness still
+works and `app.state.index_ready` is false. The index adapter refuses reads/writes
+until successfully provisioned. Restart after restoring Qdrant; no silent retries.
+UI request times out after 5 seconds.
 
 ## Compose
 
@@ -26,7 +30,8 @@ and Qdrant `/` and `/readyz` all returned HTTP 200; backend was healthy.
 Ports 6333, 8000, 5173 bind only to loopback. Qdrant dashboard: http://127.0.0.1:6333/dashboard.
 Qdrant v1.16.3 persists in the `qdrant_data` named volume; `docker compose down` preserves it.
 Backend state (uploaded PDFs and SQLite, SH-11) lives in the `ragger_data` volume mounted at
-`/data` inside the backend container: `pdfs/` for files, `sqlite/ragger.db` for metadata (ING-01).
+`/data` inside the backend container: `pdfs/` for files, `sqlite/ragger.db` for metadata and
+`sqlite/bm25.sqlite3` for the BM25 dictionary (ING-01, shared with search).
 `docker compose down` keeps both volumes; `docker volume rm …_ragger_data` wipes uploads and DB.
 Native dev without Compose: set `RAGGER_DATA_DIR` to a writable directory (e.g. `RAGGER_DATA_DIR=.data`).
 No local model service. No production packaging or deployment is configured.
@@ -45,10 +50,10 @@ records URL and sha256 of every PDF. Golden v1 covers PKO BP only (D-98).
 
 `.env.example` documents names only. Optional: create a local `.env` yourself for Compose; never commit it.
 Native backend reads exported environment variables (not implicit dotenv files).
-`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `RAGGER_DATA_DIR` are backend-only.
+`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `RAGGER_DATA_DIR`, optional `BM25_DICTIONARY_PATH` are backend-only.
 `BACKEND_URL` configures the Vite server proxy, default http://127.0.0.1:8000.
 Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credential variables.
-Provider integrations are not initialized by the skeleton. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01; configured values alone do not activate telemetry.
+Embedding HTTP client is initialized at startup; no paid requests occur until indexing/query embedding. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01; configured values alone do not activate telemetry.
 
 ## Ingest (backend)
 
@@ -65,7 +70,122 @@ Ingest tests locally: `uv sync --frozen --group ingest` then `uv run --group ing
 Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy`.
 Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
 Compose: `docker compose config --no-env-resolution` (or plain `docker compose config` with no credentials set; plain output may include local secrets).
-CI uses frozen uv/npm locks, Python 3.12 and Node 24. Gitleaks scans history without a paid action license. Workflow runs on pushes to main, PRs and manual dispatch (jobs: gitleaks, backend, frontend, bench; actions pinned to commit SHAs). Known blocker: GitHub has created no Actions runs for this repo so far — the owner checks billing / Actions lock (SH-06).
+CI uses frozen uv/npm locks, Python 3.12 and Node 24. Gitleaks scans history without a paid action license. Workflow runs on pushes to main, PRs and manual dispatch (jobs: gitleaks, backend, frontend, bench; actions pinned to commit SHAs). Manual dispatch is operational (run 46236315002 succeeded on 2026-11-29); feature branches without a PR use workflow_dispatch.
+
+## Qdrant adapter (IDX-01 / AUTH-04)
+
+`qdrant-client==1.16.2` is pinned for server v1.16.3 (same minor). FastAPI lifespan
+creates/verifies `ragger_chunks_v1` from `contracts/qdrant.json`, adds missing
+payload indexes, refuses incompatible vectors/index types or extra indexes, and
+never deletes/recreates existing data. Client closes on shutdown. Startup failure
+logs only `index_unavailable`, without SDK exception strings or payloads.
+
+`ragger.indexing.TextChunkIndexer` implements the unchanged
+`ChunkIndexer.index_chunks(chunks)` Protocol. FastAPI exposes it at
+`app.state.index`; ingest supplies Chunk text and metadata, never vectors.
+It composes `PolishBM25` and `OpenRouterEmbeddings` with the existing Qdrant
+upsert/ACL boundary. The base `QdrantIndex.vector_provider` remains an injection
+seam for tests and existing callers.
+Empty batches do nothing; duplicate IDs and invalid vectors fail before writing.
+Upsert uses chunk_id, `wait=True`, then retrieves all IDs/payloads/both vectors to
+confirm visibility. Failures return `IndexingError`; partial writes may survive,
+and retrying the same IDs overwrites them. This is not atomic document replacement.
+
+All application retrieval uses `QdrantIndex.query(principal=..., vector=...,
+using="dense"|"sparse", scope=...)`. `Principal` comes from trusted server context
+(R0: `owner_id="local", group_ids=()`), never from request identity fields.
+`acl_filter` combines owner OR groups, requires both ACL fields and ANDs scope.
+`Scope` can narrow doc IDs, groups, owner; empty lists match nothing. Missing
+principal raises `PermissionError` before any network request. No arbitrary
+caller-supplied Qdrant filter or unfiltered application retrieve is exposed.
+The internal retrieve after upsert is write acknowledgement, not a read endpoint.
+API-level foreign-group 403/security log remains API-11 (no routes in this task).
+
+Tests use real Qdrant, never the client's local/in-memory mode:
+
+```sh
+docker run -d --name ragger-idx01-test -p 127.0.0.1:16333:6333 qdrant/qdrant:v1.16.3
+cd backend
+QDRANT_TEST_URL=http://127.0.0.1:16333 uv run pytest
+```
+
+Use an isolated test server: tests create/delete only random `test_*` collections;
+startup smoke additionally provisions the fixed contract collection without deletion.
+Without `QDRANT_TEST_URL` integration tests skip locally; in CI missing URL fails.
+CI supplies Qdrant v1.16.3 as a service container, waits for `/readyz`, and runs all
+tests, including marker `integration`. No credentials or paid API calls are used.
+
+Diagram adaptera: [edytowalne źródło](architecture/idx-01-auth-04.architecture.json), [HTML](architecture/idx-01-auth-04.html) — automatyczne kontrole i browser-check Archify PASS.
+
+## Text vectors (IDX-02 / ING-04)
+
+`OpenRouterEmbeddings(httpx.AsyncClient, api_key)` uses `baai/bge-m3`, 1024
+finite nonzero dimensions, batches of 32 texts and a 30s per-request timeout.
+No automatic retries or redirects. `embed_documents(texts)` preserves input
+order even if the provider reorders results. `embed_query(text)` has a bounded
+256-entry in-memory LRU per client; it returns copies and never caches failures.
+Cache lifetime is the process lifetime; text keys are private and never logged.
+`app.state.embeddings` is the shared query client (search routes remain IDX-03/API-11).
+Missing key, malformed output, provider denial and timeout produce only
+`IndexingError("embedding_unavailable")`. HTTP clients close at shutdown.
+
+`PolishBM25.document(text)` and `.query(text)` share lowercased spaCy PL lemmas,
+skip punctuation/space, retain stopwords and numbers, and use identical weights:
+`tf*(k1+1)/(tf+k1*(1-b+b*dl/avgdl))`, k1=1.2, b=.75, avgdl=256 lemmas.
+This fixed reference length avoids changing old document weights as new chunks
+arrive; tuning it requires reindexing. Qdrant applies IDF exactly once.
+Query OOV terms are ignored, without adding dictionary entries. Empty sparse
+vectors are valid (e.g. punctuation only).
+
+spaCy 3.8 and `pl_core_news_sm==3.8.0` are locked runtime dependencies;
+`uv sync --frozen` installs the model, including in Docker. No runtime downloads.
+Model loads locally on first encoding; absent/wrong model fails indexing safely.
+`app.state.bm25` is the shared query encoder. Missing model does not break liveness.
+
+`BM25_DICTIONARY_PATH` defaults to `.data/bm25.sqlite3` relative to backend cwd.
+SQLite stores only lemma→uint32 IDs and tokenizer/model/BM25 metadata, no chunk
+text. Append-only IDs are allocated transactionally and survive restarts; metadata
+mismatches are rejected. Keep the dictionary together with its Qdrant collection:
+back up and restore both, use a distinct pair per corpus, and never delete/replace
+the dictionary while keeping old Qdrant points. A missing dictionary creates a
+new vocabulary and is safe only for a new/reindexed collection. Native storage
+is local; Compose mounts `backend_state:/data` and sets the path explicitly.
+Changing the model, filtering rules, BM25 constants or dictionary requires a full
+reindex into a fresh matching collection. R0 has no automatic migration/rebuild.
+
+Tests block TCP/DNS by default, including when a real key exists in the environment.
+Only `integration` tests may connect to the loopback port explicitly selected by
+`QDRANT_TEST_URL`; OpenRouter remains blocked. New unit/adapter tests use
+`httpx.MockTransport` for both provider and Qdrant, and test the installed spaCy
+model locally. Never put paid smoke in pytest.
+
+Explicit paid smoke (owner authorization and budget required):
+`cd backend && uv run --env-file ../.env python scripts/smoke_embeddings.py`.
+It embeds three PKO corpus excerpts recorded in golden-v1 and three questions,
+then verifies a cache hit and shared PL sparse encoding. Raw PDF corpus is absent
+from this worktree. Four requests maximum, bounded input and provider price ceiling,
+no retry; reports only usage/cost and counts. Budget <0.20 USD per authorized run.
+2026-11-29: 309 total tokens, usage.cost **0.00000309 USD**, all 1024-d vectors valid.
+This checks transport and encoding, not retrieval quality or full PDF ingestion.
+
+Current diagram: [editable source](architecture/idx-02-ing-04.architecture.json),
+[HTML](architecture/idx-02-ing-04.html).
+
+### Bezpieczne powiązanie BM25 i Qdrant
+
+Słownik SQLite ma trwały UUID, a kolekcja Qdrant marker tej samej epoki (bez ACL i bez wektorów, niewidoczny w retrieval). Brak/inna epoka na niepustej kolekcji blokuje provisioning (`index_unavailable`). Przywróć zgodny komplet z backupu; nie usuwaj słownika ani markera w celu obejścia blokady. Starsze niepuste kolekcje bez markera wymagają świadomego reindexu. Na Render słownik musi żyć na trwałym dysku; ten etap nie wdraża Render. R0 dopuszcza jeden writer backendu; przed zapisem z wielu procesów potrzebne owner-scoped ID lub atomowy warunkowy zapis. Retry tego samego owner zachowuje chunk_id; obcy owner jest odrzucany przed kosztem embeddingu.
+
+### Wyszukiwanie R0
+
+`POST /v1/search` domyślnie zwraca JSON. `Accept: text/event-stream` daje `stage` bm25_knn, `stage` rrf, jeden `result` i EOF. Błąd po rozpoczęciu streamu daje `error` i EOF (bez result). Nie ma replay; nie ponawiamy automatycznie płatnych żądań. Nieobsługiwany Accept → 406. Błędne wejście → 400 bez odbijania danych; niedostępny indeks → JSON 503 albo SSE error po 200.
+
+BM25 top50 i kNN top50 używają filtra ACL przed ograniczeniem list, następnie RRF k=60, wagi 1/1 → top30; `top_k` 1..30 (domyślnie 5). Każdy fragment ma `stages.bm25/knn/rrf` z rank i score; brak na liście to oba null. Niedostępny embedding daje BM25 i `degraded=[embedding_unavailable]`, bez pomijania błędów Qdrant. Puste wyniki → abstain=true. History (max5) jest przyjmowane, ale R0 nie przepisuje pytania.
+
+Principal pochodzi z serwera (R0 local, bez grup). Ciało nie ustawia owner ani uprawnień. Scope tylko zawęża; grupa spoza principala daje 403 przed SSE i log z allowlistą SecurityLog, bez pytania i dokumentów. Dla R0 filtruj własne dokumenty przez doc_ids; nadawanie grup użytkownikom jest poza R0.
+
+`?debug=true` dodaje obiekt `trace` ze wszystkimi kandydatami bm25/knn/rrf i pozycjami obu list po fuzji, bez tekstu. Domyślnie trace jest pominięty. X-Trace-Id zgadza się z trace_id. R0 używa lokalnego correlation ID; eksport śladów do Langfuse pozostaje QA-01. Sentry SDK/ingestion nie są dodawane do istniejącego local-only kontraktu; brak monitoringu pozostaje produkcyjną luką gotowości.
+
+Weryfikacja bez kosztów: `cd backend`, następnie `QDRANT_TEST_URL=http://127.0.0.1:16333 uv run pytest`. Testy API korzystają z prawdziwego Qdrant w losowych kolekcjach i httpx.MockTransport wyłącznie na granicy embeddingów.
 
 ## Klucze API (AUTH-06)
 
@@ -80,3 +200,4 @@ Limity są w pamięci procesu (jeden worker w R3): `rate_limit_per_minute` per k
 na minutę per adres klienta (potem 429 bez sprawdzania klucza). Restart zeruje liczniki, a przy wielu workerach limit się
 mnoży — znane ograniczenie do czasu wspólnego magazynu (np. Redis) przy skalowaniu. Za proxy adres klienta musi pochodzić
 z zaufanego nagłówka (uvicorn `--proxy-headers`), inaczej wszyscy klienci dzielą jeden licznik.
+

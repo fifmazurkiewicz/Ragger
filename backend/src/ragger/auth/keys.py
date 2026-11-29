@@ -11,6 +11,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import secrets
 import sqlite3
 import threading
@@ -183,8 +184,10 @@ class ApiKeyService:
 
     # --- groups ---------------------------------------------------------------
 
-    def create_group(self, name: str) -> str:
-        group_id = str(uuid4())
+    def create_group(self, name: str, *, slug: str | None = None) -> str:
+        if slug is not None and not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+            raise ValueError("invalid group slug")
+        group_id = slug if slug is not None else str(uuid4())
         with self._lock, self._conn:
             self._conn.execute(
                 "INSERT INTO groups (group_id, name, created_at) VALUES (?, ?, ?)",
@@ -204,6 +207,57 @@ class ApiKeyService:
         ).fetchone()
         return None if row is None else str(row["group_id"])
 
+    # --- applications ---------------------------------------------------------
+
+    def _application_groups(self, app_name: str) -> tuple[str, ...] | None:
+        if (
+            self._conn.execute(
+                "SELECT 1 FROM applications WHERE app_name=?", (app_name,)
+            ).fetchone()
+            is None
+        ):
+            return None
+        return tuple(
+            r[0]
+            for r in self._conn.execute(
+                "SELECT group_id FROM application_groups "
+                "WHERE app_name=? ORDER BY group_id",
+                (app_name,),
+            )
+        )
+
+    def create_application(self, app_name: str, group_ids: list[str]) -> None:
+        if not group_ids:
+            raise ValueError("application requires at least one group")
+        with self._lock, self._conn:
+            self._conn.execute("INSERT INTO applications VALUES (?)", (app_name,))
+            self._conn.executemany(
+                "INSERT INTO application_groups VALUES (?,?)",
+                [(app_name, g) for g in sorted(set(group_ids))],
+            )
+
+    def set_application_groups(self, app_name: str, group_ids: list[str]) -> None:
+        if not group_ids:
+            raise ValueError("application requires at least one group")
+        with self._lock, self._conn:
+            if self._application_groups(app_name) is None:
+                raise ValueError("unknown application")
+            self._conn.execute(
+                "DELETE FROM application_groups WHERE app_name=?", (app_name,)
+            )
+            self._conn.executemany(
+                "INSERT INTO application_groups VALUES (?,?)",
+                [(app_name, g) for g in sorted(set(group_ids))],
+            )
+
+    def list_applications(self) -> list[tuple[str, tuple[str, ...]]]:
+        return [
+            (r[0], self._application_groups(r[0]) or ())
+            for r in self._conn.execute(
+                "SELECT app_name FROM applications ORDER BY app_name"
+            )
+        ]
+
     # --- keys -----------------------------------------------------------------
 
     def create_key(
@@ -220,7 +274,18 @@ class ApiKeyService:
             raise ValueError("scopes must be a non-empty subset of read, write")
         key_id = secrets.token_hex(8)
         key = f"{KEY_PREFIX}{key_id}.{secrets.token_urlsafe(32)}"
+        if not group_ids:
+            raise ValueError("key requires at least one group")
         with self._lock, self._conn:
+            allowed = self._application_groups(app_name)
+            if allowed is None:
+                self._conn.execute("INSERT INTO applications VALUES (?)", (app_name,))
+                self._conn.executemany(
+                    "INSERT INTO application_groups VALUES (?,?)",
+                    [(app_name, g) for g in sorted(set(group_ids))],
+                )
+            elif not set(group_ids) <= set(allowed):
+                raise ValueError("key groups must belong to application")
             self._insert_key(
                 key_id,
                 hash_key(key, self._pepper),
@@ -276,8 +341,10 @@ class ApiKeyService:
 
     def _info(self, row: sqlite3.Row) -> KeyInfo:
         groups = self._conn.execute(
-            "SELECT group_id FROM api_key_groups WHERE key_id = ? ORDER BY group_id",
-            (row["key_id"],),
+            "SELECT k.group_id FROM api_key_groups k JOIN application_groups a "
+            "ON a.group_id=k.group_id WHERE k.key_id=? AND a.app_name=? "
+            "ORDER BY k.group_id",
+            (row["key_id"], row["app_name"]),
         ).fetchall()
         return KeyInfo(
             key_id=row["key_id"],
@@ -372,7 +439,7 @@ class ApiKeyService:
         except AuthError as exc:
             self._deny(exc.code, key_id, exc.retry_after)
         info = self._info(row)
-        if scope not in info.scopes:
+        if scope not in info.scopes or not info.group_ids:
             self._deny("insufficient_scope", key_id)
         return Principal(
             kind="api_key",

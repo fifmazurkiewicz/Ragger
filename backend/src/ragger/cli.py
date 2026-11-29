@@ -22,12 +22,20 @@ def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ragger-admin", description=__doc__)
     top = p.add_subparsers(dest="area", required=True)
     group = top.add_parser("group").add_subparsers(dest="cmd", required=True)
-    group.add_parser("create").add_argument("name")
+    group_create = group.add_parser("create")
+    group_create.add_argument("name")
+    group_create.add_argument("--slug")
     group.add_parser("list")
+    app = top.add_parser("app").add_subparsers(dest="cmd", required=True)
+    for action in ("create", "set-groups"):
+        command = app.add_parser(action)
+        command.add_argument("name")
+        command.add_argument("--group", action="append", required=True, dest="groups")
+    app.add_parser("list")
     key = top.add_parser("key").add_subparsers(dest="cmd", required=True)
     create = key.add_parser("create")
     create.add_argument("--app", required=True)
-    create.add_argument("--group", action="append", required=True, dest="groups")
+    create.add_argument("--group", action="append", dest="groups")
     create.add_argument("--scope", action="append", choices=SCOPES, dest="scopes")
     create.add_argument("--rate-limit", type=int, default=DEFAULT_RATE_LIMIT)
     key.add_parser("list")
@@ -43,24 +51,49 @@ def _parser() -> argparse.ArgumentParser:
     return p
 
 
+def _groups(service: ApiKeyService, names: list[str]) -> list[str] | None:
+    known = dict(service.list_groups())
+    ids = []
+    for name in names:
+        group_id = name if name in known else service.group_id_by_name(name)
+        if group_id is None:
+            print(f"unknown group: {name}", file=sys.stderr)
+            return None
+        ids.append(group_id)
+    return ids
+
+
 def run(
     args: argparse.Namespace, service: ApiKeyService, default_grace: int = 0
 ) -> int:
     if args.area == "group":
         if args.cmd == "create":
-            print(service.create_group(args.name))
+            print(service.create_group(args.name, slug=args.slug))
         else:
             for gid, gname in service.list_groups():
                 print(f"{gid}\t{gname}")
         return 0
+    if args.area == "app":
+        if args.cmd == "list":
+            for name, groups in service.list_applications():
+                print(f"{name}\t{','.join(groups)}")
+            return 0
+        ids = _groups(service, args.groups)
+        if ids is None:
+            return 2
+        if args.cmd == "create":
+            service.create_application(args.name, ids)
+        else:
+            service.set_application_groups(args.name, ids)
+        return 0
     if args.cmd == "create":
-        ids = []
-        for name in args.groups:
-            group_id = service.group_id_by_name(name)
-            if group_id is None:
-                print(f"unknown group: {name}", file=sys.stderr)
-                return 2
-            ids.append(group_id)
+        if args.groups:
+            ids = _groups(service, args.groups)
+        else:
+            ids = list(dict(service.list_applications()).get(args.app, ()))
+        if not ids:
+            print("application/groups not found; create app first", file=sys.stderr)
+            return 2
         if args.rate_limit < 1:
             print("--rate-limit must be >= 1", file=sys.stderr)
             return 2
@@ -114,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         return run(args, service, settings.ragger_api_key_rotation_grace_seconds)
-    except sqlite3.IntegrityError as exc:
+    except (sqlite3.IntegrityError, ValueError) as exc:
         print(f"rejected: {exc.__class__.__name__}", file=sys.stderr)
         return 1
     finally:

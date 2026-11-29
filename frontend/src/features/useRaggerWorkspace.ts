@@ -1,0 +1,439 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  fetchHealth,
+  fetchQdrantReady,
+  getDocumentChunks,
+  HttpError,
+  searchDocuments,
+  uploadDocuments,
+  watchJobEvents,
+} from "../api/client";
+import type {
+  DocumentChunk,
+  DrexRejectedItem,
+  Fragment,
+  QueuedUploadItem,
+  StageEvent,
+} from "../api/types";
+import { TERMINAL_JOB } from "./ingest/ingestLabels";
+import type { UploadRow } from "./ingest/types";
+import { DIAGNOSTIC_PREF_KEY, readDiagnosticPref } from "./search/searchLabels";
+import type { AppNavId } from "../shell/nav";
+
+const MOCK_SEARCH_ENABLED = import.meta.env.VITE_MOCK_API === "1";
+
+type BackendHealth = "loading" | "ok" | "down";
+type QdrantHealth = "loading" | "ok" | "down" | "skipped";
+
+export function useRaggerWorkspace() {
+  const searchAbortRef = useRef<AbortController | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const jobUnsubRef = useRef<Map<string, () => void>>(new Map());
+  const chunksAbortRef = useRef<AbortController | null>(null);
+  const chunksRequestRef = useRef(0);
+  const pendingAutoLoadDocIdRef = useRef<string | null>(null);
+
+  const [activeNav, setActiveNav] = useState<AppNavId>("search");
+  const [backendHealth, setBackendHealth] = useState<BackendHealth>("loading");
+  const [qdrantHealth, setQdrantHealth] = useState<QdrantHealth>("loading");
+  const [uploadBusy, setUploadBusy] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadRows, setUploadRows] = useState<UploadRow[]>([]);
+  const [activeDocId, setActiveDocId] = useState<string | null>(null);
+  const [chunks, setChunks] = useState<DocumentChunk[]>([]);
+  const [chunksNextOffset, setChunksNextOffset] = useState<number | null>(null);
+  const [chunksLoading, setChunksLoading] = useState(false);
+  const [chunksError, setChunksError] = useState<string | null>(null);
+  const [chunksPendingIngest, setChunksPendingIngest] = useState(false);
+  const [query, setQuery] = useState(
+    "ile kosztuje wypłata z bankomatu za granicą",
+  );
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [fragments, setFragments] = useState<Fragment[]>([]);
+  const [searchStages, setSearchStages] = useState<StageEvent[]>([]);
+  const [traceId, setTraceId] = useState<string | null>(null);
+  const [searchAbstain, setSearchAbstain] = useState(false);
+  const [searchAbstainMessage, setSearchAbstainMessage] = useState<
+    string | null
+  >(null);
+  const [searchDegraded, setSearchDegraded] = useState<string[]>([]);
+  const [searchTimingsMs, setSearchTimingsMs] = useState<
+    Record<string, number>
+  >({});
+  const [searchDrexRejected, setSearchDrexRejected] = useState<
+    DrexRejectedItem[]
+  >([]);
+  const [searchFunnelExpanded, setSearchFunnelExpanded] = useState(false);
+  const [diagnosticMode, setDiagnosticMode] = useState(readDiagnosticPref);
+  const [searchMockBanner, setSearchMockBanner] = useState(MOCK_SEARCH_ENABLED);
+  const [searchScopeDocOnly, setSearchScopeDocOnly] = useState(false);
+  const [searchResultsAnnounced, setSearchResultsAnnounced] = useState("");
+
+  const activeDocRow = uploadRows.find(
+    (r): r is Extract<UploadRow, { kind: "job" }> =>
+      r.kind === "job" && r.doc_id === activeDocId,
+  );
+  const activeDocCompleted = activeDocRow?.job?.status === "completed";
+  const activeDocFailed = activeDocRow?.job?.status === "failed";
+  const activeDocFilename = activeDocRow?.filename ?? null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    let active = true;
+    async function checkServices() {
+      try {
+        const data = await fetchHealth(controller.signal);
+        if (active) {
+          const ok = data.status === "ok";
+          setBackendHealth(ok ? "ok" : "down");
+          if (ok) {
+            const qdrant = await fetchQdrantReady(controller.signal);
+            if (active) {
+              setQdrantHealth(qdrant.status === "ok" ? "ok" : "down");
+            }
+          } else {
+            setQdrantHealth("skipped");
+          }
+        }
+      } catch {
+        if (active) {
+          setBackendHealth("down");
+          setQdrantHealth("skipped");
+        }
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    void checkServices();
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, []);
+
+  const loadChunks = useCallback(
+    async (docId: string, offset = 0, append = false) => {
+      chunksAbortRef.current?.abort();
+      const controller = new AbortController();
+      chunksAbortRef.current = controller;
+      const requestId = ++chunksRequestRef.current;
+
+      setChunksLoading(true);
+      setChunksError(null);
+      setChunksPendingIngest(false);
+      try {
+        const data = await getDocumentChunks(
+          docId,
+          offset,
+          100,
+          controller.signal,
+        );
+        if (requestId !== chunksRequestRef.current) return;
+        setChunks((prev) => (append ? [...prev, ...data.items] : data.items));
+        setChunksNextOffset(data.next_offset);
+      } catch (error) {
+        if (requestId !== chunksRequestRef.current) return;
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        const is409 = error instanceof HttpError && error.status === 409;
+        const message = is409
+          ? "Dokument w trakcie przetwarzania — chunki będą dostępne po zakończeniu ingestu."
+          : error instanceof Error
+            ? error.message
+            : "Nie udało się pobrać chunków.";
+        setChunksError(message);
+        setChunksPendingIngest(is409);
+        if (!append) setChunks([]);
+        setChunksNextOffset(null);
+      } finally {
+        if (requestId === chunksRequestRef.current) {
+          setChunksLoading(false);
+        }
+      }
+    },
+    [],
+  );
+
+  const selectDocument = useCallback(
+    (docId: string) => {
+      setActiveDocId(docId);
+      const row = uploadRows.find(
+        (r): r is Extract<UploadRow, { kind: "job" }> =>
+          r.kind === "job" && r.doc_id === docId,
+      );
+      const completed = row?.job?.status === "completed";
+      setChunks([]);
+      setChunksNextOffset(null);
+      setChunksError(null);
+      setChunksPendingIngest(false);
+      if (completed) {
+        void loadChunks(docId, 0, false);
+      }
+    },
+    [loadChunks, uploadRows],
+  );
+
+  const attachJobWatch = useCallback((item: QueuedUploadItem) => {
+    if (jobUnsubRef.current.has(item.job_id)) return;
+
+    const clearSub = () => {
+      jobUnsubRef.current.get(item.job_id)?.();
+      jobUnsubRef.current.delete(item.job_id);
+    };
+
+    const stop = watchJobEvents(
+      item.job_id,
+      (status) => {
+        setUploadRows((rows) =>
+          rows.map((row) =>
+            row.kind === "job" && row.job_id === item.job_id
+              ? {
+                  ...row,
+                  job: status,
+                  streamError: null,
+                  connectingHint: null,
+                }
+              : row,
+          ),
+        );
+        if (status.status === "completed") {
+          setActiveDocId((current) => {
+            if (current === null) {
+              pendingAutoLoadDocIdRef.current = status.doc_id;
+              return status.doc_id;
+            }
+            return current;
+          });
+        }
+        if (TERMINAL_JOB.has(status.status)) {
+          clearSub();
+        }
+      },
+      (message) => {
+        setUploadRows((rows) =>
+          rows.map((row) =>
+            row.kind === "job" && row.job_id === item.job_id
+              ? { ...row, streamError: message, connectingHint: null }
+              : row,
+          ),
+        );
+        clearSub();
+      },
+      () => {
+        setUploadRows((rows) =>
+          rows.map((row) =>
+            row.kind === "job" && row.job_id === item.job_id
+              ? { ...row, connectingHint: "Łączenie ponowne…" }
+              : row,
+          ),
+        );
+      },
+    );
+    jobUnsubRef.current.set(item.job_id, stop);
+  }, []);
+
+  useEffect(() => {
+    const docId = pendingAutoLoadDocIdRef.current;
+    if (!docId) return;
+    pendingAutoLoadDocIdRef.current = null;
+    void loadChunks(docId, 0, false);
+  }, [activeDocId, loadChunks]);
+
+  useEffect(() => {
+    const unsubs = jobUnsubRef;
+    const searchAbort = searchAbortRef;
+    const uploadAbort = uploadAbortRef;
+    return () => {
+      for (const stop of unsubs.current.values()) stop();
+      unsubs.current.clear();
+      searchAbort.current?.abort();
+      uploadAbort.current?.abort();
+      chunksAbortRef.current?.abort();
+    };
+  }, []);
+
+  const onUpload = useCallback(
+    async (fileList: FileList | null) => {
+      if (!fileList?.length) return;
+      for (const stop of jobUnsubRef.current.values()) stop();
+      jobUnsubRef.current.clear();
+      uploadAbortRef.current?.abort();
+      const controller = new AbortController();
+      uploadAbortRef.current = controller;
+
+      setUploadBusy(true);
+      setUploadError(null);
+      setFragments([]);
+      setSearchStages([]);
+      setTraceId(null);
+      setSearchAbstain(false);
+      setSearchAbstainMessage(null);
+      setSearchDegraded([]);
+      try {
+        const response = await uploadDocuments(
+          Array.from(fileList),
+          controller.signal,
+        );
+        const rows: UploadRow[] = [];
+        for (const item of response.items) {
+          if (item.status === "rejected") {
+            rows.push({
+              filename: item.filename,
+              kind: "rejected",
+              detail: item.error.detail ?? item.error.error,
+            });
+            continue;
+          }
+          rows.push({
+            filename: item.filename,
+            kind: "job",
+            doc_id: item.doc_id,
+            job_id: item.job_id,
+            job: null,
+          });
+          attachJobWatch(item);
+        }
+        setUploadRows(rows);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError")
+          return;
+        setUploadError(
+          error instanceof Error ? error.message : "Upload nie powiódł się.",
+        );
+      } finally {
+        setUploadBusy(false);
+        uploadAbortRef.current = null;
+      }
+    },
+    [attachJobWatch],
+  );
+
+  const onSearch = useCallback(async () => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+    setSearchBusy(true);
+    setSearchError(null);
+    setSearchStages([]);
+    setFragments([]);
+    setSearchAbstain(false);
+    setSearchAbstainMessage(null);
+    setSearchDegraded([]);
+    setSearchResultsAnnounced("");
+    try {
+      const scopeDocId =
+        searchScopeDocOnly &&
+        activeDocId &&
+        activeDocCompleted &&
+        !activeDocFailed
+          ? activeDocId
+          : undefined;
+      const data = await searchDocuments(
+        {
+          query: trimmed,
+          scope: scopeDocId ? { doc_ids: [scopeDocId] } : undefined,
+        },
+        controller.signal,
+      );
+      setFragments(data.results);
+      setSearchStages(data.stage_events);
+      setTraceId(data.trace_id);
+      setSearchAbstain(data.abstain);
+      setSearchAbstainMessage(data.message ?? null);
+      setSearchDegraded(data.degraded ?? []);
+      setSearchTimingsMs(data.timings_ms ?? {});
+      setSearchDrexRejected(data.drex_rejected ?? []);
+      setSearchFunnelExpanded(diagnosticMode);
+      if (data.mock) setSearchMockBanner(true);
+      const count = data.results.length;
+      setSearchResultsAnnounced(
+        data.abstain && count === 0
+          ? data.message
+            ? `Abstain: ${data.message}`
+            : "Brak trafień (abstain)."
+          : `Znaleziono ${count} wyników.`,
+      );
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setSearchError(
+        error instanceof Error
+          ? error.message
+          : "Wyszukiwanie nie powiodło się.",
+      );
+    } finally {
+      setSearchBusy(false);
+    }
+  }, [
+    activeDocCompleted,
+    activeDocFailed,
+    activeDocId,
+    query,
+    diagnosticMode,
+    searchScopeDocOnly,
+  ]);
+
+  const onDiagnosticModeChange = useCallback((enabled: boolean) => {
+    setDiagnosticMode(enabled);
+    setSearchFunnelExpanded(enabled);
+    try {
+      if (enabled) localStorage.setItem(DIAGNOSTIC_PREF_KEY, "1");
+      else localStorage.removeItem(DIAGNOSTIC_PREF_KEY);
+    } catch {
+      /* preferencje opcjonalne */
+    }
+  }, []);
+
+  const searchTitleSuffix = searchMockBanner
+    ? "wyszukiwanie (mock / SSE)"
+    : "wyszukiwanie (SSE)";
+
+  return {
+    activeNav,
+    setActiveNav,
+    backendHealth,
+    qdrantHealth,
+    envMockEnabled: MOCK_SEARCH_ENABLED,
+    uploadBusy,
+    uploadError,
+    uploadRows,
+    activeDocId,
+    activeDocCompleted,
+    activeDocRow,
+    activeDocFilename,
+    chunks,
+    chunksNextOffset,
+    chunksLoading,
+    chunksError,
+    chunksPendingIngest,
+    query,
+    setQuery,
+    searchBusy,
+    searchError,
+    fragments,
+    searchStages,
+    traceId,
+    searchAbstain,
+    searchAbstainMessage,
+    searchDegraded,
+    searchTimingsMs,
+    searchDrexRejected,
+    searchFunnelExpanded,
+    setSearchFunnelExpanded,
+    diagnosticMode,
+    searchMockBanner,
+    searchScopeDocOnly,
+    setSearchScopeDocOnly,
+    searchResultsAnnounced,
+    searchTitleSuffix,
+    onUpload,
+    onSearch,
+    onDiagnosticModeChange,
+    selectDocument,
+    loadChunks,
+  };
+}

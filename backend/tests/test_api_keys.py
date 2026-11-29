@@ -56,7 +56,7 @@ def svc(tmp_path: Path, clock: Clock):
 def _key(svc: ApiKeyService, scopes=("read",), groups=("g1",), limit=60):
     ids = [svc.create_group(g) for g in groups]
     return svc.create_key(
-        app_name="simplybot",
+        app_name="simplybot-" + "-".join(groups),
         group_ids=ids,
         scopes=list(scopes),
         rate_limit_per_minute=limit,
@@ -329,20 +329,20 @@ def http(svc: ApiKeyService):
 def test_http_statuses(http: TestClient, svc: ApiKeyService) -> None:
     issued, _ = _key(svc, limit=3)
     assert http.get("/r").status_code == 401
-    assert http.get("/r", headers={"X-API-Key": "nope"}).status_code == 401
-    ok = http.get("/r", headers={"X-API-Key": issued.key})
+    assert http.get("/r", headers={"Authorization": "Bearer nope"}).status_code == 401
+    ok = http.get("/r", headers={"Authorization": f"Bearer {issued.key}"})
     assert ok.status_code == 200 and ok.json() == {"id": issued.key_id}
-    wrong = http.post("/w", headers={"X-API-Key": issued.key})
+    wrong = http.post("/w", headers={"Authorization": f"Bearer {issued.key}"})
     assert (
         wrong.status_code == 403
         and wrong.json()["detail"]["error"] == "insufficient_scope"
     )
-    http.get("/r", headers={"X-API-Key": issued.key})
-    limited = http.get("/r", headers={"X-API-Key": issued.key})
+    http.get("/r", headers={"Authorization": f"Bearer {issued.key}"})
+    limited = http.get("/r", headers={"Authorization": f"Bearer {issued.key}"})
     assert limited.status_code == 429 and int(limited.headers["retry-after"]) >= 1
     svc.revoke_key(issued.key_id)
-    revoked = http.get("/r", headers={"X-API-Key": issued.key})
-    unknown = http.get("/r", headers={"X-API-Key": "nope"})
+    revoked = http.get("/r", headers={"Authorization": f"Bearer {issued.key}"})
+    unknown = http.get("/r", headers={"Authorization": "Bearer nope"})
     assert (
         revoked.status_code == 401 and revoked.json() == unknown.json()
     )  # indistinguishable
@@ -394,6 +394,7 @@ def test_cli_refuses_without_pepper(
 
 def test_http_brute_force_gets_429(http: TestClient) -> None:
     codes = [
-        http.get("/r", headers={"X-API-Key": f"bad{i}"}).status_code for i in range(6)
+        http.get("/r", headers={"Authorization": f"Bearer bad{i}"}).status_code
+        for i in range(6)
     ]
     assert codes == [401, 401, 401, 401, 429, 429]

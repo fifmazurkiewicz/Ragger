@@ -190,3 +190,12 @@ sprawdzenie GitHub Actions. Zero płatnych wywołań API.
 
 Implementacja Python używa immutable tuple dla Chunk.group_ids; na drucie JSON jest to array.
 DDL i qdrant.json są deklaracjami, nie automatyczną migracją/provisioningiem.
+
+## Implementacja IDX-01 / AUTH-04 (2026-11-29)
+
+Adapter `ragger.qdrant.QdrantIndex` realizuje provisioning deklaracji JSON oraz
+Protocol `ChunkIndexer` bez zmiany jego sygnatury. Gotowe wektory wstrzykuje async
+`VectorProvider` (`Sequence[Chunk] -> Mapping[UUID, ChunkVectors]`). Providerów
+embedding/BM25 nie ma do IDX-02/ING-04. Centralny `acl_filter(Principal, Scope)`
+obowiązuje dense i sparse; brak principala odrzuca operację. Szczegóły integracji,
+obsługi błędów i uruchamiania prawdziwych testów Qdrant: `docs/development.md`.
