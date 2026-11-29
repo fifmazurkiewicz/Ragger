@@ -145,13 +145,10 @@ def test_revoke_and_rotate_contract(admin):
     assert "409" in rotate["responses"]
 
 
-def test_search_declares_api_key_header_and_auth_failures(search):
-    scheme = search["components"]["securitySchemes"]["apiKey"]
-    assert (scheme["type"], scheme["in"], scheme["name"]) == (
-        "apiKey",
-        "header",
-        "X-API-Key",
-    )
+def test_search_declares_bearer_api_key_and_auth_failures(search):
+    scheme = search["components"]["securitySchemes"]["ApiKeyBearer"]
+    assert (scheme["type"], scheme["scheme"]) == ("http", "bearer")
+    assert "apiKey" not in search["components"]["securitySchemes"]
     responses = search["paths"]["/v1/search"]["post"]["responses"]
     assert {"401", "403", "429"} <= set(responses)
     retry = responses["429"]["headers"]["Retry-After"]["schema"]
