@@ -12,3 +12,10 @@ regexTarget = "secret"
 regexes = ['''^[a-f0-9]{64}$''']
 paths = ['''^\.agent/lock\.yaml$''']
 # agent-toolkit:gitleaks end
+
+# Project rules (outside the managed block). gitleaks v8.24.3 (pinned in CI) reads the
+# global table as [allowlist]; [[allowlists]] needs >= 8.25, so do not mix the two.
+# Matches only the whole fake value carrying the QA-24 marker, in any file; no paths.
+[allowlist]
+description = "QA-24: fake secrets used only to prove they never reach logs/outputs"
+regexes = ['''[^\s"']*QA24synth[^\s"']*''']
