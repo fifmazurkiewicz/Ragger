@@ -22,6 +22,8 @@ class FakeSearchHit:
     doc_uuid: str
     evidence: Evidence
     ranks: dict[str, int] = field(default_factory=lambda: {"bm25": 1, "knn": 2, "rrf": 1})
+    drex_p_yes: float = 0.95
+    include_rrf_pool: bool = False
 
 
 @dataclass
@@ -175,6 +177,14 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
                 page_text = state.pages(hit.evidence.doc, hit.evidence.page)
                 if page_text:
                     text = page_text
+            stage_map: dict[str, object] = {
+                stage: {"rank": rank, "score": 0.5} for stage, rank in hit.ranks.items()
+            }
+            stage_map["drex"] = {"p_yes": hit.drex_p_yes}
+            if "rerank" in hit.ranks:
+                pass
+            else:
+                stage_map["rerank"] = {"rank": 1, "score": 0.85}
             frag = {
                 "rank": 1,
                 "chunk_id": "chk-test",
@@ -184,21 +194,30 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
                 "text": text,
                 "score": 0.9,
                 "source": {"label": "test"},
-                "stages": {
-                    stage: {"rank": rank, "score": 0.5} for stage, rank in hit.ranks.items()
-                },
+                "stages": stage_map,
             }
-            self._json(
-                200,
-                {
-                    "trace_id": str(uuid.uuid4()),
-                    "query_class": "retrieve",
-                    "abstain": False,
-                    "degraded": [],
-                    "results": [frag],
-                    "timings_ms": {"bm25_knn": 2, "total": 3},
-                },
-            )
+            payload: dict[str, Any] = {
+                "trace_id": str(uuid.uuid4()),
+                "query_class": "retrieve",
+                "abstain": False,
+                "degraded": [],
+                "results": [frag],
+                "timings_ms": {"bm25_knn": 2, "rrf": 1, "drex": 1, "rerank": 1, "total": 5},
+                "costs_usd": {"drex": 0.001, "rerank": 0.002, "total": 0.003},
+            }
+            if hit.include_rrf_pool:
+                decoy = {
+                    **frag,
+                    "doc_id": str(uuid.uuid4()),
+                    "text": "niepowiązany decoy",
+                    "stages": {
+                        **stage_map,
+                        "rrf": {"rank": 5, "score": 0.1},
+                        "drex": {"p_yes": 0.2},
+                    },
+                }
+                payload["rrf_pool"] = [frag, decoy]
+            self._json(200, payload)
 
     return Handler
 

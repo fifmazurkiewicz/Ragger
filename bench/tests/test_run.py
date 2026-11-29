@@ -74,6 +74,9 @@ def test_run_end_to_end_on_fake_stack(corpus: Corpus) -> None:
     assert outcome.md_path.is_file()
     rrf = outcome.report.metrics["rrf"]
     assert rrf["hit@1"] == 1.0
+    assert outcome.report.funnel is not None
+    assert outcome.report.funnel["hits_per_stage"]["drex"] >= 1
+    assert outcome.report.latency is not None
     mapping = load_doc_id_map(corpus.paths.corpus_dir / "doc_id_map.yaml")
     assert mapping
     assert any(v == "ing-toip" for v in mapping.values())

@@ -1,4 +1,4 @@
-"""Golden set benchmark driver (QA-22)."""
+"""Golden set benchmark driver (QA-22, QA-06/07)."""
 
 from __future__ import annotations
 
@@ -17,11 +17,14 @@ from .metrics import (
     doc_id_map_from_dict,
     evaluate_case_stage,
     failures_for_report,
+    summarize_cost,
+    summarize_latency,
 )
 from .models import GoldenCase
 from .report import RunReport, write_report
-from .search import SearchResponse, StageName
+from .search import STAGES_WITH_LIST_METRICS, SearchResponse, StageName
 from .store import Paths, load_manifest, load_yaml
+from .trail import aggregate_funnel, build_evidence_trails, trail_to_json
 
 
 @dataclass
@@ -133,10 +136,11 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
         return RunOutcome(report, md, js, 0)
 
     doc_map: DocIdMap | None = doc_id_map_from_dict(mapping) if mapping else None
-    stage_rows: dict[StageName, list[CaseStageMetrics]] = {s: [] for s in StageName}
+    stage_rows: dict[StageName, list[CaseStageMetrics]] = {s: [] for s in STAGES_WITH_LIST_METRICS}
     failures: list[dict[str, object]] = []
     per_case: list[dict[str, Any]] = []
     responses: list[SearchResponse] = []
+    all_trails = []
     skipped_abstain = 0
 
     timeout = httpx.Timeout(config.timeout_s)
@@ -153,20 +157,33 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                 )
                 continue
             responses.append(resp)
+            trails = build_evidence_trails(case, resp, refs, doc_id_map=doc_map)
+            all_trails.extend(trails)
             by_stage: dict[StageName, CaseStageMetrics] = {}
-            case_payload: dict[str, Any] = {"case_id": case.id, "stages": {}}
-            for stage in StageName:
+            case_payload: dict[str, Any] = {
+                "case_id": case.id,
+                "trail": [trail_to_json(t) for t in trails],
+                "stages": {},
+            }
+            for stage in STAGES_WITH_LIST_METRICS:
                 row = evaluate_case_stage(case, resp, stage, refs, doc_id_map=doc_map)
                 stage_rows[stage].append(row)
                 by_stage[stage] = row
                 case_payload["stages"][stage.value] = {
                     "hit_at": row.hit_at,
                     "recall_at": {str(k): v for k, v in row.recall_at.items()},
+                    "mrr": row.mrr,
+                    "ndcg_at_10": row.ndcg_at_10,
                 }
+                if row.drex_filter_precision is not None:
+                    case_payload["stages"][stage.value]["filter_precision"] = row.drex_filter_precision
             per_case.append(case_payload)
             failures.extend(failures_for_report(case, by_stage))
 
     evaluated = len(per_case)
+    funnel = aggregate_funnel(all_trails)
+    latency = summarize_latency([r.timings_ms for r in responses])
+    cost = summarize_cost(responses)
     report = RunReport(
         run_id=run_id,
         golden_version=version,
@@ -188,7 +205,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
         failures=failures,
         per_case=per_case,
     )
-    report.finalize(stage_rows)
+    report.finalize(stage_rows, funnel=funnel, latency=latency, cost=cost)
     md, js = write_report(report, paths.reports_dir)
     exit_code = 0 if evaluated > 0 else 1
     return RunOutcome(report, md, js, exit_code)
