@@ -89,12 +89,9 @@ function sseResponse(body: string, status = 200): Response {
 }
 
 function statusFrame(status: Record<string, unknown>): string {
-  return [
-    "event: status",
-    `data: ${JSON.stringify(status)}`,
-    "",
-    "",
-  ].join("\n");
+  return ["event: status", `data: ${JSON.stringify(status)}`, "", ""].join(
+    "\n",
+  );
 }
 
 const completedStatus = {
@@ -152,10 +149,9 @@ describe("watchJobEvents", () => {
       "fetch",
       vi.fn(() =>
         Promise.resolve(
-          new Response(
-            JSON.stringify({ error: "not_found", detail: "gone" }),
-            { status: 404 },
-          ),
+          new Response(JSON.stringify({ error: "not_found", detail: "gone" }), {
+            status: 404,
+          }),
         ),
       ),
     );
@@ -180,19 +176,12 @@ describe("watchJobEvents", () => {
           return Promise.reject(new Error("network down"));
         }
         if (url.includes("/v1/jobs/job-1") && !url.includes("/events")) {
-          return Promise.resolve(
-            new Response(JSON.stringify(completedStatus)),
-          );
+          return Promise.resolve(new Response(JSON.stringify(completedStatus)));
         }
         return Promise.reject(new Error(`unexpected ${url}`));
       }),
     );
-    const stop = watchJobEvents(
-      "job-1",
-      onStatus,
-      vi.fn(),
-      onReconnecting,
-    );
+    const stop = watchJobEvents("job-1", onStatus, vi.fn(), onReconnecting);
     await vi.runAllTimersAsync();
     await vi.waitUntil(() => onStatus.mock.calls.length > 0);
     expect(eventsCalls).toBe(MAX_SSE_RECONNECT_ATTEMPTS);

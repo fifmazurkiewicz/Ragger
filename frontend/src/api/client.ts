@@ -116,10 +116,7 @@ export async function getIngestJob(
   });
 }
 
-export {
-  MAX_SSE_CONNECTING_ATTEMPTS,
-  MAX_SSE_RECONNECT_ATTEMPTS,
-} from "./sse";
+export { MAX_SSE_CONNECTING_ATTEMPTS, MAX_SSE_RECONNECT_ATTEMPTS } from "./sse";
 
 const TERMINAL_INGEST = new Set<IngestJobStatus["status"]>([
   "completed",

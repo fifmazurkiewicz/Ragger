@@ -32,12 +32,9 @@ function ingestSseFrame(
   event: "status" | "error",
   payload: Record<string, unknown>,
 ): string {
-  return [
-    `event: ${event}`,
-    `data: ${JSON.stringify(payload)}`,
-    "",
-    "",
-  ].join("\n");
+  return [`event: ${event}`, `data: ${JSON.stringify(payload)}`, "", ""].join(
+    "\n",
+  );
 }
 
 function ingestEventsResponse(payload: Record<string, unknown>): Response {
@@ -506,14 +503,8 @@ it("ignores stale chunk response after switching documents", async () => {
     filename,
   });
 
-  jobStatuses.set(
-    "job-slow",
-    completed("doc-slow", "job-slow", "slow.pdf"),
-  );
-  jobStatuses.set(
-    "job-fast",
-    completed("doc-fast", "job-fast", "fast.pdf"),
-  );
+  jobStatuses.set("job-slow", completed("doc-slow", "job-slow", "slow.pdf"));
+  jobStatuses.set("job-fast", completed("doc-fast", "job-fast", "fast.pdf"));
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo) => {

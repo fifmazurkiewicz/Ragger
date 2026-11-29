@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  parseSseBlock,
-  readSseFrames,
-  sseReconnectDelayMs,
-} from "./sse";
+import { parseSseBlock, readSseFrames, sseReconnectDelayMs } from "./sse";
 
 async function collect(stream: ReadableStream<Uint8Array>) {
   const out: { event: string; data: string; id?: string }[] = [];
