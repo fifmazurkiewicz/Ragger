@@ -322,7 +322,10 @@ class CostSummary:
     per_key: dict[str, float]
 
     def to_json(self) -> dict[str, object]:
-        return {"total_usd": round(self.total_usd, 6), "per_key": {k: round(v, 6) for k, v in self.per_key.items()}}
+        return {
+            "total_usd": round(self.total_usd, 6),
+            "per_key": {k: round(v, 6) for k, v in self.per_key.items()},
+        }
 
 
 def summarize_cost(responses: list[SearchResponse]) -> CostSummary | None:

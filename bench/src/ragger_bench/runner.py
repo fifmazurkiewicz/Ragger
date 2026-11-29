@@ -176,7 +176,9 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                     "ndcg_at_10": row.ndcg_at_10,
                 }
                 if row.drex_filter_precision is not None:
-                    case_payload["stages"][stage.value]["filter_precision"] = row.drex_filter_precision
+                    case_payload["stages"][stage.value]["filter_precision"] = (
+                        row.drex_filter_precision
+                    )
             per_case.append(case_payload)
             failures.extend(failures_for_report(case, by_stage))
 

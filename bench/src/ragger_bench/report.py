@@ -58,8 +58,7 @@ class RunReport:
             block: dict[str, float] = {
                 **{f"hit@{k}": round(aggregate_hit_rates(stage_rows, k), 4) for k in cutoffs},
                 **{
-                    f"recall@{k}": round(aggregate_recall(stage_rows, k), 4)
-                    for k in RECALL_CUTOFFS
+                    f"recall@{k}": round(aggregate_recall(stage_rows, k), 4) for k in RECALL_CUTOFFS
                 },
             }
             if stage in (StageName.BM25, StageName.KNN, StageName.RRF, StageName.RERANK):
@@ -152,9 +151,7 @@ def render_markdown(report: RunReport) -> str:
         lines.append("|---|---:|---:|")
         for stage in STAGES_WITH_LIST_METRICS:
             key = stage.value
-            lines.append(
-                f"| {key.upper()} | {hits.get(key, 0)} | {drops.get(key, 0)} |"
-            )
+            lines.append(f"| {key.upper()} | {hits.get(key, 0)} | {drops.get(key, 0)} |")
 
     if report.latency:
         lines.extend(
