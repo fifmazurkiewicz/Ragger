@@ -94,7 +94,7 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | SH-12 | Sprawdzić `docker compose up --build` całego stosu przez OrbStack (Qdrant już działa: 127.0.0.1:6333, v1.16.3) (rozbieżność ADR #7) | Planned | 👤 codex · R0 · SH-07 |
 | ING-01 | Upload wielu PDF w jednej paczce + kolejka w procesie + job per plik + postęp przez SSE | Planned | 👤 cursor · R0 · SH-05, SH-11; w R0 minimalne SQLite: `documents`, `ingest_jobs` (bez użytkowników) (D-05, D-23) |
 | ING-02 | Docling → Markdown z nagłówkami i tabelami, bez OCR (OCR jako wariant benchmarku) | Done | 👤 cursor · 2026-11-29: `ragger.ingest.ingest_pdf`, `packages/ragger-docling` 2.154.0, testy PKO (D-24) |
-| ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Planned | 👤 cursor · MVP · ING-02 (D-06) |
+| ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Done | 👤 cursor · 2026-11-29: `structural_chunks`, lokalny `Chunk` (SH-13), testy PKO (D-06, D-101) |
 | ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | 👤 codex · MVP · ING-03 (D-22) |
 | ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Planned | 👤 cursor · MVP · ING-03 |
 | ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | 👤 cursor · MVP · ING-03 |
