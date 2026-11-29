@@ -47,7 +47,7 @@ Jedno miejsce na sprawy, których agent nie rozstrzyga. Decyzje z opcjami są te
 |---|---|---|
 | Akceptacja ADR 0001 i kontraktu `/v1/search` (szkic OpenAPI) | Q-49 · `docs/adr/0001-stack-and-service-boundaries.md` | SH-04 Done, API-11 (R0), API-01 (R3) |
 | Oceny ryzyk (wpływ, prawdopodobieństwo) w strategii testów | Q-50 · `docs/testing-strategy.md` | SH-10 Done, obniżanie głębokości testów |
-| Przegląd 150 kandydatów (roboczy golden-v1 = pierwszych 100, D-118); cel 80–100 zaakceptowanych | `cd bench && uv run ragger-bench review` → http://127.0.0.1:8767 | zweryfikowany golden-v1 → QA-22 |
+| Przegląd 150 kandydatów (roboczy golden-v1 = pierwsze 40, D-119; właściciel przejrzy całość później); cel 80–100 zaakceptowanych | `cd bench && uv run ragger-bench review` → http://127.0.0.1:8767 | zweryfikowany golden-v1 (QA-22 już odblokowane na roboczym secie) |
 | Akceptacja diagramów | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html` | — |
 
 ## Podział pracy (R0–R3)
@@ -106,11 +106,11 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | API-11 | `POST /v1/search` roboczy: JSON, BM25 ‖ kNN → RRF, `include_stages`, bez klucza (localhost); pola wg szkicu OpenAPI | Planned | 👤 codex · R0 · IDX-04 |
 | UI-12 | Widok R0: upload PDF, status ingestu, lista chunków dokumentu, pytanie → lista fragmentów z pozycjami BM25/kNN/RRF | Planned | 👤 cursor · R0 · ING-01, API-11; proxy Vite dziś tylko `/health` — dodać `/v1` |
 | QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`, `kind`) + walidator | Done | 2026-11-29: `bench/` (`ragger-bench validate`), D-105–D-107 |
-| QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | 👤 claude · R0 · 2026-11-29: 150 kandydatów (48 wywołań, $0.3727, budżet < 1 USD); golden-v1 ROBOCZY = pierwszych 100 (`status: draft`, `review_status: pending`, D-118); czeka na przegląd właściciela (`ragger-bench review`, http://127.0.0.1:8767) |
+| QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | In progress | 👤 claude · R0 · 2026-11-29: 150 kandydatów (48 wywołań, $0.3727, budżet < 1 USD); golden-v1 ROBOCZY = pierwsze 40 (`status: draft`, `review_status: pending`, D-119, zastępuje 100 z D-118); czeka na przegląd właściciela (`ragger-bench review`, http://127.0.0.1:8767) |
 | QA-05 | Dopasowanie dowodu do fragmentu (dokument + strona + znormalizowany cytat) | Planned | 👤 claude · MVP · QA-03 |
 | QA-20 | Zebranie dokumentów do pierwszego golden setu | Done | 2026-11-29: golden v1 = tylko PKO BP — 119 PDF / 660 stron w `dane/PKOBP/` (sha256 OK, D-98) |
 | QA-23 | Ekstrakcja Docling korpusu PKO → `bench/corpus/pages/` | Done | 2026-11-29: 119/119 dokumentów, 660 stron (241 z tabelami, 11 prawie pustych → kandydaci na OCR); Docling 2.154.0 |
-| QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | Planned | 👤 claude · R0 · QA-04, QA-05, API-11 |
+| QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | Planned | 👤 claude · R0 · QA-05, API-11 (QA-04 roboczy golden-v1 = 40 gotowy, D-119) |
 
 ### R1 — przyrost / R1
 
