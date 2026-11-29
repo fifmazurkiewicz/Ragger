@@ -154,6 +154,30 @@ class IngestStore:
         ).fetchone()
         return row is not None
 
+    def document_ids(self) -> list[UUID]:
+        rows = self._conn.execute("SELECT doc_id FROM documents ORDER BY doc_id")
+        return [UUID(r["doc_id"]) for r in rows.fetchall()]
+
+    def document_groups(self, doc_id: UUID) -> tuple[str, ...]:
+        row = self._conn.execute(
+            "SELECT group_ids FROM documents WHERE doc_id = ?", (str(doc_id),)
+        ).fetchone()
+        return () if row is None else tuple(json.loads(row["group_ids"]))
+
+    def set_document_groups(self, doc_id: UUID, group_ids: list[str]) -> bool:
+        found = False
+
+        def work() -> None:
+            nonlocal found
+            cur = self._conn.execute(
+                "UPDATE documents SET group_ids = ? WHERE doc_id = ?",
+                (json.dumps(sorted(set(group_ids))), str(doc_id)),
+            )
+            found = cur.rowcount == 1
+
+        self._run_tx(work)
+        return found
+
     def document_title(self, doc_id: UUID) -> str | None:
         row = self._conn.execute(
             "SELECT title FROM documents WHERE doc_id = ?", (str(doc_id),)

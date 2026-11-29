@@ -201,3 +201,18 @@ na minutę per adres klienta (potem 429 bez sprawdzania klucza). Restart zeruje 
 mnoży — znane ograniczenie do czasu wspólnego magazynu (np. Redis) przy skalowaniu. Za proxy adres klienta musi pochodzić
 z zaufanego nagłówka (uvicorn `--proxy-headers`), inaczej wszyscy klienci dzielą jeden licznik.
 
+### Korpus i ACL SimplyBota (Faza C)
+
+Dokument widoczny dla klucza ma w Qdrant `group_ids` zawierające grupę aplikacji; ingest przez API nadaje `[]`,
+więc klucz go nie widzi, dopóki owner nie nada grupy (bez ponownego embeddingu — tylko payload + SQLite):
+
+```
+cd backend
+uv run ragger-admin seed simplybot                       # grupa+aplikacja+klucz read (klucz raz; ponowne wywołanie nie tworzy drugiego)
+uv run ragger-admin corpus grant --group simplybot       # wszystkie dokumenty; albo --doc DOC_ID (powtarzalne)
+SIMPLYBOT_API_KEY=… uv run python scripts/smoke_simplybot_search.py   # 1 search, top_k=3, exit 0 gdy ≥1 trafienie
+```
+
+Nowe uploady po `grant` nie dziedziczą grupy automatycznie z requestu (ingest nie przyjmuje tożsamości z ciała);
+nadaj grupę poleceniem `corpus grant --doc` przed/po indeksowaniu — worker używa grup zapisanych w SQLite.
+Smoke na prawdziwym korpusie wymaga klucza SimplyBot ustawionego lokalnie przez Filipa; agenci nie uruchamiają pełnego benchmarku.

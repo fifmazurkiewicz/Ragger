@@ -5,14 +5,19 @@
         [--rate-limit N]
     ragger-admin key list | rotate KEY_ID | revoke KEY_ID
 
+    ragger-admin seed simplybot            (idempotent: group + app + first key)
+    ragger-admin corpus grant --group NAME [--doc DOC_ID]...
+
 A new key is printed once on stdout; only its keyed hash is stored.
 """
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import sqlite3
 import sys
+from uuid import UUID
 
 from ragger.auth.keys import DEFAULT_RATE_LIMIT, SCOPES, ApiKeyService, ConfigError
 from ragger.config import Settings, ensure_data_dirs
@@ -48,7 +53,65 @@ def _parser() -> argparse.ArgumentParser:
         help="seconds the old key stays valid (default: env grace setting)",
     )
     key.add_parser("revoke").add_argument("key_id")
+    seed = top.add_parser("seed").add_subparsers(dest="cmd", required=True)
+    seed.add_parser("simplybot")
+    corpus = top.add_parser("corpus").add_subparsers(dest="cmd", required=True)
+    grant = corpus.add_parser("grant")
+    grant.add_argument("--group", action="append", required=True, dest="groups")
+    grant.add_argument("--doc", action="append", dest="docs", type=UUID)
     return p
+
+
+SIMPLYBOT = "simplybot"
+
+
+def _seed_simplybot(service: ApiKeyService) -> int:
+    """Group + app + one read key for SimplyBot; never mints a second key."""
+    if SIMPLYBOT in dict(service.list_groups()):
+        group = SIMPLYBOT
+    else:
+        group = service.create_group(SIMPLYBOT, slug=SIMPLYBOT)
+    if SIMPLYBOT not in dict(service.list_applications()):
+        service.create_application(SIMPLYBOT, [group])
+    if any(k.app_name == SIMPLYBOT and not k.revoked_at for k in service.list_keys()):
+        print("simplybot already seeded; key exists (rotate to get a new one)")
+        return 0
+    issued = service.create_key(app_name=SIMPLYBOT, group_ids=[group], scopes=["read"])
+    print(f"key_id: {issued.key_id}")
+    print(f"key: {issued.key}")
+    print("Store this key now; it cannot be shown again.", file=sys.stderr)
+    return 0
+
+
+async def _grant_corpus(
+    settings: Settings, doc_ids: list[UUID], groups: list[str]
+) -> int:
+    from qdrant_client import AsyncQdrantClient
+
+    from ragger.contracts.index import IndexingError
+    from ragger.db.store import IngestStore
+    from ragger.qdrant import QdrantIndex
+
+    store = IngestStore(settings.sqlite_path())
+    store.init_schema()
+    client = AsyncQdrantClient(url=str(settings.qdrant_url), check_compatibility=False)
+    index = QdrantIndex(client)
+    try:
+        known = store.document_ids()
+        targets = doc_ids or known
+        if not set(targets) <= set(known):
+            print("unknown document id", file=sys.stderr)
+            return 2
+        for doc_id in targets:
+            await index.set_document_groups(doc_id, groups)
+            store.set_document_groups(doc_id, groups)
+            print(f"granted {doc_id}")
+        return 0
+    except IndexingError:
+        print("index unavailable; nothing further changed", file=sys.stderr)
+        return 1
+    finally:
+        await client.close()
 
 
 def _groups(service: ApiKeyService, names: list[str]) -> list[str] | None:
@@ -73,6 +136,8 @@ def run(
             for gid, gname in service.list_groups():
                 print(f"{gid}\t{gname}")
         return 0
+    if args.area == "seed":
+        return _seed_simplybot(service)
     if args.area == "app":
         if args.cmd == "list":
             for name, groups in service.list_applications():
@@ -146,6 +211,11 @@ def main(argv: list[str] | None = None) -> int:
         print(str(exc), file=sys.stderr)
         return 2
     try:
+        if args.area == "corpus":
+            ids = _groups(service, args.groups)
+            if ids is None:
+                return 2
+            return asyncio.run(_grant_corpus(settings, args.docs or [], ids))
         return run(args, service, settings.ragger_api_key_rotation_grace_seconds)
     except (sqlite3.IntegrityError, ValueError) as exc:
         print(f"rejected: {exc.__class__.__name__}", file=sys.stderr)

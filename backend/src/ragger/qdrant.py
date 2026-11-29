@@ -282,6 +282,30 @@ class QdrantIndex:
         except Exception:
             raise IndexingError("index_unavailable") from None
 
+    async def set_document_groups(self, doc_id: UUID, group_ids: Sequence[str]) -> None:
+        """Re-grant a document's chunks by payload only (no re-embedding)."""
+        groups = sorted(set(group_ids))
+        if any(not g.strip() for g in groups):
+            raise IndexingError("index_unavailable")
+        async with self._write_lock:
+            try:
+                result = await self._client.set_payload(
+                    self.collection_name,
+                    {"group_ids": groups},
+                    points=m.Filter(
+                        must=[
+                            m.FieldCondition(
+                                key="doc_id", match=m.MatchValue(value=str(doc_id))
+                            )
+                        ]
+                    ),
+                    wait=True,
+                )
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+        if result.status != m.UpdateStatus.COMPLETED:
+            raise IndexingError("index_unavailable")
+
     async def query(
         self,
         *,
