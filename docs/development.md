@@ -45,10 +45,10 @@ records URL and sha256 of every PDF. Golden v1 covers PKO BP only (D-98).
 
 `.env.example` documents names only. Optional: create a local `.env` yourself for Compose; never commit it.
 Native backend reads exported environment variables (not implicit dotenv files).
-`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL` are backend-only.
+`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `BM25_DICTIONARY_PATH` are backend-only.
 `BACKEND_URL` configures the Vite server proxy, default http://127.0.0.1:8000.
 Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credential variables.
-Provider integrations are not initialized by the skeleton. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01; configured values alone do not activate telemetry.
+Embedding HTTP client is initialized at startup; no paid requests occur until indexing/query embedding. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01; configured values alone do not activate telemetry.
 
 ## Checks
 
@@ -66,11 +66,12 @@ payload indexes, refuses incompatible vectors/index types or extra indexes, and
 never deletes/recreates existing data. Client closes on shutdown. Startup failure
 logs only `index_unavailable`, without SDK exception strings or payloads.
 
-`ragger.qdrant.QdrantIndex` implements `ChunkIndexer.index_chunks(chunks)`.
-Set its `vector_provider` to an async callable accepting `Sequence[Chunk]` and
-returning `Mapping[UUID, ChunkVectors]` with exactly the input chunk IDs. Supply
-1024 finite, nonzero dense values and sparse term weights **without IDF**.
-No embeddings/tokenizer/BM25 provider is implemented here (IDX-02 / ING-04).
+`ragger.indexing.TextChunkIndexer` implements the unchanged
+`ChunkIndexer.index_chunks(chunks)` Protocol. FastAPI exposes it at
+`app.state.index`; ingest supplies Chunk text and metadata, never vectors.
+It composes `PolishBM25` and `OpenRouterEmbeddings` with the existing Qdrant
+upsert/ACL boundary. The base `QdrantIndex.vector_provider` remains an injection
+seam for tests and existing callers.
 Empty batches do nothing; duplicate IDs and invalid vectors fail before writing.
 Upsert uses chunk_id, `wait=True`, then retrieves all IDs/payloads/both vectors to
 confirm visibility. Failures return `IndexingError`; partial writes may survive,
@@ -101,3 +102,57 @@ CI supplies Qdrant v1.16.3 as a service container, waits for `/readyz`, and runs
 tests, including marker `integration`. No credentials or paid API calls are used.
 
 Diagram adaptera: [edytowalne źródło](architecture/idx-01-auth-04.architecture.json), [HTML](architecture/idx-01-auth-04.html) — automatyczne kontrole i browser-check Archify PASS.
+
+## Text vectors (IDX-02 / ING-04)
+
+`OpenRouterEmbeddings(httpx.AsyncClient, api_key)` uses `baai/bge-m3`, 1024
+finite nonzero dimensions, batches of 32 texts and a 30s per-request timeout.
+No automatic retries or redirects. `embed_documents(texts)` preserves input
+order even if the provider reorders results. `embed_query(text)` has a bounded
+256-entry in-memory LRU per client; it returns copies and never caches failures.
+Cache lifetime is the process lifetime; text keys are private and never logged.
+`app.state.embeddings` is the shared query client (search routes remain IDX-03/API-11).
+Missing key, malformed output, provider denial and timeout produce only
+`IndexingError("embedding_unavailable")`. HTTP clients close at shutdown.
+
+`PolishBM25.document(text)` and `.query(text)` share lowercased spaCy PL lemmas,
+skip punctuation/space, retain stopwords and numbers, and use identical weights:
+`tf*(k1+1)/(tf+k1*(1-b+b*dl/avgdl))`, k1=1.2, b=.75, avgdl=256 lemmas.
+This fixed reference length avoids changing old document weights as new chunks
+arrive; tuning it requires reindexing. Qdrant applies IDF exactly once.
+Query OOV terms are ignored, without adding dictionary entries. Empty sparse
+vectors are valid (e.g. punctuation only).
+
+spaCy 3.8 and `pl_core_news_sm==3.8.0` are locked runtime dependencies;
+`uv sync --frozen` installs the model, including in Docker. No runtime downloads.
+Model loads locally on first encoding; absent/wrong model fails indexing safely.
+`app.state.bm25` is the shared query encoder. Missing model does not break liveness.
+
+`BM25_DICTIONARY_PATH` defaults to `.data/bm25.sqlite3` relative to backend cwd.
+SQLite stores only lemma→uint32 IDs and tokenizer/model/BM25 metadata, no chunk
+text. Append-only IDs are allocated transactionally and survive restarts; metadata
+mismatches are rejected. Keep the dictionary together with its Qdrant collection:
+back up and restore both, use a distinct pair per corpus, and never delete/replace
+the dictionary while keeping old Qdrant points. A missing dictionary creates a
+new vocabulary and is safe only for a new/reindexed collection. Native storage
+is local; Compose mounts `backend_state:/data` and sets the path explicitly.
+Changing the model, filtering rules, BM25 constants or dictionary requires a full
+reindex into a fresh matching collection. R0 has no automatic migration/rebuild.
+
+Tests block TCP/DNS by default, including when a real key exists in the environment.
+Only `integration` tests may connect to the loopback port explicitly selected by
+`QDRANT_TEST_URL`; OpenRouter remains blocked. New unit/adapter tests use
+`httpx.MockTransport` for both provider and Qdrant, and test the installed spaCy
+model locally. Never put paid smoke in pytest.
+
+Explicit paid smoke (owner authorization and budget required):
+`cd backend && uv run --env-file ../.env python scripts/smoke_embeddings.py`.
+It embeds three PKO corpus excerpts recorded in golden-v1 and three questions,
+then verifies a cache hit and shared PL sparse encoding. Raw PDF corpus is absent
+from this worktree. Four requests maximum, bounded input and provider price ceiling,
+no retry; reports only usage/cost and counts. Budget <0.20 USD per authorized run.
+2026-11-29: 309 total tokens, usage.cost **0.00000309 USD**, all 1024-d vectors valid.
+This checks transport and encoding, not retrieval quality or full PDF ingestion.
+
+Current diagram: [editable source](architecture/idx-02-ing-04.architecture.json),
+[HTML](architecture/idx-02-ing-04.html).

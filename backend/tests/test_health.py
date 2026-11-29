@@ -4,6 +4,11 @@ from fastapi.testclient import TestClient
 from ragger.main import app
 
 
+@pytest.fixture(autouse=True)
+def dictionary_path(monkeypatch, tmp_path):
+    monkeypatch.setenv("BM25_DICTIONARY_PATH", str(tmp_path / "terms.sqlite"))
+
+
 def test_health_reports_liveness_without_exposing_secrets(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "synthetic-provider-key")
     monkeypatch.setenv("QDRANT_URL", "http://127.0.0.1:1")

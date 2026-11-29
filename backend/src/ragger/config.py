@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -12,3 +14,4 @@ class Settings(BaseSettings):
     langfuse_base_url: HttpUrl = HttpUrl("https://cloud.langfuse.com")
     sentry_dsn: SecretStr = SecretStr("")
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
+    bm25_dictionary_path: Path = Path(".data/bm25.sqlite3")

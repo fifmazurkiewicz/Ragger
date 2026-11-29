@@ -14,6 +14,9 @@ services:
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
       SENTRY_DSN: ${SENTRY_DSN:-}
       QDRANT_URL: http://qdrant:6333
+      BM25_DICTIONARY_PATH: /data/bm25.sqlite3
+    volumes:
+      - backend_state:/data
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -32,3 +35,4 @@ services:
         condition: service_healthy
 volumes:
   qdrant_data:
+  backend_state:

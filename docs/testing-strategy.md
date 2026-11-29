@@ -104,3 +104,14 @@ owner/group/doc scope, brak principala, niepełny ACL i dozwolony współdzielon
 punkt na rzeczywistych zapytaniach dense oraz sparse. Celowe wyłączenie ACL musi
 powodować błąd testów. Weryfikacja schematu nie może kasować kolekcji z danymi.
 Błędy providera/Qdrant i brak widoczności nie mogą kończyć indeksowania sukcesem.
+
+## 10. IDX-02 / ING-04
+
+Scenariusze i oceny: `.agent/context/changes/idx-02-ing-04/plan.md`.
+Bezpieczne błędy embeddingów, batch/order/cache oraz adapter tekst→oba wektory
+sprawdzamy na `httpx.MockTransport`. Autouse `backend/tests/conftest.py` blokuje
+TCP/DNS; jedynym wyjątkiem są oznaczone testy Qdrant na wybranym porcie loopback.
+Obecność OPENROUTER_API_KEY nigdy nie włącza sieci w pytest. spaCy testuje się
+lokalnie na przypiętym modelu, słownik SQLite w tmp_path (restart i dwie instancje),
+TF na niezależnych oczekiwanych wartościach bez IDF. Osobny, jawnie płatny smoke
+nie jest częścią testów ani CI; usage/koszt zapisujemy w evidence zmiany.
