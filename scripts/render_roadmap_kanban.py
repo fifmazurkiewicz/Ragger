@@ -28,6 +28,7 @@ TRACKS = {
     "RT": "Router (P1)",
     "AG": "Agentic (P1)",
     "OPS": "Utrzymanie",
+    "GR": "Guardrails",
 }
 
 

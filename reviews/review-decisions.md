@@ -1,0 +1,121 @@
+# Review decisions — feat/r0-ingest (kanoniczny)
+
+Dyspozycje koordynatora dla niezależnego review 2 (`independent-review-2.md`).
+Szczegóły historyczne REV-01…08: `.agent/context/changes/r0-ingest-sh11-ing02/reviews/review-decisions.md`.
+
+## REV-09 — Rozjazd indeksów tabel (IndexError)
+
+- Finding: independent-review-2.md#REV-09
+- Severity: major
+- Decision: Fix now
+- Owner: cursor
+- Status: verified
+- Evidence: dopasowanie tabel po `ordinal` w markdownie; bez filtra `page>=1` w `ingest_pdf`; usunięty fallback; `test_chunking_unit.py`; 2026-11-29
+
+## REV-10 — Heurystyka `page`/`page_end` tekstu
+
+- Finding: independent-review-2.md#REV-10
+- Severity: major
+- Decision: Fix now
+- Owner: cursor
+- Status: verified
+- Evidence: monotoniczny kursor; `page=hits[0]`, `page_end` z MAX (REV-17); `test_multi_page_text_chunk_uses_start_page`; 2026-11-29
+
+## REV-11 — `page_end` tabel wielostronicowych
+
+- Finding: independent-review-2.md#REV-11
+- Severity: major
+- Decision: Fix now
+- Owner: cursor
+- Status: verified
+- Evidence: `tables_markdown` → `(page, page_end, md)`; brak `prov` → `ValueError` (nie cicha strona 1); 2026-11-29
+
+## REV-12 — Brak testów chunkingu w CI
+
+- Finding: independent-review-2.md#REV-12
+- Severity: major
+- Decision: Fix now
+- Owner: cursor
+- Status: verified
+- Evidence: `tests/test_chunking_unit.py` w jobie `backend-ingest`; 2026-11-29
+
+## REV-13 — Pusty PDF, tytuł, backslashe
+
+- Finding: independent-review-2.md#REV-13
+- Severity: minor
+- Decision: Fix now
+- Owner: cursor
+- Status: verified
+- Evidence: `ChunkingError(empty_text_layer)`, worker `error_code`; tytuł jawny nie zjada H1; `_sanitize_title`; 2026-11-29
+
+## REV-14 — Miękki limit tabeli i długie linie
+
+- Finding: independent-review-2.md#REV-14
+- Severity: minor
+- Decision: Record as lesson
+- Owner: Filip
+- Status: accepted
+- Rationale: nagłówek > `MAX_TABLE_CHARS` może przekroczyć limit; linie bez spacji cięte co 1500 — udokumentowane w `progress.md` przy D-78
+- Re-evaluation trigger: ING-07 tuning chunków
+
+## REV-15 — Dokumentacja review / SH-11 Done bez `docker build`
+
+- Finding: independent-review-2.md#REV-15
+- Severity: minor
+- Decision: Fix now
+- Owner: cursor
+- Status: verified
+- Evidence: poprawiony `implementation-review-ing03.md`; `docker build` OrbStack 3.76GB; końce linii `.dockerignore`/`pyproject.toml`; roadmap SH-11; 2026-11-29
+
+## REV-04 (otwarte ryzyko, review 2)
+
+- Finding: independent-review-2.md#REV-15 (REV-04)
+- Severity: major (wcześniej)
+- Decision: Accepted risk
+- Status: accepted
+- Rationale: kształt cache `docling_pages` przywrócony; re-extract korpusu przy `bench extract --force` — właściciel
+- Re-evaluation trigger: bench extract --force na PKO
+
+## REV-16 … REV-23 (review 3)
+
+Źródło: `.agent/context/changes/r0-ingest-sh11-ing02/reviews/independent-review-3.md`. Dyspozycja koordynatora: Fix now (REV-16…22), REV-23 wg uznania.
+
+### REV-16 — Wyścig snapshot/subskrypcja SSE
+
+- Severity: major | Decision: Fix now | Status: verified
+- Evidence: `subscribe` przed snapshotem; pomijanie `updated_at` < snapshot; `test_job_sse_completed_during_subscribe_gap_emits_terminal`
+
+### REV-17 — `_page_span`: strona początkowa chunka
+
+- Severity: major | Decision: Fix now | Status: verified
+- Evidence: `page=hits[0]`; `test_multi_page_text_chunk_uses_start_page`; korekta REV-10
+
+### REV-18 — Joby po restarcie / completed bez indeksu
+
+- Severity: major | Decision: Fix now | Status: verified
+- Evidence: `fail_incomplete_jobs` przy `build_state`; GET chunks 503 `index_unavailable`; testy restart i pusty indeks
+
+### REV-19 — `parse_failed` vs niedostępny ingest
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: `ingest_unavailable` + log typu; `test_corrupt_minimal_pdf_fails_ingest` (CI Docling)
+
+### REV-20 — Zapis PDF przed transakcją
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: `try/except` per plik, `remove_pdf`, `rejected`/`storage_error`
+
+### REV-21 — Kontrakt błędów SSE i multipart
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: `event: error` w streamie; `starlette_http_exception_handler`; bezpieczny `validation_exception_handler`
+
+### REV-22 — SQLite współbieżność i ścieżki
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: `threading.Lock` w `_run_tx`; `Path.is_relative_to` w `job_doc_path`
+
+### REV-23 — Nazwy `.` / `..`
+
+- Severity: nit | Decision: Fix now | Status: verified
+- Evidence: `validate_pdf_upload` odrzuca `.` i `..`

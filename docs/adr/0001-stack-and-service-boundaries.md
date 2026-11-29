@@ -1,6 +1,6 @@
 # ADR 0001 — Stack, granice serwisu, budżet latencji, kontrakt `/search`
 
-- Status: **Proponowana** (2026-11-29) — czeka na akceptację właściciela; budżet latencji rozstrzygnięty (Q-47 → D-111)
+- Status: **Zaakceptowana** (2026-11-29, Q-49 → D-112); budżet latencji Q-47 → D-111; RRF D-113, SSE od R0 D-114, 403 + log D-115
 - Roadmapa: SH-04; SH-05, SH-07, SH-08 zrealizował ragger-codex (zgodność niżej); API-11 (R0), API-01 (R3)
 - Źródła: `docs/vision.md` (D-02, D-04, D-09, D-12, D-13, D-16, D-17, D-27, D-44–D-50,
   D-71, D-75, D-77, D-80), `docs/quality-vision.md`, `docs/ingest-api.md`
@@ -81,13 +81,17 @@ Kanoniczny kontrakt: [`docs/api/search.openapi.yaml`](../api/search.openapi.yaml
 FastAPI generuje OpenAPI z modeli; test kontraktu (API-01) porównuje wygenerowany
 schemat z tym plikiem, więc zmiana bez aktualizacji dokumentu nie przejdzie CI.
 
-- `Accept: application/json` → jedna odpowiedź; `Accept: text/event-stream` →
-  zdarzenia `stage` (po każdym etapie) i `result` (D-13).
+- `Accept: text/event-stream` → zdarzenia `stage` (po każdym etapie) i `result`
+  **od R0** (D-13, D-114); `Accept: application/json` → jedna odpowiedź jako drugi tryb.
+- RRF liczony w kodzie (D-49, D-113): jedno zapytanie batch do Qdrant zwraca osobne
+  listy BM25 i kNN, fuzja w Pythonie; każdy fragment ma `stages.bm25`, `stages.knn` i
+  `stages.rrf` (pozycja i score) w odpowiedzi i w trace'ie.
 - Odpowiedź zawsze ma `trace_id` (Langfuse), `query_class`, listę `results` z
   `doc_id`, `title`, `page`, `text`, `score`, `rank` i `stages` (pozycje per etap),
   `abstain` (`true`, gdy nikt nie przeszedł Drex Max, D-80) i `degraded`.
 - Zakres: domyślnie wszystkie grupy klucza/użytkownika; `scope.group_ids` tylko
-  zawęża (D-72). Grupa spoza uprawnień → 403, nie ciche pominięcie.
+  zawęża (D-72). Grupa spoza uprawnień → 403, nie ciche pominięcie, plus log
+  bezpieczeństwa: id klucza albo użytkownika i żądana grupa, bez treści zapytania (D-115).
 
 ## Konsekwencje
 

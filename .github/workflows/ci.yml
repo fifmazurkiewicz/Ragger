@@ -39,6 +39,22 @@ jobs:
       - run: uv run pytest
       - run: uv build
 
+  backend-ingest:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+        with:
+          version: "0.12.17"
+          python-version: "3.12"
+      - run: uv sync --frozen --group ingest
+      - run: uv run --group ingest ruff check .
+      - run: uv run --group ingest mypy src
+      - run: uv run --group ingest pytest tests/test_chunking_unit.py tests/test_ingest_docling_ci.py tests/test_ragger_docling_options.py -q
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

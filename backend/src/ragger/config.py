@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -7,8 +9,24 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
     openrouter_api_key: SecretStr = SecretStr("")
-    langfuse_public_key: str = ""
+    langfuse_public_key: SecretStr = SecretStr("")
     langfuse_secret_key: SecretStr = SecretStr("")
     langfuse_base_url: HttpUrl = HttpUrl("https://cloud.langfuse.com")
     sentry_dsn: SecretStr = SecretStr("")
+    # Service API key (R3 AUTH); declared now so it is redacted.
+    ragger_api_key: SecretStr = SecretStr("")
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
+    # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
+    ragger_data_dir: Path = Path("/data")
+
+    def pdfs_dir(self) -> Path:
+        return self.ragger_data_dir / "pdfs"
+
+    def sqlite_path(self) -> Path:
+        return self.ragger_data_dir / "sqlite" / "ragger.db"
+
+
+def ensure_data_dirs(settings: Settings) -> None:
+    from ragger.storage import ensure_data_dirs as _ensure
+
+    _ensure(settings)

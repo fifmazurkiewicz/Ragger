@@ -734,7 +734,7 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 ## Q-49 · Akceptacja ADR 0001 i kontraktu `/v1/search`
 - Zakres: MVP
 - Obszar: Architektura
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** ADR spisuje, co jest w Raggerze, a co poza nim (SimplyBot woła tylko `/v1/search`), jaki jest stack i budżet czasu (p95 ≤ 2 s, D-111). Po akceptacji SimplyBot może budować integrację na makiecie kontraktu, zanim pipeline będzie gotowy.
 
@@ -744,12 +744,12 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Akceptuję ADR, kontrakt jeszcze otwarty** — kontrakt stabilizujemy w R3 razem z SimplyBotem.
 3. **Do poprawy** — wpisz, co zmienić.
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 1: ADR 0001 i kontrakt zaakceptowane; lokalne uruchomienie, budżety latencji i TTFT `/v1/answer` OK; RRF w kodzie z osobnymi listami BM25 i kNN (pozycje i score obu list w odpowiedzi i trace'ie); SSE w `/v1/search` od R0; grupa spoza uprawnień → 403 + log bezpieczeństwa (2026-11-29) — D-112…D-115
 
 ## Q-50 · Oceny ryzyk w strategii testów
 - Zakres: MVP
 - Obszar: Jakość
-- Status: Otwarte
+- Status: Rozstrzygnięte
 
 **Biznes:** Oceny wpływu i prawdopodobieństwa decydują, ile testów piszemy dla danego obszaru. Dopóki ich nie potwierdzisz, mapa jest szkicem i agent nie może na jej podstawie zmniejszać głębokości testów.
 
@@ -759,5 +759,5 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 2. **Potwierdzam z poprawkami** — wpisz, które oceny zmienić.
 3. **Odłóż** — mapa zostaje draftem; głębokość testów bez obniżeń.
 
-**Odpowiedź:**
+**Odpowiedź:** opcja 2 z poprawkami: ACL i klucz API — wysoki, testy obowiązkowe od R0/R3; klucze tylko w `.env` — wysoki; cytat spoza strony i duplikaty — wysoki; normalizacja, niespójny case, rozkład — w testach i przeglądzie; injection w PDF i XSS → ścieżka GUARDRAILS, odłożona (2026-11-29) — D-116, D-117
 
