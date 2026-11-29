@@ -26,3 +26,11 @@ Red: brak fuse. Green: 2/2 focused PASS, lint/mypy PASS. Deliberate break k=61: 
 |---|---|---|
 | rrf_literal_oracle_positions_and_deterministic_ties | literalny wynik k60, obie pozycje i raw scores, stabilne remisy, empty | zmiana k/wag/rank base, zgubiona pozycja |
 | rrf_keeps_only_best30 | dokładnie 30 z 50 kandydatów | brak limitu / zła kolejność |
+
+## IDX-07
+Red: stage_trace nie istnieje. Green: 3 focused tests PASS, lint/mypy PASS.
+| Test | Zachowanie | Regresja |
+|---|---|---|
+| debug_trace_has_all_candidates_positions_without_content | wszystkie listy i pozycje, null P, empty trace, brak tekstu | utrata listy lub payload tekstowy w trace |
+
+Ślad jest obiektem request-local, emitowanym wyłącznie opt-in debug. QA-01 Langfuse pozostaje osobnym zadaniem; żadnej nowej telemetrii ani zapisu treści do logów.

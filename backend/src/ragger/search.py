@@ -7,6 +7,7 @@ from qdrant_client import models as m
 
 from ragger.bm25 import PolishBM25
 from ragger.contracts.index import IndexingError
+from ragger.contracts.search import SearchTrace, StagePos, TraceCandidate
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
 
@@ -92,3 +93,27 @@ def fuse(retrieval: Retrieval) -> list[FusedCandidate]:
             else:
                 candidate.knn = (rank, point.score)
     return sorted(candidates.values(), key=lambda c: (-c.score, c.chunk_id))[:30]
+
+
+def stage_trace(retrieval: Retrieval, fused: list[FusedCandidate]) -> SearchTrace:
+    """Technical candidate metadata only; text remains in result fragments."""
+    return SearchTrace(
+        bm25=[
+            TraceCandidate(chunk_id=str(p.id), rank=i, score=p.score)
+            for i, p in enumerate(retrieval.bm25, 1)
+        ],
+        knn=[
+            TraceCandidate(chunk_id=str(p.id), rank=i, score=p.score)
+            for i, p in enumerate(retrieval.knn, 1)
+        ],
+        rrf=[
+            TraceCandidate(
+                chunk_id=p.chunk_id,
+                rank=i,
+                score=p.score,
+                bm25=StagePos(rank=p.bm25[0], score=p.bm25[1]),
+                knn=StagePos(rank=p.knn[0], score=p.knn[1]),
+            )
+            for i, p in enumerate(fused, 1)
+        ],
+    )

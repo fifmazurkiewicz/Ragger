@@ -106,3 +106,20 @@ def test_rrf_keeps_only_best30():
     assert len(rows) == 30
     assert [r.chunk_id for r in rows] == [str(i) for i in range(30)]
     assert rows[-1].score == pytest.approx(1 / 90)
+
+
+def test_debug_trace_has_all_candidates_positions_without_content():
+    from ragger.search import Retrieval, fuse, stage_trace
+
+    retrieval = Retrieval([point("a", 3), point("b", 2)], [point("a", 0.9)], [])
+    trace = stage_trace(retrieval, fuse(retrieval))
+    assert [(p.chunk_id, p.rank, p.score, p.p_yes) for p in trace.bm25] == [
+        ("a", 1, 3, None),
+        ("b", 2, 2, None),
+    ]
+    assert [(p.chunk_id, p.rank) for p in trace.knn] == [("a", 1)]
+    assert trace.rrf[0].bm25.rank == trace.rrf[0].knn.rank == 1
+    assert trace.rrf[1].knn.rank is None
+    assert "text" not in trace.model_dump_json()
+    empty = stage_trace(Retrieval([], [], []), [])
+    assert empty.model_dump() == {"bm25": [], "knn": [], "rrf": []}
