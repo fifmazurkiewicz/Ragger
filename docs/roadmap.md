@@ -48,6 +48,7 @@ Jedno miejsce na sprawy, których agent nie rozstrzyga. Decyzje z opcjami są te
 | Akceptacja ADR 0001 i kontraktu `/v1/search` (szkic OpenAPI) | Q-49 · `docs/adr/0001-stack-and-service-boundaries.md` | SH-04 Done, API-11 (R0), API-01 (R3) |
 | Oceny ryzyk (wpływ, prawdopodobieństwo) w strategii testów | Q-50 · `docs/testing-strategy.md` | SH-10 Done, obniżanie głębokości testów |
 | Przegląd 150 kandydatów (roboczy golden-v1 = pierwszych 100, D-118); cel 80–100 zaakceptowanych | `cd bench && uv run ragger-bench review` → http://127.0.0.1:8767 | zweryfikowany golden-v1 → QA-22 |
+| Specyfikacja UX frontendu (szkic) i decyzje Q-51…Q-57 | `docs/ux/frontend-spec.md` · Q-51…Q-57 | UI-14…UI-24, zakres podglądu „pod spodem” i kont w UI |
 | Akceptacja diagramów | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html` | — |
 
 ## Podział pracy (R0–R3)
@@ -111,6 +112,9 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | QA-20 | Zebranie dokumentów do pierwszego golden setu | Done | 2026-11-29: golden v1 = tylko PKO BP — 119 PDF / 660 stron w `dane/PKOBP/` (sha256 OK, D-98) |
 | QA-23 | Ekstrakcja Docling korpusu PKO → `bench/corpus/pages/` | Done | 2026-11-29: 119/119 dokumentów, 660 stron (241 z tabelami, 11 prawie pustych → kandydaci na OCR); Docling 2.154.0 |
 | QA-22 | `ragger-bench run`: golden v1 przez `/v1/search` → hit@1/5/10 i recall@k dla BM25, kNN i RRF; raport w repo | Planned | 👤 claude · R0 · QA-04, QA-05, API-11 |
+| UI-14 | Podział `App.tsx` na features, `api/http.ts` z `ApiError`, `AbortController` na zapytaniach, współdzielony mock API (dev + testy) zgodny z OpenAPI | Planned | 👤 cursor · R0 · P1 · UI-12; spec: `docs/ux/frontend-spec.md` §7–8 |
+| UI-15 | Klient SSE (fetch + stream, parser, `Last-Event-ID`, backoff, fallback na polling): postęp ingestu i etapy wyszukiwania | Planned | 👤 cursor · R0 · P1 · UI-14, SH-13, Q-56 |
+| UI-16 | Shell i nawigacja docelowa (Szukaj, Dokumenty, Jakość, Admin), baner trybu lokalnego, pasek stanu usług | Planned | 👤 cursor · R0 · P1 · UI-12 |
 
 ### R1 — przyrost / R1
 
@@ -125,6 +129,7 @@ Gotowe, gdy: To samo zapytanie przechodzi przez Drex Max i Cohere, a bench pokaz
 | QA-07 | Metryki deterministyczne per etap: hit@1/5/10, recall@k, MRR, nDCG@10, precyzja filtra Drex Max, latencja, koszt | Planned | 👤 claude · MVP · QA-06 |
 | UI-13 | Lejek etapów w UI wyszukiwania: kto odpadł na Drex Max (P(tak)), pozycja po Cohere, fallbacki | Planned | 👤 cursor · R1 · IDX-07, IDX-06 |
 | QA-08 | Werdykt per etap vs baseline z `main` (tolerancje, ≥3 case'y dobrze→źle) i raport z listą case'ów | Planned | 👤 claude · MVP · QA-07 (D-38) |
+| UI-17 | Podgląd „pod spodem” w 3 poziomach: „Jak to znaleziono”, tryb diagnostyczny, znacznik `degraded`, „nie wiem” vs błąd usługi, „Diagnozuj: czemu nie znalazło” | Planned | 👤 cursor · R1 · P1 · UI-13, UI-15, Q-52, Q-56 |
 
 ### R2 — przyrost / R2
 
@@ -140,6 +145,7 @@ Gotowe, gdy: Pytanie w UI daje strumieniowaną odpowiedź z cytatami albo „nie
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | Planned | 👤 cursor · MVP · API-02, IDX-07 |
 | UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | Planned | 👤 cursor · MVP · UI-03, QA-01 |
 | OPS-01 | Sentry: błędy serwisu i niedostępność OpenRoutera/Qdranta; test braku treści zapytań i dokumentów w eventach | Planned | 👤 codex · MVP · SH-05 (D-42) |
+| UI-24 | CI frontendu: smoke dostępności (axe) i raport rozmiaru bundla | Planned | 👤 cursor · R2 · P2 · SH-06, Q-51 |
 
 ### R3 — przyrost / R3
 
@@ -164,6 +170,10 @@ Gotowe, gdy: Dwóch użytkowników widzi tylko swoje dokumenty i dokumenty swoic
 | AUTH-05 | Grupy: admin zakłada i przypisuje członków; członek wrzuca dokumenty do swoich grup | Planned | P1 · AUTH-03 (D-03, D-29) |
 | UI-01 | Logowanie i zmiana własnego hasła | Planned | MVP · AUTH-02 (D-11) |
 | UI-04 | Panel admina: użytkownicy i reset haseł (MVP); grupy i klucze API (P1) | Planned | MVP/P1 · AUTH-03, AUTH-05 |
+| UI-18 | Stany sesji i uprawnień: 401/403/404/429, wygaśnięcie sesji z zachowanym pytaniem, ekran „brak dostępu” | Planned | 👤 cursor · R4 · P1 · UI-01, Q-53 |
+| UI-19 | Widoczność podglądu „pod spodem” per rola (admin/członek/klucz), link do Langfuse wg decyzji | Planned | 👤 cursor · R4 · P1 · UI-17, UI-18, Q-52 |
+| UI-20 | Ekran startowy z checklistą pierwszego uruchomienia, wymuszona zmiana hasła, komponent `SecretOnce` (hasło tymczasowe, klucz API) | Planned | 👤 cursor · R4 · P2 · UI-01, UI-04 |
+| UI-21 | Wybór zakresu („Scope”: grupy/katalogi) obok pytania (D-72) | Planned | 👤 cursor · R4 · P2 · UI-03, AUTH-05 |
 
 ### R5 — przyrost / R5
 
@@ -185,6 +195,8 @@ Gotowe, gdy: Nowa wersja dokumentu podmienia chunki bez przestoju, a usunięty d
 | UI-10 | UI chunkowania: strategie dokumentu obok siebie, statystyki, wyniki benchmarku; wybór profilu głównego | Planned | MVP · ING-07, UI-08 (D-101) |
 | QA-19 | Golden set a zmiany dokumentów: przy usunięciu lub nowej wersji sprawdzenie `expected_evidence` (cytat nadal na stronie?) i oznaczenie case'ów do przeglądu | Planned | MVP · QA-05, ING-09 (D-55, D-56) |
 | OPS-02 | Snapshoty kolekcji Qdrant i aliasy do podmiany bez przestoju | Planned | P1 · IDX-01 |
+| UI-22 | Bezpieczny render treści z PDF: sanityzacja Markdown, CSP i nagłówki, test XSS | Planned | 👤 cursor · R5 · P1 · UI-08 |
+| UI-23 | Wirtualizacja listy chunków i code-splitting tras | Planned | 👤 cursor · R5 · P2 · UI-08, Q-51 |
 
 ### R6 — przyrost / R6
 

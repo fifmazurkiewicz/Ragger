@@ -761,3 +761,107 @@ akapity `**Biznes:**` i `**Technika:**`, lista opcji `N. **Etykieta** — opis`
 
 **Odpowiedź:**
 
+## Q-51 · Nowe zależności frontendu
+- Zakres: P1
+- Obszar: Frontend
+- Status: Otwarte
+
+**Biznes:** Specyfikacja UX proponuje biblioteki dopiero przy realnej potrzebie. Każda to dodatkowy koszt utrzymania, więc chcę Twojej zgody z góry albo zasady „pytaj przy pierwszym użyciu”.
+
+**Technika:** `react-router` (R4/R5), `@tanstack/react-query`, `@tanstack/react-virtual` (UI-23), MSW, `jest-axe` (UI-24), Playwright (E2E od R2+). Dziś są tylko `react` i `react-dom`. AGENTS.md każe najpierw użyć tego, co już jest. Źródło: `docs/ux/frontend-spec.md` §7.
+
+1. **Dodajemy przy pierwszej realnej potrzebie, z krótką notką w PR (rekomendowane)** — bez dodatkowych pytań do Ciebie.
+2. **Zatwierdzam listę teraz** — agent dodaje je wg planu.
+3. **Bez nowych zależności** — własne hooki, paginacja, ręczny mock; więcej kodu własnego.
+
+**Odpowiedź:**
+
+## Q-52 · Co widzi kto „pod spodem” i kto dostaje link do Langfuse
+- Zakres: MVP
+- Obszar: UX / Bezpieczeństwo
+- Status: Otwarte
+
+**Biznes:** Podgląd lejka, kosztów i trace’ów pomaga operatorowi, ale trace’y w Langfuse zawierają pełną treść pytań i fragmentów (D-76). Link do trace’u omija podział na grupy, jeśli ktoś ma konto Langfuse.
+
+**Technika:** `docs/ux/frontend-spec.md` §4.3. Backend filtruje lejek po ACL niezależnie od wyboru. Pytanie dotyczy tylko tego, co pokazujemy członkowi: lejek własnych zapytań, koszty, czasy, prompty, link do trace’u.
+
+1. **Admin widzi wszystko; członek lejek i czasy własnych zapytań, bez promptów, kosztów i linku do Langfuse (rekomendowane)**
+2. **Członek widzi też koszty i link do trace’u własnych zapytań** — wygodniej, ale link prowadzi do pełnej treści.
+3. **Tylko admin widzi cokolwiek poza odpowiedzią** — najprościej, ale członek nie zrozumie wyniku.
+
+**Odpowiedź:**
+
+## Q-53 · Czy admin czyta prywatne dokumenty innych i 404 vs 403
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Otwarte
+
+**Biznes:** D-29 mówi „admin widzi wszystko”. Przy danych osobowych to ważne: czy admin otwiera treść cudzego prywatnego dokumentu, czy tylko widzi, że istnieje. Drugie pytanie: co użytkownik widzi, gdy próbuje otworzyć nieswój dokument.
+
+**Technika:** Dziś OpenAPI zwraca 403 przy jawnym `scope` na obcą grupę. Dla dokumentu, chunka i joba bez dostępu rekomenduję 404, żeby nie ujawniać istnienia. `docs/ux/frontend-spec.md` §5.
+
+1. **Admin widzi metadane i status, treść prywatnych dokumentów tylko jawnym działaniem zapisanym w logu; 404 dla nieswojego zasobu, 403 tylko dla jawnego `scope` (rekomendowane)**
+2. **Admin czyta wszystko bez ograniczeń (jak w D-29); 404 dla nieswojego zasobu**
+3. **403 wszędzie** — czytelniejsze komunikaty, ale ujawnia istnienie zasobów.
+
+**Odpowiedź:**
+
+## Q-54 · Parametry logowania i sesji
+- Zakres: MVP
+- Obszar: Bezpieczeństwo
+- Status: Otwarte
+
+**Biznes:** D-01 ustala tylko login, hasło i sesję w cookie. Brakuje parametrów, od których zależy bezpieczeństwo, gdy ktoś wystawi tunel albo pokazówkę poza localhost.
+
+**Technika:** Rekomendacja z `docs/ux/frontend-spec.md` §5: cookie HttpOnly, SameSite Strict, `Secure` poza localhost; sesja idle 8 h, bezwzględnie 7 dni; po 5 błędnych próbach opóźnienie/lockout 15 min; hasło min. 12 znaków; hasło tymczasowe z wymuszoną zmianą; zmiana hasła unieważnia sesje.
+
+1. **Przyjmuję rekomendację (rekomendowane)** — trafia do AUTH-02 i UI-01/UI-18.
+2. **Przyjmuję z poprawkami** — wpisz wartości.
+3. **Odłóż do R4** — decyzja przy implementacji AUTH-02.
+
+**Odpowiedź:**
+
+## Q-55 · RODO: retencja trace’ów i rozmów, eksport, usunięcie konta
+- Zakres: P1
+- Obszar: Prywatność
+- Status: Otwarte
+
+**Biznes:** Pytania, rozmowy i trace’y mogą zawierać dane osobowe. Trzeba ustalić, jak długo je trzymamy i co się dzieje po usunięciu konta (dokumenty, punkty w Qdrant, trace’y).
+
+**Technika:** Dziś brak decyzji. Langfuse Cloud przechowuje pełną treść (D-35, D-76, Q-38). Podmioty przetwarzające: OpenRouter, Cohere, Langfuse. Lokalna pokazówka z danymi fikcyjnymi lub publicznymi (D-17) ogranicza ryzyko; przy wyjściu poza nią trzeba to domknąć.
+
+1. **Na pokazówce bez zmian, zadanie „RODO” przed jakimkolwiek wdrożeniem poza localhost (rekomendowane)**
+2. **Domykamy teraz** — retencja trace’ów, eksport i usunięcie konta w R4.
+3. **Maskowanie treści w Langfuse od razu** — ucisza ryzyko, ale utrudnia diagnozę.
+
+**Odpowiedź:**
+
+## Q-56 · Koszt, P(tak) i zdarzenia SSE w kontrakcie
+- Zakres: MVP
+- Obszar: Kontrakty
+- Status: Otwarte
+
+**Biznes:** Podgląd „pod spodem” wymaga danych, których kontrakt jeszcze nie ma: koszt per etap, P(tak) Drex Max w `stages`, zdarzeń postępu ingestu i adresu Langfuse. Bez nich UI może pokazać tylko część lejka.
+
+**Technika:** `docs/api/search.openapi.yaml` ma `timings_ms`, `degraded`, `stage`; brak `cost`, `p_yes` i zdarzeń `job.*` (`docs/ingest-api.md` opisuje tylko endpoint). Propozycja zdarzeń: `docs/ux/frontend-spec.md` §4.2. Rozszerzenia wsteczne zgodne (pola opcjonalne). Dotyczy SH-13 i UI-15.
+
+1. **Dodajemy pola opcjonalne do OpenAPI i zdarzenia `job.*` w SH-13 (rekomendowane)**
+2. **Tylko pola, które już są** — UI pokazuje czasy i pozycje, bez kosztu i P(tak) do R1.
+3. **Osobny endpoint debug** — oddziela dane diagnostyczne, ale to drugi kontrakt.
+
+**Odpowiedź:**
+
+## Q-57 · Budżety wydajności i kryteria użyteczności UI
+- Zakres: P1
+- Obszar: UX
+- Status: Otwarte
+
+**Biznes:** Żeby ocenić, czy UI jest „użyteczny”, potrzebujemy mierzalnych celów, a nie opinii.
+
+**Technika:** Propozycje z `docs/ux/frontend-spec.md` §7: od logowania do pierwszej odpowiedzi z cytatem ≤3 min przy 1 PDF; pierwszy widoczny etap ≤1 s; pierwszy postęp ingestu ≤1 s; wskazanie etapu, na którym odpadł dowód, ≤30 s; początkowy JS ≤150 kB gzip.
+
+1. **Przyjmuję jako cele, sprawdzane ręcznie na demo (rekomendowane)**
+2. **Przyjmuję i dodaję do CI** (UI-24) — raport bundla i smoke a11y.
+3. **Zmieniam wartości** — wpisz.
+
+**Odpowiedź:**
