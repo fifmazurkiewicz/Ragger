@@ -216,3 +216,10 @@ SIMPLYBOT_API_KEY=… uv run python scripts/smoke_simplybot_search.py   # 1 sear
 Nowe uploady po `grant` nie dziedziczą grupy automatycznie z requestu (ingest nie przyjmuje tożsamości z ciała);
 nadaj grupę poleceniem `corpus grant --doc` przed/po indeksowaniu — worker używa grup zapisanych w SQLite.
 Smoke na prawdziwym korpusie wymaga klucza SimplyBot ustawionego lokalnie przez Filipa; agenci nie uruchamiają pełnego benchmarku.
+
+### Admin UI (Faza B)
+
+Panel „Admin” w frontendzie (`cd frontend && npm run dev`, proxy do backendu): lista aplikacji, przypisanie grup
+(`PUT /v1/admin/keys/{id}/groups`), tworzenie grup i pierwszego klucza. Backend `/v1/admin/*` nie jest jeszcze
+zamontowany (kontrakt: `docs/api/admin.openapi.yaml`), więc na razie UI zwraca komunikat „Admin API nie jest
+jeszcze zamontowane”; do czasu AUTH-02/UI-04 grupy i klucze zakładaj przez `ragger-admin` (sekcje powyżej).

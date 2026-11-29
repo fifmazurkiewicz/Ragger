@@ -39,6 +39,18 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 | R7 | Jakość pogłębiona i kolejne banki: RAGAS/DeepEval, Langfuse datasets, Promptfoo, bramka CI, porównania między bankami | Planned | R2 |
 | R8 | GUARDRAILS (odłożone): injection w PDF, XSS w widokach z treścią dokumentów | Planned | R2 |
 
+## Fazy dostawy (stan 2026-11-30)
+
+Wąskie przyrosty R0/R3 scalone na `main`; pełny benchmark QA-22 wciąż robi właściciel ręcznie (agenci: tylko `golden-smoke-1pct`).
+
+| Faza | Zakres | Status | Dowód |
+|---|---|---|---|
+| A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |
+| B | Admin UI: aplikacje → grupy, tworzenie grup i pierwszego klucza (frontend) | Done | PR #20; backend `/v1/admin/*` nie jest jeszcze zamontowany — UI pokazuje to jawnie (kontrakt `docs/api/admin.openapi.yaml`) |
+| C | Korpus + ACL: `ragger-admin seed simplybot`, `corpus grant`, smoke SimplyBota | Done | PR #18, `docs/development.md` |
+
+Uruchomienie seedu SimplyBota i Admin UI: `docs/development.md` → „Korpus i ACL SimplyBota” oraz „Admin UI”.
+
 ## Czeka na właściciela
 
 Jedno miejsce na sprawy, których agent nie rozstrzyga. Decyzje z opcjami są też w
