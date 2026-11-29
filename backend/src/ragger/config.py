@@ -19,6 +19,9 @@ class Settings(BaseSettings):
     ragger_api_key_rotation_grace_seconds: int = Field(default=300, ge=0)
     # Service API key (R3 AUTH); declared now so it is redacted.
     ragger_api_key: SecretStr = SecretStr("")
+    # Interim admin UI session (AUTH-02): cookie `ragger_session` must match exactly.
+    # When empty, /v1/admin/* always returns 401 until login is implemented.
+    ragger_dev_admin_session: SecretStr = SecretStr("")
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")

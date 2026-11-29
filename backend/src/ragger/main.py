@@ -11,6 +11,7 @@ from qdrant_client import AsyncQdrantClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 
+from ragger.api.admin import router as admin_router
 from ragger.api.ingest import router as ingest_router
 from ragger.api.ingest import (
     starlette_http_exception_handler,
@@ -72,6 +73,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.api_keys = (
             ApiKeyService(settings.sqlite_path(), pepper) if pepper else None
         )
+        app.state.admin_session_secret = (
+            settings.ragger_dev_admin_session.get_secret_value()
+        )
+        app.state.api_key_rotation_grace_seconds = (
+            settings.ragger_api_key_rotation_grace_seconds
+        )
         state.worker.start()
         app.state.ragger = state
         try:
@@ -92,6 +99,7 @@ def create_app() -> FastAPI:
     application = FastAPI(title="Ragger", lifespan=lifespan)
     application.include_router(ingest_router)
     application.include_router(search_router)
+    application.include_router(admin_router)
     application.add_exception_handler(
         RequestValidationError,
         validation_exception_handler,  # type: ignore[arg-type]

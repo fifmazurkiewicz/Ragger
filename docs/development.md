@@ -190,6 +190,9 @@ Weryfikacja bez kosztów: `cd backend`, następnie `QDRANT_TEST_URL=http://127.0
 ## Klucze API (AUTH-06)
 
 Ustaw lokalnie `RAGGER_API_KEY_PEPPER` (≥32 znaki, np. `openssl rand -hex 32`; nie commituj).
+Admin API (`/v1/admin/*`, kontrakt `docs/api/admin.openapi.yaml`): ustaw `RAGGER_DEV_ADMIN_SESSION` w `.env`
+(cokolwiek losowego) i prześlij to samo w cookie `ragger_session` z UI (do czasu AUTH-02).
+
 `cd backend && uv run ragger-admin group create support` →
 `uv run ragger-admin key create --app simplybot --group support --scope read` (klucz pokazany raz) →
 `key list | rotate KEY_ID | revoke KEY_ID`. Dostęp do tras przez `X-API-Key` włącza API-04.
