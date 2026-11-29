@@ -18,12 +18,19 @@ class Settings(BaseSettings):
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")
+    # BM25 dictionary; defaults under ragger_data_dir (keep with Qdrant collection).
+    bm25_dictionary_path: Path | None = None
 
     def pdfs_dir(self) -> Path:
         return self.ragger_data_dir / "pdfs"
 
     def sqlite_path(self) -> Path:
         return self.ragger_data_dir / "sqlite" / "ragger.db"
+
+    def resolved_bm25_dictionary_path(self) -> Path:
+        if self.bm25_dictionary_path is not None:
+            return self.bm25_dictionary_path
+        return self.ragger_data_dir / "sqlite" / "bm25.sqlite3"
 
 
 def ensure_data_dirs(settings: Settings) -> None:

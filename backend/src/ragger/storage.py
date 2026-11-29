@@ -15,6 +15,7 @@ MIME_PDF = "application/pdf"
 def ensure_data_dirs(settings: Settings) -> None:
     settings.pdfs_dir().mkdir(parents=True, exist_ok=True)
     settings.sqlite_path().parent.mkdir(parents=True, exist_ok=True)
+    settings.resolved_bm25_dictionary_path().parent.mkdir(parents=True, exist_ok=True)
 
 
 def pdf_storage_path(settings: Settings, doc_id: UUID) -> Path:

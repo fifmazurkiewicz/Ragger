@@ -35,9 +35,17 @@ class AppState:
 
     def document_indexed(self, doc_id: UUID) -> bool:
         store = getattr(self.indexer, "chunks", None)
-        if not isinstance(store, dict):
-            return False
-        return any(c.doc_id == doc_id for c in store.values())
+        if isinstance(store, dict):
+            return any(c.doc_id == doc_id for c in store.values())
+        job = self.store.latest_job_for_doc(doc_id)
+        if (
+            getattr(self.indexer, "ready", False)
+            and job is not None
+            and job.status == "completed"
+            and job.chunks_count > 0
+        ):
+            return True
+        return False
 
 
 def build_state(

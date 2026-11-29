@@ -1,0 +1,119 @@
+"""R0 retrieval: ACL is applied by Qdrant before each top-50 selection."""
+
+import asyncio
+from dataclasses import dataclass
+
+from qdrant_client import models as m
+
+from ragger.bm25 import PolishBM25
+from ragger.contracts.index import IndexingError
+from ragger.contracts.search import SearchTrace, StagePos, TraceCandidate
+from ragger.embeddings import OpenRouterEmbeddings
+from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
+
+
+@dataclass
+class Retrieval:
+    bm25: list[m.ScoredPoint]
+    knn: list[m.ScoredPoint]
+    degraded: list[str]
+
+
+class SearchPipeline:
+    def __init__(
+        self, index: QdrantIndex, bm25: PolishBM25, embeddings: OpenRouterEmbeddings
+    ):
+        self.index = index
+        self.bm25 = bm25
+        self.embeddings = embeddings
+
+    async def retrieve(
+        self, query: str, principal: Principal | None, scope: Scope | None = None
+    ) -> Retrieval:
+        acl_filter(
+            principal, scope
+        )  # Reject missing identity before any provider cost.
+        if not self.index.ready:
+            raise IndexingError("index_unavailable")
+
+        async def sparse() -> list[m.ScoredPoint]:
+            try:
+                vector = await asyncio.to_thread(self.bm25.query, query)
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+            return await self.index.query(
+                principal=principal,
+                scope=scope,
+                vector=vector,
+                using="sparse",
+                limit=50,
+            )
+
+        async def dense() -> tuple[list[m.ScoredPoint], list[str]]:
+            try:
+                vector = await self.embeddings.embed_query(query)
+            except IndexingError as exc:
+                if exc.code != "embedding_unavailable":
+                    raise
+                return [], ["embedding_unavailable"]
+            return await self.index.query(
+                principal=principal, scope=scope, vector=vector, using="dense", limit=50
+            ), []
+
+        # TaskGroup cancels the sibling on failure; no orphan paid task after error.
+        try:
+            async with asyncio.TaskGroup() as group:
+                bm25_task = group.create_task(sparse())
+                knn_task = group.create_task(dense())
+        except Exception:
+            raise IndexingError("index_unavailable") from None
+        knn, degraded = knn_task.result()
+        return Retrieval(bm25_task.result(), knn, degraded)
+
+
+@dataclass
+class FusedCandidate:
+    chunk_id: str
+    point: m.ScoredPoint
+    score: float
+    bm25: tuple[int | None, float | None] = (None, None)
+    knn: tuple[int | None, float | None] = (None, None)
+
+
+def fuse(retrieval: Retrieval) -> list[FusedCandidate]:
+    """RRF k=60, equal weights; stable ID ordering breaks equal-score ties."""
+    candidates: dict[str, FusedCandidate] = {}
+    for stage, points in (("bm25", retrieval.bm25), ("knn", retrieval.knn)):
+        for rank, point in enumerate(points, 1):
+            key = str(point.id)
+            candidate = candidates.setdefault(key, FusedCandidate(key, point, 0.0))
+            candidate.score += 1 / (60 + rank)
+            if stage == "bm25":
+                candidate.bm25 = (rank, point.score)
+            else:
+                candidate.knn = (rank, point.score)
+    return sorted(candidates.values(), key=lambda c: (-c.score, c.chunk_id))[:30]
+
+
+def stage_trace(retrieval: Retrieval, fused: list[FusedCandidate]) -> SearchTrace:
+    """Technical candidate metadata only; text remains in result fragments."""
+    return SearchTrace(
+        bm25=[
+            TraceCandidate(chunk_id=str(p.id), rank=i, score=p.score)
+            for i, p in enumerate(retrieval.bm25, 1)
+        ],
+        knn=[
+            TraceCandidate(chunk_id=str(p.id), rank=i, score=p.score)
+            for i, p in enumerate(retrieval.knn, 1)
+        ],
+        rrf=[
+            TraceCandidate(
+                chunk_id=p.chunk_id,
+                rank=i,
+                score=p.score,
+                bm25=StagePos(rank=p.bm25[0], score=p.bm25[1]),
+                knn=StagePos(rank=p.knn[0], score=p.knn[1]),
+            )
+            for i, p in enumerate(fused, 1)
+        ],
+    )

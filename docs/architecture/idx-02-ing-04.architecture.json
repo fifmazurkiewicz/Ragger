@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "IDX-02 / ING-04 — wektory z tekstu",
+    "output": "docs/architecture/idx-02-ing-04.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/Ragger.git",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "fda612ce2033d40890a9f13f1112bed8f156daba"
+    }
+  },
+  "components": [
+    {
+      "id": "ingest",
+      "type": "external",
+      "label": "Ingest → ChunkIndexer",
+      "sublabel": "tekst + metadane; Protocol bez zmian",
+      "pos": [
+        40,
+        270
+      ],
+      "size": [
+        240,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/contracts/index.py",
+          "line": 18,
+          "end_line": 21
+        }
+      ]
+    },
+    {
+      "id": "adapter",
+      "type": "backend",
+      "label": "TextChunkIndexer",
+      "sublabel": "pusta paczka / duplicate / readiness",
+      "pos": [
+        500,
+        270
+      ],
+      "size": [
+        240,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/indexing.py",
+          "line": 15,
+          "end_line": 32
+        }
+      ]
+    },
+    {
+      "id": "qdrant",
+      "type": "database",
+      "label": "Qdrant · dense + sparse",
+      "sublabel": "UUID upsert · wait + readback · IDF",
+      "pos": [
+        1010,
+        270
+      ],
+      "size": [
+        240,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/qdrant.py",
+          "line": 167,
+          "end_line": 235
+        }
+      ]
+    },
+    {
+      "id": "embedding",
+      "type": "backend",
+      "label": "OpenRouterEmbeddings",
+      "sublabel": "batch 32 · 1024 · timeout · cache LRU",
+      "pos": [
+        500,
+        40
+      ],
+      "size": [
+        240,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/embeddings.py",
+          "line": 15,
+          "end_line": 91
+        }
+      ]
+    },
+    {
+      "id": "provider",
+      "type": "external",
+      "label": "OpenRouter · BGE-M3",
+      "sublabel": "płatne HTTPS · bez retry i redirect",
+      "pos": [
+        1010,
+        40
+      ],
+      "size": [
+        240,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/embeddings.py",
+          "line": 42,
+          "end_line": 83
+        }
+      ]
+    },
+    {
+      "id": "bm25",
+      "type": "backend",
+      "label": "PolishBM25 · spaCy PL",
+      "sublabel": "wspólne lematy + TF; bez IDF",
+      "pos": [
+        500,
+        500
+      ],
+      "size": [
+        240,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/bm25.py",
+          "line": 22,
+          "end_line": 103
+        }
+      ]
+    },
+    {
+      "id": "dictionary",
+      "type": "database",
+      "label": "SQLite · słownik sparse",
+      "sublabel": "trwałe ID + wersje i parametry",
+      "pos": [
+        1010,
+        500
+      ],
+      "size": [
+        240,
+        80
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/bm25.py",
+          "line": 31,
+          "end_line": 103
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "ingest-call",
+      "from": "ingest",
+      "to": "adapter",
+      "label": "index_chunks(chunks)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "confirmed-upsert",
+      "from": "adapter",
+      "to": "qdrant",
+      "label": "oba wektory + widoczność",
+      "variant": "emphasis"
+    },
+    {
+      "id": "encode-dense",
+      "from": "adapter",
+      "to": "embedding",
+      "label": "tekst → dense"
+    },
+    {
+      "id": "paid-api",
+      "from": "embedding",
+      "to": "provider",
+      "label": "POST /api/v1/embeddings"
+    },
+    {
+      "id": "encode-sparse",
+      "from": "adapter",
+      "to": "bm25",
+      "label": "tekst → sparse"
+    },
+    {
+      "id": "term-ids",
+      "from": "bm25",
+      "to": "dictionary",
+      "label": "transakcja: lemat → ID"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Zapytania — gotowe kodery",
+      "items": [
+        "embed_query: 256 wpisów LRU, kopie wyniku; brak cache błędów",
+        "PolishBM25.query: te same reguły i wagi, OOV pomijane; endpoint search poza zakresem"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Trwałość i wagi",
+      "items": [
+        "k1=1.2 · b=.75 · avgdl=256; Qdrant dodaje IDF dokładnie raz",
+        "SQLite i kolekcja stanowią parę; zmiana słownika/modelu wymaga reindeksacji"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Błędy i granice",
+      "items": [
+        "Błędy wektoryzacji → embedding_unavailable; upsert/readback → index_unavailable",
+        "Model spaCy lokalny i przypięty; liveness nie wywołuje płatnych modeli",
+        "Testy fake transport; jedyny sieciowy wyjątek: izolowany Qdrant loopback"
+      ]
+    }
+  ]
+}
