@@ -10,3 +10,6 @@ Backend: pytest -q -m "not integration": 128 passed, 4 skipped, 19 deselected; m
 | istniejące testy observability i QA-24 | Disabled bez kluczy, fail-open, brak sekretów w logach | Integracja ujawnia credential lub blokuje aplikację | Logowanie exception message, brak guard |
 
 CI 46314143735: backend z prawdziwym Qdrant, backend-ingest, bench i Gitleaks passed. Frontend format check failed na 3 plikach main; poprawiono Prettier. Lokalnie frontend: lint/format/typecheck, 49 tests, build passed.
+
+Deliberate break: tymczasowa zamiana input=body.query na input=None powoduje 6/6 failed; po odtworzeniu 6/6 passed. Źródło odtworzone bez zmian.
+Niezależny follow-up review: trzy poprawki Prettier są semantycznie identyczne, brak znalezisk.
