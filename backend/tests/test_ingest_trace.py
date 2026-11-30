@@ -31,6 +31,9 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     app = create_app()
     with TestClient(app) as test_client:
+        from conftest import open_ingest_without_bearer
+
+        open_ingest_without_bearer(test_client)
         state = test_client.app.state.ragger
         memory_index = MemoryChunkIndexer()
         state.indexer = memory_index
