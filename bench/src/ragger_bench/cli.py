@@ -1,4 +1,4 @@
-"""ragger-bench CLI: validate, extract, generate, review, promote, run."""
+"""ragger-bench CLI: validate, extract, generate, review, promote, run, compare."""
 
 from __future__ import annotations
 
@@ -244,6 +244,14 @@ def cmd_run(args: argparse.Namespace, paths: Paths) -> int:
     return outcome.exit_code
 
 
+def cmd_compare(args: argparse.Namespace, _paths: Paths) -> int:
+    from .compare import compare_files
+
+    markdown, regressed = compare_files(args.baseline, args.current, args.tolerance)
+    print(markdown, end="")
+    return int(regressed)
+
+
 def cmd_promote(args: argparse.Namespace, paths: Paths) -> int:
     from .promote import promote
 
@@ -341,6 +349,16 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--top-k", type=_positive_int, default=30, help="top_k w /v1/search")
 
+    compare = sub.add_parser("compare", help="offline QA-08: dwa raporty golden-smoke-1pct")
+    compare.add_argument("baseline", type=Path)
+    compare.add_argument("current", type=Path)
+    compare.add_argument(
+        "--tolerance",
+        type=float,
+        default=0,
+        help="maksymalny spadek bezwzględny (0..1), domyślnie 0",
+    )
+
     pr = sub.add_parser("promote", help="zaakceptowani → golden/<wersja>.yaml")
     pr.add_argument("--version", default="golden-v1", help="np. golden-v2")
     pr.add_argument("--force", action="store_true", help="nadpisz istniejącą wersję")
@@ -365,6 +383,7 @@ def main(argv: list[str] | None = None) -> int:
         "review": cmd_review,
         "promote": cmd_promote,
         "run": cmd_run,
+        "compare": cmd_compare,
     }
     try:
         return handlers[args.cmd](args, paths)
