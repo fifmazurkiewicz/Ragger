@@ -154,6 +154,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
     failures: list[dict[str, object]] = []
     per_case: list[dict[str, Any]] = []
     responses: list[SearchResponse] = []
+    timing_buckets: dict[str, list[float]] = {}
     skipped_abstain = 0
 
     timeout = httpx.Timeout(config.timeout_s)
@@ -172,6 +173,8 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                 )
                 continue
             responses.append(resp)
+            for key, value in resp.timings_ms.items():
+                timing_buckets.setdefault(key, []).append(float(value))
             by_stage: dict[StageName, CaseStageMetrics] = {}
             active = stages_active(resp)
             case_payload: dict[str, Any] = {
@@ -188,6 +191,8 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                 case_payload["stages"][stage.value] = {
                     "hit_at": row.hit_at,
                     "recall_at": {str(k): v for k, v in row.recall_at.items()},
+                    "mrr": round(row.mrr, 4),
+                    "ndcg@10": round(row.ndcg_at_10, 4),
                 }
                 case_payload["evidence_trail"][stage.value] = build_evidence_trail(
                     case, resp, stage, row, refs, doc_id_map=doc_map
@@ -218,6 +223,9 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
         failures=failures,
         per_case=per_case,
     )
+    report.latency_ms = {
+        key: round(sum(values) / len(values), 2) for key, values in timing_buckets.items()
+    }
     report.finalize(stage_rows)
     md, js = write_report(report, paths.reports_dir)
     exit_code = 0 if evaluated > 0 else 1

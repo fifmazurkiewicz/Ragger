@@ -10,9 +10,11 @@ from typing import Any
 
 from .metrics import (
     HIT_CUTOFFS,
+    NDCG_CUTOFF,
     RECALL_CUTOFFS,
     CaseStageMetrics,
     aggregate_hit_rates,
+    aggregate_mean,
     aggregate_recall,
 )
 from .search import StageName
@@ -31,6 +33,7 @@ class RunReport:
     skipped_abstain: int
     unmapped_doc_ids: int
     metrics: dict[str, dict[str, float]] = field(default_factory=dict)
+    latency_ms: dict[str, float] = field(default_factory=dict)
     failures: list[dict[str, object]] = field(default_factory=list)
     per_case: list[dict[str, Any]] = field(default_factory=list)
 
@@ -46,6 +49,8 @@ class RunReport:
                 **{
                     f"recall@{k}": round(aggregate_recall(stage_rows, k), 4) for k in RECALL_CUTOFFS
                 },
+                "mrr": round(aggregate_mean(stage_rows, "mrr"), 4),
+                f"ndcg@{NDCG_CUTOFF}": round(aggregate_mean(stage_rows, "ndcg_at_10"), 4),
             }
 
 
@@ -66,6 +71,7 @@ def write_report(report: RunReport, reports_dir: Path) -> tuple[Path, Path]:
         "skipped_abstain": report.skipped_abstain,
         "unmapped_doc_ids": report.unmapped_doc_ids,
         "metrics": report.metrics,
+        "latency_ms": report.latency_ms,
         "failures": report.failures,
         "per_case": report.per_case,
     }
@@ -90,14 +96,14 @@ def render_markdown(report: RunReport) -> str:
         json.dumps(report.config, ensure_ascii=False, indent=2),
         "```",
         "",
-        "## Metryki",
+        "## Metryki deterministyczne (QA-07)",
         "",
         "| Etap | "
         + " | ".join(f"hit@{k}" for k in HIT_CUTOFFS)
         + " | "
         + " | ".join(f"recall@{k}" for k in RECALL_CUTOFFS)
-        + " |",
-        "|" + "|".join(["---"] * (1 + len(HIT_CUTOFFS) + len(RECALL_CUTOFFS))) + "|",
+        + f" | MRR | nDCG@{NDCG_CUTOFF} |",
+        "|" + "|".join(["---"] * (1 + len(HIT_CUTOFFS) + len(RECALL_CUTOFFS) + 2)) + "|",
     ]
     for stage in StageName:
         if stage.value not in report.metrics:
@@ -106,7 +112,12 @@ def render_markdown(report: RunReport) -> str:
         row = [stage.value.upper()]
         row += [f"{m.get(f'hit@{k}', 0):.2%}" for k in HIT_CUTOFFS]
         row += [f"{m.get(f'recall@{k}', 0):.2%}" for k in RECALL_CUTOFFS]
+        row += [f"{m.get('mrr', 0):.4f}", f"{m.get(f'ndcg@{NDCG_CUTOFF}', 0):.4f}"]
         lines.append("| " + " | ".join(row) + " |")
+    if report.latency_ms:
+        lines.extend(["", "### Latencja (średnia z ocenionych case'ów)", ""])
+        for key in sorted(report.latency_ms):
+            lines.append(f"- `{key}`: {report.latency_ms[key]:.1f} ms")
     if report.per_case:
         lines.extend(["", "## Ślad dowodu (QA-06)", ""])
         for case_row in report.per_case:
