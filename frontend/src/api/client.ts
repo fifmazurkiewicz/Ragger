@@ -165,6 +165,27 @@ export async function trashDocument(
   return parseJson(response);
 }
 
+/** ING-10: trwałe usunięcie dokumentu z kosza (`DELETE ?purge=true` → 204). */
+export async function purgeDocument(
+  docId: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await httpFetch(
+    `/v1/documents/${encodeURIComponent(docId)}?purge=true`,
+    { method: "DELETE", signal },
+  );
+  if (response.status === 204) return;
+  if (!response.ok) {
+    const body = await parseApiError(response);
+    throw new HttpError(
+      body?.detail ?? body?.error ?? `HTTP ${response.status}`,
+      response.status,
+      body ?? undefined,
+    );
+  }
+  await response.text();
+}
+
 export async function restoreDocument(
   docId: string,
   signal?: AbortSignal,

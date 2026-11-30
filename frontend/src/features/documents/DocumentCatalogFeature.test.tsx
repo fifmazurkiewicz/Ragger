@@ -43,6 +43,7 @@ describe("DocumentCatalogFeature", () => {
         onSelect={() => {}}
         onTrash={onTrash}
         onRestore={() => {}}
+        onPurge={() => {}}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /do kosza/i }));
@@ -65,9 +66,42 @@ describe("DocumentCatalogFeature", () => {
         onSelect={() => {}}
         onTrash={() => {}}
         onRestore={() => {}}
+        onPurge={() => {}}
       />,
     );
     fireEvent.click(screen.getByRole("tab", { name: /^Kosz$/i }));
     expect(onViewChange).toHaveBeenCalledWith("trash");
+  });
+
+  it("calls purge after confirm on trash tab", () => {
+    const onPurge = vi.fn();
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const trashed: DocumentSummary[] = [
+      {
+        ...sample[0]!,
+        document: {
+          ...sample[0]!.document,
+          deleted_at: "2026-11-29T12:00:00Z",
+        },
+      },
+    ];
+    render(
+      <DocumentCatalogFeature
+        view="trash"
+        onViewChange={() => {}}
+        items={trashed}
+        loading={false}
+        error={null}
+        activeDocId={null}
+        busyDocId={null}
+        onRefresh={() => {}}
+        onSelect={() => {}}
+        onTrash={() => {}}
+        onRestore={() => {}}
+        onPurge={onPurge}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /usuń na stałe/i }));
+    expect(onPurge).toHaveBeenCalledWith("doc-1", "Regulamin");
   });
 });

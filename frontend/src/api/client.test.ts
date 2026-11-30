@@ -8,6 +8,7 @@ import {
   listConversations,
   HttpError,
   listDocuments,
+  purgeDocument,
   MAX_SSE_RECONNECT_ATTEMPTS,
   answerQuestion,
   streamAnswerQuestion,
@@ -50,6 +51,20 @@ describe("listDocuments", () => {
       }),
     );
     await listDocuments({ includeDeleted: true });
+  });
+});
+
+describe("purgeDocument", () => {
+  it("DELETE ?purge=true accepts 204 without body", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        expect(url).toContain("purge=true");
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }),
+    );
+    await expect(purgeDocument("doc-x")).resolves.toBeUndefined();
   });
 });
 

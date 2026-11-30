@@ -19,6 +19,7 @@ export function DocumentCatalogFeature({
   onSelect,
   onTrash,
   onRestore,
+  onPurge,
 }: {
   view: CatalogView;
   onViewChange: (view: CatalogView) => void;
@@ -31,6 +32,7 @@ export function DocumentCatalogFeature({
   onSelect: (docId: string) => void;
   onTrash: (docId: string, title: string) => void;
   onRestore: (docId: string) => void;
+  onPurge: (docId: string, title: string) => void;
 }) {
   const tabActive = view === "active";
   const tabTrash = view === "trash";
@@ -48,6 +50,13 @@ export function DocumentCatalogFeature({
           <p className="mt-1 text-sm text-slate-600">
             <code className="text-xs">GET /v1/documents</code>
             {tabTrash ? " (include_deleted)" : ""} · lokalny owner (R0).
+            {tabTrash ? (
+              <>
+                {" "}
+                Po 30 dniach w koszu dokument jest usuwany automatycznie
+                (ING-10).
+              </>
+            ) : null}
           </p>
         </div>
         <button
@@ -177,14 +186,24 @@ export function DocumentCatalogFeature({
                             </button>
                           </>
                         ) : (
-                          <button
-                            type="button"
-                            className="min-h-11 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600"
-                            disabled={busy}
-                            onClick={() => onRestore(doc.doc_id)}
-                          >
-                            Przywróć
-                          </button>
+                          <>
+                            <button
+                              type="button"
+                              className="min-h-11 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600"
+                              disabled={busy}
+                              onClick={() => onRestore(doc.doc_id)}
+                            >
+                              Przywróć
+                            </button>
+                            <button
+                              type="button"
+                              className="min-h-11 rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-900 hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+                              disabled={busy}
+                              onClick={() => onPurge(doc.doc_id, doc.title)}
+                            >
+                              Usuń na stałe
+                            </button>
+                          </>
                         )}
                       </div>
                     </td>
