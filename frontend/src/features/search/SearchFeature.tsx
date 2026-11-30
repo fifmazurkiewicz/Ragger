@@ -1,6 +1,12 @@
 import { useId } from "react";
 import { SearchFunnel } from "../../components/search/SearchFunnel";
-import type { DrexRejectedItem, Fragment, StageEvent } from "../../api/types";
+import { SearchStageTrace } from "../../components/search/SearchStageTrace";
+import type {
+  DrexRejectedItem,
+  Fragment,
+  SearchTrace,
+  StageEvent,
+} from "../../api/types";
 import { DEGRADED_LABELS } from "./searchLabels";
 import { ResultsList } from "./ResultsList";
 import { SearchFeedback } from "./SearchFeedback";
@@ -25,6 +31,7 @@ export function SearchFeature({
   searchTimingsMs,
   searchDegraded,
   searchDrexRejected,
+  searchTrace,
   searchFunnelExpanded,
   onToggleFunnelExpanded,
   traceId,
@@ -52,6 +59,7 @@ export function SearchFeature({
   searchTimingsMs: Record<string, number>;
   searchDegraded: string[];
   searchDrexRejected: DrexRejectedItem[];
+  searchTrace: SearchTrace | null;
   searchFunnelExpanded: boolean;
   onToggleFunnelExpanded: () => void;
   traceId: string | null;
@@ -125,7 +133,7 @@ export function SearchFeature({
             onChange={(e) => onDiagnosticModeChange(e.target.checked)}
             className="size-4 rounded border-slate-300"
           />
-          Tryb diagnostyczny (pełny lejek, odrzuceni na Drex)
+          Tryb diagnostyczny (pełny lejek, ślad kandydatów, odrzuceni na Drex)
         </label>
       </div>
       {searchBusy ? (
@@ -151,6 +159,9 @@ export function SearchFeature({
         expanded={searchFunnelExpanded}
         onToggleExpanded={onToggleFunnelExpanded}
       />
+      {diagnosticMode && searchTrace ? (
+        <SearchStageTrace trace={searchTrace} />
+      ) : null}
       {traceId ? (
         <>
           <p className="mt-2 font-mono text-xs text-slate-500">

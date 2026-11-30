@@ -82,13 +82,51 @@ export function mockSearchResults(query: string) {
   });
 }
 
+export function buildMockSearchTrace(
+  results: ReturnType<typeof mockSearchResults>,
+) {
+  return {
+    bm25: results.map((r) => ({
+      chunk_id: r.chunk_id,
+      rank: r.stages.bm25.rank ?? 1,
+      score: r.stages.bm25.score ?? 0,
+    })),
+    knn: results.map((r) => ({
+      chunk_id: r.chunk_id,
+      rank: r.stages.knn.rank ?? 1,
+      score: r.stages.knn.score ?? 0,
+    })),
+    rrf: results.map((r) => ({
+      chunk_id: r.chunk_id,
+      rank: r.stages.rrf.rank ?? 1,
+      score: r.stages.rrf.score ?? 0,
+      bm25: r.stages.bm25,
+      knn: r.stages.knn,
+    })),
+    drex: results.map((r) => ({
+      chunk_id: r.chunk_id,
+      rank: r.stages.rrf.rank ?? 1,
+      score: r.stages.rrf.score ?? 0,
+      p_yes: r.stages.drex?.p_yes ?? null,
+    })),
+    rerank: results.map((r) => ({
+      chunk_id: r.chunk_id,
+      rank: r.stages.rerank?.rank ?? 1,
+      score: r.stages.rerank?.score ?? 0,
+    })),
+    rerank_skipped: false,
+  };
+}
+
 export function buildMockSearchResultPayload(
   query: string,
   top_k: number,
   trace_id: string,
+  options?: { debug?: boolean },
 ) {
   const degradedQuery = query.toLowerCase().includes("degraded");
   const results = mockSearchResults(query).slice(0, top_k);
+  const trace = options?.debug ? buildMockSearchTrace(results) : undefined;
   return {
     trace_id,
     query_class: "retrieve" as const,
@@ -98,6 +136,7 @@ export function buildMockSearchResultPayload(
     degraded: degradedQuery ? (["rerank_skipped"] as const) : ([] as const),
     results,
     drex_rejected: MOCK_DREX_REJECTED,
+    ...(trace ? { trace } : {}),
     timings_ms: {
       bm25_knn: 41,
       rrf: 3,
@@ -118,8 +157,9 @@ export function buildMockSearchSseFrames(
   query: string,
   top_k: number,
   trace_id: string,
+  options?: { debug?: boolean },
 ): MockSseFrame[] {
-  const built = buildMockSearchResultPayload(query, top_k, trace_id);
+  const built = buildMockSearchResultPayload(query, top_k, trace_id, options);
   const { _meta, ...resultPayload } = built;
   const frames: MockSseFrame[] = [
     {

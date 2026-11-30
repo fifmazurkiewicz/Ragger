@@ -15,6 +15,7 @@ import type {
   DrexRejectedItem,
   Fragment,
   QueuedUploadItem,
+  SearchTrace,
   StageEvent,
 } from "../api/types";
 import { TERMINAL_JOB } from "./ingest/ingestLabels";
@@ -73,6 +74,7 @@ export function useRaggerWorkspace() {
   const [searchDrexRejected, setSearchDrexRejected] = useState<
     DrexRejectedItem[]
   >([]);
+  const [searchTrace, setSearchTrace] = useState<SearchTrace | null>(null);
   const [searchFunnelExpanded, setSearchFunnelExpanded] = useState(false);
   const [diagnosticMode, setDiagnosticMode] = useState(readDiagnosticPref);
   const [searchMockBanner, setSearchMockBanner] = useState(MOCK_SEARCH_ENABLED);
@@ -349,6 +351,7 @@ export function useRaggerWorkspace() {
     setSearchDegraded([]);
     setSearchResultsAnnounced("");
     setSearchFeedbackVote(null);
+    setSearchTrace(null);
     try {
       const scopeDocId =
         searchScopeDocOnly &&
@@ -362,7 +365,7 @@ export function useRaggerWorkspace() {
           query: trimmed,
           scope: scopeDocId ? { doc_ids: [scopeDocId] } : undefined,
         },
-        controller.signal,
+        { signal: controller.signal, debug: diagnosticMode },
       );
       setFragments(data.results);
       setSearchStages(data.stage_events);
@@ -373,6 +376,7 @@ export function useRaggerWorkspace() {
       setSearchDegraded(data.degraded ?? []);
       setSearchTimingsMs(data.timings_ms ?? {});
       setSearchDrexRejected(data.drex_rejected ?? []);
+      setSearchTrace(diagnosticMode ? (data.trace ?? null) : null);
       setSearchFunnelExpanded(diagnosticMode);
       if (data.mock) setSearchMockBanner(true);
       const count = data.results.length;
@@ -506,6 +510,7 @@ export function useRaggerWorkspace() {
     searchDegraded,
     searchTimingsMs,
     searchDrexRejected,
+    searchTrace,
     searchFunnelExpanded,
     setSearchFunnelExpanded,
     diagnosticMode,

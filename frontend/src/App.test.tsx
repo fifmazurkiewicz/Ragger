@@ -12,6 +12,7 @@ import {
   readSearchFeedback,
   SEARCH_FEEDBACK_STORAGE_KEY,
 } from "./features/search/searchFeedbackStorage";
+import { DIAGNOSTIC_PREF_KEY } from "./features/search/searchLabels";
 
 afterEach(() => {
   cleanup();
@@ -173,6 +174,75 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   expect(screen.getByText(/Jak to znaleziono/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /pokaż lejek/i }));
   expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
+});
+
+it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async () => {
+  localStorage.setItem(DIAGNOSTIC_PREF_KEY, "1");
+  const trace = {
+    bm25: [{ chunk_id: "chk_a", rank: 1, score: 10 }],
+    knn: [{ chunk_id: "chk_a", rank: 2, score: 0.8 }],
+    rrf: [{ chunk_id: "chk_a", rank: 1, score: 0.03 }],
+    drex: [{ chunk_id: "chk_a", rank: 1, score: 0.03, p_yes: 0.97 }],
+    rerank: [{ chunk_id: "chk_a", rank: 1, score: 0.91 }],
+    rerank_skipped: false,
+  };
+  const sseBody = [
+    "event: result",
+    `data: ${JSON.stringify({
+      trace_id: "tr_dbg",
+      query_class: "retrieve",
+      abstain: false,
+      degraded: [],
+      results: [
+        {
+          rank: 1,
+          chunk_id: "chk_a",
+          doc_id: "doc_a",
+          title: "Mock",
+          page: 1,
+          text: "x",
+          score: 0.9,
+          source: { label: "Mock" },
+          stages: {
+            bm25: { rank: 1, score: 10 },
+            knn: { rank: 2, score: 0.8 },
+            rrf: { rank: 1, score: 0.03 },
+          },
+        },
+      ],
+      timings_ms: {},
+      trace,
+    })}`,
+    "",
+    "",
+  ].join("\n");
+
+  const fetchMock = vi.fn((input: RequestInfo, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input.url;
+    if (url === "/health") {
+      return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+    }
+    if (url.includes("/v1/search") && init?.method === "POST") {
+      expect(url).toContain("debug=true");
+      return Promise.resolve(
+        new Response(sseBody, {
+          headers: { "Content-Type": "text/event-stream" },
+        }),
+      );
+    }
+    return Promise.reject(new Error(`unexpected ${url}`));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
+  await waitFor(() => {
+    expect(screen.getByText(/kandydaci po etapie/)).toBeTruthy();
+  });
+  expect(screen.getAllByText("chk_a").length).toBeGreaterThan(0);
 });
 
 it("stores search thumbs feedback in localStorage (UI-05)", async () => {

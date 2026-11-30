@@ -236,6 +236,29 @@ describe("getDocumentChunks", () => {
 });
 
 describe("searchDocuments", () => {
+  it("calls /v1/search?debug=true when debug option set", async () => {
+    const sse = [
+      "event: result",
+      'data: {"trace_id":"tr_dbg","query_class":"retrieve","abstain":false,"degraded":[],"results":[],"timings_ms":{}}',
+      "",
+      "",
+    ].join("\n");
+    let requestUrl = "";
+    const fetchMock = vi.fn((input: RequestInfo) => {
+      requestUrl = typeof input === "string" ? input : input.url;
+      return Promise.resolve(
+        new Response(sse, {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream" },
+        }),
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    await searchDocuments({ query: "q" }, { debug: true });
+    expect(fetchMock).toHaveBeenCalled();
+    expect(requestUrl).toContain("/v1/search?debug=true");
+  });
+
   it("throws on stream error frame with trace_id", async () => {
     const sse = [
       "event: error",

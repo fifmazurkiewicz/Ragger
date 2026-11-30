@@ -308,11 +308,19 @@ export type SearchStreamResult = SearchResponse & {
   mock: boolean;
 };
 
+export type SearchDocumentsOptions = {
+  signal?: AbortSignal;
+  /** IDX-07: lista kandydatów per etap w polu `trace` odpowiedzi. */
+  debug?: boolean;
+};
+
 export async function searchDocuments(
   body: SearchRequest,
-  signal?: AbortSignal,
+  options?: SearchDocumentsOptions,
 ): Promise<SearchStreamResult> {
-  const response = await httpFetch("/v1/search", {
+  const debug = options?.debug === true;
+  const path = debug ? "/v1/search?debug=true" : "/v1/search";
+  const response = await httpFetch(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -323,7 +331,7 @@ export async function searchDocuments(
       include_stages: true,
       ...body,
     }),
-    signal,
+    signal: options?.signal,
   });
 
   const contentType = response.headers.get("content-type") ?? "";
