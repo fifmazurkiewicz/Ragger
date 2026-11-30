@@ -144,7 +144,10 @@ export function PdfUploadDropzone({
         onClick={openPicker}
         onKeyDown={onKeyDown}
       >
-        <p id={`${inputId}-label`} className="text-sm font-medium text-slate-800">
+        <p
+          id={`${inputId}-label`}
+          className="text-sm font-medium text-slate-800"
+        >
           Przeciągnij tutaj pliki PDF
         </p>
         <p className="text-sm text-slate-600">

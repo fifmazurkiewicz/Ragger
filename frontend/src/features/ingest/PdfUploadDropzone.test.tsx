@@ -49,7 +49,9 @@ describe("PdfUploadDropzone", () => {
 
   it("ignores drop when disabled", () => {
     const onFiles = vi.fn();
-    const { container } = render(<PdfUploadDropzone disabled onFiles={onFiles} />);
+    const { container } = render(
+      <PdfUploadDropzone disabled onFiles={onFiles} />,
+    );
     const zone = within(container).getByRole("button", {
       name: /przeciągnij tutaj pliki pdf/i,
     });
