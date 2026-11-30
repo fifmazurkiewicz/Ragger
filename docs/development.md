@@ -250,3 +250,15 @@ Successful fragment scores come from Cohere; `stages.rrf` retains original score
 Both transports expose `rerank` timing; SSE emits a `rerank` stage.
 Provider tests use MockTransport only; no paid smoke is required.
 Reference: https://docs.cohere.com/docs/models and https://docs.cohere.com/v2/reference/rerank
+
+## API-02 — answer SSE stub
+
+`POST /v1/answer` accepts the same JSON request and read-scoped Bearer key as
+`/v1/search`. It completes existing ACL-scoped retrieval first, then sends SSE
+`fragments` (SearchResponse), `answer` (`text: "Nie wiem.", abstain: true,
+stub: true`) and `done` (`trace_id`), followed by EOF. `fragments.abstain` describes
+retrieval only; `answer.abstain` is always true, even with fragments. This is a
+placeholder, not generated text. No answer LLM is called; search providers retain
+their existing behavior. Retrieval/auth/validation errors retain search's JSON
+HTTP status before streaming starts. There is no replay or token generation.
+The runtime OpenAPI documents the route; no production answer contract is promised.

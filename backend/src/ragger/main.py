@@ -11,6 +11,7 @@ from qdrant_client import AsyncQdrantClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 
+from ragger.answer_api import router as answer_router
 from ragger.api.admin import router as admin_router
 from ragger.api.ingest import router as ingest_router
 from ragger.api.ingest import (
@@ -106,6 +107,7 @@ def create_app() -> FastAPI:
     application = FastAPI(title="Ragger", lifespan=lifespan)
     application.include_router(ingest_router)
     application.include_router(search_router)
+    application.include_router(answer_router)
     application.include_router(admin_router)
     application.add_exception_handler(
         RequestValidationError,
