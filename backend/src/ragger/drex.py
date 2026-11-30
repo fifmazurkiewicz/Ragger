@@ -1,0 +1,184 @@
+"""Drex Max noul pre-filter via OpenRouter Decisions API (IDX-05)."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from time import perf_counter
+from typing import TYPE_CHECKING
+
+import httpx
+
+from ragger.contracts.chunks import Chunk
+from ragger.contracts.search import DrexRejectedItem, Source, TraceCandidate
+
+if TYPE_CHECKING:
+    from ragger.search import FusedCandidate
+
+MODEL = "nace-ai/drex-max"
+ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
+P_YES_THRESHOLD = 0.75
+MAX_CANDIDATES = 30
+
+_NOUL_CRITERIA = {
+    "true": "Fragment zawiera treść potrzebną do odpowiedzi na pytanie.",
+    "false": "Fragment nie odpowiada na pytanie lub jest nieistotny.",
+}
+
+
+class DrexUnavailable(Exception):
+    """Paid boundary skipped; search should fall back without filtering."""
+
+
+@dataclass(frozen=True)
+class DrexFilterResult:
+    survivors: tuple[FusedCandidate, ...]
+    rejected: tuple[DrexRejectedItem, ...]
+    scores: dict[str, float]
+    skipped: bool
+    elapsed_ms: float
+
+
+class OpenRouterDrexNoul:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        api_key: str,
+        *,
+        timeout: float = 30,
+    ) -> None:
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("invalid drex configuration")
+        self._client = client
+        self._api_key = api_key
+        self.timeout = timeout
+
+    async def score_candidates(
+        self, query: str, candidates: Sequence[FusedCandidate]
+    ) -> dict[str, float]:
+        if not self._api_key:
+            raise DrexUnavailable("drex_skipped")
+        if not candidates:
+            return {}
+        questions: dict[str, dict[str, object]] = {}
+        for candidate in candidates[:MAX_CANDIDATES]:
+            chunk = Chunk.model_validate_json(
+                json.dumps(candidate.point.payload, default=str)
+            )
+            questions[candidate.chunk_id] = {
+                "type": "noul",
+                "instructions": (
+                    f"Pytanie użytkownika: {query}\n\n"
+                    f"Fragment dokumentu:\n{chunk.text}\n\n"
+                    "Czy fragment odpowiada na pytanie użytkownika?"
+                ),
+                "criteria": _NOUL_CRITERIA,
+            }
+        try:
+            response = await self._client.post(
+                ENDPOINT,
+                headers={"Authorization": f"Bearer {self._api_key}"},
+                json={
+                    "model": MODEL,
+                    "state": {"query": query},
+                    "questions": questions,
+                },
+                timeout=self.timeout,
+                follow_redirects=False,
+            )
+            response.raise_for_status()
+            answers = response.json().get("answers") or {}
+        except Exception:
+            raise DrexUnavailable("drex_skipped") from None
+        scores: dict[str, float] = {}
+        for candidate in candidates[:MAX_CANDIDATES]:
+            key = candidate.chunk_id
+            entry = answers.get(key)
+            if not isinstance(entry, dict):
+                raise DrexUnavailable("drex_skipped")
+            raw = entry.get("noul")
+            if type(raw) not in (int, float) or not math.isfinite(raw):
+                raise DrexUnavailable("drex_skipped")
+            scores[key] = float(raw)
+        return scores
+
+
+def drex_trace(
+    fused: list[FusedCandidate], scores: dict[str, float]
+) -> list[TraceCandidate]:
+    return [
+        TraceCandidate(
+            chunk_id=c.chunk_id,
+            rank=rank,
+            score=c.score,
+            p_yes=scores.get(c.chunk_id),
+            bm25=None,
+            knn=None,
+        )
+        for rank, c in enumerate(fused, 1)
+    ]
+
+
+def apply_drex_scores(
+    fused: list[FusedCandidate],
+    scores: dict[str, float],
+) -> tuple[tuple[FusedCandidate, ...], tuple[DrexRejectedItem, ...]]:
+    survivors: list[FusedCandidate] = []
+    rejected: list[DrexRejectedItem] = []
+    for candidate in fused:
+        p_yes = scores.get(candidate.chunk_id)
+        if p_yes is None:
+            continue
+        if p_yes >= P_YES_THRESHOLD:
+            survivors.append(candidate)
+            continue
+        chunk = Chunk.model_validate_json(
+            json.dumps(candidate.point.payload, default=str)
+        )
+        rejected.append(
+            DrexRejectedItem(
+                chunk_id=candidate.chunk_id,
+                source=Source(label=f"{chunk.title}, s. {chunk.page}"),
+                page=chunk.page,
+                p_yes=p_yes,
+            )
+        )
+    return tuple(survivors), tuple(rejected)
+
+
+async def filter_with_drex(
+    drex: OpenRouterDrexNoul | None,
+    query: str,
+    fused: list[FusedCandidate],
+) -> DrexFilterResult:
+    start = perf_counter()
+    if drex is None:
+        return DrexFilterResult(
+            survivors=tuple(fused),
+            rejected=(),
+            scores={},
+            skipped=True,
+            elapsed_ms=0.0,
+        )
+    try:
+        scores = await drex.score_candidates(query, fused)
+    except DrexUnavailable:
+        elapsed = (perf_counter() - start) * 1000
+        return DrexFilterResult(
+            survivors=tuple(fused),
+            rejected=(),
+            scores={},
+            skipped=True,
+            elapsed_ms=elapsed,
+        )
+    survivors, rejected = apply_drex_scores(fused, scores)
+    elapsed = (perf_counter() - start) * 1000
+    return DrexFilterResult(
+        survivors=survivors,
+        rejected=rejected,
+        scores=scores,
+        skipped=False,
+        elapsed_ms=elapsed,
+    )

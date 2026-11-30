@@ -122,4 +122,4 @@ def test_debug_trace_has_all_candidates_positions_without_content():
     assert trace.rrf[1].knn.rank is None
     assert "text" not in trace.model_dump_json()
     empty = stage_trace(Retrieval([], [], []), [])
-    assert empty.model_dump() == {"bm25": [], "knn": [], "rrf": []}
+    assert empty.model_dump() == {"bm25": [], "knn": [], "rrf": [], "drex": None}

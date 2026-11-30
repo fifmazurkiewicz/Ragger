@@ -21,6 +21,7 @@ from ragger.app_state import build_state
 from ragger.auth.keys import ApiKeyService
 from ragger.bm25 import PolishBM25
 from ragger.config import Settings
+from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.logging_safety import install_log_redaction
@@ -35,16 +36,16 @@ class Health(BaseModel):
 async def _build_chunk_indexer(
     settings: Settings, http: httpx.AsyncClient, client: AsyncQdrantClient
 ) -> tuple[TextChunkIndexer, bool, SearchPipeline | None]:
-    embeddings = OpenRouterEmbeddings(
-        http, settings.openrouter_api_key.get_secret_value()
-    )
+    api_key = settings.openrouter_api_key.get_secret_value()
+    embeddings = OpenRouterEmbeddings(http, api_key)
+    drex = OpenRouterDrexNoul(http, api_key)
     indexer = TextChunkIndexer(
         client, embeddings, PolishBM25(settings.resolved_bm25_dictionary_path())
     )
     search: SearchPipeline | None = None
     try:
         await indexer.provision()
-        search = SearchPipeline(indexer, indexer.bm25, embeddings)
+        search = SearchPipeline(indexer, indexer.bm25, embeddings, drex)
         return indexer, True, search
     except Exception:
         logging.getLogger(__name__).warning("index_unavailable")

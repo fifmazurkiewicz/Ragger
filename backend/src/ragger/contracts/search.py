@@ -39,6 +39,7 @@ class SearchTrace(BaseModel):
     bm25: list[TraceCandidate]
     knn: list[TraceCandidate]
     rrf: list[TraceCandidate]
+    drex: list[TraceCandidate] | None = None
 
 
 class SearchScope(BaseModel):
@@ -74,10 +75,16 @@ class SearchRequest(BaseModel):
         return value
 
 
+class DrexStage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    p_yes: FiniteFloat
+
+
 class Stages(BaseModel):
     bm25: StagePos
     knn: StagePos
     rrf: StagePos
+    drex: DrexStage | None = None
 
 
 class Source(BaseModel):
@@ -99,20 +106,29 @@ class Fragment(BaseModel):
     stages: Stages
 
 
+class DrexRejectedItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    chunk_id: str
+    source: Source
+    page: int = Field(ge=1)
+    p_yes: FiniteFloat
+
+
 class SearchResponse(BaseModel):
     trace_id: str
     query_class: Literal["retrieve"]
     rewritten_query: str | None = None
     message: str | None = None
     abstain: bool
-    degraded: list[Literal["embedding_unavailable"]]
+    degraded: list[Literal["embedding_unavailable", "drex_skipped"]]
     results: list[Fragment]
     timings_ms: dict[str, float]
     trace: SearchTrace | None = None
+    drex_rejected: list[DrexRejectedItem] | None = None
 
 
 class StageEvent(BaseModel):
-    stage: Literal["bm25_knn", "rrf"]
+    stage: Literal["bm25_knn", "rrf", "drex"]
     elapsed_ms: float = Field(ge=0)
     candidates: int = Field(ge=0)
 

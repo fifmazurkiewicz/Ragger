@@ -680,6 +680,11 @@ components:
             $ref: '#/components/schemas/TraceCandidate'
           title: Rrf
           type: array
+        drex:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          title: Drex
+          type: array
       required:
       - bm25
       - knn
