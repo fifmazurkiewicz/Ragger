@@ -1,6 +1,5 @@
 """POST search, one pipeline for JSON and bounded SSE (no replay)."""
 
-import json
 import logging
 import math
 from collections.abc import AsyncIterator, Callable, Coroutine

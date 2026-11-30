@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -43,8 +42,7 @@ class CohereRerank:
                 "model": MODEL,
                 "query": query,
                 "documents": [
-                    chunk_from_index_payload(c.point.payload).text
-                    for c in candidates
+                    chunk_from_index_payload(c.point.payload).text for c in candidates
                 ],
                 "top_n": min(5, len(candidates)),
             },
