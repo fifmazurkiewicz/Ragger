@@ -41,6 +41,8 @@ class SearchTrace(BaseModel):
     rrf: list[TraceCandidate]
     drex: list[TraceCandidate] | None = None
     drex_skipped: bool | None = None
+    rerank: list[TraceCandidate] | None = None
+    rerank_skipped: bool = False
 
 
 class SearchScope(BaseModel):
@@ -86,6 +88,7 @@ class Stages(BaseModel):
     knn: StagePos
     rrf: StagePos
     drex: DrexStage | None = None
+    rerank: StagePos | None = None
 
 
 class Source(BaseModel):
@@ -121,7 +124,7 @@ class SearchResponse(BaseModel):
     rewritten_query: str | None = None
     message: str | None = None
     abstain: bool
-    degraded: list[Literal["embedding_unavailable", "drex_skipped"]]
+    degraded: list[Literal["embedding_unavailable", "drex_skipped", "rerank_skipped"]]
     results: list[Fragment]
     timings_ms: dict[str, float]
     trace: SearchTrace | None = None
@@ -129,7 +132,7 @@ class SearchResponse(BaseModel):
 
 
 class StageEvent(BaseModel):
-    stage: Literal["bm25_knn", "rrf", "drex"]
+    stage: Literal["bm25_knn", "rrf", "drex", "rerank"]
     elapsed_ms: float = Field(ge=0)
     candidates: int = Field(ge=0)
 

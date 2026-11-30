@@ -16,6 +16,7 @@ from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
 
 if TYPE_CHECKING:
     from ragger.drex import OpenRouterDrexNoul
+    from ragger.rerank import CohereRerank
 
 
 @dataclass
@@ -32,11 +33,13 @@ class SearchPipeline:
         bm25: PolishBM25,
         embeddings: OpenRouterEmbeddings,
         drex: OpenRouterDrexNoul | None = None,
+        reranker: CohereRerank | None = None,
     ):
         self.index = index
         self.bm25 = bm25
         self.embeddings = embeddings
         self.drex = drex
+        self.reranker = reranker
 
     async def retrieve(
         self, query: str, principal: Principal | None, scope: Scope | None = None

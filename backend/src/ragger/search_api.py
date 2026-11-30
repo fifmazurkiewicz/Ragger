@@ -28,9 +28,11 @@ from ragger.contracts.search import (
     StageEvent,
     StagePos,
     Stages,
+    TraceCandidate,
 )
 from ragger.drex import drex_trace, filter_with_drex
 from ragger.qdrant import Principal, Scope
+from ragger.rerank import rerank_candidates
 from ragger.search import SearchPipeline, fuse, stage_trace
 
 
@@ -142,7 +144,18 @@ async def search_events(
                 candidates=len(drex_result.survivors),
             ),
         )
-        ranked = list(drex_result.survivors)
+        rerank = await rerank_candidates(
+            getattr(pipeline, "reranker", None), body.query, drex_result.survivors
+        )
+        yield (
+            "stage",
+            StageEvent(
+                stage="rerank",
+                elapsed_ms=rerank.elapsed_ms,
+                candidates=len(rerank.ranked),
+            ),
+        )
+        ranked = list(rerank.ranked)
         rrf_rank = {c.chunk_id: i for i, c in enumerate(fused, 1)}
         fragments = []
         for rank, candidate in enumerate(ranked[: body.top_k], 1):
@@ -161,7 +174,7 @@ async def search_events(
                     page_end=chunk.page_end,
                     section=chunk.section,
                     text=chunk.text,
-                    score=candidate.score,
+                    score=rerank.scores.get(candidate.chunk_id, candidate.score),
                     source=Source(label=f"{chunk.title}, s. {chunk.page}"),
                     stages=Stages(
                         bm25=StagePos(rank=candidate.bm25[0], score=candidate.bm25[1]),
@@ -171,17 +184,37 @@ async def search_events(
                             score=candidate.score,
                         ),
                         drex=drex_stage,
+                        rerank=StagePos(
+                            rank=rank, score=rerank.scores[candidate.chunk_id]
+                        )
+                        if candidate.chunk_id in rerank.scores
+                        else None,
                     ),
                 )
             )
-        degraded: list[Literal["embedding_unavailable", "drex_skipped"]] = []
+        degraded: list[
+            Literal["embedding_unavailable", "drex_skipped", "rerank_skipped"]
+        ] = []
         if "embedding_unavailable" in retrieval.degraded:
             degraded.append("embedding_unavailable")
         if drex_result.skipped and drex is not None:
             degraded.append("drex_skipped")
+        if rerank.skipped:
+            degraded.append("rerank_skipped")
         trace_payload = None
         if debug:
             trace_payload = stage_trace(retrieval, fused)
+            trace_payload.rerank_skipped = rerank.skipped
+            trace_payload.rerank = (
+                [
+                    TraceCandidate(
+                        chunk_id=c.chunk_id, rank=i, score=rerank.scores[c.chunk_id]
+                    )
+                    for i, c in enumerate(ranked, 1)
+                ]
+                if not rerank.skipped
+                else None
+            )
             if drex is not None and drex_result.skipped:
                 trace_payload.drex_skipped = True
             elif not drex_result.skipped and drex_result.scores:
@@ -198,6 +231,7 @@ async def search_events(
                     "bm25_knn": retrieval_ms,
                     "rrf": fusion_ms,
                     "drex": drex_ms,
+                    "rerank": rerank.elapsed_ms,
                     "total": (perf_counter() - start) * 1000,
                 },
                 trace=trace_payload,

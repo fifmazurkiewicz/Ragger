@@ -236,3 +236,17 @@ równe `RAGGER_DEV_ADMIN_SESSION`.
 - Kolejność: `ragger-admin seed simplybot` → `corpus grant --group simplybot` → smoke SimplyBota (sekcja wyżej).
 - Smoke jakości: tylko `ragger-bench run --golden golden/golden-smoke-1pct.yaml` (1 case, `docs/faza-a-smoke.md`).
   Agenci nie robią pełnego benchmarku — robi go właściciel ręcznie.
+
+## IDX-06 — Cohere rerank
+
+Optional `COHERE_API_KEY` (set locally, never commit it) enables a single POST to
+`https://api.cohere.com/v2/rerank`, model `rerank-v5.0-fast`, after Drex. Only
+ACL-scoped survivors' text and the query are sent; no history or document metadata.
+The call has a 15 s timeout, no retries or redirects. No key, HTTP/timeout or malformed
+response preserves Drex/RRF order, caps output at five and reports `rerank_skipped`
+in `degraded` and the opt-in trace. Empty survivors make no Cohere request.
+`top_k` remains accepted up to 30 for compatibility, but output is capped at five.
+Successful fragment scores come from Cohere; `stages.rrf` retains original scores.
+Both transports expose `rerank` timing; SSE emits a `rerank` stage.
+Provider tests use MockTransport only; no paid smoke is required.
+Reference: https://docs.cohere.com/docs/models and https://docs.cohere.com/v2/reference/rerank

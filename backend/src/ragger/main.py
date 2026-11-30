@@ -25,6 +25,7 @@ from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.logging_safety import install_log_redaction
+from ragger.rerank import CohereRerank
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
 
@@ -45,7 +46,13 @@ async def _build_chunk_indexer(
     search: SearchPipeline | None = None
     try:
         await indexer.provision()
-        search = SearchPipeline(indexer, indexer.bm25, embeddings, drex)
+        search = SearchPipeline(
+            indexer,
+            indexer.bm25,
+            embeddings,
+            drex,
+            CohereRerank(http, settings.cohere_api_key.get_secret_value()),
+        )
         return indexer, True, search
     except Exception:
         logging.getLogger(__name__).warning("index_unavailable")
