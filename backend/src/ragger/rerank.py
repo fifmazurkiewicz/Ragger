@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from ragger.contracts.chunks import Chunk
+from ragger.contracts.chunks import chunk_from_index_payload
 
 if TYPE_CHECKING:
     from ragger.search import FusedCandidate
@@ -43,7 +43,7 @@ class CohereRerank:
                 "model": MODEL,
                 "query": query,
                 "documents": [
-                    Chunk.model_validate_json(json.dumps(c.point.payload)).text
+                    chunk_from_index_payload(c.point.payload).text
                     for c in candidates
                 ],
                 "top_n": min(5, len(candidates)),

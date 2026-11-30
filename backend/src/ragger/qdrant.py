@@ -23,8 +23,6 @@ from ragger.contracts.index import IndexingError
 CONTRACT = json.loads(files("ragger.contracts").joinpath("qdrant.json").read_text())
 COLLECTION = str(CONTRACT["collection_name"])
 DICTIONARY_POINT = "21c81dad-b388-5e81-a4cc-730c0c66bd91"
-
-
 class Principal(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     owner_id: str | None = Field(default=None, min_length=1)

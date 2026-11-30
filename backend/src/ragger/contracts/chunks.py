@@ -1,6 +1,8 @@
 """Shared ingest/index payload. No network or persistence side effects."""
 
 import hashlib
+import json
+from collections.abc import Mapping
 from typing import Literal, Self
 from uuid import UUID
 
@@ -42,3 +44,11 @@ class Chunk(BaseModel):
         if len(set(self.group_ids)) != len(self.group_ids):
             raise ValueError("duplicate groups")
         return self
+
+
+_INDEX_PAYLOAD_KEYS = frozenset({"searchable"})
+
+
+def chunk_from_index_payload(payload: Mapping[str, object]) -> Chunk:
+    data = {k: v for k, v in payload.items() if k not in _INDEX_PAYLOAD_KEYS}
+    return Chunk.model_validate_json(json.dumps(data, default=str))

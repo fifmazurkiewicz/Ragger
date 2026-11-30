@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from ragger.contracts.chunks import Chunk
+from ragger.contracts.chunks import Chunk, chunk_from_index_payload
 from ragger.contracts.search import DrexRejectedItem, Source, TraceCandidate
 
 if TYPE_CHECKING:
@@ -66,9 +66,7 @@ class OpenRouterDrexNoul:
             return {}
         questions: dict[str, dict[str, object]] = {}
         for candidate in candidates[:MAX_CANDIDATES]:
-            chunk = Chunk.model_validate_json(
-                json.dumps(candidate.point.payload, default=str)
-            )
+            chunk = chunk_from_index_payload(candidate.point.payload)
             questions[candidate.chunk_id] = {
                 "type": "noul",
                 "instructions": (
