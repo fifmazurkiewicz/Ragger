@@ -84,6 +84,9 @@ def test_run_report_includes_drex_trail(corpus: Corpus) -> None:
     trail = outcome.report.per_case[0]["evidence_trail"]
     assert trail["drex"]["p_drex"] == 0.88
     assert trail["drex"]["hit_1"] is True
+    assert outcome.report.metrics["bm25"]["mrr"] == 1.0
+    assert outcome.report.latency_ms.get("drex") == 10.0
     md = outcome.md_path.read_text(encoding="utf-8")
+    assert "Metryki deterministyczne (QA-07)" in md
     assert "Ślad dowodu (QA-06)" in md
     assert "p_drex=0.88" in md

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 from .match import DocIdMap, MissReason, match_evidence
@@ -15,6 +16,7 @@ from .search import (
 
 HIT_CUTOFFS = (1, 5, 10)
 RECALL_CUTOFFS = (1, 5, 10, 30)
+NDCG_CUTOFF = 10
 
 
 def stages_active(response: SearchResponse) -> set[StageName]:
@@ -74,6 +76,8 @@ class CaseStageMetrics:
     hit_at: dict[int, bool] = field(default_factory=dict)
     recall_at: dict[int, float] = field(default_factory=dict)
     evidence: list[EvidenceOutcome] = field(default_factory=list)
+    mrr: float = 0.0
+    ndcg_at_10: float = 0.0
     error: str | None = None
 
 
@@ -111,7 +115,28 @@ def evaluate_case_stage(
         k: sum(1 for o in outcomes if o.best_rank is not None and o.best_rank <= k) / n_ev
         for k in RECALL_CUTOFFS
     }
-    return CaseStageMetrics(case.id, stage, hit_at, recall_at, outcomes)
+    mrr = case_mrr(outcomes)
+    ndcg = case_ndcg(outcomes, n_ev, NDCG_CUTOFF)
+    return CaseStageMetrics(case.id, stage, hit_at, recall_at, outcomes, mrr=mrr, ndcg_at_10=ndcg)
+
+
+def case_mrr(outcomes: list[EvidenceOutcome]) -> float:
+    if not outcomes:
+        return 0.0
+    return sum(1.0 / o.best_rank if o.best_rank is not None else 0.0 for o in outcomes) / len(
+        outcomes
+    )
+
+
+def case_ndcg(outcomes: list[EvidenceOutcome], n_evidence: int, k: int) -> float:
+    dcg = sum(
+        1.0 / math.log2(o.best_rank + 1)
+        for o in outcomes
+        if o.best_rank is not None and o.best_rank <= k
+    )
+    ideal = min(n_evidence, k)
+    idcg = sum(1.0 / math.log2(i + 1) for i in range(1, ideal + 1))
+    return dcg / idcg if idcg > 0 else 0.0
 
 
 def aggregate_hit_rates(rows: list[CaseStageMetrics], k: int) -> float:
@@ -124,6 +149,13 @@ def aggregate_recall(rows: list[CaseStageMetrics], k: int) -> float:
     if not rows:
         return 0.0
     return sum(r.recall_at.get(k, 0.0) for r in rows) / len(rows)
+
+
+def aggregate_mean(rows: list[CaseStageMetrics], field: str) -> float:
+    if not rows:
+        return 0.0
+    total = sum(float(getattr(r, field)) for r in rows)
+    return total / len(rows)
 
 
 def build_evidence_trail(
