@@ -46,7 +46,7 @@ Kolejność wskazana przez właściciela. Statusy zadań bez zmian (wszystkie Pl
 |---|---|---|
 | Ingest | ING-08 (Done, #74), ING-11 (Done, #77), ING-10 (Done, #79), ING-06 (Done, #81) | ING-08, ING-10, ING-11, ING-06 Done (ING-06: MVP thin) |
 | API | API-03 (Done, MVP thin: katalog, #84), API-07 (Done, R0: #85), API-04 (Done, #89: Bearer na ingest), API-06 (Done, wycinek: #91), API-09 (Done, wycinek: #94) | Planned |
-| Frontend | zakres do doprecyzowania przez właściciela (kandydaci w tabeli zadań: UI-02, UI-07, UI-08) | Planned |
+| Frontend | zakres do doprecyzowania przez właściciela (UI-02 Done #96, UI-07 Done #98, UI-08 Done #101; następne: UI-09, UI-10) | UI-02, UI-07, UI-08 Done (wycinki); reszta Planned |
 | Router (RT) | RT-01…RT-04 (klasyfikacja Drex `choice`, bramka, benchmark routera, decomposition); RT-07 to pomysł P2 | Planned |
 
 **Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
@@ -250,8 +250,8 @@ Gotowe, gdy: Nowa wersja dokumentu podmienia chunki bez przestoju, a usunięty d
 | ING-10 | Kosz: `deleted_at` + wykluczenie z wyszukiwania, przywracanie bez ingestu, sprzątanie po 30 dniach (plik, metadane, chunki); testy na brak osieroconych chunków | Done | MVP · ING-05 (D-55, D-61) · 2026-11-30: PR #79 scalony (`cd9c1ea`) |
 | ING-11 | Kolejka ingestu bez limitów: 2 joby równolegle, postęp, anulowanie joba | Done | MVP · cancel API + `queue_position` · 2026-11-30: PR #77 scalony (`3ff0c96`) — 2 joby równolegle, anulowanie, `queue_position` |
 | UI-02 | Upload wielu PDF naraz (przeciągnij i upuść), wybór miejsca: mój katalog / grupa (jedna lub kilka), status każdego pliku, akcja „Zastąp nową wersją” | Done | MVP · API-03, ING-09 (D-56, D-59) · MVP thin · 2026-11-30: PR #96 scalony (`9adc188`) — przeciągnij i upuść wielu PDF (filtr nie-PDF), status każdego pliku (SSE) już był. Poza wycinkiem (R5): wybór miejsca (mój katalog / grupa — wymaga `target` w API), „Zastąp nową wersją” (wymaga ING-09 i `PUT`) |
-| UI-07 | Katalog: moje dokumenty i dokumenty moich grup (admin: wszystkie); status, wersja, chunki, data; usuwanie z potwierdzeniem do kosza, zakładka „Kosz” z przywracaniem | Planned | MVP · API-03, ING-10 (D-54, D-61) |
-| UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Planned | MVP · ING-08, UI-07 (D-53) |
+| UI-07 | Katalog: moje dokumenty i dokumenty moich grup (admin: wszystkie); status, wersja, chunki, data; usuwanie z potwierdzeniem do kosza, zakładka „Kosz” z przywracaniem | Done | MVP · API-03, ING-10 (D-54, D-61) · MVP thin · 2026-11-30: PR #98 scalony (`da27a27`) — katalog `GET /v1/documents` ze statusem i datami, zakładki Aktywne / Kosz (`include_deleted`), usuń do kosza z potwierdzeniem, przywróć. Poza wycinkiem: dokumenty grup / widok admina, liczba chunków i wersja w tabeli (API: grupy, ING-09) |
+| UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Done | MVP · ING-08, UI-07 (D-53) · MVP thin · 2026-11-30: PR #101 scalony (`54cb70f`) — panel „Ślad ingestu” (`GET /v1/documents/{id}/ingest`: kroki, czasy, metryki, ostrzeżenia), lista chunków z podglądem pełnego tekstu i szacowanymi tokenami. Poza wycinkiem: Markdown Docling z podświetleniem chunka, lematy z API, historia wersji (ING-09) |
 | UI-10 | UI chunkowania: strategie dokumentu obok siebie, statystyki, wyniki benchmarku; wybór profilu głównego | Planned | MVP · ING-07, UI-08 (D-101) |
 | QA-19 | Golden set a zmiany dokumentów: przy usunięciu lub nowej wersji sprawdzenie `expected_evidence` (cytat nadal na stronie?) i oznaczenie case'ów do przeglądu | Planned | MVP · QA-05, ING-09 (D-55, D-56) |
 | OPS-02 | Snapshoty kolekcji Qdrant i aliasy do podmiany bez przestoju | Planned | P1 · IDX-01 |
