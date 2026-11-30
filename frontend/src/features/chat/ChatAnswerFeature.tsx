@@ -1,0 +1,380 @@
+import { useCallback, useId, useState } from "react";
+import type {
+  AnswerPayload,
+  ConversationDetail,
+  ConversationSummary,
+  ConversationTurn,
+  Fragment,
+} from "../../api/types";
+import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
+import { ResultsList } from "../search/ResultsList";
+import { AnswerCitedText } from "../answer/AnswerCitedText";
+import { ANSWER_PHASE_STATUS, type AnswerPhase } from "../answer/answerLabels";
+import { answerSourceAnchorId } from "../answer/answerCitations";
+import { AnswerTurnTimings } from "../answer/AnswerTurnTimings";
+
+function formatUpdatedAt(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString("pl-PL", {
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+  } catch {
+    return iso;
+  }
+}
+
+function TurnBlock({
+  turn,
+  live,
+  liveText,
+  liveAnswer,
+  liveFragments,
+  liveTraceId,
+  liveRewritten,
+  liveTimings,
+  liveDegraded,
+  activeCitation,
+  onCitationClick,
+  answerBusy,
+  answerPhase,
+}: {
+  turn?: ConversationTurn;
+  live?: boolean;
+  liveText?: string | null;
+  liveAnswer?: AnswerPayload | null;
+  liveFragments?: Fragment[];
+  liveTraceId?: string | null;
+  liveRewritten?: string | null;
+  liveTimings?: Record<string, number>;
+  liveDegraded?: string[];
+  activeCitation: number | null;
+  onCitationClick: (n: number) => void;
+  answerBusy?: boolean;
+  answerPhase?: AnswerPhase;
+}) {
+  const question = turn?.question;
+  const answerText = live ? (liveText ?? liveAnswer?.text ?? "") : turn?.answer;
+  const traceId = live ? liveTraceId : turn?.trace_id;
+  const fragments = live ? (liveFragments ?? []) : [];
+  const sources = live ? (liveAnswer?.sources ?? []) : [];
+
+  return (
+    <article className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      {question ? (
+        <p className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
+          {question}
+        </p>
+      ) : null}
+      {liveRewritten ? (
+        <p className="text-xs text-slate-600">
+          Zapytanie po rewrite:{" "}
+          <span className="font-mono text-slate-800">{liveRewritten}</span>
+        </p>
+      ) : null}
+      {live && answerBusy && answerPhase === "retrieval" ? (
+        <p className="text-sm text-slate-600" role="status">
+          {ANSWER_PHASE_STATUS.retrieval}
+        </p>
+      ) : null}
+      {live && sources.length > 0 ? (
+        <AnswerCitedText
+          text={answerText ?? ""}
+          sources={sources}
+          fragments={fragments}
+          activeCitation={activeCitation}
+          onCitationClick={onCitationClick}
+          className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
+        />
+      ) : (
+        <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900">
+          {answerText || (live && answerBusy ? "…" : "—")}
+        </p>
+      )}
+      {live && liveAnswer?.stub ? (
+        <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
+          stub API-02
+        </span>
+      ) : null}
+      {live && liveTimings ? (
+        <AnswerTurnTimings
+          timings={liveTimings}
+          degraded={liveDegraded ?? []}
+        />
+      ) : null}
+      {traceId ? (
+        <TraceIdLine
+          traceId={traceId}
+          wrapCode
+          className="text-xs text-slate-500"
+        />
+      ) : null}
+    </article>
+  );
+}
+
+export function ChatAnswerFeature({
+  conversations,
+  conversationsLoading,
+  conversationsError,
+  activeConversationId,
+  conversationDetail,
+  conversationDetailLoading,
+  onNewConversation,
+  onSelectConversation,
+  onDeleteConversation,
+  query,
+  onQueryChange,
+  onAnswer,
+  answerBusy,
+  answerError,
+  answerPhase,
+  fragments,
+  answer,
+  answerStreamText,
+  traceId,
+  answerRewrittenQuery,
+  answerTimingsMs,
+  answerDegraded,
+  pendingQuestion,
+}: {
+  conversations: ConversationSummary[];
+  conversationsLoading: boolean;
+  conversationsError: string | null;
+  activeConversationId: string | null;
+  conversationDetail: ConversationDetail | null;
+  conversationDetailLoading: boolean;
+  onNewConversation: () => void;
+  onSelectConversation: (id: string) => void;
+  onDeleteConversation: (id: string) => void;
+  query: string;
+  onQueryChange: (value: string) => void;
+  onAnswer: () => void;
+  answerBusy: boolean;
+  answerError: string | null;
+  answerPhase: AnswerPhase;
+  fragments: Fragment[];
+  answer: AnswerPayload | null;
+  answerStreamText: string;
+  traceId: string | null;
+  answerRewrittenQuery: string | null;
+  answerTimingsMs: Record<string, number>;
+  answerDegraded: string[];
+  pendingQuestion: string | null;
+}) {
+  const inputId = useId();
+  const [activeCitation, setActiveCitation] = useState<number | null>(null);
+
+  const onCitationClick = useCallback((citation: number) => {
+    setActiveCitation(citation);
+    const target = document.getElementById(answerSourceAnchorId(citation));
+    target?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+  }, []);
+
+  const streamingText =
+    answerStreamText || answer?.text || (answerBusy ? "" : null);
+
+  return (
+    <section aria-labelledby="chat-heading" className="space-y-4">
+      <h2 id="chat-heading" className="text-lg font-medium">
+        Rozmowy
+      </h2>
+      <p className="text-sm text-slate-600">
+        UI-09 (thin): <code className="text-xs">/v1/conversations</code> +
+        <code className="text-xs"> conversation_id</code> w odpowiedzi. Cytaty
+        na żywo w bieżącej turze; lejek ={" "}
+        <code className="text-xs">timings_ms</code>.
+      </p>
+      <div className="grid gap-4 lg:grid-cols-[minmax(12rem,16rem)_1fr]">
+        <aside
+          className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
+          aria-label="Lista rozmów"
+        >
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="min-h-11 flex-1 rounded-lg bg-slate-900 px-3 text-sm font-medium text-white"
+              onClick={onNewConversation}
+            >
+              Nowa
+            </button>
+            <button
+              type="button"
+              disabled={!activeConversationId}
+              className="min-h-11 rounded-lg border border-slate-300 px-3 text-sm disabled:opacity-50"
+              onClick={() =>
+                activeConversationId &&
+                onDeleteConversation(activeConversationId)
+              }
+            >
+              Usuń
+            </button>
+          </div>
+          {conversationsLoading ? (
+            <p className="mt-3 text-sm text-slate-600" role="status">
+              Ładowanie listy…
+            </p>
+          ) : null}
+          {conversationsError ? (
+            <p className="mt-3 text-sm text-red-700" role="alert">
+              {conversationsError}
+            </p>
+          ) : null}
+          <ul className="mt-3 max-h-80 space-y-1 overflow-y-auto">
+            {conversations.length === 0 && !conversationsLoading ? (
+              <li className="text-sm text-slate-500" role="status">
+                Brak rozmów — utwórz lub wyślij pytanie.
+              </li>
+            ) : (
+              conversations.map((row) => {
+                const selected = row.conversation_id === activeConversationId;
+                return (
+                  <li key={row.conversation_id}>
+                    <button
+                      type="button"
+                      aria-current={selected ? "true" : undefined}
+                      className={`min-h-11 w-full rounded-lg px-2 py-2 text-left text-sm ${
+                        selected
+                          ? "bg-slate-900 text-white"
+                          : "hover:bg-slate-50 text-slate-800"
+                      }`}
+                      onClick={() => onSelectConversation(row.conversation_id)}
+                    >
+                      <span className="line-clamp-2 font-medium">
+                        {row.title}
+                      </span>
+                      <span
+                        className={`mt-0.5 block text-xs ${
+                          selected ? "text-slate-300" : "text-slate-500"
+                        }`}
+                      >
+                        {row.turns} tur · {formatUpdatedAt(row.updated_at)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })
+            )}
+          </ul>
+        </aside>
+        <div className="min-w-0 space-y-4">
+          <div
+            className="max-h-[28rem] space-y-3 overflow-y-auto rounded-xl border border-slate-100 bg-slate-50 p-3"
+            aria-label="Wątek rozmowy"
+          >
+            {conversationDetailLoading && !conversationDetail ? (
+              <p className="text-sm text-slate-600" role="status">
+                Ładowanie rozmowy…
+              </p>
+            ) : null}
+            {conversationDetail?.items.map((turn) => (
+              <TurnBlock
+                key={turn.seq}
+                turn={turn}
+                live={false}
+                activeCitation={activeCitation}
+                onCitationClick={onCitationClick}
+              />
+            ))}
+            {answerBusy ? (
+              <TurnBlock
+                live
+                turn={
+                  pendingQuestion
+                    ? {
+                        seq: 0,
+                        question: pendingQuestion,
+                        answer: "",
+                        abstain: false,
+                        trace_id: null,
+                        created_at: "",
+                      }
+                    : undefined
+                }
+                answerBusy={answerBusy}
+                answerPhase={answerPhase}
+                liveText={streamingText}
+                liveAnswer={answer}
+                liveFragments={fragments}
+                liveTraceId={traceId}
+                liveRewritten={answerRewrittenQuery}
+                liveTimings={answerTimingsMs}
+                liveDegraded={answerDegraded}
+                activeCitation={activeCitation}
+                onCitationClick={onCitationClick}
+              />
+            ) : null}
+          </div>
+          <form
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onAnswer();
+            }}
+          >
+            <label
+              className="min-w-0 flex-1 text-sm text-slate-700"
+              htmlFor={inputId}
+            >
+              Pytanie
+              <input
+                id={inputId}
+                type="search"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-base sm:text-sm disabled:bg-slate-50"
+                autoComplete="off"
+                disabled={answerBusy}
+                aria-busy={answerBusy}
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={answerBusy || !query.trim()}
+              className="min-h-11 shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
+            >
+              {answerBusy ? "Odpowiadam…" : "Odpowiedz"}
+            </button>
+          </form>
+          {!answerBusy && answer && fragments.length > 0 ? (
+            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Ostatnia odpowiedź (cytaty)
+              </h3>
+              <AnswerCitedText
+                text={answerStreamText || answer.text}
+                sources={answer.sources ?? []}
+                fragments={fragments}
+                activeCitation={activeCitation}
+                onCitationClick={onCitationClick}
+                className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
+              />
+            </article>
+          ) : null}
+          {answerError ? (
+            <div
+              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"
+              role="alert"
+            >
+              <p className="font-medium">Nie udało się uzyskać odpowiedzi</p>
+              <p className="mt-1 text-red-800">{answerError}</p>
+              <p className="mt-2 text-xs text-red-700">
+                Sprawdź backend i indeks, potem spróbuj ponownie.
+              </p>
+            </div>
+          ) : null}
+          <ResultsList
+            fragments={fragments}
+            citationAnchors={fragments.length > 0}
+            highlightedCitation={activeCitation}
+            emptyHint={
+              answerBusy && answerPhase === "retrieval"
+                ? "Oczekiwanie na fragmenty…"
+                : "Fragmenty źródeł z bieżącej tury."
+            }
+          />
+        </div>
+      </div>
+    </section>
+  );
+}

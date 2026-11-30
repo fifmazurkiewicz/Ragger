@@ -9,6 +9,10 @@ import type {
   AnswerPayload,
   AnswerStreamResult,
   ApiError,
+  AnswerRequest,
+  ConversationDetail,
+  ConversationListResponse,
+  CreatedConversationResponse,
   DocumentChunksResponse,
   DocumentIngestResponse,
   DocumentListResponse,
@@ -43,6 +47,10 @@ export function describeAnswerHttpError(
   const detail = body?.detail ?? body?.error;
   switch (status) {
     case 404:
+      if (body?.error === "conversation_not_found") {
+        return `Rozmowa nie istnieje lub nie należy do tego kontekstu.${trace}`;
+      }
+      return `Odpowiedź niedostępna — endpoint API-02 nie jest jeszcze wdrożony.${trace}`;
     case 405:
       return `Odpowiedź niedostępna — endpoint API-02 nie jest jeszcze wdrożony.${trace}`;
     case 503:
@@ -325,6 +333,52 @@ export function watchJobEvents(
   return stop;
 }
 
+export async function createConversation(
+  signal?: AbortSignal,
+): Promise<CreatedConversationResponse> {
+  const response = await httpFetch("/v1/conversations", {
+    method: "POST",
+    signal,
+  });
+  return parseJson(response);
+}
+
+export async function listConversations(
+  signal?: AbortSignal,
+): Promise<ConversationListResponse> {
+  const response = await httpFetch("/v1/conversations", { signal });
+  return parseJson(response);
+}
+
+export async function getConversation(
+  conversationId: string,
+  signal?: AbortSignal,
+): Promise<ConversationDetail> {
+  const response = await httpFetch(
+    `/v1/conversations/${encodeURIComponent(conversationId)}`,
+    { signal },
+  );
+  return parseJson(response);
+}
+
+export async function deleteConversation(
+  conversationId: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await httpFetch(
+    `/v1/conversations/${encodeURIComponent(conversationId)}`,
+    { method: "DELETE", signal },
+  );
+  if (!response.ok && response.status !== 204) {
+    const body = await parseApiError(response);
+    throw new HttpError(
+      body?.detail ?? body?.error ?? `HTTP ${response.status}`,
+      response.status,
+      body ?? undefined,
+    );
+  }
+}
+
 export async function getDocumentIngest(
   docId: string,
   signal?: AbortSignal,
@@ -429,7 +483,7 @@ export type AnswerSseHandlers = {
 };
 
 export async function streamAnswerQuestion(
-  body: SearchRequest,
+  body: AnswerRequest,
   handlers: AnswerSseHandlers = {},
   signal?: AbortSignal,
 ): Promise<AnswerStreamResult> {
@@ -499,7 +553,7 @@ export async function streamAnswerQuestion(
 }
 
 export async function answerQuestion(
-  body: SearchRequest,
+  body: AnswerRequest,
   signal?: AbortSignal,
 ): Promise<AnswerStreamResult> {
   return streamAnswerQuestion(body, {}, signal);

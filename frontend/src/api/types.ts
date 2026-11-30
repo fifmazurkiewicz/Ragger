@@ -6,11 +6,52 @@ export type ApiError = {
   trace_id?: string | null;
 };
 
+export type HistoryTurn = {
+  role: "user" | "assistant";
+  content: string;
+};
+
 export type SearchRequest = {
   query: string;
   scope?: { group_ids?: string[]; doc_ids?: string[] };
   top_k?: number;
   include_stages?: boolean;
+  history?: HistoryTurn[];
+};
+
+/** API-09: `/v1/answer` — `conversation_id` zamiast `history`. */
+export type AnswerRequest = SearchRequest & {
+  conversation_id?: string | null;
+};
+
+export type ConversationSummary = {
+  conversation_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+  turns: number;
+};
+
+export type ConversationTurn = {
+  seq: number;
+  question: string;
+  answer: string;
+  abstain: boolean;
+  trace_id: string | null;
+  created_at: string;
+};
+
+export type ConversationDetail = {
+  conversation: ConversationSummary;
+  items: ConversationTurn[];
+};
+
+export type ConversationListResponse = {
+  items: ConversationSummary[];
+};
+
+export type CreatedConversationResponse = {
+  conversation_id: string;
 };
 
 export type StagePos = {

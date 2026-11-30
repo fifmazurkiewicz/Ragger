@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   describeSearchHttpError,
+  createConversation,
   getDocumentChunks,
   getDocumentIngest,
+  getConversation,
+  listConversations,
   HttpError,
   listDocuments,
   MAX_SSE_RECONNECT_ATTEMPTS,
@@ -228,6 +231,58 @@ describe("watchJobEvents", () => {
     expect(abortSignals.length).toBeGreaterThan(0);
     stop();
     expect(abortSignals[0]?.aborted).toBe(true);
+  });
+});
+
+describe("conversations API", () => {
+  it("POST and GET /v1/conversations", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo, init?: RequestInit) => {
+        const url = typeof input === "string" ? input : input.url;
+        if (url === "/v1/conversations" && init?.method === "POST") {
+          return Promise.resolve(
+            new Response(JSON.stringify({ conversation_id: "c1" }), {
+              status: 201,
+            }),
+          );
+        }
+        if (url === "/v1/conversations") {
+          return Promise.resolve(
+            new Response(JSON.stringify({ items: [] }), { status: 200 }),
+          );
+        }
+        return Promise.reject(new Error(url));
+      }),
+    );
+    const created = await createConversation();
+    expect(created.conversation_id).toBe("c1");
+    await listConversations();
+  });
+
+  it("GET conversation detail", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              conversation: {
+                conversation_id: "c1",
+                title: "T",
+                created_at: "t",
+                updated_at: "t",
+                turns: 0,
+              },
+              items: [],
+            }),
+            { status: 200 },
+          ),
+        ),
+      ),
+    );
+    const detail = await getConversation("c1");
+    expect(detail.conversation.title).toBe("T");
   });
 });
 
