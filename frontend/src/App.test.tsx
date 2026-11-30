@@ -98,6 +98,60 @@ function maybeDocumentsRead(
   return maybeCatalogList(url, init) ?? maybeDocumentIngest(url);
 }
 
+const mockConversationId = "conv-mock-1";
+
+function maybeConversations(
+  url: string,
+  init?: RequestInit,
+): Response | undefined {
+  const method = init?.method ?? "GET";
+  if (url === "/v1/conversations" && method === "GET") {
+    return new Response(JSON.stringify({ items: [] }), { status: 200 });
+  }
+  if (url === "/v1/conversations" && method === "POST") {
+    return new Response(
+      JSON.stringify({ conversation_id: mockConversationId }),
+      { status: 201 },
+    );
+  }
+  const detailMatch = url.match(/^\/v1\/conversations\/([^/]+)$/);
+  if (detailMatch && method === "GET") {
+    return new Response(
+      JSON.stringify({
+        conversation: {
+          conversation_id: detailMatch[1],
+          title: "Pytanie",
+          created_at: "2026-01-01T00:00:00Z",
+          updated_at: "2026-01-01T00:00:00Z",
+          turns: 1,
+        },
+        items: [
+          {
+            seq: 1,
+            question: "ile kosztuje wypłata z bankomatu za granicą",
+            answer: "Nie wiem.",
+            abstain: true,
+            trace_id: "tr_ans",
+            created_at: "2026-01-01T00:00:00Z",
+          },
+        ],
+      }),
+      { status: 200 },
+    );
+  }
+  if (detailMatch && method === "DELETE") {
+    return new Response(null, { status: 204 });
+  }
+  return undefined;
+}
+
+function routeOptionalApi(
+  url: string,
+  init?: RequestInit,
+): Response | undefined {
+  return maybeDocumentsRead(url, init) ?? maybeConversations(url, init);
+}
+
 async function goToDocuments() {
   fireEvent.click(screen.getByRole("button", { name: "Sekcja Dokumenty" }));
   await screen.findByRole("heading", { name: /Dokumenty/i });
@@ -379,13 +433,17 @@ it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
     if (url === "/health") {
       return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
     }
+    const optional = routeOptionalApi(url, init);
+    if (optional) return Promise.resolve(optional);
     if (url === "/v1/answer" && init?.method === "POST") {
       const body = JSON.parse(String(init.body)) as {
         query: string;
         top_k: number;
+        conversation_id?: string;
       };
       expect(body.query).toContain("bankomatu");
       expect(body.top_k).toBe(5);
+      expect(body.conversation_id).toBe(mockConversationId);
       return Promise.resolve(
         new Response(sseBody, {
           headers: {
@@ -409,7 +467,6 @@ it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
   );
 
   expect(await screen.findByText("Nie wiem.")).toBeTruthy();
-  expect(screen.getByText(/stub API-02/)).toBeTruthy();
   expect(screen.getByText(/tr_ans/)).toBeTruthy();
 });
 
@@ -465,6 +522,8 @@ it("links answer citations [n] to source fragments", async () => {
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
+      const optional = routeOptionalApi(url, init);
+      if (optional) return Promise.resolve(optional);
       if (url === "/v1/answer" && init?.method === "POST") {
         return Promise.resolve(
           new Response(sseBody, {
@@ -499,6 +558,8 @@ it("shows answer error panel on 503", async () => {
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
+      const optional = routeOptionalApi(url, init);
+      if (optional) return Promise.resolve(optional);
       if (url === "/v1/answer" && init?.method === "POST") {
         return Promise.resolve(
           new Response(

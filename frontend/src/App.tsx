@@ -3,7 +3,7 @@ import { DocumentCatalogFeature } from "./features/documents/DocumentCatalogFeat
 import { DocumentChunksFeature } from "./features/documents/DocumentChunksFeature";
 import { DocumentIngestTracePanel } from "./features/documents/DocumentIngestTracePanel";
 import { IngestFeature } from "./features/ingest/IngestFeature";
-import { AnswerFeature } from "./features/answer/AnswerFeature";
+import { ChatAnswerFeature } from "./features/chat/ChatAnswerFeature";
 import { SearchFeature } from "./features/search/SearchFeature";
 import { useRaggerWorkspace } from "./features/useRaggerWorkspace";
 import { AppShell } from "./shell/AppShell";
@@ -90,15 +90,24 @@ export default function App() {
         <>
           <header className="mb-6 border-b border-slate-200 pb-4">
             <h1 className="text-2xl font-semibold tracking-tight">
-              Answer · stub SSE
+              Answer · rozmowy (UI-09)
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              <code className="text-xs">POST /v1/answer</code> — najpierw
-              fragmenty, potem stub „Nie wiem.” (API-02). Pełne generowanie LLM
-              poza tym slice (R2).
+              SQLite <code className="text-xs">/v1/conversations</code> +
+              <code className="text-xs"> conversation_id</code> w{" "}
+              <code className="text-xs">POST /v1/answer</code> (API-09).
             </p>
           </header>
-          <AnswerFeature
+          <ChatAnswerFeature
+            conversations={ws.conversations}
+            conversationsLoading={ws.conversationsLoading}
+            conversationsError={ws.conversationsError}
+            activeConversationId={ws.activeConversationId}
+            conversationDetail={ws.conversationDetail}
+            conversationDetailLoading={ws.conversationDetailLoading}
+            onNewConversation={() => void ws.newConversation()}
+            onSelectConversation={ws.selectConversation}
+            onDeleteConversation={(id) => void ws.deleteConversationById(id)}
             query={ws.query}
             onQueryChange={ws.setQuery}
             onAnswer={() => void ws.onAnswer()}
@@ -109,6 +118,10 @@ export default function App() {
             answer={ws.answerPayload}
             answerStreamText={ws.answerStreamText}
             traceId={ws.answerTraceId}
+            answerRewrittenQuery={ws.answerRewrittenQuery}
+            answerTimingsMs={ws.answerTimingsMs}
+            answerDegraded={ws.answerDegraded}
+            pendingQuestion={ws.pendingAnswerQuestion}
           />
         </>
       );

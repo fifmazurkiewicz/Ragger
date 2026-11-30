@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   streamAnswerQuestion,
+  createConversation,
+  deleteConversation,
   fetchHealth,
   fetchQdrantReady,
+  getConversation,
   getDocumentChunks,
   getDocumentIngest,
   HttpError,
+  listConversations,
   listDocuments,
   restoreDocument,
   searchDocuments,
@@ -15,6 +19,8 @@ import {
 } from "../api/client";
 import type {
   AnswerPayload,
+  ConversationDetail,
+  ConversationSummary,
   DocumentChunk,
   DocumentIngestResponse,
   DocumentSummary,
@@ -50,6 +56,7 @@ export function useRaggerWorkspace() {
   const chunksRequestRef = useRef(0);
   const ingestAbortRef = useRef<AbortController | null>(null);
   const ingestRequestRef = useRef(0);
+  const conversationsAbortRef = useRef<AbortController | null>(null);
   const pendingAutoLoadDocIdRef = useRef<string | null>(null);
 
   const [activeNav, setActiveNav] = useState<AppNavId>("search");
@@ -111,6 +118,28 @@ export function useRaggerWorkspace() {
   const [answerTraceId, setAnswerTraceId] = useState<string | null>(null);
   const [answerPhase, setAnswerPhase] = useState<AnswerPhase>("idle");
   const [answerStreamText, setAnswerStreamText] = useState("");
+  const [answerRewrittenQuery, setAnswerRewrittenQuery] = useState<
+    string | null
+  >(null);
+  const [answerTimingsMs, setAnswerTimingsMs] = useState<
+    Record<string, number>
+  >({});
+  const [answerDegraded, setAnswerDegraded] = useState<string[]>([]);
+  const [pendingAnswerQuestion, setPendingAnswerQuestion] = useState<
+    string | null
+  >(null);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [conversationsLoading, setConversationsLoading] = useState(false);
+  const [conversationsError, setConversationsError] = useState<string | null>(
+    null,
+  );
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | null
+  >(null);
+  const [conversationDetail, setConversationDetail] =
+    useState<ConversationDetail | null>(null);
+  const [conversationDetailLoading, setConversationDetailLoading] =
+    useState(false);
 
   const activeDocRow = uploadRows.find(
     (r): r is Extract<UploadRow, { kind: "job" }> =>
@@ -281,13 +310,118 @@ export function useRaggerWorkspace() {
     [setCatalogView],
   );
 
+  const fetchConversations = useCallback(async () => {
+    conversationsAbortRef.current?.abort();
+    const controller = new AbortController();
+    conversationsAbortRef.current = controller;
+    setConversationsLoading(true);
+    setConversationsError(null);
+    try {
+      const data = await listConversations(controller.signal);
+      setConversations(data.items);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setConversationsError(
+        error instanceof Error
+          ? error.message
+          : "Nie udało się załadować rozmów.",
+      );
+    } finally {
+      setConversationsLoading(false);
+    }
+  }, []);
+
+  const loadConversationDetail = useCallback(async (conversationId: string) => {
+    setConversationDetailLoading(true);
+    try {
+      const data = await getConversation(conversationId);
+      setConversationDetail(data);
+    } catch (error) {
+      setConversationDetail(null);
+      setConversationsError(
+        error instanceof Error
+          ? error.message
+          : "Nie udało się wczytać rozmowy.",
+      );
+    } finally {
+      setConversationDetailLoading(false);
+    }
+  }, []);
+
   const navigate = useCallback(
     (nav: AppNavId) => {
       setActiveNav(nav);
       if (nav === "documents") void fetchCatalog();
+      if (nav === "answer") void fetchConversations();
     },
-    [fetchCatalog],
+    [fetchCatalog, fetchConversations],
   );
+
+  const newConversation = useCallback(async () => {
+    try {
+      const created = await createConversation();
+      setActiveConversationId(created.conversation_id);
+      setConversationDetail(null);
+      await fetchConversations();
+    } catch (error) {
+      setConversationsError(
+        error instanceof Error
+          ? error.message
+          : "Nie udało się utworzyć rozmowy.",
+      );
+    }
+  }, [fetchConversations]);
+
+  const selectConversation = useCallback(
+    (id: string) => {
+      setActiveConversationId(id);
+      setAnswerFragments([]);
+      setAnswerPayload(null);
+      setAnswerTraceId(null);
+      setAnswerStreamText("");
+      setAnswerRewrittenQuery(null);
+      setAnswerTimingsMs({});
+      setAnswerDegraded([]);
+      setAnswerPhase("idle");
+      setAnswerError(null);
+      void loadConversationDetail(id);
+    },
+    [loadConversationDetail],
+  );
+
+  const deleteConversationById = useCallback(
+    async (id: string) => {
+      const conv = conversations.find((c) => c.conversation_id === id);
+      const ok = window.confirm(
+        `Usunąć rozmowę „${conv?.title ?? id}”? Tej operacji nie cofniesz.`,
+      );
+      if (!ok) return;
+      try {
+        await deleteConversation(id);
+        if (activeConversationId === id) {
+          setActiveConversationId(null);
+          setConversationDetail(null);
+        }
+        await fetchConversations();
+      } catch (error) {
+        setConversationsError(
+          error instanceof Error
+            ? error.message
+            : "Usunięcie rozmowy nie powiodło się.",
+        );
+      }
+    },
+    [activeConversationId, conversations, fetchConversations],
+  );
+
+  const ensureConversationId = useCallback(async (): Promise<string> => {
+    if (activeConversationId) return activeConversationId;
+    const created = await createConversation();
+    const id = created.conversation_id;
+    setActiveConversationId(id);
+    await fetchConversations();
+    return id;
+  }, [activeConversationId, fetchConversations]);
 
   const selectDocument = useCallback(
     (docId: string) => {
@@ -454,6 +588,7 @@ export function useRaggerWorkspace() {
       uploadAbort.current?.abort();
       chunksAbortRef.current?.abort();
       ingestAbortRef.current?.abort();
+      conversationsAbortRef.current?.abort();
     };
   }, []);
 
@@ -590,6 +725,17 @@ export function useRaggerWorkspace() {
   const onAnswer = useCallback(async () => {
     const trimmed = query.trim();
     if (!trimmed) return;
+    let conversationId: string;
+    try {
+      conversationId = await ensureConversationId();
+    } catch (error) {
+      setAnswerError(
+        error instanceof Error
+          ? error.message
+          : "Nie udało się przygotować rozmowy.",
+      );
+      return;
+    }
     answerAbortRef.current?.abort();
     const controller = new AbortController();
     answerAbortRef.current = controller;
@@ -599,14 +745,22 @@ export function useRaggerWorkspace() {
     setAnswerPayload(null);
     setAnswerTraceId(null);
     setAnswerStreamText("");
+    setAnswerRewrittenQuery(null);
+    setAnswerTimingsMs({});
+    setAnswerDegraded([]);
+    setPendingAnswerQuestion(trimmed);
     setAnswerPhase("retrieval");
+    setQuery("");
     try {
       await streamAnswerQuestion(
-        { query: trimmed },
+        { query: trimmed, conversation_id: conversationId },
         {
           onFragments: (payload) => {
             setAnswerFragments(payload.results);
             setAnswerTraceId(payload.trace_id);
+            setAnswerRewrittenQuery(payload.rewritten_query ?? null);
+            setAnswerTimingsMs(payload.timings_ms ?? {});
+            setAnswerDegraded(payload.degraded ?? []);
             setAnswerPhase("generating");
           },
           onToken: (delta) => {
@@ -622,16 +776,20 @@ export function useRaggerWorkspace() {
         },
         controller.signal,
       );
+      setPendingAnswerQuestion(null);
+      await loadConversationDetail(conversationId);
+      await fetchConversations();
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setAnswerPhase("idle");
+      setPendingAnswerQuestion(null);
       setAnswerError(
         error instanceof Error ? error.message : "Odpowiedź nie powiodła się.",
       );
     } finally {
       setAnswerBusy(false);
     }
-  }, [query]);
+  }, [ensureConversationId, fetchConversations, loadConversationDetail, query]);
 
   const onSearchFeedback = useCallback(
     (vote: SearchFeedbackVote) => {
@@ -727,5 +885,19 @@ export function useRaggerWorkspace() {
     answerTraceId,
     answerPhase,
     answerStreamText,
+    answerRewrittenQuery,
+    answerTimingsMs,
+    answerDegraded,
+    pendingAnswerQuestion,
+    conversations,
+    conversationsLoading,
+    conversationsError,
+    activeConversationId,
+    conversationDetail,
+    conversationDetailLoading,
+    newConversation,
+    selectConversation,
+    deleteConversationById,
+    fetchConversations,
   };
 }
