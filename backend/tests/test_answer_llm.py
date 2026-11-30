@@ -5,11 +5,11 @@ import httpx
 import pytest
 from test_drex import candidate
 
-from ragger.answer_llm import OpenRouterAnswer
+from ragger.answer_llm import OpenRouterAnswer, build_llm_context, llm_fragment_entry
 from ragger.contracts.search import Fragment
 
 
-def fragments():
+def fragments(section: str | None = None):
     item = candidate("alice")
     c = item.point.payload
     return [
@@ -20,6 +20,7 @@ def fragments():
                 "doc_id": c["doc_id"],
                 "title": c["title"],
                 "page": c["page"],
+                "section": section,
                 "text": c["text"],
                 "score": 0.9,
                 "source": {"label": "Synthetic document"},
@@ -29,6 +30,27 @@ def fragments():
             }
         )
     ]
+
+
+def test_llm_context_includes_parent_section_when_present():
+    with_section = fragments("Opłaty › Wypłaty")
+    assert llm_fragment_entry(1, with_section[0]) == {
+        "id": 1,
+        "text": "text",
+        "parent_section": "Opłaty › Wypłaty",
+    }
+    without = fragments(None)
+    assert llm_fragment_entry(1, without[0]) == {"id": 1, "text": "text"}
+    assert build_llm_context("pytanie", with_section) == {
+        "query": "pytanie",
+        "fragments": [
+            {
+                "id": 1,
+                "text": "text",
+                "parent_section": "Opłaty › Wypłaty",
+            }
+        ],
+    }
 
 
 def test_llm_grounded_answer_and_trusted_sources():
@@ -65,6 +87,37 @@ def test_llm_grounded_answer_and_trusted_sources():
         assert result.sources[0].citation == 1
         assert result.sources[0].chunk_id == items[0].chunk_id
         assert result.sources[0].page == 1
+
+    asyncio.run(run())
+
+
+def test_generate_prompt_includes_parent_section_from_metadata():
+    async def run():
+        def handle(request):
+            body = json.loads(request.content)
+            context = json.loads(body["messages"][1]["content"])
+            assert context["fragments"][0]["parent_section"] == "TOiP › Opłaty"
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "finish_reason": "stop",
+                            "message": {
+                                "content": json.dumps(
+                                    {"text": "OK [1]", "abstain": False}
+                                )
+                            },
+                        }
+                    ]
+                },
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            result = await OpenRouterAnswer(client, "synthetic-key").generate(
+                "q", fragments("TOiP › Opłaty")
+            )
+        assert not result.abstain
 
     asyncio.run(run())
 

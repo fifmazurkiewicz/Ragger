@@ -263,9 +263,10 @@ not token streamed. `fragments.abstain` describes retrieval only.
 With candidates and `OPENROUTER_API_KEY`, one request uses
 `google/gemini-3.8-flash` at OpenRouter chat/completions, max_tokens=1000,
 HTTP timeout=15 s, no retries, redirects or provider fallback. The key is already
-in `.env.example` and Compose; no new variables. Only query + top five authorized
-fragment texts enter the generation prompt; history is not sent. Sections and
-neighbors are not expanded in this increment (D-102 remains future work).
+in `.env.example` and Compose; no new variables. Only query + top five authorized fragment texts enter the generation prompt;
+when `section` is set on a fragment, the same heading path is sent as
+`parent_section` (API-10 thin slice, small-to-big). History is not sent; ±1
+neighbor chunks are not expanded (full D-102 benchmark variants remain future).
 
 No candidates means `Nie wiem.` / abstain=true without calling the answer LLM,
 even when a key exists. Explicit model refusal also abstains. Missing key or HTTP
