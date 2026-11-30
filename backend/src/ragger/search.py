@@ -1,7 +1,10 @@
 """R0 retrieval: ACL is applied by Qdrant before each top-50 selection."""
 
+from __future__ import annotations
+
 import asyncio
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from qdrant_client import models as m
 
@@ -10,6 +13,9 @@ from ragger.contracts.index import IndexingError
 from ragger.contracts.search import SearchTrace, StagePos, TraceCandidate
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
+
+if TYPE_CHECKING:
+    from ragger.drex import OpenRouterDrexNoul
 
 
 @dataclass
@@ -21,11 +27,16 @@ class Retrieval:
 
 class SearchPipeline:
     def __init__(
-        self, index: QdrantIndex, bm25: PolishBM25, embeddings: OpenRouterEmbeddings
+        self,
+        index: QdrantIndex,
+        bm25: PolishBM25,
+        embeddings: OpenRouterEmbeddings,
+        drex: OpenRouterDrexNoul | None = None,
     ):
         self.index = index
         self.bm25 = bm25
         self.embeddings = embeddings
+        self.drex = drex
 
     async def retrieve(
         self, query: str, principal: Principal | None, scope: Scope | None = None

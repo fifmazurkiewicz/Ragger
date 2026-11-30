@@ -6,6 +6,7 @@ import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
+from openrouter_mock import openrouter_transport
 from test_api_keys import PEPPER
 from test_search_api import frames
 
@@ -232,10 +233,10 @@ def test_bearer_search_real_qdrant_isolates_application_groups(
     import httpx
     from qdrant_client import AsyncQdrantClient
     from test_bm25 import tokenizer
-    from test_embeddings import response
     from test_qdrant import chunk
 
     from ragger.bm25 import PolishBM25
+    from ragger.drex import OpenRouterDrexNoul
     from ragger.embeddings import OpenRouterEmbeddings
     from ragger.indexing import TextChunkIndexer
     from ragger.search import SearchPipeline
@@ -253,19 +254,15 @@ def test_bearer_search_real_qdrant_isolates_application_groups(
         private = chunk("local", ())
         app = create_app()
         app.state.api_keys = service
-        async with httpx.AsyncClient(
-            transport=httpx.MockTransport(
-                lambda r: httpx.Response(
-                    200, json=response(json.loads(r.content)["input"])
-                )
-            )
-        ) as http:
+        async with httpx.AsyncClient(transport=openrouter_transport()) as http:
+            runtime_key = "" if degraded else "fake"
+            index_embeddings = OpenRouterEmbeddings(http, "fake")
+            search_embeddings = OpenRouterEmbeddings(http, runtime_key)
+            drex = OpenRouterDrexNoul(http, runtime_key)
             bm25 = PolishBM25(tmp_path / "terms", nlp=tokenizer())
-            index = TextChunkIndexer(client, OpenRouterEmbeddings(http, "fake"), bm25)
+            index = TextChunkIndexer(client, index_embeddings, bm25)
             index.collection_name = "test_auth_" + uuid4().hex
-            app.state.search = SearchPipeline(
-                index, bm25, OpenRouterEmbeddings(http, "" if degraded else "fake")
-            )
+            app.state.search = SearchPipeline(index, bm25, search_embeddings, drex)
             try:
                 await index.provision()
                 await index.index_chunks(foreign + [visible, private])

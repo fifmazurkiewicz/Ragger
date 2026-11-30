@@ -7,6 +7,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from fastapi import FastAPI
+from openrouter_mock import openrouter_transport
 from qdrant_client import AsyncQdrantClient
 from secret_leak import (
     SECRETS,
@@ -16,10 +17,10 @@ from secret_leak import (
     set_secret_env,
 )
 from test_bm25 import tokenizer
-from test_embeddings import response
 from test_qdrant import chunk
 
 from ragger.bm25 import PolishBM25
+from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.qdrant import Principal
@@ -52,20 +53,14 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
         app.dependency_overrides[get_principal] = lambda: Principal(
             owner_id="alice", group_ids=("team-a",)
         )
-        async with httpx.AsyncClient(
-            transport=httpx.MockTransport(
-                lambda r: httpx.Response(
-                    200, json=response(json.loads(r.content)["input"])
-                )
-            )
-        ) as provider:
-            index = TextChunkIndexer(
-                client, OpenRouterEmbeddings(provider, "fake"), bm25
-            )
+        async with httpx.AsyncClient(transport=openrouter_transport()) as provider:
+            runtime_key = "" if degraded else "fake"
+            index_embeddings = OpenRouterEmbeddings(provider, "fake")
+            search_embeddings = OpenRouterEmbeddings(provider, runtime_key)
+            drex = OpenRouterDrexNoul(provider, runtime_key)
+            index = TextChunkIndexer(client, index_embeddings, bm25)
             index.collection_name = "test_" + uuid4().hex
-            app.state.search = SearchPipeline(
-                index, bm25, OpenRouterEmbeddings(provider, "" if degraded else "fake")
-            )
+            app.state.search = SearchPipeline(index, bm25, search_embeddings, drex)
             try:
                 await index.provision()
                 await index.index_chunks(foreign + [own, shared])
@@ -79,7 +74,7 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                     assert data["trace_id"] == json_response.headers["x-trace-id"]
                     assert data["query_class"] == "retrieve" and not data["abstain"]
                     assert data["degraded"] == (
-                        ["embedding_unavailable"] if degraded else []
+                        ["embedding_unavailable", "drex_skipped"] if degraded else []
                     )
                     assert {r["chunk_id"] for r in data["results"]} == {
                         str(own.chunk_id),
@@ -87,8 +82,13 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                     }
                     assert "trace" not in data
                     for rank, row in enumerate(data["results"], 1):
-                        assert row["rank"] == row["stages"]["rrf"]["rank"] == rank
+                        assert row["rank"] == rank
+                        assert row["stages"]["rrf"]["rank"] >= 1
                         assert row["score"] == row["stages"]["rrf"]["score"]
+                        if degraded:
+                            assert row["stages"].get("drex") is None
+                        else:
+                            assert row["stages"]["drex"]["p_yes"] == pytest.approx(0.9)
                         assert row["stages"]["bm25"]["rank"] >= 1
                         assert (
                             row["stages"]["knn"]["rank"] is None
@@ -100,6 +100,11 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                         str(own.chunk_id),
                         str(shared.chunk_id),
                     }
+                    if not degraded:
+                        assert debug["trace"]["drex"] is not None
+                        assert all(
+                            p["p_yes"] is not None for p in debug["trace"]["drex"]
+                        )
                     stream = await api.post(
                         "/v1/search", json=body, headers={"Accept": "text/event-stream"}
                     )
@@ -107,9 +112,18 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                         "content-type"
                     ].startswith("text/event-stream")
                     events = frames(stream.text)
-                    assert [e[0] for e in events] == ["stage", "stage", "result"]
-                    assert [e[1]["stage"] for e in events[:2]] == ["bm25_knn", "rrf"]
-                    assert all("text" not in e[1] for e in events[:2])
+                    assert [e[0] for e in events] == [
+                        "stage",
+                        "stage",
+                        "stage",
+                        "result",
+                    ]
+                    assert [e[1]["stage"] for e in events[:3]] == [
+                        "bm25_knn",
+                        "rrf",
+                        "drex",
+                    ]
+                    assert all("text" not in e[1] for e in events[:3])
                     final = events[-1][1]
                     assert (
                         final["results"] == data["results"]
@@ -223,7 +237,7 @@ def test_search_error_and_forbidden_log_never_leak_secrets(
     if sse:
         assert r.status_code == 200
         assert [e[0] for e in frames(r.text)] == (
-            ["error"] if phase == "retrieval" else ["stage", "stage", "error"]
+            ["error"] if phase == "retrieval" else ["stage", "stage", "stage", "error"]
         )
     else:
         assert r.status_code == 503 and r.json()["error"] == "index_unavailable"

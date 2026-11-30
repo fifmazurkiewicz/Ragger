@@ -5,7 +5,7 @@ import logging
 import math
 from collections.abc import AsyncIterator, Callable, Coroutine
 from time import perf_counter
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
@@ -19,6 +19,7 @@ from ragger.auth.keys import Principal as KeyPrincipal
 from ragger.contracts.chunks import Chunk
 from ragger.contracts.ingest import SecurityLog
 from ragger.contracts.search import (
+    DrexStage,
     Error,
     Fragment,
     SearchRequest,
@@ -28,6 +29,7 @@ from ragger.contracts.search import (
     StagePos,
     Stages,
 )
+from ragger.drex import drex_trace, filter_with_drex
 from ragger.qdrant import Principal, Scope
 from ragger.search import SearchPipeline, fuse, stage_trace
 
@@ -129,9 +131,26 @@ async def search_events(
             "stage",
             StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
         )
+        drex = getattr(pipeline, "drex", None) if pipeline else None
+        drex_result = await filter_with_drex(drex, body.query, fused)
+        drex_ms = drex_result.elapsed_ms
+        yield (
+            "stage",
+            StageEvent(
+                stage="drex",
+                elapsed_ms=drex_ms,
+                candidates=len(drex_result.survivors),
+            ),
+        )
+        ranked = list(drex_result.survivors)
+        rrf_rank = {c.chunk_id: i for i, c in enumerate(fused, 1)}
         fragments = []
-        for rank, candidate in enumerate(fused[: body.top_k], 1):
+        for rank, candidate in enumerate(ranked[: body.top_k], 1):
             chunk = Chunk.model_validate_json(json.dumps(candidate.point.payload))
+            drex_stage = None
+            p_yes = drex_result.scores.get(candidate.chunk_id)
+            if not drex_result.skipped and p_yes is not None:
+                drex_stage = DrexStage(p_yes=p_yes)
             fragments.append(
                 Fragment(
                     rank=rank,
@@ -147,24 +166,42 @@ async def search_events(
                     stages=Stages(
                         bm25=StagePos(rank=candidate.bm25[0], score=candidate.bm25[1]),
                         knn=StagePos(rank=candidate.knn[0], score=candidate.knn[1]),
-                        rrf=StagePos(rank=rank, score=candidate.score),
+                        rrf=StagePos(
+                            rank=rrf_rank[candidate.chunk_id],
+                            score=candidate.score,
+                        ),
+                        drex=drex_stage,
                     ),
                 )
             )
+        degraded: list[Literal["embedding_unavailable", "drex_skipped"]] = []
+        if "embedding_unavailable" in retrieval.degraded:
+            degraded.append("embedding_unavailable")
+        if drex_result.skipped and drex is not None:
+            degraded.append("drex_skipped")
+        trace_payload = None
+        if debug:
+            trace_payload = stage_trace(retrieval, fused)
+            if not drex_result.skipped and drex_result.scores:
+                trace_payload.drex = drex_trace(fused, drex_result.scores)
         yield (
             "result",
             SearchResponse(
                 trace_id=trace_id,
                 query_class="retrieve",
                 abstain=not fragments,
-                degraded=["embedding_unavailable"] if retrieval.degraded else [],
+                degraded=degraded,
                 results=fragments,
                 timings_ms={
                     "bm25_knn": retrieval_ms,
                     "rrf": fusion_ms,
+                    "drex": drex_ms,
                     "total": (perf_counter() - start) * 1000,
                 },
-                trace=stage_trace(retrieval, fused) if debug else None,
+                trace=trace_payload,
+                drex_rejected=list(drex_result.rejected)
+                if debug and drex_result.rejected
+                else None,
             ),
         )
     except Exception:
