@@ -52,6 +52,7 @@ def build_state(
     settings: Settings | None = None,
     indexer: ChunkIndexer | None = None,
 ) -> AppState:
+    """Lifespan wires TextChunkIndexer; Memory default is for isolated unit tests."""
     resolved = settings or Settings()
     ensure_data_dirs(resolved)
     store = IngestStore(resolved.sqlite_path())
