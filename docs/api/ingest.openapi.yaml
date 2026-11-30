@@ -53,6 +53,18 @@ paths:
         kolejność items jak files[]. MIME application/pdf i sygnatura PDF; błąd pliku
         nie odrzuca reszty. Uszkodzenie wykryte później daje failed. Bez limitu rozmiaru;
         filename tylko basename.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: 1-255 znaków ASCII (bez spacji). Powtórzone żądanie z tym samym
+          kluczem i tymi samymi plikami (nazwy i treść) zwraca ten sam wynik z nagłówkiem
+          Idempotency-Replayed true, bez nowych jobów; te same klucz i inne pliki dają
+          422 idempotency_key_reuse. Klucz jest per wywołujący i wygasa po 24 h.
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 255
       requestBody:
         required: true
         content:

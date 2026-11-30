@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
+import re
 from collections.abc import AsyncIterator
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -44,6 +46,7 @@ IngestWritePrincipal = Annotated[
 ]
 
 HEARTBEAT_SECONDS = 15.0
+_IDEMPOTENCY_KEY = re.compile(r"[\x21-\x7e]{1,255}")
 
 
 class UploadError(BaseModel):
@@ -180,14 +183,61 @@ def get_document_ingest(
     )
 
 
-@router.post("/documents", status_code=202)
+@router.post("/documents", status_code=202, response_model=UploadResponse)
 async def upload_documents(
-    _principal: IngestWritePrincipal,
+    principal: IngestWritePrincipal,
+    request: Request,
     state: Annotated[AppState, Depends(app_state)],
     files: Annotated[list[UploadFile] | None, File(alias="files[]")] = None,
-) -> UploadResponse:
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+) -> UploadResponse | Response:
     if not files:
         raise api_error(422, "validation_error", "files[] is required")
+    if idempotency_key is None:
+        return await _process_upload(state, files)
+    if not _IDEMPOTENCY_KEY.fullmatch(idempotency_key):
+        raise api_error(
+            422, "validation_error", "Idempotency-Key must be 1-255 printable ASCII"
+        )
+    owner_key = f"{principal.kind}:{principal.id}"
+    fingerprint = await _fingerprint(files)
+    lock = request.app.state.__dict__.setdefault("idempotency_lock", asyncio.Lock())
+    async with lock:  # two concurrent requests with one key must not both ingest
+        stored = state.store.get_idempotent(owner_key, idempotency_key)
+        if stored is not None:
+            if stored[0] != fingerprint:
+                raise api_error(
+                    422,
+                    "idempotency_key_reuse",
+                    "this Idempotency-Key was used with different files",
+                )
+            return Response(
+                content=stored[1],
+                status_code=202,
+                media_type="application/json",
+                headers={"Idempotency-Replayed": "true"},
+            )
+        result = await _process_upload(state, files)
+        state.store.save_idempotent(
+            owner_key, idempotency_key, fingerprint, result.model_dump_json()
+        )
+        return result
+
+
+async def _fingerprint(files: list[UploadFile]) -> str:
+    """Hash of (basename, content hash) per file, streamed so a big batch is never
+    held in memory twice."""
+    parts: list[list[str]] = []
+    for upload in files:
+        digest = hashlib.sha256()
+        while chunk := await upload.read(1024 * 1024):
+            digest.update(chunk)
+        await upload.seek(0)
+        parts.append([_basename(upload.filename or "upload.pdf"), digest.hexdigest()])
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
+
+
+async def _process_upload(state: AppState, files: list[UploadFile]) -> UploadResponse:
     batch_id = uuid4()
     items: list[QueuedItem | RejectedItem | UnchangedItem] = []
     for upload in files:

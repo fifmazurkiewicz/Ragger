@@ -17,6 +17,7 @@ from ragger.db.migrations import migrate
 LOCAL_OWNER = "local"
 TRASH_RETENTION_DAYS = 30
 NEW_CONVERSATION_TITLE = "Nowa rozmowa"
+IDEMPOTENCY_TTL = timedelta(hours=24)
 
 
 def utc_now() -> datetime:
@@ -29,9 +30,13 @@ def _iso(dt: datetime) -> str:
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _iso_us_at(moment: datetime) -> str:
+    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
 def _iso_us() -> str:
     """UTC with microseconds: conversations are ordered by last activity."""
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    return _iso_us_at(datetime.now(UTC))
 
 
 def _parse_iso(value: str) -> datetime:
@@ -496,6 +501,37 @@ class IngestStore:
 
         self._run_tx(work)
         return deleted
+
+    # --- API-03: Idempotency-Key (owner-scoped, expires after IDEMPOTENCY_TTL) -----
+
+    def get_idempotent(self, owner_key: str, key: str) -> tuple[str, str] | None:
+        """(fingerprint, response JSON) of a non-expired key for this owner."""
+        cutoff = _iso_us_at(datetime.now(UTC) - IDEMPOTENCY_TTL)
+        row = self._conn.execute(
+            "SELECT fingerprint, response FROM idempotency_keys "
+            "WHERE owner_key = ? AND idem_key = ? AND created_at >= ?",
+            (owner_key, key, cutoff),
+        ).fetchone()
+        return None if row is None else (str(row["fingerprint"]), str(row["response"]))
+
+    def save_idempotent(
+        self, owner_key: str, key: str, fingerprint: str, response: str
+    ) -> None:
+        now = datetime.now(UTC)
+        cutoff = _iso_us_at(now - IDEMPOTENCY_TTL)
+
+        def work() -> None:
+            self._conn.execute(
+                "DELETE FROM idempotency_keys WHERE created_at < ?", (cutoff,)
+            )
+            self._conn.execute(
+                "INSERT OR REPLACE INTO idempotency_keys "
+                "(owner_key, idem_key, fingerprint, response, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (owner_key, key, fingerprint, response, _iso_us_at(now)),
+            )
+
+        self._run_tx(work)
 
     def document_ids(self) -> list[UUID]:
         rows = self._conn.execute("SELECT doc_id FROM documents ORDER BY doc_id")
