@@ -137,6 +137,7 @@ export default function App() {
             answer={ws.answerPayload}
             answerStreamText={ws.answerStreamText}
             traceId={ws.answerTraceId}
+            answerQueryClass={ws.answerQueryClass}
             answerRewrittenQuery={ws.answerRewrittenQuery}
             answerTimingsMs={ws.answerTimingsMs}
             answerDegraded={ws.answerDegraded}
@@ -217,6 +218,7 @@ export default function App() {
             searchFunnelExpanded={ws.searchFunnelExpanded}
             onToggleFunnelExpanded={() => ws.setSearchFunnelExpanded((v) => !v)}
             traceId={ws.traceId}
+            searchQueryClass={ws.searchQueryClass}
             searchAbstain={ws.searchAbstain}
             searchAbstainMessage={ws.searchAbstainMessage}
             fragments={ws.fragments}

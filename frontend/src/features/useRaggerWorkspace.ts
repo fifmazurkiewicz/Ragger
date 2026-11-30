@@ -95,6 +95,7 @@ export function useRaggerWorkspace() {
   const [fragments, setFragments] = useState<Fragment[]>([]);
   const [searchStages, setSearchStages] = useState<StageEvent[]>([]);
   const [traceId, setTraceId] = useState<string | null>(null);
+  const [searchQueryClass, setSearchQueryClass] = useState("retrieve");
   const [searchAbstain, setSearchAbstain] = useState(false);
   const [searchAbstainMessage, setSearchAbstainMessage] = useState<
     string | null
@@ -121,6 +122,7 @@ export function useRaggerWorkspace() {
     null,
   );
   const [answerTraceId, setAnswerTraceId] = useState<string | null>(null);
+  const [answerQueryClass, setAnswerQueryClass] = useState("retrieve");
   const [answerPhase, setAnswerPhase] = useState<AnswerPhase>("idle");
   const [answerStreamText, setAnswerStreamText] = useState("");
   const [answerRewrittenQuery, setAnswerRewrittenQuery] = useState<
@@ -675,6 +677,7 @@ export function useRaggerWorkspace() {
     setSearchDegraded([]);
     setSearchResultsAnnounced("");
     setSearchFeedbackVote(null);
+    setSearchQueryClass("retrieve");
     setSearchTrace(null);
     try {
       const scopeDocId =
@@ -694,6 +697,7 @@ export function useRaggerWorkspace() {
       setFragments(data.results);
       setSearchStages(data.stage_events);
       setTraceId(data.trace_id);
+      setSearchQueryClass(data.query_class ?? "retrieve");
       setSearchFeedbackVote(readSearchFeedback(data.trace_id));
       setSearchAbstain(data.abstain);
       setSearchAbstainMessage(data.message ?? null);
@@ -752,6 +756,7 @@ export function useRaggerWorkspace() {
     setAnswerFragments([]);
     setAnswerPayload(null);
     setAnswerTraceId(null);
+    setAnswerQueryClass("retrieve");
     setAnswerStreamText("");
     setAnswerRewrittenQuery(null);
     setAnswerTimingsMs({});
@@ -766,6 +771,7 @@ export function useRaggerWorkspace() {
           onFragments: (payload) => {
             setAnswerFragments(payload.results);
             setAnswerTraceId(payload.trace_id);
+            setAnswerQueryClass(payload.query_class ?? "retrieve");
             setAnswerRewrittenQuery(payload.rewritten_query ?? null);
             setAnswerTimingsMs(payload.timings_ms ?? {});
             setAnswerDegraded(payload.degraded ?? []);
@@ -869,6 +875,8 @@ export function useRaggerWorkspace() {
     fragments,
     searchStages,
     traceId,
+    searchQueryClass,
+    answerQueryClass,
     searchAbstain,
     searchAbstainMessage,
     searchDegraded,

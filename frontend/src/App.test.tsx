@@ -387,6 +387,45 @@ it("stores search thumbs feedback in localStorage (UI-05)", async () => {
   expect(screen.getByText(/Zapisano 👎/)).toBeTruthy();
 });
 
+it("saves golden playground draft after search (UI-05)", async () => {
+  const { readGoldenPlaygroundDrafts } =
+    await import("./features/golden/goldenPlaygroundDraftStorage");
+  const sseBody = [
+    "event: result",
+    'data: {"trace_id":"tr_gold","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_g","doc_id":"doc_g","title":"T","page":2,"text":"Cytat na golden","score":0.9,"source":{"label":"T, s. 2"}}],"timings_ms":{}}',
+    "",
+    "",
+  ].join("\n");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/search") {
+        return Promise.resolve(
+          new Response(sseBody, {
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
+  await screen.findByText(/Dodaj do golden setu/);
+
+  fireEvent.click(screen.getByRole("button", { name: "Zapisz szkic" }));
+  const rows = readGoldenPlaygroundDrafts();
+  expect(rows.some((r) => r.trace_id === "tr_gold")).toBe(true);
+});
+
 it("shows smoke hit@k on Quality tab when report is bundled", async () => {
   stubHealth();
   render(<App />);

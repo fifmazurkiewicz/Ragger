@@ -12,6 +12,7 @@ import { AnswerCitedText } from "../answer/AnswerCitedText";
 import { ANSWER_PHASE_STATUS, type AnswerPhase } from "../answer/answerLabels";
 import { answerSourceAnchorId } from "../answer/answerCitations";
 import { AnswerTurnTimings } from "../answer/AnswerTurnTimings";
+import { GoldenPlaygroundDraftPanel } from "../golden/GoldenPlaygroundDraftPanel";
 
 function formatUpdatedAt(iso: string): string {
   try {
@@ -133,6 +134,7 @@ export function ChatAnswerFeature({
   answer,
   answerStreamText,
   traceId,
+  answerQueryClass,
   answerRewrittenQuery,
   answerTimingsMs,
   answerDegraded,
@@ -157,6 +159,7 @@ export function ChatAnswerFeature({
   answer: AnswerPayload | null;
   answerStreamText: string;
   traceId: string | null;
+  answerQueryClass: string;
   answerRewrittenQuery: string | null;
   answerTimingsMs: Record<string, number>;
   answerDegraded: string[];
@@ -173,6 +176,8 @@ export function ChatAnswerFeature({
 
   const streamingText =
     answerStreamText || answer?.text || (answerBusy ? "" : null);
+  const goldenDraftQuery =
+    pendingQuestion ?? conversationDetail?.items.at(-1)?.question ?? "";
 
   return (
     <section aria-labelledby="chat-heading" className="space-y-4">
@@ -362,6 +367,20 @@ export function ChatAnswerFeature({
                 Sprawdź backend i indeks, potem spróbuj ponownie.
               </p>
             </div>
+          ) : null}
+          {!answerBusy &&
+          traceId &&
+          fragments.length > 0 &&
+          goldenDraftQuery.trim() ? (
+            <GoldenPlaygroundDraftPanel
+              traceId={traceId}
+              query={goldenDraftQuery}
+              queryClass={answerQueryClass}
+              fragments={fragments}
+              source="answer"
+              feedbackVote={null}
+              referenceAnswerHint={streamingText ?? ""}
+            />
           ) : null}
           <ResultsList
             fragments={fragments}
