@@ -17,3 +17,9 @@ Compose check passes. Independent reviewer recheck: Approve; 22 focused tests pa
 Security: ACL remains before providers; only surviving text and query sent;
 SecretStr/redaction QA-24 coverage includes synthetic Cohere key. No retries or
 redirects. No roadmap changes, new dependencies or benchmark calls.
+
+## Post-rebase review
+
+Independent reviewer approved origin/main..52bcb36 after IDX-08 integration.
+31 rerank/Drex tests passed independently; budget/cancellation and both trace
+flags preserved. Full backend 227 passed, 4 optional skips. No new findings.

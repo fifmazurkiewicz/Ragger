@@ -28,3 +28,6 @@
 - Added combined regression: Drex timeout cancels call, then Cohere ranks all
   RRF candidates; without Cohere key both trace flags set and RRF order preserved.
 - Post-rebase full Qdrant suite: 227 passed, 4 optional ingest skipped.
+
+- Post-rebase independent review: Approve, 31 rerank/Drex tests passed.
+- Rebased diagram validate/deliver/check/browser-check pass at 52bcb36.

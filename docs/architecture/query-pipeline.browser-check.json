@@ -6,10 +6,10 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "98b60a4e-293b-4dcf-b6d1-1f2cad81008d",
+  "deliveryReceiptId": "1adfba85-9464-498c-9b8b-5095be23f4e7",
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.html",
-    "sha256": "f238205b7d82c0d87d683a5589293162ceb793566ab48de5c7cbfff308c63f4f",
+    "sha256": "38ebd48faec2124e28a53c69e2b7eb1d2dd1d9d68c8b5a83ab804f459ab97dfe",
     "bytes": 763830
   },
   "state": {
@@ -691,7 +691,7 @@
     "contactSheet": null
   },
   "sidecars": {
-    "directory": "/tmp/idx06-diagram-browser",
+    "directory": "/tmp/idx06-rebased-diagram",
     "receipt": "query-pipeline.browser-check.json",
     "files": []
   }
