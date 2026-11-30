@@ -47,6 +47,8 @@ F17 (2026-11-30): scalone PR #57–#59 — IDX-07 Done (#59), QA-08 Done (#54, U
 
 F18 (2026-11-30): scalony PR #60 — API-10 Done (`parent_section`; pełny tekst sekcji w payloadzie to osobny follow-up).
 
+F19 (2026-11-30): scalony PR #63 — QA-02 Done (loader promptów; podpięty `answer`).
+
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
 | A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |
@@ -159,7 +161,7 @@ Gotowe, gdy: Pytanie w UI daje strumieniowaną odpowiedź z cytatami albo „nie
 | API-08 | „Nie wiem” bez LLM: brak kandydatów po Drex Max albo niski score Cohere; próg na case'ach `must_abstain` | In progress | 👤 claude · MVP · API-02 (Q-25) · 2026-11-30: PR #47 — brak kandydatów ⇒ bez wywołania LLM (zrobione); brak skalibrowanego progu niskiego score Cohere i progu na case'ach `must_abstain` |
 | API-10 | Kontekst LLM: sekcja-rodzic znalezionych chunków (small-to-big), bez sąsiadów; warianty ±1 sąsiad i cały krótki dokument w benchmarku | Done | 👤 claude · MVP · API-02 (D-102) · 2026-11-30: PR #60 scalony (`df74140`) — `parent_section` w kontekście LLM `/v1/answer`, gdy `Fragment.section` ustawione, bez sąsiadów. Follow-up: pełny tekst sekcji w payloadzie; warianty ±1 sąsiad i cały krótki dokument w benchmarku |
 | QA-01 | Langfuse Cloud: logujemy wszystko — trace per zapytanie i rozmowę, span per etap z kandydatami, czasem, kosztem i wersjami promptów | Done | 👤 codex · MVP · IDX-07 (D-31, D-35, D-76) · 2026-11-30: PR #38 scalony (`cbe51f3`) — trace per `/v1/search` z `input` = pytanie i `id` = `X-Trace-Id` (best-effort, D-120); zakres do tej pory: input; spany per etap, koszt i wersje promptów — poza tym przyrostem |
-| QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | 👤 claude · MVP · QA-01 (D-32, D-40) |
+| QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Done | 👤 claude · MVP · QA-01 (D-32, D-40) · 2026-11-30: PR #63 scalony (`292698e`) — `PromptLoader` (repo-first `prompts/*.md`, opcjonalny fetch Langfuse po etykiecie `production`, cache w pamięci, fallback z repo); podpięty `answer`. Poza przyrostem: `drex_noul` (tylko stub w repo, bez podpięcia do Drex) i prompty sędziów |
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | In progress | 👤 cursor · MVP · API-02, IDX-07 · 2026-11-30: PR #40 scalony (`ab60553`) — zakładka Answer: stub `POST /v1/answer`, SSE, `trace_id`; PR #46 scalony (`1d7aecd`) — UX Answer pod SSE (fazy retrieval → generating, ładowanie, panel błędu, gotowość na ramki `token`; backend nadal stub); PR #51 scalony (`c01480f`) — klikalne cytaty `[n]` przewijają do fragmentu źródła; lejek etapów w playgroundzie jeszcze nie |
 | UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | In progress | 👤 cursor · MVP · UI-03, QA-01 · 2026-11-30: PR #43 scalony (`73c7fa0`) — 👍/👎 w Search, zapis tylko w `localStorage`; brak „dodaj do golden setu” i linku do trace'u w Langfuse |
 | OPS-01 | Sentry: błędy serwisu i niedostępność OpenRoutera/Qdranta; test braku treści zapytań i dokumentów w eventach | Out of scope | 👤 codex · SH-05 (D-42) · 2026-11-30: decyzja właściciela — Sentry poza zakresem; PR #10 zamknięty bez scalenia. Brak monitoringu błędów = jawna luka gotowości produkcyjnej |
