@@ -8,6 +8,46 @@ info:
 security: []
 paths:
   /v1/documents:
+    get:
+      operationId: listDocuments
+      description: Katalog lokalnego właściciela; bez domyślnie pozycji w koszu.
+      parameters:
+      - name: include_deleted
+        in: query
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                      - document
+                      - ingest_status
+                      - job_id
+                      properties:
+                        document:
+                          $ref: search.openapi.yaml#/components/schemas/Document
+                        ingest_status:
+                          type:
+                          - string
+                          - 'null'
+                        job_id:
+                          type:
+                          - string
+                          - 'null'
+                          format: uuid
+        '422': *id002
     post:
       operationId: uploadDocuments
       description: 202 również gdy wszystkie rejected. Jeden job na przyjęty PDF;
@@ -151,6 +191,38 @@ paths:
         '404': *id002
         '422': *id002
   /v1/documents/{doc_id}:
+    get:
+      operationId: getDocument
+      description: Metadane dokumentu i status ostatniego jobu ingestu.
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - document
+                - ingest_status
+                - job_id
+                properties:
+                  document:
+                    $ref: search.openapi.yaml#/components/schemas/Document
+                  ingest_status:
+                    type:
+                    - string
+                    - 'null'
+                  job_id:
+                    type:
+                    - string
+                    - 'null'
+                    format: uuid
+        '404': *id002
     delete:
       operationId: deleteDocument
       description: Bez purge — kosz (deleted_at, searchable=false w indeksie). purge=true

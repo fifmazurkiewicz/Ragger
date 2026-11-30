@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
-from ragger.contracts.ingest import IngestJobTrace, JobStatus
+from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
 from ragger.db.migrations import migrate
 
 LOCAL_OWNER = "local"
@@ -248,6 +248,36 @@ class IngestStore:
         ).fetchall()
         return [UUID(r["doc_id"]) for r in rows]
 
+    def get_document(self, doc_id: UUID, owner_id: str) -> Document | None:
+        row = self._conn.execute(
+            "SELECT * FROM documents WHERE doc_id = ? AND owner_id = ?",
+            (str(doc_id), owner_id),
+        ).fetchone()
+        return None if row is None else _row_to_document(row)
+
+    def list_documents(
+        self, owner_id: str, *, include_deleted: bool = False
+    ) -> list[Document]:
+        if include_deleted:
+            rows = self._conn.execute(
+                """
+                SELECT * FROM documents
+                WHERE owner_id = ?
+                ORDER BY created_at DESC, doc_id
+                """,
+                (owner_id,),
+            ).fetchall()
+        else:
+            rows = self._conn.execute(
+                """
+                SELECT * FROM documents
+                WHERE owner_id = ? AND deleted_at IS NULL
+                ORDER BY created_at DESC, doc_id
+                """,
+                (owner_id,),
+            ).fetchall()
+        return [_row_to_document(r) for r in rows]
+
     def document_ids(self) -> list[UUID]:
         rows = self._conn.execute("SELECT doc_id FROM documents ORDER BY doc_id")
         return [UUID(r["doc_id"]) for r in rows.fetchall()]
@@ -385,6 +415,22 @@ class IngestStore:
             except Exception:
                 self._conn.rollback()
                 raise
+
+
+def _row_to_document(row: sqlite3.Row) -> Document:
+    deleted_raw = row["deleted_at"] if "deleted_at" in row.keys() else None
+    deleted_at = None if deleted_raw is None else _parse_iso(str(deleted_raw))
+    return Document(
+        doc_id=UUID(row["doc_id"]),
+        filename=str(row["filename"]),
+        title=str(row["title"]),
+        content_hash=str(row["content_hash"]),
+        owner_id=str(row["owner_id"]),
+        group_ids=list(json.loads(row["group_ids"])),
+        storage_key=str(row["storage_key"]),
+        created_at=_parse_iso(str(row["created_at"])),
+        deleted_at=deleted_at,
+    )
 
 
 def _row_to_status(row: sqlite3.Row) -> JobStatus:
