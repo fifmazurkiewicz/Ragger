@@ -1,4 +1,4 @@
-"""API-02: SSE retrieval placeholder; generation remains unimplemented."""
+"""API-02: authorized fragments, grounded answer or explicit abstention."""
 
 import json
 from collections.abc import AsyncIterator
@@ -6,7 +6,8 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 
-from ragger.contracts.search import Error, SearchRequest
+from ragger.answer_llm import AnswerPayload
+from ragger.contracts.search import Error, Fragment, SearchRequest
 from ragger.search_api import PrincipalDep, SearchRoute, search
 
 router = APIRouter(prefix="/v1", tags=["answer"], route_class=SearchRoute)
@@ -18,7 +19,7 @@ router = APIRouter(prefix="/v1", tags=["answer"], route_class=SearchRoute)
     response_class=StreamingResponse,
     responses={
         200: {
-            "description": "Stub SSE: fragments, answer (abstain/stub=true), done.",
+            "description": "SSE: fragments, answer with sources or abstention, done.",
             "content": {"text/event-stream": {"schema": {"type": "string"}}},
         },
         400: {"model": Error},
@@ -41,12 +42,18 @@ async def answer(
     trace_id = payload["trace_id"]
 
     async def stream() -> AsyncIterator[str]:
-        for name, data in (
-            ("fragments", payload),
-            ("answer", {"text": "Nie wiem.", "abstain": True, "stub": True}),
-            ("done", {"trace_id": trace_id}),
-        ):
-            yield f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+        yield f"event: fragments\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+        generator = getattr(request.app.state, "answer_generator", None)
+        fragments = [Fragment.model_validate(f) for f in payload["results"]]
+        result = AnswerPayload()
+        if fragments:
+            result = (
+                await generator.generate(body.query, fragments)
+                if generator is not None
+                else AnswerPayload(degraded=["answer_unavailable"])
+            )
+        yield f"event: answer\ndata: {result.model_dump_json()}\n\n"
+        yield f"event: done\ndata: {json.dumps({'trace_id': trace_id})}\n\n"
 
     return StreamingResponse(
         stream(),

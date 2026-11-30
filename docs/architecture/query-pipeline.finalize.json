@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "dataflow",
   "quality": "showcase",
-  "startedAt": "2026-11-30T11:16:32.308Z",
+  "startedAt": "2026-11-30T11:54:06.950Z",
   "specification": {
     "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.dataflow.json",
-    "sha256": "e87110424efa0372413b92a13762e004bff9fbe919c04fba92b9a3ee48bdd00d",
-    "bytes": 7086
+    "sha256": "b8a8afca838760921ce8f512a0f73dc4b72bb7b796b1b1f36592e3b01d6ca046",
+    "bytes": 7325
   },
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.html",
-    "sha256": "38ebd48faec2124e28a53c69e2b7eb1d2dd1d9d68c8b5a83ab804f459ab97dfe",
-    "bytes": 763830
+    "sha256": "74342b09524b88e2601caed57922574853560fdd215eb822623fc6823909b7ad",
+    "bytes": 764007
   },
   "stages": {
     "validate": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "e87110424efa0372413b92a13762e004bff9fbe919c04fba92b9a3ee48bdd00d",
-          "bytes": 7086
+          "sha256": "b8a8afca838760921ce8f512a0f73dc4b72bb7b796b1b1f36592e3b01d6ca046",
+          "bytes": 7325
         },
         "validation": {
           "checksPassed": 9,
@@ -56,7 +56,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 353,
+      "durationMs": 478,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
@@ -72,19 +72,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "1adfba85-9464-498c-9b8b-5095be23f4e7",
+        "receiptId": "8e39e935-3e41-46c7-bf6f-6ed6d587fdfc",
         "ok": true,
         "command": "deliver",
         "type": "dataflow",
         "input": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.dataflow.json",
         "output": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.html",
         "specification": {
-          "sha256": "e87110424efa0372413b92a13762e004bff9fbe919c04fba92b9a3ee48bdd00d",
-          "bytes": 7086
+          "sha256": "b8a8afca838760921ce8f512a0f73dc4b72bb7b796b1b1f36592e3b01d6ca046",
+          "bytes": 7325
         },
         "artifact": {
-          "sha256": "38ebd48faec2124e28a53c69e2b7eb1d2dd1d9d68c8b5a83ab804f459ab97dfe",
-          "bytes": 763830
+          "sha256": "74342b09524b88e2601caed57922574853560fdd215eb822623fc6823909b7ad",
+          "bytes": 764007
         },
         "validation": {
           "checksPassed": 9,
@@ -97,8 +97,8 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/fifmazurkiewicz/Ragger",
-          "revision": "52bcb36c9855d4fbc2a8d123e961046bacb81b38",
-          "references": 10,
+          "revision": "07132ae37063dc9d556aaaa99aff9b18f6c26529",
+          "references": 11,
           "linkMode": "local-only"
         },
         "update": {
@@ -117,7 +117,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 117,
+      "durationMs": 121,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
@@ -129,8 +129,8 @@
         "ok": true,
         "file": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.html",
         "artifact": {
-          "sha256": "38ebd48faec2124e28a53c69e2b7eb1d2dd1d9d68c8b5a83ab804f459ab97dfe",
-          "bytes": 763830
+          "sha256": "74342b09524b88e2601caed57922574853560fdd215eb822623fc6823909b7ad",
+          "bytes": 764007
         },
         "checks": [
           {
@@ -247,13 +247,13 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "1adfba85-9464-498c-9b8b-5095be23f4e7"
+        "deliveryReceiptId": "8e39e935-3e41-46c7-bf6f-6ed6d587fdfc"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1011,
+      "durationMs": 1031,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
@@ -262,7 +262,7 @@
         "--json",
         "--require-provenance",
         "--out-dir",
-        "/tmp/idx06-rebased-diagram"
+        "/tmp/f11-answer-diagram"
       ],
       "execution": "in-process",
       "receipt": {
@@ -273,11 +273,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "1adfba85-9464-498c-9b8b-5095be23f4e7",
+        "deliveryReceiptId": "8e39e935-3e41-46c7-bf6f-6ed6d587fdfc",
         "artifact": {
           "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.html",
-          "sha256": "38ebd48faec2124e28a53c69e2b7eb1d2dd1d9d68c8b5a83ab804f459ab97dfe",
-          "bytes": 763830
+          "sha256": "74342b09524b88e2601caed57922574853560fdd215eb822623fc6823909b7ad",
+          "bytes": 764007
         },
         "state": {
           "detail": "read",
@@ -958,7 +958,7 @@
           "contactSheet": null
         },
         "sidecars": {
-          "directory": "/tmp/idx06-rebased-diagram",
+          "directory": "/tmp/f11-answer-diagram",
           "receipt": "query-pipeline.browser-check.json",
           "files": []
         }
@@ -967,13 +967,13 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/tmp/idx06-rebased-diagram/query-pipeline.finalize.json",
-    "summaryReceipt": "/tmp/idx06-rebased-diagram/query-pipeline.finalize-summary.json",
-    "browserCheckReceipt": "/tmp/idx06-rebased-diagram/query-pipeline.browser-check.json"
+    "receipt": "/tmp/f11-answer-diagram/query-pipeline.finalize.json",
+    "summaryReceipt": "/tmp/f11-answer-diagram/query-pipeline.finalize-summary.json",
+    "browserCheckReceipt": "/tmp/f11-answer-diagram/query-pipeline.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-11-30T11:16:33.942Z",
-  "durationMs": 1633,
+  "finishedAt": "2026-11-30T11:54:08.673Z",
+  "durationMs": 1723,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

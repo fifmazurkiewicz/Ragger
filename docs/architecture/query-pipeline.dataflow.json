@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "Ragger — pipeline zapytania (IDX-06 + plan R2–R6)",
+    "title": "Ragger — pipeline zapytania (answer LLM + plan R6)",
     "output": "docs/architecture/query-pipeline.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "52bcb36c9855d4fbc2a8d123e961046bacb81b38"
+      "revision": "07132ae37063dc9d556aaaa99aff9b18f6c26529"
     },
     "viewBox": [
       1080,
@@ -163,16 +163,22 @@
       "id": "answer",
       "type": "cloud",
       "label": "/v1/answer",
-      "sublabel": "gemini-3.8-flash · [n]",
+      "sublabel": "Gemini · cytaty [n]",
       "stage": 4,
       "row": 0,
-      "tag": "R2",
+      "tag": "API-02",
       "sources": [
         {
-          "path": "docs/quality-vision.md",
-          "line": 19,
-          "end_line": 20,
-          "label": "odpowiedź LLM"
+          "path": "backend/src/ragger/answer_llm.py",
+          "line": 1,
+          "end_line": 118,
+          "label": "Gemini i abstain"
+        },
+        {
+          "path": "backend/src/ragger/answer_api.py",
+          "line": 40,
+          "end_line": 62,
+          "label": "SSE fragments → answer"
         }
       ],
       "width": 130
@@ -318,10 +324,11 @@
     },
     {
       "dot": "violet",
-      "title": "Kontekst LLM (D-102)",
+      "title": "Answer LLM — F11",
       "items": [
-        "Top 5 po Cohere + sekcja-rodzic (small-to-big), bez sąsiadów na start",
-        "Router w R6; do tego czasu każde zapytanie = retrieve"
+        "Top 5 tekstów po ACL; bez kandydatów → Nie wiem bez LLM",
+        "Jedno wywołanie Gemini; błędne cytaty lub awaria → abstain",
+        "Sekcja-rodzic (D-102) i router R6 pozostają planem"
       ]
     }
   ]
