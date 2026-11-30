@@ -408,6 +408,31 @@ describe("searchDocuments", () => {
     expect(requestUrl).toContain("/v1/search?debug=true");
   });
 
+  it("does not send removed include_stages field", async () => {
+    const sse = [
+      "event: result",
+      'data: {"trace_id":"tr_b","query_class":"retrieve","abstain":false,"degraded":[],"results":[],"timings_ms":{}}',
+      "",
+      "",
+    ].join("\n");
+    let requestBody: Record<string, unknown> = {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: RequestInfo, init?: RequestInit) => {
+        requestBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return Promise.resolve(
+          new Response(sse, {
+            status: 200,
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        );
+      }),
+    );
+    await searchDocuments({ query: "ile kosztuje" });
+    expect(requestBody).toEqual({ query: "ile kosztuje", top_k: 5 });
+    expect(requestBody).not.toHaveProperty("include_stages");
+  });
+
   it("throws on stream error frame with trace_id", async () => {
     const sse = [
       "event: error",

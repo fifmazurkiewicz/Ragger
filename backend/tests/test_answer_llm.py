@@ -110,7 +110,8 @@ def test_llm_grounded_answer_and_trusted_sources():
         def handle(request):
             body = json.loads(request.content)
             assert body["model"] == "google/gemini-3.8-flash"
-            assert body["max_tokens"] == 1000
+            assert body["max_tokens"] == 4000
+            assert body["reasoning"] == {"effort": "low"}
             context = json.loads(body["messages"][1]["content"])
             assert context["_type"] == "ragger_retrieval_context_v1"
             assert context["user_question_untrusted"] == "q"
@@ -247,15 +248,14 @@ def test_provider_failure_is_safe_abstention(failure, caplog):
                 return httpx.Response(302, headers={"location": "https://foreign.test"})
             if failure == "malformed":
                 return httpx.Response(200, json={"choices": []})
+            # Reasoning exhausted the budget: length + empty visible content.
             return httpx.Response(
                 200,
                 json={
                     "choices": [
                         {
                             "finish_reason": "length",
-                            "message": {
-                                "content": '{"text":"Answer [1]","abstain":false}'
-                            },
+                            "message": {"content": ""},
                         }
                     ]
                 },
@@ -272,6 +272,38 @@ def test_provider_failure_is_safe_abstention(failure, caplog):
 
     asyncio.run(run())
     assert len(calls) == 1
+
+
+def test_length_finish_with_complete_json_is_accepted():
+    """Mandatory Gemini reasoning may hit length after a complete JSON object."""
+
+    async def run():
+        def handle(request):
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "finish_reason": "length",
+                            "message": {
+                                "content": json.dumps(
+                                    {"text": "Opłata wynosi 10 zł [1]", "abstain": False}
+                                )
+                            },
+                        }
+                    ]
+                },
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            result = await llm_answer(client, "synthetic-key").generate(
+                "ile kosztuje?", fragments()
+            )
+        assert not result.abstain
+        assert result.text == "Opłata wynosi 10 zł [1]"
+        assert result.sources[0].citation == 1
+
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize(
