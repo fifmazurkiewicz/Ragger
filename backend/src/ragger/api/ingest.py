@@ -258,7 +258,8 @@ async def delete_document(
     deleted = state.store.document_deleted_at(doc_id, LOCAL_OWNER)
     if deleted is None:
         raise api_error(500, "error", "trash state inconsistent")
-    return TrashDocumentResponse(doc_id=doc_id, deleted_at=deleted.isoformat().replace("+00:00", "Z"))
+    deleted_at = deleted.isoformat().replace("+00:00", "Z")
+    return TrashDocumentResponse(doc_id=doc_id, deleted_at=deleted_at)
 
 
 @router.post("/documents/{doc_id}/restore")
@@ -271,8 +272,12 @@ async def restore_trashed_document(
     except LookupError:
         raise api_error(404, "not_found", "document not found") from None
     except ValueError:
-        raise api_error(409, "document_not_in_trash", "document is not in trash") from None
-    return JSONResponse(status_code=200, content={"doc_id": str(doc_id), "restored": True})
+        raise api_error(
+            409, "document_not_in_trash", "document is not in trash"
+        ) from None
+    return JSONResponse(
+        status_code=200, content={"doc_id": str(doc_id), "restored": True}
+    )
 
 
 @router.get("/documents/{doc_id}/chunks")

@@ -21,13 +21,13 @@ from ragger.api.ingest import (
     validation_exception_handler,
 )
 from ragger.app_state import build_state
-from ragger.ingest.trash import purge_expired_trash
 from ragger.auth.keys import ApiKeyService
 from ragger.bm25 import PolishBM25
 from ragger.config import Settings
 from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
+from ragger.ingest.trash import purge_expired_trash
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
 from ragger.prompt_loader import PromptLoader
