@@ -32,6 +32,16 @@ router = APIRouter(prefix="/v1", tags=["answer"], route_class=SearchRoute)
 async def answer(
     body: SearchRequest, request: Request, principal: PrincipalDep
 ) -> Response:
+    # API-09: a follow-up is rewritten into a standalone question (fallback: as sent);
+    # retrieval and the answer then use that question, not the raw history.
+    rewriter = getattr(request.app.state, "question_rewriter", None)
+    if body.history:
+        question = (
+            await rewriter.rewrite(body.query, body.history)
+            if rewriter is not None
+            else body.query
+        )
+        body = body.model_copy(update={"query": question, "history": []})
     # Reuse the complete authenticated/scoped search path, including safe failures.
     retrieval = await search(
         body, request, principal, accept="application/json", debug=False
