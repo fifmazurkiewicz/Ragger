@@ -46,8 +46,9 @@ Wąskie przyrosty R0/R3 scalone na `main`; pełny benchmark QA-22 wciąż robi w
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
 | A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |
-| B | Admin UI: aplikacje → grupy, tworzenie grup i pierwszego klucza (frontend) | Done | PR #20; backend `/v1/admin/*` nie jest jeszcze zamontowany — UI pokazuje to jawnie (kontrakt `docs/api/admin.openapi.yaml`) |
+| B | Admin UI: aplikacje → grupy, tworzenie grup i pierwszego klucza (frontend) | Done | PR #20 (UI) + PR #22 (backend `/v1/admin/*` zamontowany, kontrakt `docs/api/admin.openapi.yaml`) |
 | C | Korpus + ACL: `ragger-admin seed simplybot`, `corpus grant`, smoke SimplyBota | Done | PR #18, `docs/development.md` |
+| D | Logowanie admina: `ADMIN_LOGIN`/`ADMIN_PASSWORD` + session cookie (zastępuje `RAGGER_DEV_ADMIN_SESSION`); śledzenie: Langfuse Cloud. Sentry poza zakresem tej fazy (brak monitoringu = luka gotowości produkcyjnej) | Planned | implementacja w toku poza tym PR-em docs |
 
 Uruchomienie seedu SimplyBota i Admin UI: `docs/development.md` → „Korpus i ACL SimplyBota” oraz „Admin UI”.
 
