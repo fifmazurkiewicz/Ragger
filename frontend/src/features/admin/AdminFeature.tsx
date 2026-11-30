@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { AdminLoginPanel } from "./AdminLoginPanel";
 import { useAdminWorkspace } from "./useAdminWorkspace";
 
 export function AdminFeature() {
@@ -6,8 +7,50 @@ export function AdminFeature() {
   const newGroupId = useId();
   const newAppId = useId();
 
+  if (ws.sessionState === "checking" || ws.loading) {
+    return (
+      <p className="text-sm text-slate-600" role="status">
+        Sprawdzanie sesji administratora…
+      </p>
+    );
+  }
+
+  if (ws.sessionState === "login_required") {
+    return (
+      <AdminLoginPanel
+        busy={ws.loginBusy}
+        error={ws.loginError}
+        onSubmit={(login, password) => void ws.submitLogin(login, password)}
+      />
+    );
+  }
+
+  if (ws.sessionState === "unavailable" && ws.error) {
+    return (
+      <p
+        className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950"
+        role="alert"
+      >
+        {ws.error}
+      </p>
+    );
+  }
+
   return (
     <div className="grid gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-slate-600" role="status">
+          Zalogowano jako administrator (sesja w cookie).
+        </p>
+        <button
+          type="button"
+          className="min-h-11 rounded-lg border border-slate-300 px-4 text-sm font-medium hover:bg-slate-50"
+          disabled={ws.saveBusy}
+          onClick={() => void ws.logout()}
+        >
+          Wyloguj
+        </button>
+      </div>
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-medium">Aplikacje i grupy ACL</h2>
         <p className="mt-1 text-sm text-slate-600">

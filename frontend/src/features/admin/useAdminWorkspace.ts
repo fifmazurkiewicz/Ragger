@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  adminLogin,
+  adminLogout,
   createAdminGroup,
   createAdminKey,
   describeAdminHttpError,
@@ -16,10 +18,17 @@ import type {
   AdminKeyInfo,
 } from "../../api/adminTypes";
 
+export type AdminSessionState =
+  "checking" | "authenticated" | "login_required" | "unavailable";
+
 export function useAdminWorkspace() {
   const abortRef = useRef<AbortController | null>(null);
+  const [sessionState, setSessionState] =
+    useState<AdminSessionState>("checking");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [groups, setGroups] = useState<AdminGroup[]>([]);
   const [applications, setApplications] = useState<AdminApplication[]>([]);
   const [keys, setKeys] = useState<AdminKeyInfo[]>([]);
@@ -37,6 +46,7 @@ export function useAdminWorkspace() {
     abortRef.current = ac;
     setLoading(true);
     setError(null);
+    setLoginError(null);
     try {
       const [g, apps, k] = await Promise.all([
         listAdminGroups(ac.signal),
@@ -47,9 +57,23 @@ export function useAdminWorkspace() {
       setGroups(g);
       setApplications(apps);
       setKeys(k);
+      setSessionState("authenticated");
     } catch (err) {
       if (ac.signal.aborted) return;
       if (err instanceof HttpError) {
+        if (err.status === 401) {
+          setSessionState("login_required");
+          setError(null);
+          setGroups([]);
+          setApplications([]);
+          setKeys([]);
+          return;
+        }
+        if (err.status === 503 && err.body?.error === "admin_not_configured") {
+          setSessionState("unavailable");
+        } else if (err.status === 404 || err.status === 405) {
+          setSessionState("unavailable");
+        }
         setError(describeAdminHttpError(err.status, err.body));
       } else if (err instanceof Error) {
         setError(err.message);
@@ -167,6 +191,48 @@ export function useAdminWorkspace() {
     }
   }, [newGroupName, refresh]);
 
+  const submitLogin = useCallback(
+    async (login: string, password: string) => {
+      setLoginBusy(true);
+      setLoginError(null);
+      try {
+        await adminLogin(login, password);
+        setSessionState("authenticated");
+        await refresh();
+      } catch (err) {
+        setLoginError(
+          err instanceof HttpError
+            ? describeAdminHttpError(err.status, err.body)
+            : err instanceof Error
+              ? err.message
+              : "Logowanie nie powiodło się.",
+        );
+      } finally {
+        setLoginBusy(false);
+      }
+    },
+    [refresh],
+  );
+
+  const logout = useCallback(async () => {
+    setSaveBusy(true);
+    setLoginError(null);
+    try {
+      await adminLogout();
+    } catch {
+      /* cookie może być już skasowane */
+    } finally {
+      setSaveBusy(false);
+      setSessionState("login_required");
+      setGroups([]);
+      setApplications([]);
+      setKeys([]);
+      setSelectedApp(null);
+      setIssuedKey(null);
+      setSaveMessage(null);
+    }
+  }, []);
+
   const bootstrapApplication = useCallback(async () => {
     const app = newAppName.trim();
     if (!app || draftGroupIds.length === 0) {
@@ -199,6 +265,11 @@ export function useAdminWorkspace() {
   }, [draftGroupIds, newAppName, refresh, selectApplication]);
 
   return {
+    sessionState,
+    loginBusy,
+    loginError,
+    submitLogin,
+    logout,
     loading,
     error,
     groups,
