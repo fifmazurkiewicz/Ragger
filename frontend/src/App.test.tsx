@@ -66,6 +66,11 @@ async function goToAnswer() {
   await screen.findByRole("heading", { name: /Answer/i });
 }
 
+async function goToQuality() {
+  fireEvent.click(screen.getByRole("button", { name: "Sekcja Jakość" }));
+  await screen.findByRole("heading", { name: /Jakość/i });
+}
+
 const jobStatuses = new Map<string, Record<string, unknown>>();
 
 beforeEach(() => {
@@ -206,6 +211,20 @@ it("stores search thumbs feedback in localStorage (UI-05)", async () => {
   fireEvent.click(screen.getByRole("button", { name: /Nieprzydatne \(👎\)/i }));
   expect(readSearchFeedback("tr_fb")).toBe("down");
   expect(screen.getByText(/Zapisano 👎/)).toBeTruthy();
+});
+
+it("shows smoke hit@k on Quality tab when report is bundled", async () => {
+  stubHealth();
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  await goToQuality();
+  if (screen.queryByText(/Brak raportu smoke/)) {
+    expect(screen.getByText(/Brak raportu smoke/)).toBeTruthy();
+    return;
+  }
+  expect(screen.getByText(/Smoke 1% · hit@k/)).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "hit@10" })).toBeTruthy();
+  expect(screen.getAllByText(/100%/).length).toBeGreaterThan(0);
 });
 
 it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {

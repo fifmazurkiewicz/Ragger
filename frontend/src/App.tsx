@@ -5,7 +5,12 @@ import { AnswerFeature } from "./features/answer/AnswerFeature";
 import { SearchFeature } from "./features/search/SearchFeature";
 import { useRaggerWorkspace } from "./features/useRaggerWorkspace";
 import { AppShell } from "./shell/AppShell";
-import { PlaceholderPage } from "./shell/PlaceholderPage";
+import {
+  loadBundledBenchReports,
+  pickLatestSmokeReport,
+} from "./features/quality/selectSmokeReport";
+import { QualityFeature } from "./features/quality/QualityFeature";
+const smokeBenchReport = pickLatestSmokeReport(loadBundledBenchReports());
 
 export default function App() {
   const ws = useRaggerWorkspace();
@@ -81,7 +86,20 @@ export default function App() {
       );
       break;
     case "quality":
-      main = <PlaceholderPage nav="quality" />;
+      main = (
+        <>
+          <header className="mb-6 border-b border-slate-200 pb-4">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Jakość · smoke bench
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              UI-06 (cienki): hit@k z ostatniego raportu{" "}
+              <code className="text-xs">golden-smoke-1pct</code> w repo.
+            </p>
+          </header>
+          <QualityFeature report={smokeBenchReport} />
+        </>
+      );
       break;
     case "admin":
       main = (

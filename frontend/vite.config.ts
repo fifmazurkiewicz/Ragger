@@ -1,4 +1,8 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { mockApiPlugin } from "./vite/mockApiPlugin";
@@ -11,6 +15,7 @@ const useMockApi = process.env.VITE_MOCK_API === "1";
 export default defineConfig({
   plugins: [react(), tailwindcss(), ...(useMockApi ? [mockApiPlugin()] : [])],
   server: {
+    fs: { allow: [path.resolve(rootDir, "..")] },
     port: 5173,
     strictPort: true,
     proxy: {
