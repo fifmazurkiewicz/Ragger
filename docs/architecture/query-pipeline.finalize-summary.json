@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.dataflow.json",
-    "sha256": "e87110424efa0372413b92a13762e004bff9fbe919c04fba92b9a3ee48bdd00d",
-    "bytes": 7086
+    "sha256": "b8a8afca838760921ce8f512a0f73dc4b72bb7b796b1b1f36592e3b01d6ca046",
+    "bytes": 7325
   },
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.html",
-    "sha256": "38ebd48faec2124e28a53c69e2b7eb1d2dd1d9d68c8b5a83ab804f459ab97dfe",
-    "bytes": 763830
+    "sha256": "74342b09524b88e2601caed57922574853560fdd215eb822623fc6823909b7ad",
+    "bytes": 764007
   },
   "gates": {
     "validate": "pass",
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/tmp/idx06-rebased-diagram/query-pipeline.finalize.json",
-    "summaryReceipt": "/tmp/idx06-rebased-diagram/query-pipeline.finalize-summary.json",
-    "browserCheckReceipt": "/tmp/idx06-rebased-diagram/query-pipeline.browser-check.json"
+    "receipt": "/tmp/f11-answer-diagram/query-pipeline.finalize.json",
+    "summaryReceipt": "/tmp/f11-answer-diagram/query-pipeline.finalize-summary.json",
+    "browserCheckReceipt": "/tmp/f11-answer-diagram/query-pipeline.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,5 +45,5 @@
     "eventKey": "archify@sha256:932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea"
   },
   "visualReview": "not-requested",
-  "durationMs": 1633
+  "durationMs": 1723
 }

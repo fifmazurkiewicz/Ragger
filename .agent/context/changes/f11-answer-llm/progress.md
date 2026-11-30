@@ -13,4 +13,6 @@ Risk scenarios (source: owner request, D-26/D-28/D-66, testing-strategy):
 - Foreign group content reaches LLM (high/medium): route scope denial no-call,
   existing Qdrant ACL integration retained.
 
-Implementation: pending; canonical delivery state follows GitHub PR.
+Implementation complete; 256 backend tests passed, 4 optional ingest skipped.
+Lint/mypy/build and independent review passed. Diagram validated including Chrome.
+Canonical delivery state follows the GitHub PR for feat/f11-abstain.

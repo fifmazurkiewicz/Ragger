@@ -23,3 +23,6 @@ answer_llm.py. Independent review pending.
 Independent reviewer approved; 23 focused tests passed. Added direct max-five and
 multiple/deduplicated source mapping checks afterward. Deliberately removing
 citation validation caused two focused failures; source restored.
+
+Final full backend: 256 passed / 4 optional skips. Diagram validate, deliver, check
+and browser-check passed; no manual visual inspection claimed.
