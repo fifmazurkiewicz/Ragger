@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 from uuid import uuid4
 
 import httpx
@@ -316,6 +317,50 @@ def test_validation_error_does_not_echo_secret(monkeypatch, caplog):
             assert r.status_code == 400
             assert_no_leak(r.text, "validation response")
     assert_no_leak(logs_text(caplog), "validation logs")
+
+
+def test_include_stages_is_rejected_as_invalid_request(caplog):
+    """FE historically sent include_stages; OpenAPI/SearchRequest forbid extras."""
+    from fastapi.testclient import TestClient
+    from pydantic import ValidationError
+
+    from ragger.contracts.search import SearchRequest
+    from ragger.search import Retrieval
+
+    body = {
+        "query": "ile kosztuje wypłata",
+        "top_k": 5,
+        "include_stages": True,
+    }
+    with pytest.raises(ValidationError) as exc:
+        SearchRequest.model_validate(body)
+    # Prefer logging the detail in tests — production SearchRoute must not echo it.
+    logging.getLogger("test.search_contract").info(
+        "include_stages validation: %s", exc.value.errors()
+    )
+    assert any(e.get("loc") == ("include_stages",) for e in exc.value.errors())
+
+    class Empty:
+        async def retrieve(self, *args):
+            return Retrieval([], [], [])
+
+    app = FastAPI()
+    app.include_router(router)
+    app.dependency_overrides[get_principal] = lambda: Principal(
+        owner_id="local", group_ids=()
+    )
+    with TestClient(app) as api:
+        api.app.state.search = Empty()
+        rejected = api.post("/v1/search", json=body)
+        aligned = api.post(
+            "/v1/search",
+            json={"query": "ile kosztuje wypłata", "top_k": 5},
+        )
+    assert rejected.status_code == 400
+    assert rejected.json()["error"] == "invalid_request"
+    assert "include_stages" not in rejected.text
+    assert aligned.status_code == 200
+    assert aligned.json()["results"] == []
 
 
 def test_runtime_matches_search_contract_required_fields_and_bounds():

@@ -485,7 +485,6 @@ export async function searchDocuments(
     },
     body: JSON.stringify({
       top_k: 5,
-      include_stages: true,
       ...body,
     }),
     signal: options?.signal,

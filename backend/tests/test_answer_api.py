@@ -171,6 +171,70 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
         assert timings["drex"] == events[0][1]["timings_ms"]["drex"]
 
 
+def test_answer_with_evidence_accepts_length_finish_json(authenticated):
+    """Retrieval hits must become a grounded answer even if Gemini hits length."""
+    import asyncio
+    import json
+
+    import httpx
+    from test_drex import candidate
+
+    from ragger.answer_llm import OpenRouterAnswer
+    from ragger.config import Settings
+    from ragger.prompt_loader import PromptLoader
+    from ragger.search import Retrieval
+
+    client, _, key, _ = authenticated
+    hit = candidate("alice").point
+
+    class Pipeline:
+        async def retrieve(self, *args):
+            return Retrieval([hit], [], [])
+
+    def handle(request):
+        body = json.loads(request.content)
+        assert body["max_tokens"] == 4000
+        assert body["reasoning"] == {"effort": "low"}
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "finish_reason": "length",
+                        "message": {
+                            "content": json.dumps(
+                                {"text": "Treść z dokumentu [1]", "abstain": False}
+                            )
+                        },
+                    }
+                ]
+            },
+        )
+
+    provider = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+    client.app.state.search = Pipeline()
+    client.app.state.answer_generator = OpenRouterAnswer(
+        provider,
+        "synthetic-key",
+        prompt_loader=PromptLoader(Settings(), provider),
+    )
+    client.app.state.ragger.settings = client.app.state.ragger.settings.model_copy(
+        update={"answer_min_rerank_score": None}
+    )
+    response = client.post(
+        "/v1/answer",
+        json={"query": "ile kosztuje?"},
+        headers={"Authorization": f"Bearer {key.key}"},
+    )
+    asyncio.run(provider.aclose())
+    events = frames(response.text)
+    assert len(events[0][1]["results"]) == 1
+    answer = events[1][1]
+    assert answer["abstain"] is False
+    assert answer["text"] == "Treść z dokumentu [1]"
+    assert answer["sources"][0]["chunk_id"] == str(hit.id)
+
+
 def test_answer_stream_exposes_generation_timings(authenticated):
     import asyncio
     import json

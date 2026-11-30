@@ -15,7 +15,6 @@ export type SearchRequest = {
   query: string;
   scope?: { group_ids?: string[]; doc_ids?: string[] };
   top_k?: number;
-  include_stages?: boolean;
   history?: HistoryTurn[];
 };
 
