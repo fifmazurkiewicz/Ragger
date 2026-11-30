@@ -16,6 +16,25 @@ MODEL = "google/gemini-3.8-flash"
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 ANSWER_PROMPT_NAME = "answer"
 
+# ING-06: a hostile document can make the model emit a markdown image or link whose URL
+# carries data out (the client fetches it when rendering). Sources are attributed by the
+# server, so the answer text never needs scheme-based links or images.
+_SCHEME = r"(?:[A-Za-z][A-Za-z0-9+.\-]*:|//|www\.)"
+_MD_IMAGE = re.compile(rf"!\[[^\]]*\]\(\s*{_SCHEME}[^)]*\)")
+_MD_LINK = re.compile(rf"\[([^\]]*)\]\(\s*{_SCHEME}[^)]*\)")
+_HTML_IMG = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+
+
+def neutralize_links(text: str) -> str:
+    """Drop markdown/HTML images; reduce `[label](scheme:...)` to its label.
+
+    `[1]` citations survive, also when the model glued a URL to them. Plain text and
+    parentheses after a citation, e.g. `[1](zob. tabela)`, are left alone."""
+    text = _HTML_IMG.sub("", _MD_IMAGE.sub("", text))
+    return _MD_LINK.sub(
+        lambda m: f"[{m.group(1)}]" if m.group(1).isdigit() else m.group(1), text
+    ).strip()
+
 
 class GeneratedAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
@@ -120,8 +139,11 @@ class OpenRouterAnswer:
                 raise ValueError("invalid citations")
         except (ValueError, KeyError, IndexError, TypeError):
             return AnswerPayload(degraded=["answer_invalid"])
+        text = neutralize_links(answer.text)
+        if not text:
+            return AnswerPayload(degraded=["answer_invalid"])
         return AnswerPayload(
-            text=answer.text,
+            text=text,
             abstain=False,
             sources=[
                 AnswerSource(
