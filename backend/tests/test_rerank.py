@@ -230,3 +230,76 @@ def test_api_reranks_only_drex_survivors(sse, key, top_k):
         assert data["results"][0]["score"] == 0.9
         assert data["results"][0]["stages"]["rrf"]["score"] != 0.9
         assert data["results"][0]["stages"]["rerank"] == {"rank": 1, "score": 0.9}
+
+
+@pytest.mark.parametrize("key", ["", "synthetic"])
+def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
+    from ragger.contracts.search import SearchRequest
+    from ragger.drex import OpenRouterDrexNoul
+    from ragger.qdrant import Principal
+    from ragger.search import Retrieval
+    from ragger.search_api import search_events
+
+    monkeypatch.setattr("ragger.drex.DREX_BUDGET_MS", 1)
+    items = [candidate(str(i)) for i in range(8)]
+    calls = []
+    cancelled = []
+
+    async def handle(request):
+        body = json.loads(request.content)
+        if "questions" in body:
+            try:
+                await asyncio.sleep(1)
+            except asyncio.CancelledError:
+                cancelled.append(True)
+                raise
+        calls.append(body)
+        assert len(body["documents"]) == 8
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {"index": i, "relevance_score": score}
+                    for i, score in zip(
+                        [7, 6, 5, 4, 3], [0.9, 0.8, 0.7, 0.6, 0.5], strict=True
+                    )
+                ]
+            },
+        )
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+
+            class Pipeline:
+                drex = OpenRouterDrexNoul(client, "synthetic")
+                reranker = CohereRerank(client, key)
+
+                async def retrieve(self, *args):
+                    return Retrieval([c.point for c in items], [], [])
+
+            events = [
+                event
+                async for event in search_events(
+                    Pipeline(),
+                    SearchRequest(query="q"),
+                    Principal(owner_id="alice", group_ids=()),
+                    None,
+                    "trace",
+                    True,
+                )
+            ]
+        result = events[-1][1].model_dump()
+        assert events[-1][0] == "result"
+        assert result["trace"]["drex_skipped"] is True
+        assert result["trace"]["rerank_skipped"] is (not bool(key))
+        assert result["degraded"] == (
+            ["drex_skipped"] if key else ["drex_skipped", "rerank_skipped"]
+        )
+        expected = [7, 6, 5, 4, 3] if key else [0, 1, 2, 3, 4]
+        assert [r["chunk_id"] for r in result["results"]] == [
+            items[i].chunk_id for i in expected
+        ]
+
+    asyncio.run(run())
+    assert cancelled == [True]
+    assert len(calls) == bool(key)

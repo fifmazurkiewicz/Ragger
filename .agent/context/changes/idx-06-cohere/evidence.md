@@ -22,3 +22,9 @@
 
 - Final full backend: 224 passed, 4 optional ingest skipped; ruff lint/format and
   mypy clean. Independent reviewer approved; 22 focused tests passed.
+
+- Rebased on origin/main 98b27ee after owner instruction. Preserved IDX-08
+  asyncio.wait_for 900 ms and trace.drex_skipped, alongside Cohere fallback.
+- Added combined regression: Drex timeout cancels call, then Cohere ranks all
+  RRF candidates; without Cohere key both trace flags set and RRF order preserved.
+- Post-rebase full Qdrant suite: 227 passed, 4 optional ingest skipped.

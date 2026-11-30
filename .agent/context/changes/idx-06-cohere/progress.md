@@ -1,7 +1,7 @@
 # IDX-06 progress
 
-Owner design approved. Branch feat/f3-cohere-rerank from origin/main with IDX-05
-33aa50a integrated. Implementation, contract, setup and diagram complete.
-Independent review approved after REV-001 Compose fix. Full backend: 224 passed,
-4 optional ingest skips; ruff, mypy and build green. Paid benchmark not run.
-Roadmap unchanged. Next: PR, CI, merge and main CI verification.
+Owner approved IDX-06 and rebase on origin/main. Rebase includes IDX-05 and IDX-08
+(budget Drex 900 ms), with Cohere and both fallback traces preserved. Independent
+review approved original implementation after REV-001 Compose fix; rebase review
+pending. Backend after rebase: 227 passed, 4 optional ingest skips. No roadmap
+edits or paid/full benchmark. Next: force-with-lease push, CI, merge and main CI.

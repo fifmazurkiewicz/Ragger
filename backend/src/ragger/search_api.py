@@ -192,7 +192,9 @@ async def search_events(
                     ),
                 )
             )
-        degraded: list[Literal["embedding_unavailable", "drex_skipped", "rerank_skipped"]] = []
+        degraded: list[
+            Literal["embedding_unavailable", "drex_skipped", "rerank_skipped"]
+        ] = []
         if "embedding_unavailable" in retrieval.degraded:
             degraded.append("embedding_unavailable")
         if drex_result.skipped and drex is not None:
