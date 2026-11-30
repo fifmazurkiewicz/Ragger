@@ -210,3 +210,29 @@ export type RestoreDocumentResponse = {
   doc_id: string;
   restored: boolean;
 };
+
+export type IngestStage = "parsing" | "chunking" | "indexing";
+
+export type IngestStepMetrics = {
+  pages?: number | null;
+  tables?: number | null;
+  chunks?: number | null;
+};
+
+export type IngestStepRecord = {
+  stage: IngestStage;
+  duration_ms: number;
+  metrics: IngestStepMetrics;
+  warnings: string[];
+};
+
+export type IngestJobTrace = {
+  steps: IngestStepRecord[];
+};
+
+export type DocumentIngestResponse = {
+  doc_id: string;
+  job_id: string | null;
+  status: string | null;
+  trace: IngestJobTrace | null;
+};

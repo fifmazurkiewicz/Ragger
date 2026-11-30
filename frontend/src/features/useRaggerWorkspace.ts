@@ -4,6 +4,7 @@ import {
   fetchHealth,
   fetchQdrantReady,
   getDocumentChunks,
+  getDocumentIngest,
   HttpError,
   listDocuments,
   restoreDocument,
@@ -15,6 +16,7 @@ import {
 import type {
   AnswerPayload,
   DocumentChunk,
+  DocumentIngestResponse,
   DocumentSummary,
   DrexRejectedItem,
   Fragment,
@@ -46,6 +48,8 @@ export function useRaggerWorkspace() {
   const jobUnsubRef = useRef<Map<string, () => void>>(new Map());
   const chunksAbortRef = useRef<AbortController | null>(null);
   const chunksRequestRef = useRef(0);
+  const ingestAbortRef = useRef<AbortController | null>(null);
+  const ingestRequestRef = useRef(0);
   const pendingAutoLoadDocIdRef = useRef<string | null>(null);
 
   const [activeNav, setActiveNav] = useState<AppNavId>("search");
@@ -65,6 +69,12 @@ export function useRaggerWorkspace() {
   const [chunksLoading, setChunksLoading] = useState(false);
   const [chunksError, setChunksError] = useState<string | null>(null);
   const [chunksPendingIngest, setChunksPendingIngest] = useState(false);
+  const [documentIngest, setDocumentIngest] =
+    useState<DocumentIngestResponse | null>(null);
+  const [documentIngestLoading, setDocumentIngestLoading] = useState(false);
+  const [documentIngestError, setDocumentIngestError] = useState<string | null>(
+    null,
+  );
   const [query, setQuery] = useState(
     "ile kosztuje wypłata z bankomatu za granicą",
   );
@@ -197,6 +207,34 @@ export function useRaggerWorkspace() {
     [],
   );
 
+  const loadDocumentIngest = useCallback(async (docId: string) => {
+    ingestAbortRef.current?.abort();
+    const controller = new AbortController();
+    ingestAbortRef.current = controller;
+    const requestId = ++ingestRequestRef.current;
+
+    setDocumentIngestLoading(true);
+    setDocumentIngestError(null);
+    try {
+      const data = await getDocumentIngest(docId, controller.signal);
+      if (requestId !== ingestRequestRef.current) return;
+      setDocumentIngest(data);
+    } catch (error) {
+      if (requestId !== ingestRequestRef.current) return;
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setDocumentIngest(null);
+      setDocumentIngestError(
+        error instanceof Error
+          ? error.message
+          : "Nie udało się pobrać śladu ingestu.",
+      );
+    } finally {
+      if (requestId === ingestRequestRef.current) {
+        setDocumentIngestLoading(false);
+      }
+    }
+  }, []);
+
   const fetchCatalog = useCallback(async () => {
     setCatalogLoading(true);
     setCatalogError(null);
@@ -268,11 +306,16 @@ export function useRaggerWorkspace() {
       setChunksNextOffset(null);
       setChunksError(null);
       setChunksPendingIngest(false);
+      setDocumentIngest(null);
+      setDocumentIngestError(null);
+      setDocumentIngestLoading(false);
+      ingestAbortRef.current?.abort();
       if (completed) {
         void loadChunks(docId, 0, false);
+        void loadDocumentIngest(docId);
       }
     },
-    [catalogItems, loadChunks, uploadRows],
+    [catalogItems, loadChunks, loadDocumentIngest, uploadRows],
   );
 
   const trashCatalogDocument = useCallback(
@@ -288,6 +331,8 @@ export function useRaggerWorkspace() {
           setActiveDocId(null);
           setChunks([]);
           setChunksNextOffset(null);
+          setDocumentIngest(null);
+          setDocumentIngestError(null);
         }
         await refreshCatalog();
       } catch (error) {
@@ -393,7 +438,8 @@ export function useRaggerWorkspace() {
     if (!docId) return;
     pendingAutoLoadDocIdRef.current = null;
     void loadChunks(docId, 0, false);
-  }, [activeDocId, loadChunks]);
+    void loadDocumentIngest(docId);
+  }, [activeDocId, loadChunks, loadDocumentIngest]);
 
   useEffect(() => {
     const unsubs = jobUnsubRef;
@@ -407,6 +453,7 @@ export function useRaggerWorkspace() {
       answerAbort.current?.abort();
       uploadAbort.current?.abort();
       chunksAbortRef.current?.abort();
+      ingestAbortRef.current?.abort();
     };
   }, []);
 
@@ -641,6 +688,9 @@ export function useRaggerWorkspace() {
     chunksLoading,
     chunksError,
     chunksPendingIngest,
+    documentIngest,
+    documentIngestLoading,
+    documentIngestError,
     query,
     setQuery,
     searchBusy,

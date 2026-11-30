@@ -68,6 +68,36 @@ function maybeCatalogList(
   return undefined;
 }
 
+function maybeDocumentIngest(url: string): Response | undefined {
+  const match = url.match(/^\/v1\/documents\/([^/]+)\/ingest$/);
+  if (!match) return undefined;
+  return new Response(
+    JSON.stringify({
+      doc_id: match[1],
+      job_id: "job-ingest",
+      status: "completed",
+      trace: {
+        steps: [
+          {
+            stage: "parsing",
+            duration_ms: 12,
+            metrics: { pages: 1, tables: 0, chunks: null },
+            warnings: [],
+          },
+        ],
+      },
+    }),
+    { status: 200 },
+  );
+}
+
+function maybeDocumentsRead(
+  url: string,
+  init?: RequestInit,
+): Response | undefined {
+  return maybeCatalogList(url, init) ?? maybeDocumentIngest(url);
+}
+
 async function goToDocuments() {
   fireEvent.click(screen.getByRole("button", { name: "Sekcja Dokumenty" }));
   await screen.findByRole("heading", { name: /Dokumenty/i });
@@ -648,7 +678,7 @@ it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
-      const catalog = maybeCatalogList(url, init);
+      const catalog = maybeDocumentsRead(url, init);
       if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("job-1")) {
         return Promise.resolve(ingestEventsResponse(jobStatus));
@@ -712,6 +742,10 @@ it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
     fireEvent.change(input, { target: { files: [file] } });
   });
 
+  expect(await screen.findByText(/Docling/)).toBeTruthy();
+  expect(
+    await screen.findByRole("list", { name: "Lista chunków" }),
+  ).toBeTruthy();
   expect(await screen.findByText("chunk body")).toBeTruthy();
   expect(screen.queryByText(/jeszcze gotowy/i)).toBeNull();
   expect(screen.getAllByRole("progressbar").length).toBeGreaterThan(0);
@@ -745,7 +779,7 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
-      const catalog = maybeCatalogList(url, init);
+      const catalog = maybeDocumentsRead(url, init);
       if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("job-scope")) {
         return Promise.resolve(ingestEventsResponse(jobStatus));
@@ -872,7 +906,7 @@ it("ignores stale chunk response after switching documents", async () => {
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
-      const catalog = maybeCatalogList(url, init);
+      const catalog = maybeDocumentsRead(url, init);
       if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("job-slow")) {
         return Promise.resolve(
@@ -975,7 +1009,7 @@ it("shows per-row stream error on contract SSE error", async () => {
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
-      const catalog = maybeCatalogList(url, init);
+      const catalog = maybeDocumentsRead(url, init);
       if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("j")) {
         return Promise.resolve(
@@ -1041,7 +1075,7 @@ it("shows index_unavailable on failed ingest job", async () => {
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
-      const catalog = maybeCatalogList(url, init);
+      const catalog = maybeDocumentsRead(url, init);
       if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("j")) {
         return Promise.resolve(ingestEventsResponse(failedStatus));
