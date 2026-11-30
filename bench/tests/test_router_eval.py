@@ -14,6 +14,8 @@ from ragger_bench.router_eval import evaluate, load_predictions, load_router_set
 BENCH = Path(__file__).resolve().parents[1]
 DRAFT = BENCH / "golden" / "router-v1.yaml"
 
+REPO_GOLDEN = Path(__file__).resolve().parents[1] / "golden" / "golden-router-smoke.yaml"
+
 
 def write_set(path: Path, rows: list[tuple[str, str]]) -> Path:
     body = "\n".join(f'  - {{id: {i}, query: "pytanie {i}", query_class: {c}}}' for i, c in rows)
@@ -58,7 +60,7 @@ def test_errors_confusion_and_per_class_metrics(tmp_path: Path) -> None:
     router_set = load_router_set(write_set(tmp_path / "s.yaml", rows))
     predictions = {
         "a": "retrieve",
-        "b": "refuse",  # a real question refused: the costly mistake
+        "b": "refuse",
         "c": "refuse",
         "d": "retrieve",
         "e": "clarify",
@@ -116,7 +118,7 @@ def test_cli_exit_code_follows_min_accuracy_and_writes_json(
     predictions.write_text(json.dumps({"a": "retrieve", "b": "retrieve"}))
     out = tmp_path / "report.json"
     base = ["router-eval", str(predictions), "--cases", str(cases), "--json", str(out)]
-    assert main(base) == 0  # no threshold by default
+    assert main(base) == 0
     assert main([*base, "--min-accuracy", "0.9"]) == 1
     assert main([*base, "--min-accuracy", "0.5"]) == 0
     assert json.loads(out.read_text())["accuracy"] == 0.5

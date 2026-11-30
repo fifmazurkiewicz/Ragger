@@ -1,0 +1,13 @@
+version: golden-router-smoke
+status: reviewed
+note: "RT-03 smoke — reguły refuse/clarify/retrieve bez wyszukiwania dowodów."
+cases:
+  - id: router-refuse-greeting
+    query: Cześć!
+    query_class: refuse
+  - id: router-clarify-punct
+    query: "???"
+    query_class: clarify
+  - id: router-retrieve-fee
+    query: Ile kosztuje przelew krajowy?
+    query_class: retrieve

@@ -242,7 +242,39 @@ def cmd_run(args: argparse.Namespace, paths: Paths) -> int:
             f"RRF hit@1={m.get('hit@1', 0):.2%} hit@5={m.get('hit@5', 0):.2%} "
             f"hit@10={m.get('hit@10', 0):.2%}"
         )
+    router = outcome.report.router
+    if router["labeled"]:
+        print(
+            f"Router query_class: {router['correct']}/{router['labeled']} "
+            f"({router['accuracy']:.1%})"
+        )
     return outcome.exit_code
+
+
+def cmd_router(args: argparse.Namespace, paths: Paths) -> int:
+    from .router_probe import run_router_probe, write_probe_report
+
+    golden = Path(args.golden)
+    if not golden.is_absolute():
+        golden = paths.root / golden
+    try:
+        report = run_router_probe(
+            paths,
+            backend_url=args.backend,
+            golden_path=golden,
+            api_key_env=args.api_key_env,
+        )
+    except (RuntimeError, ValueError) as exc:
+        print(f"✗ {exc}", file=sys.stderr)
+        return 1
+    md, js = write_probe_report(report, paths.reports_dir)
+    metrics = report.metrics
+    print(f"Raport: {md}\n        {js}")
+    print(
+        f"Trafność query_class: {metrics['correct']}/{metrics['labeled']} "
+        f"({metrics['accuracy']:.1%})"
+    )
+    return 1 if metrics["mismatches"] or report.failures else 0
 
 
 def cmd_compare(args: argparse.Namespace, _paths: Paths) -> int:
@@ -364,6 +396,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--top-k", type=_positive_int, default=30, help="top_k w /v1/search")
 
+    router = sub.add_parser(
+        "router",
+        help="RT-03 thin: live /v1/search probe (smoke); offline metryki → router-eval",
+    )
+    router.add_argument("--backend", default="http://127.0.0.1:8000")
+    router.add_argument(
+        "--golden",
+        default="golden/golden-router-smoke.yaml",
+        help="plik golden router względem bench/",
+    )
+    router.add_argument(
+        "--api-key-env",
+        default=None,
+        metavar="ZMIENNA",
+        help="nazwa zmiennej środowiskowej z kluczem API (X-API-Key)",
+    )
+
     compare = sub.add_parser("compare", help="offline QA-08: dwa raporty golden-smoke-1pct")
     compare.add_argument("baseline", type=Path)
     compare.add_argument("current", type=Path)
@@ -409,6 +458,7 @@ def main(argv: list[str] | None = None) -> int:
         "review": cmd_review,
         "promote": cmd_promote,
         "run": cmd_run,
+        "router": cmd_router,
         "compare": cmd_compare,
         "router-eval": cmd_router_eval,
     }
