@@ -4,6 +4,7 @@ import {
   getDocumentChunks,
   HttpError,
   MAX_SSE_RECONNECT_ATTEMPTS,
+  answerQuestion,
   searchDocuments,
   uploadDocuments,
   watchJobEvents,
@@ -295,5 +296,76 @@ describe("searchDocuments", () => {
       ),
     );
     await expect(searchDocuments({ query: "q" })).rejects.toThrow(/bez wyniku/);
+  });
+});
+
+describe("answerQuestion", () => {
+  it("parses fragments, answer, and done frames", async () => {
+    const fragments = {
+      trace_id: "tr_x",
+      query_class: "retrieve",
+      abstain: true,
+      degraded: [],
+      results: [],
+      timings_ms: {},
+    };
+    const sse = [
+      "event: fragments",
+      `data: ${JSON.stringify(fragments)}`,
+      "",
+      'event: answer',
+      'data: {"text":"Nie wiem.","abstain":true,"stub":true}',
+      "",
+      'event: done',
+      'data: {"trace_id":"tr_x"}',
+      "",
+      "",
+    ].join("\n");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(sse, {
+            status: 200,
+            headers: {
+              "Content-Type": "text/event-stream",
+              "X-Trace-Id": "tr_x",
+            },
+          }),
+        ),
+      ),
+    );
+    const data = await answerQuestion({ query: "pytanie" });
+    expect(data.trace_id).toBe("tr_x");
+    expect(data.answer).toEqual({
+      text: "Nie wiem.",
+      abstain: true,
+      stub: true,
+    });
+    expect(data.fragments.results).toEqual([]);
+  });
+
+  it("maps index_unavailable to readable message", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: "index_unavailable",
+              trace_id: "tr_503",
+            }),
+            {
+              status: 503,
+              headers: { "Content-Type": "application/json" },
+            },
+          ),
+        ),
+      ),
+    );
+    await expect(answerQuestion({ query: "q" })).rejects.toMatchObject({
+      message: expect.stringMatching(/retrievalu/),
+      status: 503,
+    });
   });
 });

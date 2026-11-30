@@ -57,6 +57,11 @@ async function goToSearch() {
   await screen.findByRole("heading", { name: /Search/i });
 }
 
+async function goToAnswer() {
+  fireEvent.click(screen.getByRole("button", { name: "Sekcja Answer" }));
+  await screen.findByRole("heading", { name: /Answer/i });
+}
+
 const jobStatuses = new Map<string, Record<string, unknown>>();
 
 beforeEach(() => {
@@ -154,6 +159,64 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   expect(screen.getByText(/Jak to znaleziono/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /pokaż lejek/i }));
   expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
+});
+
+it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
+  const fragments = {
+    trace_id: "tr_ans",
+    query_class: "retrieve",
+    abstain: true,
+    degraded: [],
+    results: [],
+    timings_ms: {},
+  };
+  const sseBody = [
+    "event: fragments",
+    `data: ${JSON.stringify(fragments)}`,
+    "",
+    'event: answer',
+    'data: {"text":"Nie wiem.","abstain":true,"stub":true}',
+    "",
+    'event: done',
+    'data: {"trace_id":"tr_ans"}',
+    "",
+    "",
+  ].join("\n");
+
+  const fetchMock = vi.fn((input: RequestInfo, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input.url;
+    if (url === "/health") {
+      return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+    }
+    if (url === "/v1/answer" && init?.method === "POST") {
+      const body = JSON.parse(String(init.body)) as { query: string; top_k: number };
+      expect(body.query).toContain("bankomatu");
+      expect(body.top_k).toBe(5);
+      return Promise.resolve(
+        new Response(sseBody, {
+          headers: {
+            "Content-Type": "text/event-stream",
+            "X-Trace-Id": "tr_ans",
+          },
+        }),
+      );
+    }
+    return Promise.reject(new Error(`unexpected ${url}`));
+  });
+  vi.stubGlobal("fetch", fetchMock);
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  await goToAnswer();
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", {
+      name: /Odpowiedz/i,
+    }),
+  );
+
+  expect(await screen.findByText("Nie wiem.")).toBeTruthy();
+  expect(screen.getByText(/stub API-02/)).toBeTruthy();
+  expect(screen.getByText(/tr_ans/)).toBeTruthy();
 });
 
 it("shows abstain message and degraded flags", async () => {

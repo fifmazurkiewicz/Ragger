@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  answerQuestion,
   fetchHealth,
   fetchQdrantReady,
   getDocumentChunks,
@@ -9,6 +10,7 @@ import {
   watchJobEvents,
 } from "../api/client";
 import type {
+  AnswerPayload,
   DocumentChunk,
   DrexRejectedItem,
   Fragment,
@@ -27,6 +29,7 @@ type QdrantHealth = "loading" | "ok" | "down" | "skipped";
 
 export function useRaggerWorkspace() {
   const searchAbortRef = useRef<AbortController | null>(null);
+  const answerAbortRef = useRef<AbortController | null>(null);
   const uploadAbortRef = useRef<AbortController | null>(null);
   const jobUnsubRef = useRef<Map<string, () => void>>(new Map());
   const chunksAbortRef = useRef<AbortController | null>(null);
@@ -69,6 +72,13 @@ export function useRaggerWorkspace() {
   const [searchMockBanner, setSearchMockBanner] = useState(MOCK_SEARCH_ENABLED);
   const [searchScopeDocOnly, setSearchScopeDocOnly] = useState(false);
   const [searchResultsAnnounced, setSearchResultsAnnounced] = useState("");
+  const [answerBusy, setAnswerBusy] = useState(false);
+  const [answerError, setAnswerError] = useState<string | null>(null);
+  const [answerFragments, setAnswerFragments] = useState<Fragment[]>([]);
+  const [answerPayload, setAnswerPayload] = useState<AnswerPayload | null>(
+    null,
+  );
+  const [answerTraceId, setAnswerTraceId] = useState<string | null>(null);
 
   const activeDocRow = uploadRows.find(
     (r): r is Extract<UploadRow, { kind: "job" }> =>
@@ -245,11 +255,13 @@ export function useRaggerWorkspace() {
   useEffect(() => {
     const unsubs = jobUnsubRef;
     const searchAbort = searchAbortRef;
+    const answerAbort = answerAbortRef;
     const uploadAbort = uploadAbortRef;
     return () => {
       for (const stop of unsubs.current.values()) stop();
       unsubs.current.clear();
       searchAbort.current?.abort();
+      answerAbort.current?.abort();
       uploadAbort.current?.abort();
       chunksAbortRef.current?.abort();
     };
@@ -377,6 +389,34 @@ export function useRaggerWorkspace() {
     searchScopeDocOnly,
   ]);
 
+  const onAnswer = useCallback(async () => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    answerAbortRef.current?.abort();
+    const controller = new AbortController();
+    answerAbortRef.current = controller;
+    setAnswerBusy(true);
+    setAnswerError(null);
+    setAnswerFragments([]);
+    setAnswerPayload(null);
+    setAnswerTraceId(null);
+    try {
+      const data = await answerQuestion({ query: trimmed }, controller.signal);
+      setAnswerFragments(data.fragments.results);
+      setAnswerPayload(data.answer);
+      setAnswerTraceId(data.trace_id);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setAnswerError(
+        error instanceof Error
+          ? error.message
+          : "Odpowiedź nie powiodła się.",
+      );
+    } finally {
+      setAnswerBusy(false);
+    }
+  }, [query]);
+
   const onDiagnosticModeChange = useCallback((enabled: boolean) => {
     setDiagnosticMode(enabled);
     setSearchFunnelExpanded(enabled);
@@ -432,8 +472,14 @@ export function useRaggerWorkspace() {
     searchTitleSuffix,
     onUpload,
     onSearch,
+    onAnswer,
     onDiagnosticModeChange,
     selectDocument,
     loadChunks,
+    answerBusy,
+    answerError,
+    answerFragments,
+    answerPayload,
+    answerTraceId,
   };
 }
