@@ -6,7 +6,17 @@ import pytest
 from test_drex import candidate
 
 from ragger.answer_llm import OpenRouterAnswer, build_llm_context, llm_fragment_entry
+from ragger.config import Settings
 from ragger.contracts.search import Fragment
+from ragger.prompt_loader import PromptLoader
+
+
+def llm_answer(client: httpx.AsyncClient, api_key: str) -> OpenRouterAnswer:
+    return OpenRouterAnswer(
+        client,
+        api_key,
+        prompt_loader=PromptLoader(Settings(), client),
+    )
 
 
 def fragments(section: str | None = None):
@@ -80,7 +90,7 @@ def test_llm_grounded_answer_and_trusted_sources():
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
             items = fragments()
-            result = await OpenRouterAnswer(client, "synthetic-key").generate(
+            result = await llm_answer(client, "synthetic-key").generate(
                 "q", items
             )
         assert result.text == "Odpowiedź [1]" and not result.abstain
@@ -114,7 +124,7 @@ def test_generate_prompt_includes_parent_section_from_metadata():
             )
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
-            result = await OpenRouterAnswer(client, "synthetic-key").generate(
+            result = await llm_answer(client, "synthetic-key").generate(
                 "q", fragments("TOiP › Opłaty")
             )
         assert not result.abstain
@@ -129,7 +139,7 @@ def test_no_candidates_or_key_never_calls_provider(empty):
             pytest.fail("provider must not be called")
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
-            result = await OpenRouterAnswer(
+            result = await llm_answer(
                 client, "synthetic-key" if empty else ""
             ).generate("q", [] if empty else fragments())
         assert result.abstain and result.text == "Nie wiem."
@@ -162,7 +172,7 @@ def test_invalid_citations_or_refusal_abstains(content):
                 )
             )
         ) as client:
-            result = await OpenRouterAnswer(client, "synthetic-key").generate(
+            result = await llm_answer(client, "synthetic-key").generate(
                 "q", fragments()
             )
         assert result.abstain and result.text == "Nie wiem."
@@ -204,7 +214,7 @@ def test_provider_failure_is_safe_abstention(failure, caplog):
             )
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
-            result = await OpenRouterAnswer(client, secret).generate(
+            result = await llm_answer(client, secret).generate(
                 "private query", fragments()
             )
         assert result.abstain and result.text == "Nie wiem."
@@ -242,7 +252,7 @@ def test_five_fragment_cap_and_deduplicated_source_mapping(text, cited):
             )
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
-            result = await OpenRouterAnswer(client, "synthetic-key").generate(
+            result = await llm_answer(client, "synthetic-key").generate(
                 "q", items
             )
         assert not result.abstain and result.text == text

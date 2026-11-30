@@ -121,7 +121,14 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
 
     provider = httpx.AsyncClient(transport=httpx.MockTransport(handle))
     client.app.state.search = Pipeline()
-    client.app.state.answer_generator = OpenRouterAnswer(provider, "synthetic-key")
+    from ragger.config import Settings
+    from ragger.prompt_loader import PromptLoader
+
+    client.app.state.answer_generator = OpenRouterAnswer(
+        provider,
+        "synthetic-key",
+        prompt_loader=PromptLoader(Settings(), provider),
+    )
     headers = {"Authorization": f"Bearer {key.key}"}
     denied = client.post(
         "/v1/answer",

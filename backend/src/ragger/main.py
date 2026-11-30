@@ -28,6 +28,7 @@ from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
+from ragger.prompt_loader import PromptLoader
 from ragger.rerank import CohereRerank
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
@@ -74,8 +75,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         indexer, index_ready, search = await _build_chunk_indexer(
             settings, http, qdrant
         )
+        prompt_loader = PromptLoader(settings, http)
+        app.state.prompt_loader = prompt_loader
         app.state.answer_generator = OpenRouterAnswer(
-            http, settings.openrouter_api_key.get_secret_value()
+            http,
+            settings.openrouter_api_key.get_secret_value(),
+            prompt_loader=prompt_loader,
         )
         app.state.embeddings = search.embeddings if search else None
         app.state.index = indexer
