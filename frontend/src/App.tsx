@@ -67,6 +67,8 @@ export default function App() {
               activeDocId={ws.activeDocId}
               onUpload={(files) => void ws.onUpload(files)}
               onSelectDocument={ws.selectDocument}
+              onCancelJob={(jobId) => void ws.onCancelIngestJob(jobId)}
+              cancelBusyJobId={ws.cancelBusyJobId}
             />
             <DocumentIngestTracePanel
               ingest={ws.documentIngest}

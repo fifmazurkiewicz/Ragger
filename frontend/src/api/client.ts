@@ -185,6 +185,17 @@ export async function getIngestJob(
   });
 }
 
+/** ING-11: anuluj job w kolejce lub w toku (`POST /v1/jobs/{id}/cancel`). */
+export async function cancelIngestJob(
+  jobId: string,
+  signal?: AbortSignal,
+): Promise<IngestJobStatus> {
+  return fetchJson<IngestJobStatus>(
+    `/v1/jobs/${encodeURIComponent(jobId)}/cancel`,
+    { method: "POST", signal },
+  );
+}
+
 export { MAX_SSE_CONNECTING_ATTEMPTS, MAX_SSE_RECONNECT_ATTEMPTS } from "./sse";
 
 const TERMINAL_INGEST = new Set<IngestJobStatus["status"]>([

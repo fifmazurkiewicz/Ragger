@@ -852,6 +852,85 @@ it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
   expect(screen.getByLabelText("Etapy ingestu")).toBeTruthy();
 });
 
+it("shows queue position and cancels ingest (ING-11 UI)", async () => {
+  const queued = {
+    job_id: "job-cancel",
+    batch_id: "batch-cancel",
+    doc_id: "doc-cancel",
+    status: "queued" as const,
+    chunks_count: 0,
+    error_code: null,
+    created_at: "t",
+    updated_at: "t",
+    queue_position: 2,
+    cancel_requested: false,
+  };
+  const cancelled = {
+    ...queued,
+    status: "failed" as const,
+    error_code: "cancelled" as const,
+    queue_position: null,
+  };
+
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      const catalog = maybeDocumentsRead(url, init);
+      if (catalog) return Promise.resolve(catalog);
+      if (url === jobEventsUrl("job-cancel")) {
+        return Promise.resolve(ingestEventsResponse(queued));
+      }
+      if (
+        url === "/v1/jobs/job-cancel" &&
+        (!init?.method || init.method === "GET")
+      ) {
+        return Promise.resolve(new Response(JSON.stringify(queued)));
+      }
+      if (url === "/v1/jobs/job-cancel/cancel" && init?.method === "POST") {
+        return Promise.resolve(new Response(JSON.stringify(cancelled)));
+      }
+      if (url === "/v1/documents" && init?.method === "POST") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              batch_id: "batch-cancel",
+              items: [
+                {
+                  filename: "wait.pdf",
+                  status: "queued",
+                  doc_id: "doc-cancel",
+                  job_id: "job-cancel",
+                },
+              ],
+            }),
+            { status: 202 },
+          ),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
+  const input = document.querySelector(
+    'input[type="file"]',
+  ) as HTMLInputElement;
+  const file = new File(["%PDF"], "wait.pdf", { type: "application/pdf" });
+  await waitFor(() => {
+    fireEvent.change(input, { target: { files: [file] } });
+  });
+
+  expect(await screen.findByText(/W kolejce — pozycja 2/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Anuluj ingest" }));
+  expect(await screen.findByText(/Ingest anulowany/)).toBeTruthy();
+});
+
 it("omits scope in search by default and sends doc_ids when scoped", async () => {
   const sseBody = [
     "event: result",

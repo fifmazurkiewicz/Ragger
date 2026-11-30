@@ -9,6 +9,8 @@ export function IngestFeature({
   activeDocId,
   onUpload,
   onSelectDocument,
+  onCancelJob,
+  cancelBusyJobId,
 }: {
   uploadBusy: boolean;
   uploadError: string | null;
@@ -16,6 +18,8 @@ export function IngestFeature({
   activeDocId: string | null;
   onUpload: (files: FileList | null) => void;
   onSelectDocument: (docId: string) => void;
+  onCancelJob: (jobId: string) => void;
+  cancelBusyJobId: string | null;
 }) {
   const allRejected =
     uploadRows.length > 0 && uploadRows.every((r) => r.kind === "rejected");
@@ -76,6 +80,8 @@ export function IngestFeature({
                   connectingHint={row.connectingHint}
                   onSelect={() => onSelectDocument(row.doc_id)}
                   selected={activeDocId === row.doc_id}
+                  onCancel={() => onCancelJob(row.job_id)}
+                  cancelBusy={cancelBusyJobId === row.job_id}
                 />
               )}
             </li>

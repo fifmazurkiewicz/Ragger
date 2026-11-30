@@ -15,6 +15,7 @@ import {
   searchDocuments,
   trashDocument,
   uploadDocuments,
+  cancelIngestJob,
   watchJobEvents,
 } from "../api/client";
 import type {
@@ -69,6 +70,7 @@ export function useRaggerWorkspace() {
   const [qdrantHealth, setQdrantHealth] = useState<QdrantHealth>("loading");
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [cancelBusyJobId, setCancelBusyJobId] = useState<string | null>(null);
   const [uploadRows, setUploadRows] = useState<UploadRow[]>([]);
   const [catalogItems, setCatalogItems] = useState<DocumentSummary[]>([]);
   const [catalogView, setCatalogView] = useState<CatalogView>("active");
@@ -662,6 +664,40 @@ export function useRaggerWorkspace() {
     [activeNav, attachJobWatch, refreshCatalog],
   );
 
+  const onCancelIngestJob = useCallback(async (jobId: string) => {
+    setCancelBusyJobId(jobId);
+    try {
+      const status = await cancelIngestJob(jobId);
+      setUploadRows((rows) =>
+        rows.map((row) =>
+          row.kind === "job" && row.job_id === jobId
+            ? { ...row, job: status, streamError: null }
+            : row,
+        ),
+      );
+      if (TERMINAL_JOB.has(status.status)) {
+        jobUnsubRef.current.get(jobId)?.();
+        jobUnsubRef.current.delete(jobId);
+      }
+    } catch (error) {
+      setUploadRows((rows) =>
+        rows.map((row) =>
+          row.kind === "job" && row.job_id === jobId
+            ? {
+                ...row,
+                streamError:
+                  error instanceof Error
+                    ? error.message
+                    : "Anulowanie nie powiodło się.",
+              }
+            : row,
+        ),
+      );
+    } finally {
+      setCancelBusyJobId(null);
+    }
+  }, []);
+
   const onSearch = useCallback(async () => {
     const trimmed = query.trim();
     if (!trimmed) return;
@@ -894,6 +930,8 @@ export function useRaggerWorkspace() {
     searchFeedbackVote,
     onSearchFeedback,
     onUpload,
+    onCancelIngestJob,
+    cancelBusyJobId,
     onSearch,
     onAnswer,
     onDiagnosticModeChange,
