@@ -50,6 +50,25 @@ class _TableBlock:
 _MarkdownBlock = _HeadingBlock | _TextBlock | _TableBlock
 
 
+def _normalize_docling_markdown(markdown: str) -> str:
+    """Split single-line Docling output where a heading and table share one row."""
+    out: list[str] = []
+    for line in markdown.splitlines():
+        match = HEADING_RE.match(line)
+        if match and "|" in match.group(2):
+            level = len(match.group(1))
+            rest = match.group(2).strip()
+            title_raw, _, tail = rest.partition("|")
+            title = title_raw.strip().lstrip("#").strip()
+            if title:
+                out.append(f"{'#' * level} {title}")
+            if tail.strip():
+                out.append(tail if tail.startswith("|") else f"|{tail}")
+            continue
+        out.append(line)
+    return "\n".join(out)
+
+
 def structural_chunks(
     doc_id: UUID,
     ingested: IngestPdfResult,
@@ -58,8 +77,9 @@ def structural_chunks(
     group_ids: tuple[str, ...] = (),
 ) -> tuple[Chunk, ...]:
     """Buduje chunki tekstowe i tabelaryczne w kolejności dokumentu."""
+    markdown = _normalize_docling_markdown(ingested.markdown)
     derived_title = title is None
-    doc_title = _sanitize_title(title or _extract_title(ingested.markdown))
+    doc_title = _sanitize_title(title or _extract_title(markdown))
     chunks: list[Chunk] = []
     ordinal = 0
     page_cursor = 1
@@ -100,7 +120,7 @@ def structural_chunks(
         )
         ordinal += 1
 
-    for block in _iter_blocks(ingested.markdown):
+    for block in _iter_blocks(markdown):
         if isinstance(block, _HeadingBlock):
             if derived_title and not title_heading_consumed:
                 title_heading_consumed = True

@@ -75,6 +75,16 @@ def test_pipe_line_without_separator_is_text_not_table() -> None:
     assert any("| not table" in c.text for c in chunks)
 
 
+def test_docling_single_line_heading_with_inline_table() -> None:
+  md = (
+      "## # Instrukcja testowa | Kolumna A | Kolumna B | | wartosc-1 | wartosc-2 |"
+  )
+  ingested = IngestPdfResult(markdown=md, pages={1: md}, tables=())
+  chunks = structural_chunks(DOC_ID, ingested, title="ingest-ci")
+  assert chunks
+  assert any("wartosc-1" in c.text for c in chunks)
+
+
 def test_multi_page_text_chunk_uses_start_page() -> None:
     shared = "Paragraph shared across pages here"
     pages = {
