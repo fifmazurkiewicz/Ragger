@@ -7,9 +7,13 @@ import { useRaggerWorkspace } from "./features/useRaggerWorkspace";
 import { AppShell } from "./shell/AppShell";
 import {
   loadBundledBenchReports,
+  loadBundledSmokeReports,
   pickLatestSmokeReport,
+  pickLatestSmokeReportFull,
+  pickQa08BaselineReport,
 } from "./features/quality/selectSmokeReport";
 import { QualityFeature } from "./features/quality/QualityFeature";
+const bundledSmokeReports = loadBundledSmokeReports();
 const smokeBenchReport = pickLatestSmokeReport(loadBundledBenchReports());
 
 export default function App() {
@@ -95,11 +99,15 @@ export default function App() {
               Jakość · smoke bench
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              UI-06 (cienki): hit@k z ostatniego raportu{" "}
-              <code className="text-xs">golden-smoke-1pct</code> w repo.
+              UI-06 (cienki): hit@k i QA-08 compare vs baseline lokalnie w
+              przeglądarce.
             </p>
           </header>
-          <QualityFeature report={smokeBenchReport} />
+          <QualityFeature
+            report={smokeBenchReport}
+            baseline={pickQa08BaselineReport(bundledSmokeReports)}
+            currentSmoke={pickLatestSmokeReportFull(bundledSmokeReports)}
+          />
         </>
       );
       break;

@@ -29,4 +29,12 @@ describe("pickLatestSmokeReport", () => {
     ]);
     expect(chosen?.run_id).toBe("20261129T232040Z");
   });
+
+  it("ignores qa08-baseline snapshot", () => {
+    const chosen = pickLatestSmokeReport([
+      report("qa08-baseline", "golden-smoke-1pct"),
+      report("20261129T232040Z", "golden-smoke-1pct"),
+    ]);
+    expect(chosen?.run_id).toBe("20261129T232040Z");
+  });
 });
