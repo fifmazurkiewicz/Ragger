@@ -12,6 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 
 from ragger.answer_api import router as answer_router
+from ragger.answer_llm import OpenRouterAnswer
 from ragger.api.admin import router as admin_router
 from ragger.api.ingest import router as ingest_router
 from ragger.api.ingest import (
@@ -72,6 +73,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         indexer, index_ready, search = await _build_chunk_indexer(
             settings, http, qdrant
+        )
+        app.state.answer_generator = OpenRouterAnswer(
+            http, settings.openrouter_api_key.get_secret_value()
         )
         app.state.embeddings = search.embeddings if search else None
         app.state.index = indexer

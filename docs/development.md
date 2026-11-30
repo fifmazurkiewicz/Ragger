@@ -251,14 +251,31 @@ Both transports expose `rerank` timing; SSE emits a `rerank` stage.
 Provider tests use MockTransport only; no paid smoke is required.
 Reference: https://docs.cohere.com/docs/models and https://docs.cohere.com/v2/reference/rerank
 
-## API-02 — answer SSE stub
+## API-02 / API-08 — Gemini answer and abstention
 
-`POST /v1/answer` accepts the same JSON request and read-scoped Bearer key as
-`/v1/search`. It completes existing ACL-scoped retrieval first, then sends SSE
-`fragments` (SearchResponse), `answer` (`text: "Nie wiem.", abstain: true,
-stub: true`) and `done` (`trace_id`), followed by EOF. `fragments.abstain` describes
-retrieval only; `answer.abstain` is always true, even with fragments. This is a
-placeholder, not generated text. No answer LLM is called; search providers retain
-their existing behavior. Retrieval/auth/validation errors retain search's JSON
-HTTP status before streaming starts. There is no replay or token generation.
-The runtime OpenAPI documents the route; no production answer contract is promised.
+`POST /v1/answer` accepts the search JSON request and read-scoped Bearer key.
+Retrieval completes with existing ACL before SSE starts; errors retain safe JSON
+HTTP status. SSE emits `fragments` (SearchResponse), `answer` (text, abstain,
+stub=false, sources, degraded), `done` (trace_id), then EOF. The fragments event
+is sent before waiting for generation; the answer is buffered and validated,
+not token streamed. `fragments.abstain` describes retrieval only.
+
+With candidates and `OPENROUTER_API_KEY`, one request uses
+`google/gemini-3.8-flash` at OpenRouter chat/completions, max_tokens=1000,
+HTTP timeout=15 s, no retries, redirects or provider fallback. The key is already
+in `.env.example` and Compose; no new variables. Only query + top five authorized
+fragment texts enter the generation prompt; history is not sent. Sections and
+neighbors are not expanded in this increment (D-102 remains future work).
+
+No candidates means `Nie wiem.` / abstain=true without calling the answer LLM,
+even when a key exists. Explicit model refusal also abstains. Missing key or HTTP
+failure adds `answer_unavailable`; malformed/truncated output or missing/out-of-range
+numbered citations adds `answer_invalid`. Both return safe `Nie wiem.` with no
+sources, without leaking provider bodies or retrying.
+
+Successful text contains citations `[n]`. `sources` maps each cited number to
+server-selected chunk_id, doc_id, title and page; the model cannot supply metadata.
+Validation checks references and output shape; it does not prove factual entailment
+of every claim. No calibrated low-score threshold is added without golden evidence.
+Tests use synthetic HTTP mocks only; no paid/full benchmark is part of this change.
+Model reference: https://openrouter.ai/google/gemini-3.8-flash
