@@ -135,6 +135,25 @@ class IngestStore:
 
         self._run_tx(work)
 
+    def unchanged_document(
+        self, owner_id: str, filename: str, content_hash: str
+    ) -> UUID | None:
+        """ING-09: active document with this name and content whose ingest completed.
+
+        A failed or still-running ingest does not count: re-uploading retries it."""
+        row = self._conn.execute(
+            """
+            SELECT d.doc_id FROM documents d
+            WHERE d.owner_id = ? AND d.filename = ? AND d.content_hash = ?
+              AND d.deleted_at IS NULL
+              AND (SELECT j.status FROM ingest_jobs j WHERE j.doc_id = d.doc_id
+                   ORDER BY j.created_at DESC, j.rowid DESC LIMIT 1) = 'completed'
+            ORDER BY d.created_at DESC, d.rowid DESC LIMIT 1
+            """,
+            (owner_id, filename, content_hash),
+        ).fetchone()
+        return None if row is None else UUID(row["doc_id"])
+
     def get_job(self, job_id: UUID) -> JobStatus | None:
         row = self._conn.execute(
             "SELECT * FROM ingest_jobs WHERE job_id = ?", (str(job_id),)

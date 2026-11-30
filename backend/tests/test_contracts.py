@@ -183,11 +183,13 @@ def test_openapi_models_references_and_upload():
     resolve(ingest, ingest)
     upload = ingest["paths"]["/v1/documents"]["post"]
     schema = upload["responses"]["202"]["content"]["application/json"]["schema"]
-    queued, rejected = schema["properties"]["items"]["items"]["oneOf"]
+    queued, rejected, unchanged = schema["properties"]["items"]["items"]["oneOf"]
     assert queued["properties"]["status"] == {"const": "queued"}
     assert set(queued["required"]) == {"filename", "status", "doc_id", "job_id"}
     assert rejected["properties"]["status"] == {"const": "rejected"}
     assert set(rejected["required"]) == {"filename", "status", "error"}
+    assert unchanged["properties"]["status"] == {"const": "unchanged"}
+    assert set(unchanged["required"]) == {"filename", "status", "doc_id"}
     assert schemas["Stages"]["required"] == ["bm25", "knn", "rrf"]
     assert schemas["StagePos"]["required"] == ["rank", "score"]
     assert "403" in search["paths"]["/v1/search"]["post"]["responses"]

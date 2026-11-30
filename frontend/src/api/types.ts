@@ -174,7 +174,15 @@ export type RejectedUploadItem = {
   error: ApiError;
 };
 
-export type DocumentUploadItem = QueuedUploadItem | RejectedUploadItem;
+/** ING-09: ta sama nazwa i treść co aktywny, zaindeksowany dokument; bez joba. */
+export type UnchangedUploadItem = {
+  filename: string;
+  status: "unchanged";
+  doc_id: string;
+};
+
+export type DocumentUploadItem =
+  QueuedUploadItem | RejectedUploadItem | UnchangedUploadItem;
 
 export type DocumentUploadResponse = {
   batch_id: string;

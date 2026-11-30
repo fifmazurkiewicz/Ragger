@@ -634,6 +634,14 @@ export function useRaggerWorkspace() {
             });
             continue;
           }
+          if (item.status === "unchanged") {
+            rows.push({
+              filename: item.filename,
+              kind: "unchanged",
+              doc_id: item.doc_id,
+            });
+            continue;
+          }
           rows.push({
             filename: item.filename,
             kind: "job",

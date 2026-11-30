@@ -67,10 +67,19 @@ class RejectedItem(BaseModel):
     error: UploadError
 
 
+class UnchangedItem(BaseModel):
+    """Same name and content as an active, fully ingested document (ING-09)."""
+
+    model_config = ConfigDict(extra="forbid")
+    filename: str
+    status: Literal["unchanged"] = "unchanged"
+    doc_id: UUID
+
+
 class UploadResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
     batch_id: UUID
-    items: list[QueuedItem | RejectedItem]
+    items: list[QueuedItem | RejectedItem | UnchangedItem]
 
 
 class ChunkListResponse(BaseModel):
@@ -180,7 +189,7 @@ async def upload_documents(
     if not files:
         raise api_error(422, "validation_error", "files[] is required")
     batch_id = uuid4()
-    items: list[QueuedItem | RejectedItem] = []
+    items: list[QueuedItem | RejectedItem | UnchangedItem] = []
     for upload in files:
         filename, body = await _read_upload(upload)
         rejection = validate_pdf_upload(
@@ -199,6 +208,11 @@ async def upload_documents(
                 )
             )
             continue
+        content_hash = sha256_bytes(body)
+        existing = state.store.unchanged_document(LOCAL_OWNER, filename, content_hash)
+        if existing is not None:
+            items.append(UnchangedItem(filename=filename, doc_id=existing))
+            continue
         doc_id = uuid4()
         job_id = uuid4()
         title = filename.removesuffix(".pdf") or filename
@@ -210,7 +224,7 @@ async def upload_documents(
                 batch_id=batch_id,
                 filename=filename,
                 title=title,
-                content_hash=sha256_bytes(body),
+                content_hash=content_hash,
                 storage_key=storage_key_for(doc_id),
                 created_at=utc_now(),
             )
