@@ -113,9 +113,7 @@ def test_ingest_write_key_can_upload_and_read_key_can_poll(authenticated_ingest)
 
         deadline = time.monotonic() + 5.0
         while time.monotonic() < deadline:
-            finished = client.get(
-                f"/v1/jobs/{job_id}", headers=bearer_read
-            ).json()
+            finished = client.get(f"/v1/jobs/{job_id}", headers=bearer_read).json()
             if finished["status"] in ("completed", "failed"):
                 break
             time.sleep(0.02)
