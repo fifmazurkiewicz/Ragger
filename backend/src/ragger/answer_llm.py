@@ -43,16 +43,20 @@ class AnswerPayload(BaseModel):
 
 def llm_fragment_entry(index: int, fragment: Fragment) -> dict[str, object]:
     """API-10: chunk text plus optional parent section metadata; no neighbor chunks."""
-    entry: dict[str, object] = {"id": index, "text": fragment.text}
+    entry: dict[str, object] = {
+        "id": index,
+        "excerpt_untrusted": fragment.text,
+    }
     if fragment.section:
-        entry["parent_section"] = fragment.section
+        entry["parent_section_untrusted"] = fragment.section
     return entry
 
 
 def build_llm_context(query: str, fragments: list[Fragment]) -> dict[str, object]:
     return {
-        "query": query,
-        "fragments": [
+        "_type": "ragger_retrieval_context_v1",
+        "user_question_untrusted": query,
+        "document_excerpts_untrusted": [
             llm_fragment_entry(i, fragment) for i, fragment in enumerate(fragments, 1)
         ],
     }
