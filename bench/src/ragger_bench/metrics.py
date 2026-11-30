@@ -6,14 +6,43 @@ from dataclasses import dataclass, field
 
 from .match import DocIdMap, MissReason, match_evidence
 from .models import GoldenCase, ManifestEntry
-from .search import SearchFragment, SearchResponse, SearchResultFragment, StageName
+from .search import (
+    SearchFragment,
+    SearchResponse,
+    SearchResultFragment,
+    StageName,
+)
 
 HIT_CUTOFFS = (1, 5, 10)
 RECALL_CUTOFFS = (1, 5, 10, 30)
 
 
+def stages_active(response: SearchResponse) -> set[StageName]:
+    """Etapy oceniane w tym przebiegu (Drex/Cohere tylko gdy pipeline je wykonał)."""
+    active = {StageName.BM25, StageName.KNN, StageName.RRF}
+    if "drex_skipped" not in response.degraded and "drex" in response.timings_ms:
+        active.add(StageName.DREX)
+    if any(
+        frag.stages is not None
+        and frag.stages.rerank is not None
+        and frag.stages.rerank.rank is not None
+        for frag in response.results
+    ):
+        active.add(StageName.RERANK)
+    return active
+
+
 def fragments_for_stage(response: SearchResponse, stage: StageName) -> list[SearchResultFragment]:
     keyed: list[tuple[int, SearchResultFragment]] = []
+    if stage is StageName.DREX:
+        for frag in response.results:
+            stages = frag.stages
+            if stages is None or stages.drex is None or stages.drex.p_yes is None:
+                continue
+            rrf_rank = stages.rrf.rank if stages.rrf and stages.rrf.rank is not None else frag.rank
+            keyed.append((rrf_rank, frag))
+        keyed.sort(key=lambda item: item[0])
+        return [frag for _, frag in keyed]
     for frag in response.results:
         stages = frag.stages
         if stages is None:
@@ -95,6 +124,33 @@ def aggregate_recall(rows: list[CaseStageMetrics], k: int) -> float:
     if not rows:
         return 0.0
     return sum(r.recall_at.get(k, 0.0) for r in rows) / len(rows)
+
+
+def build_evidence_trail(
+    case: GoldenCase,
+    response: SearchResponse,
+    stage: StageName,
+    metrics: CaseStageMetrics,
+    refs: dict[str, ManifestEntry],
+    *,
+    doc_id_map: DocIdMap | None,
+) -> dict[str, object]:
+    """Minimalny ślad QA-06: hit_1/5/10, rank, opcjonalnie p_drex."""
+    ranks = [o.best_rank for o in metrics.evidence if o.best_rank is not None]
+    trail: dict[str, object] = {f"hit_{k}": bool(metrics.hit_at.get(k)) for k in HIT_CUTOFFS}
+    trail["rank"] = min(ranks) if ranks else None
+    if stage is StageName.DREX:
+        ordered = fragments_for_stage(response, StageName.DREX)
+        for evidence in case.expected_evidence:
+            for frag in ordered:
+                result = match_evidence(
+                    evidence, SearchFragment.model_validate(frag), refs, doc_id_map=doc_id_map
+                )
+                if result.hit and frag.stages and frag.stages.drex:
+                    trail["p_drex"] = frag.stages.drex.p_yes
+                    return trail
+        trail["p_drex"] = None
+    return trail
 
 
 def failures_for_report(

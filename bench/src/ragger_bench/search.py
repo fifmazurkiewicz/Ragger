@@ -29,6 +29,8 @@ class StageName(StrEnum):
     BM25 = "bm25"
     KNN = "knn"
     RRF = "rrf"
+    DREX = "drex"
+    RERANK = "rerank"
 
 
 class StagePos(BaseModel):
@@ -38,12 +40,20 @@ class StagePos(BaseModel):
     score: float | None = None
 
 
+class DrexStage(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    p_yes: float | None = None
+
+
 class FragmentStages(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     bm25: StagePos | None = None
     knn: StagePos | None = None
     rrf: StagePos | None = None
+    drex: DrexStage | None = None
+    rerank: StagePos | None = None
 
 
 class SearchResultFragment(SearchFragment):

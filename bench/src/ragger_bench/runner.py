@@ -15,9 +15,11 @@ from .ingest import doc_id_map_path, ingest_manifest_corpus, load_doc_id_map
 from .match import DocIdMap
 from .metrics import (
     CaseStageMetrics,
+    build_evidence_trail,
     doc_id_map_from_dict,
     evaluate_case_stage,
     failures_for_report,
+    stages_active,
 )
 from .models import GoldenCase
 from .report import RunReport, write_report
@@ -171,8 +173,15 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                 continue
             responses.append(resp)
             by_stage: dict[StageName, CaseStageMetrics] = {}
-            case_payload: dict[str, Any] = {"case_id": case.id, "stages": {}}
+            active = stages_active(resp)
+            case_payload: dict[str, Any] = {
+                "case_id": case.id,
+                "stages": {},
+                "evidence_trail": {},
+            }
             for stage in StageName:
+                if stage not in active:
+                    continue
                 row = evaluate_case_stage(case, resp, stage, refs, doc_id_map=doc_map)
                 stage_rows[stage].append(row)
                 by_stage[stage] = row
@@ -180,6 +189,9 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                     "hit_at": row.hit_at,
                     "recall_at": {str(k): v for k, v in row.recall_at.items()},
                 }
+                case_payload["evidence_trail"][stage.value] = build_evidence_trail(
+                    case, resp, stage, row, refs, doc_id_map=doc_map
+                )
             per_case.append(case_payload)
             failures.extend(failures_for_report(case, by_stage))
 
