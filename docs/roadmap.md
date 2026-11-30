@@ -44,7 +44,7 @@ Kolejność wskazana przez właściciela. Statusy zadań bez zmian (wszystkie Pl
 
 | Blok | Zadania | Stan |
 |---|---|---|
-| Ingest | ING-08 (ślad kroków jobu — Done, #74), ING-11 (Done, #77), ING-10 (kosz — PR #79), ING-06 (treść jako dane, nie instrukcje) | ING-08 i ING-11 Done; ING-10 w dostawie; ING-06 Planned (D-117) |
+| Ingest | ING-08 (Done, #74), ING-11 (Done, #77), ING-10 (Done, #79), ING-06 (dane w promptach — PR) | ING-08, ING-10, ING-11 Done; ING-06 w dostawie |
 | API | API-03 (API indeksowania `/v1/documents`), API-07 (testy kontraktu API-03), API-04 (sesje i klucze na wszystkich endpointach), API-06 (`/v1/records`), API-09 (historia rozmowy) | Planned |
 | Frontend | zakres do doprecyzowania przez właściciela (kandydaci w tabeli zadań: UI-02, UI-07, UI-08) | Planned |
 | Router (RT) | RT-01…RT-04 (klasyfikacja Drex `choice`, bramka, benchmark routera, decomposition); RT-07 to pomysł P2 | Planned |
@@ -247,7 +247,7 @@ Gotowe, gdy: Nowa wersja dokumentu podmienia chunki bez przestoju, a usunięty d
 | ING-07 | Profile chunkowania: struktura+small-to-big (aktywny domyślny), stały rozmiar, contextual retrieval LLM; warianty do porównania tworzone na żądanie w osobnych kolekcjach | Planned | MVP · ING-03 (D-88, D-101) |
 | ING-08 | Ślad kroków ingestu per job: etap, czas, liczby (strony, tabele, chunki, tokeny), ostrzeżenia (strony bez tekstu → sugestia OCR), koszt embeddingów | Done | MVP · etap/czas/liczby w `JobStatus.trace` (SSE/GET) · 2026-11-30: PR #74 scalony (`c800609`) — `JobStatus.trace` (kroki `parsing`/`chunking`/`indexing`: `duration_ms`, strony/tabele/chunki, ostrzeżenie `pages_without_text`), zapis w SQLite (migracja v4), na istniejącym zdarzeniu SSE `status` |
 | ING-09 | Wersje dokumentu: stabilne `doc_id`, wykrycie tej samej nazwy w tym samym miejscu, hash → no-op, ingest obok + atomowa podmiana chunków, historia wersji | Planned | MVP · ING-05 (D-56) |
-| ING-10 | Kosz: `deleted_at` + wykluczenie z wyszukiwania, przywracanie bez ingestu, sprzątanie po 30 dniach (plik, metadane, chunki); testy na brak osieroconych chunków | In progress | MVP · ING-05 (D-55, D-61) · 2026-11-30: PR #79 |
+| ING-10 | Kosz: `deleted_at` + wykluczenie z wyszukiwania, przywracanie bez ingestu, sprzątanie po 30 dniach (plik, metadane, chunki); testy na brak osieroconych chunków | Done | MVP · ING-05 (D-55, D-61) · 2026-11-30: PR #79 scalony (`cd9c1ea`) |
 | ING-11 | Kolejka ingestu bez limitów: 2 joby równolegle, postęp, anulowanie joba | Done | MVP · cancel API + `queue_position` · 2026-11-30: PR #77 scalony (`3ff0c96`) — 2 joby równolegle, anulowanie, `queue_position` |
 | UI-02 | Upload wielu PDF naraz (przeciągnij i upuść), wybór miejsca: mój katalog / grupa (jedna lub kilka), status każdego pliku, akcja „Zastąp nową wersją” | Planned | MVP · API-03, ING-09 (D-56, D-59) |
 | UI-07 | Katalog: moje dokumenty i dokumenty moich grup (admin: wszystkie); status, wersja, chunki, data; usuwanie z potwierdzeniem do kosza, zakładka „Kosz” z przywracaniem | Planned | MVP · API-03, ING-10 (D-54, D-61) |
@@ -305,7 +305,7 @@ Gotowe, gdy: spreparowany PDF z instrukcjami nie zmienia odpowiedzi ani wyników
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | GR · odłożone (D-117); dziś: treść PDF jako dane w promptach generatora |
+| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | In progress | MVP thin: koperta JSON `*_untrusted` w `/v1/answer` (pełny GR D-117 osobno) |
 | GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Planned | GR · odłożone (D-117); dziś: `textContent`, CSP, test API w `bench` |
 
 ## Komentarze
