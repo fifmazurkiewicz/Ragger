@@ -1,8 +1,9 @@
-import { useId } from "react";
-import { PlainText } from "../../components/PlainText";
+import { useCallback, useId, useState } from "react";
 import type { AnswerPayload, Fragment } from "../../api/types";
 import { ResultsList } from "../search/ResultsList";
 import { ANSWER_PHASE_STATUS, type AnswerPhase } from "./answerLabels";
+import { answerSourceAnchorId } from "./answerCitations";
+import { AnswerCitedText } from "./AnswerCitedText";
 
 export function AnswerFeature({
   query,
@@ -28,6 +29,14 @@ export function AnswerFeature({
   traceId: string | null;
 }) {
   const inputId = useId();
+  const [activeCitation, setActiveCitation] = useState<number | null>(null);
+  const sources = answer?.sources ?? [];
+
+  const onCitationClick = useCallback((citation: number) => {
+    setActiveCitation(citation);
+    const target = document.getElementById(answerSourceAnchorId(citation));
+    target?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+  }, []);
   const phaseStatus =
     answerPhase === "retrieval" || answerPhase === "generating"
       ? ANSWER_PHASE_STATUS[answerPhase]
@@ -101,6 +110,8 @@ export function AnswerFeature({
 
       <ResultsList
         fragments={fragments}
+        citationAnchors={fragments.length > 0}
+        highlightedCitation={activeCitation}
         emptyHint={
           answerBusy && answerPhase === "retrieval"
             ? "Oczekiwanie na fragmenty…"
@@ -133,8 +144,12 @@ export function AnswerFeature({
             ) : null}
           </div>
           {displayText ? (
-            <PlainText
+            <AnswerCitedText
               text={displayText}
+              sources={sources}
+              fragments={fragments}
+              activeCitation={activeCitation}
+              onCitationClick={onCitationClick}
               className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
             />
           ) : (
