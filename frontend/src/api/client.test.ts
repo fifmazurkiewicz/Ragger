@@ -100,6 +100,25 @@ describe("uploadDocuments", () => {
     expect(data.items).toHaveLength(2);
   });
 
+  it("sends Idempotency-Key when provided (API-03 prep)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: RequestInfo, init?: RequestInit) => {
+        expect(init?.headers).toMatchObject({
+          "Idempotency-Key": "idem-upload-1",
+        });
+        return Promise.resolve(
+          new Response(JSON.stringify({ batch_id: "b1", items: [] }), {
+            status: 202,
+          }),
+        );
+      }),
+    );
+    await uploadDocuments([new File(["x"], "a.pdf")], {
+      idempotencyKey: "idem-upload-1",
+    });
+  });
+
   it("surfaces 422 upload errors", async () => {
     vi.stubGlobal(
       "fetch",

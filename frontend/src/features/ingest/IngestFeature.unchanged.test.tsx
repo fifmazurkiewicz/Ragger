@@ -13,6 +13,7 @@ function renderFeature(onSelectDocument = vi.fn()) {
         { filename: "a.pdf", kind: "unchanged", doc_id: "doc-1" },
         { filename: "bad.txt", kind: "rejected", detail: "invalid_pdf" },
       ]}
+      uploadBatchId={null}
       activeDocId={null}
       onUpload={vi.fn()}
       onSelectDocument={onSelectDocument}

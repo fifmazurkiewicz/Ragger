@@ -125,18 +125,30 @@ export async function fetchQdrantReady(
   }
 }
 
+export type UploadDocumentsOptions = {
+  signal?: AbortSignal;
+  /** API-03 (R5): backend zwróci ten sam wynik przy powtórzeniu; R0 ignoruje nagłówek. */
+  idempotencyKey?: string;
+};
+
 export async function uploadDocuments(
   files: File[],
-  signal?: AbortSignal,
+  options?: UploadDocumentsOptions,
 ): Promise<DocumentUploadResponse> {
   const form = new FormData();
   for (const file of files) {
     form.append("files[]", file);
   }
+  const headers: HeadersInit = {};
+  const key = options?.idempotencyKey?.trim();
+  if (key) {
+    headers["Idempotency-Key"] = key;
+  }
   const response = await httpFetch("/v1/documents", {
     method: "POST",
     body: form,
-    signal,
+    signal: options?.signal,
+    headers: Object.keys(headers).length ? headers : undefined,
   });
   return parseJson(response);
 }

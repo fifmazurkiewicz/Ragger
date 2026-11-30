@@ -35,6 +35,7 @@ import type {
 import type { CatalogView } from "./documents/DocumentCatalogFeature";
 import { TERMINAL_JOB } from "./ingest/ingestLabels";
 import type { UploadRow } from "./ingest/types";
+import { newUploadIdempotencyKey } from "./ingest/uploadIdempotencyKey";
 import { DIAGNOSTIC_PREF_KEY, readDiagnosticPref } from "./search/searchLabels";
 import {
   readSearchFeedback,
@@ -73,6 +74,7 @@ export function useRaggerWorkspace() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [cancelBusyJobId, setCancelBusyJobId] = useState<string | null>(null);
   const [uploadRows, setUploadRows] = useState<UploadRow[]>([]);
+  const [uploadBatchId, setUploadBatchId] = useState<string | null>(null);
   const [catalogItems, setCatalogItems] = useState<DocumentSummary[]>([]);
   const [catalogView, setCatalogView] = useState<CatalogView>("active");
   const [catalogLoading, setCatalogLoading] = useState(false);
@@ -646,6 +648,7 @@ export function useRaggerWorkspace() {
 
       setUploadBusy(true);
       setUploadError(null);
+      setUploadBatchId(null);
       setFragments([]);
       setSearchStages([]);
       setTraceId(null);
@@ -653,10 +656,11 @@ export function useRaggerWorkspace() {
       setSearchAbstainMessage(null);
       setSearchDegraded([]);
       try {
-        const response = await uploadDocuments(
-          Array.from(fileList),
-          controller.signal,
-        );
+        const response = await uploadDocuments(Array.from(fileList), {
+          signal: controller.signal,
+          idempotencyKey: newUploadIdempotencyKey(),
+        });
+        setUploadBatchId(response.batch_id);
         const rows: UploadRow[] = [];
         for (const item of response.items) {
           if (item.status === "rejected") {
@@ -922,6 +926,7 @@ export function useRaggerWorkspace() {
     uploadBusy,
     uploadError,
     uploadRows,
+    uploadBatchId,
     catalogView,
     setCatalogView: setCatalogViewAndLoad,
     catalogItems,

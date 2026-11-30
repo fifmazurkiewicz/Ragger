@@ -6,6 +6,7 @@ export function IngestFeature({
   uploadBusy,
   uploadError,
   uploadRows,
+  uploadBatchId,
   activeDocId,
   onUpload,
   onSelectDocument,
@@ -15,6 +16,7 @@ export function IngestFeature({
   uploadBusy: boolean;
   uploadError: string | null;
   uploadRows: UploadRow[];
+  uploadBatchId: string | null;
   activeDocId: string | null;
   onUpload: (files: FileList | null) => void;
   onSelectDocument: (docId: string) => void;
@@ -36,7 +38,9 @@ export function IngestFeature({
         Przeciągnij wiele PDF lub wybierz z dysku.{" "}
         <code className="text-xs">POST /v1/documents</code>, status przez{" "}
         <code className="text-xs">GET /v1/jobs/&#123;id&#125;/events</code>{" "}
-        (SSE).
+        (SSE). Paczka ma <code className="text-xs">batch_id</code>; klient
+        wysyła <code className="text-xs">Idempotency-Key</code> (R5, R0
+        ignoruje).
       </p>
       <PdfUploadDropzone
         disabled={uploadBusy}
@@ -55,6 +59,12 @@ export function IngestFeature({
       {!uploadBusy && uploadRows.length === 0 && !uploadError ? (
         <p className="mt-4 text-sm text-slate-500">
           Brak wgranych plików — wybierz jeden lub więcej PDF.
+        </p>
+      ) : null}
+      {uploadBatchId ? (
+        <p className="mt-3 text-xs text-slate-600" role="status">
+          <span className="text-slate-500">batch_id </span>
+          <code className="font-mono text-slate-800">{uploadBatchId}</code>
         </p>
       ) : null}
       {uploadRows.length > 0 ? (
