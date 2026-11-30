@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { AdminKeysPanel } from "./AdminKeysPanel";
 import { AdminLoginPanel } from "./AdminLoginPanel";
+import { AdminPromptsPanel } from "./AdminPromptsPanel";
 import { AdminUsersPlaceholder } from "./AdminUsersPlaceholder";
 import { useAdminWorkspace } from "./useAdminWorkspace";
 
@@ -200,6 +201,8 @@ export function AdminFeature() {
         revokeBusyKeyId={ws.revokeBusyKeyId}
         onRevoke={(keyId, appName) => void ws.revokeKey(keyId, appName)}
       />
+
+      <AdminPromptsPanel enabled={ws.sessionState === "authenticated"} />
 
       <AdminUsersPlaceholder />
 

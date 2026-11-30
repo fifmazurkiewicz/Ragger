@@ -23,9 +23,11 @@ from ragger.api.ingest import (
 )
 from ragger.api.records import router as records_router
 from ragger.app_state import build_state
+from ragger.auth.bootstrap import ensure_env_api_key
 from ragger.auth.keys import ApiKeyService
 from ragger.bm25 import PolishBM25
 from ragger.config import Settings
+from ragger.db.prompts import PromptOverrideStore
 from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
@@ -81,7 +83,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         indexer, index_ready, search = await _build_chunk_indexer(
             settings, http, qdrant
         )
-        prompt_loader = PromptLoader(settings, http)
+        state = build_state(settings, indexer=indexer)
+        prompt_overrides = PromptOverrideStore(settings.sqlite_path())
+        prompt_loader = PromptLoader(settings, http, override_get=prompt_overrides.get)
+        app.state.prompt_overrides = prompt_overrides
         app.state.prompt_loader = prompt_loader
         api_key = settings.openrouter_api_key.get_secret_value()
         app.state.answer_generator = OpenRouterAnswer(
@@ -96,7 +101,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.index_ready = index_ready
         app.state.search = search
         app.state.langfuse = LangfuseTracer.from_settings(settings, http)
-        state = build_state(settings, indexer=indexer)
         purged = await purge_expired_trash(state)
         if purged:
             logging.getLogger(__name__).info(
@@ -107,6 +111,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.api_keys = (
             ApiKeyService(settings.sqlite_path(), pepper) if pepper else None
         )
+        if app.state.api_keys is not None:
+            ensure_env_api_key(
+                app.state.api_keys,
+                settings.ragger_api_key.get_secret_value(),
+            )
         app.state.settings = settings
         app.state.admin_login = settings.admin_login.strip()
         app.state.admin_password = settings.admin_password.get_secret_value()
@@ -122,6 +131,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         finally:
             await state.worker.stop()
             state.store.close()
+            prompt_overrides.close()
             if app.state.api_keys is not None:
                 app.state.api_keys.close()
     finally:

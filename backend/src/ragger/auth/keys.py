@@ -144,7 +144,7 @@ def hash_key(key: str, pepper: str) -> str:
     return hmac.new(pepper.encode(), key.encode(), hashlib.sha256).hexdigest()
 
 
-def _split(key: str) -> str | None:
+def parse_key_id(key: str) -> str | None:
     """Return key_id when `key` is well formed, else None."""
     if not key.startswith(KEY_PREFIX) or key.count(".") != 1:
         return None
@@ -156,6 +156,10 @@ def _split(key: str) -> str | None:
     ):
         return None
     return key_id
+
+
+def _split(key: str) -> str | None:
+    return parse_key_id(key)
 
 
 class ApiKeyService:
@@ -369,6 +373,79 @@ class ApiKeyService:
             )
         log.info("api_key_created key_id=%s app=%s", key_id, app_name)
         return IssuedKey(key_id=key_id, key=key)
+
+    def ensure_plaintext_key(
+        self,
+        key: str,
+        *,
+        app_name: str,
+        group_ids: list[str],
+        scopes: list[str],
+        rate_limit_per_minute: int = DEFAULT_RATE_LIMIT,
+    ) -> Literal["created", "exists", "reactivated"]:
+        """Upsert a known plaintext key by hash; never mints a different secret.
+
+        Idempotent for the same key + pepper: second call returns ``exists``.
+        Does not rotate other keys on the application.
+        """
+        bad = [s for s in scopes if s not in SCOPES]
+        if bad or not scopes:
+            raise ValueError("scopes must be a non-empty subset of read, write")
+        if not group_ids:
+            raise ValueError("key requires at least one group")
+        key_id = _split(key)
+        if key_id is None:
+            raise ValueError("invalid key format")
+        digest = hash_key(key, self._pepper)
+        with self._lock, self._conn:
+            allowed = self._application_groups(app_name)
+            if allowed is None:
+                self._conn.execute("INSERT INTO applications VALUES (?)", (app_name,))
+                self._conn.executemany(
+                    "INSERT INTO application_groups VALUES (?,?)",
+                    [(app_name, g) for g in sorted(set(group_ids))],
+                )
+            elif not set(group_ids) <= set(allowed):
+                raise ValueError("key groups must belong to application")
+            row = self._conn.execute(
+                "SELECT * FROM api_keys WHERE key_id = ?", (key_id,)
+            ).fetchone()
+            if row is not None:
+                active = self._key_active_for_admin(row)
+                same_hash = hmac.compare_digest(digest, str(row["key_hash"]))
+                if same_hash and active:
+                    return "exists"
+                self._conn.execute(
+                    "UPDATE api_keys SET key_hash = ?, app_name = ?, scopes = ?, "
+                    "rate_limit_per_minute = ?, revoked_at = NULL WHERE key_id = ?",
+                    (
+                        digest,
+                        app_name,
+                        json.dumps(sorted(set(scopes))),
+                        rate_limit_per_minute,
+                        key_id,
+                    ),
+                )
+                self._conn.execute(
+                    "DELETE FROM api_key_groups WHERE key_id = ?", (key_id,)
+                )
+                self._conn.executemany(
+                    "INSERT INTO api_key_groups (key_id, group_id) VALUES (?, ?)",
+                    [(key_id, g) for g in sorted(set(group_ids))],
+                )
+                log.info("api_key_reactivated key_id=%s app=%s", key_id, app_name)
+                return "reactivated"
+            self._insert_key(
+                key_id,
+                digest,
+                app_name,
+                group_ids,
+                scopes,
+                rate_limit_per_minute,
+                None,
+            )
+        log.info("api_key_ensured key_id=%s app=%s", key_id, app_name)
+        return "created"
 
     def _insert_key(
         self,

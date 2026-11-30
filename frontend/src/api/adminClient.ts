@@ -6,6 +6,7 @@ import type {
   AdminIssuedKey,
   AdminKeyInfo,
   AdminListResponse,
+  AdminPrompt,
   AdminScope,
 } from "./adminTypes";
 
@@ -135,6 +136,47 @@ export async function revokeAdminKey(
 ): Promise<void> {
   const response = await httpFetch(`/v1/admin/keys/${keyId}/revoke`, {
     method: "POST",
+    signal,
+  });
+  if (!response.ok && response.status !== 204) {
+    const body = await parseApiError(response);
+    throw new HttpError(
+      describeAdminHttpError(response.status, body),
+      response.status,
+      body ?? undefined,
+    );
+  }
+}
+
+export async function listAdminPrompts(
+  signal?: AbortSignal,
+): Promise<AdminPrompt[]> {
+  const data = await fetchJson<AdminListResponse<AdminPrompt>>(
+    "/v1/admin/prompts",
+    { signal },
+  );
+  return data.items;
+}
+
+export async function putAdminPrompt(
+  name: string,
+  body: string,
+  signal?: AbortSignal,
+): Promise<AdminPrompt> {
+  return fetchJson<AdminPrompt>(`/v1/admin/prompts/${name}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ body }),
+    signal,
+  });
+}
+
+export async function resetAdminPrompt(
+  name: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await httpFetch(`/v1/admin/prompts/${name}`, {
+    method: "DELETE",
     signal,
   });
   if (!response.ok && response.status !== 204) {

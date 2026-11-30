@@ -48,3 +48,20 @@ def test_get_uses_repo_when_langfuse_errors():
         assert "Nie używaj wiedzy zewnętrznej" in text
 
     asyncio.run(run())
+
+
+def test_get_uses_override_before_repo():
+    async def run():
+        def handle(_request: httpx.Request) -> httpx.Response:
+            pytest.fail("no HTTP when override present")
+
+        overrides = {"answer": "  DB override body  "}
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            loader = PromptLoader(
+                Settings(), client, override_get=lambda n: overrides.get(n)
+            )
+            assert await loader.get("answer") == "DB override body"
+            assert await loader.get("answer") == "DB override body"
+
+    asyncio.run(run())
