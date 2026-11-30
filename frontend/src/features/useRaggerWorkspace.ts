@@ -5,19 +5,24 @@ import {
   fetchQdrantReady,
   getDocumentChunks,
   HttpError,
+  listDocuments,
+  restoreDocument,
   searchDocuments,
+  trashDocument,
   uploadDocuments,
   watchJobEvents,
 } from "../api/client";
 import type {
   AnswerPayload,
   DocumentChunk,
+  DocumentSummary,
   DrexRejectedItem,
   Fragment,
   QueuedUploadItem,
   SearchTrace,
   StageEvent,
 } from "../api/types";
+import type { CatalogView } from "./documents/DocumentCatalogFeature";
 import { TERMINAL_JOB } from "./ingest/ingestLabels";
 import type { UploadRow } from "./ingest/types";
 import { DIAGNOSTIC_PREF_KEY, readDiagnosticPref } from "./search/searchLabels";
@@ -49,6 +54,11 @@ export function useRaggerWorkspace() {
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploadRows, setUploadRows] = useState<UploadRow[]>([]);
+  const [catalogItems, setCatalogItems] = useState<DocumentSummary[]>([]);
+  const [catalogView, setCatalogView] = useState<CatalogView>("active");
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogBusyDocId, setCatalogBusyDocId] = useState<string | null>(null);
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
   const [chunks, setChunks] = useState<DocumentChunk[]>([]);
   const [chunksNextOffset, setChunksNextOffset] = useState<number | null>(null);
@@ -96,9 +106,17 @@ export function useRaggerWorkspace() {
     (r): r is Extract<UploadRow, { kind: "job" }> =>
       r.kind === "job" && r.doc_id === activeDocId,
   );
-  const activeDocCompleted = activeDocRow?.job?.status === "completed";
-  const activeDocFailed = activeDocRow?.job?.status === "failed";
-  const activeDocFilename = activeDocRow?.filename ?? null;
+  const activeCatalogItem = catalogItems.find(
+    (item) => item.document.doc_id === activeDocId,
+  );
+  const activeDocCompleted =
+    activeDocRow?.job?.status === "completed" ||
+    activeCatalogItem?.ingest_status === "completed";
+  const activeDocFailed =
+    activeDocRow?.job?.status === "failed" ||
+    activeCatalogItem?.ingest_status === "failed";
+  const activeDocFilename =
+    activeDocRow?.filename ?? activeCatalogItem?.document.filename ?? null;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -179,6 +197,60 @@ export function useRaggerWorkspace() {
     [],
   );
 
+  const fetchCatalog = useCallback(async () => {
+    setCatalogLoading(true);
+    setCatalogError(null);
+    try {
+      const data = await listDocuments({
+        includeDeleted: catalogView === "trash",
+      });
+      setCatalogItems(data.items);
+    } catch (error) {
+      setCatalogError(
+        error instanceof Error
+          ? error.message
+          : "Nie udało się załadować katalogu.",
+      );
+    } finally {
+      setCatalogLoading(false);
+    }
+  }, [catalogView]);
+
+  const refreshCatalog = useCallback(() => fetchCatalog(), [fetchCatalog]);
+
+  const setCatalogViewAndLoad = useCallback(
+    (view: CatalogView) => {
+      setCatalogView(view);
+      void (async () => {
+        setCatalogLoading(true);
+        setCatalogError(null);
+        try {
+          const data = await listDocuments({
+            includeDeleted: view === "trash",
+          });
+          setCatalogItems(data.items);
+        } catch (error) {
+          setCatalogError(
+            error instanceof Error
+              ? error.message
+              : "Nie udało się załadować katalogu.",
+          );
+        } finally {
+          setCatalogLoading(false);
+        }
+      })();
+    },
+    [setCatalogView],
+  );
+
+  const navigate = useCallback(
+    (nav: AppNavId) => {
+      setActiveNav(nav);
+      if (nav === "documents") void fetchCatalog();
+    },
+    [fetchCatalog],
+  );
+
   const selectDocument = useCallback(
     (docId: string) => {
       setActiveDocId(docId);
@@ -186,7 +258,12 @@ export function useRaggerWorkspace() {
         (r): r is Extract<UploadRow, { kind: "job" }> =>
           r.kind === "job" && r.doc_id === docId,
       );
-      const completed = row?.job?.status === "completed";
+      const catalog = catalogItems.find(
+        (item) => item.document.doc_id === docId,
+      );
+      const completed =
+        row?.job?.status === "completed" ||
+        catalog?.ingest_status === "completed";
       setChunks([]);
       setChunksNextOffset(null);
       setChunksError(null);
@@ -195,7 +272,54 @@ export function useRaggerWorkspace() {
         void loadChunks(docId, 0, false);
       }
     },
-    [loadChunks, uploadRows],
+    [catalogItems, loadChunks, uploadRows],
+  );
+
+  const trashCatalogDocument = useCallback(
+    async (docId: string, title: string) => {
+      const ok = window.confirm(
+        `Przenieść „${title}” do kosza? Wyszukiwanie przestanie zwracać ten dokument.`,
+      );
+      if (!ok) return;
+      setCatalogBusyDocId(docId);
+      try {
+        await trashDocument(docId);
+        if (activeDocId === docId) {
+          setActiveDocId(null);
+          setChunks([]);
+          setChunksNextOffset(null);
+        }
+        await refreshCatalog();
+      } catch (error) {
+        setCatalogError(
+          error instanceof Error
+            ? error.message
+            : "Usunięcie do kosza nie powiodło się.",
+        );
+      } finally {
+        setCatalogBusyDocId(null);
+      }
+    },
+    [activeDocId, refreshCatalog],
+  );
+
+  const restoreCatalogDocument = useCallback(
+    async (docId: string) => {
+      setCatalogBusyDocId(docId);
+      try {
+        await restoreDocument(docId);
+        await refreshCatalog();
+      } catch (error) {
+        setCatalogError(
+          error instanceof Error
+            ? error.message
+            : "Przywracanie nie powiodło się.",
+        );
+      } finally {
+        setCatalogBusyDocId(null);
+      }
+    },
+    [refreshCatalog],
   );
 
   const attachJobWatch = useCallback((item: QueuedUploadItem) => {
@@ -229,6 +353,13 @@ export function useRaggerWorkspace() {
             }
             return current;
           });
+          setCatalogItems((items) =>
+            items.map((item) =>
+              item.document.doc_id === status.doc_id
+                ? { ...item, ingest_status: "completed" }
+                : item,
+            ),
+          );
         }
         if (TERMINAL_JOB.has(status.status)) {
           clearSub();
@@ -322,6 +453,9 @@ export function useRaggerWorkspace() {
           attachJobWatch(item);
         }
         setUploadRows(rows);
+        if (activeNav === "documents") {
+          void refreshCatalog();
+        }
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError")
           return;
@@ -333,7 +467,7 @@ export function useRaggerWorkspace() {
         uploadAbortRef.current = null;
       }
     },
-    [attachJobWatch],
+    [activeNav, attachJobWatch, refreshCatalog],
   );
 
   const onSearch = useCallback(async () => {
@@ -482,13 +616,22 @@ export function useRaggerWorkspace() {
 
   return {
     activeNav,
-    setActiveNav,
+    setActiveNav: navigate,
     backendHealth,
     qdrantHealth,
     envMockEnabled: MOCK_SEARCH_ENABLED,
     uploadBusy,
     uploadError,
     uploadRows,
+    catalogView,
+    setCatalogView: setCatalogViewAndLoad,
+    catalogItems,
+    catalogLoading,
+    catalogError,
+    catalogBusyDocId,
+    refreshCatalog,
+    trashCatalogDocument,
+    restoreCatalogDocument,
     activeDocId,
     activeDocCompleted,
     activeDocRow,

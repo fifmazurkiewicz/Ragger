@@ -10,8 +10,11 @@ import type {
   AnswerStreamResult,
   ApiError,
   DocumentChunksResponse,
+  DocumentListResponse,
   DocumentUploadResponse,
   IngestJobStatus,
+  RestoreDocumentResponse,
+  TrashDocumentResponse,
   SearchRequest,
   SearchResponse,
   StageEvent,
@@ -126,6 +129,41 @@ export async function uploadDocuments(
     body: form,
     signal,
   });
+  return parseJson(response);
+}
+
+export async function listDocuments(options?: {
+  includeDeleted?: boolean;
+  signal?: AbortSignal;
+}): Promise<DocumentListResponse> {
+  const params = new URLSearchParams();
+  if (options?.includeDeleted) {
+    params.set("include_deleted", "true");
+  }
+  const qs = params.toString();
+  const path = qs ? `/v1/documents?${qs}` : "/v1/documents";
+  return fetchJson<DocumentListResponse>(path, { signal: options?.signal });
+}
+
+export async function trashDocument(
+  docId: string,
+  signal?: AbortSignal,
+): Promise<TrashDocumentResponse> {
+  const response = await httpFetch(
+    `/v1/documents/${encodeURIComponent(docId)}`,
+    { method: "DELETE", signal },
+  );
+  return parseJson(response);
+}
+
+export async function restoreDocument(
+  docId: string,
+  signal?: AbortSignal,
+): Promise<RestoreDocumentResponse> {
+  const response = await httpFetch(
+    `/v1/documents/${encodeURIComponent(docId)}/restore`,
+    { method: "POST", signal },
+  );
   return parseJson(response);
 }
 

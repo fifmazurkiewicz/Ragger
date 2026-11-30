@@ -52,6 +52,22 @@ function jobEventsUrl(jobId: string): string {
   return `/v1/jobs/${jobId}/events`;
 }
 
+function catalogListJson(items: unknown[] = []): Response {
+  return new Response(JSON.stringify({ items }), { status: 200 });
+}
+
+function maybeCatalogList(
+  url: string,
+  init?: RequestInit,
+): Response | undefined {
+  const method = init?.method ?? "GET";
+  if (method !== "GET") return undefined;
+  if (url === "/v1/documents" || url.startsWith("/v1/documents?")) {
+    return catalogListJson();
+  }
+  return undefined;
+}
+
 async function goToDocuments() {
   fireEvent.click(screen.getByRole("button", { name: "Sekcja Dokumenty" }));
   await screen.findByRole("heading", { name: /Dokumenty/i });
@@ -632,6 +648,8 @@ it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
+      const catalog = maybeCatalogList(url, init);
+      if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("job-1")) {
         return Promise.resolve(ingestEventsResponse(jobStatus));
       }
@@ -727,6 +745,8 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
+      const catalog = maybeCatalogList(url, init);
+      if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("job-scope")) {
         return Promise.resolve(ingestEventsResponse(jobStatus));
       }
@@ -847,11 +867,13 @@ it("ignores stale chunk response after switching documents", async () => {
   jobStatuses.set("job-fast", completed("doc-fast", "job-fast", "fast.pdf"));
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: RequestInfo) => {
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.url;
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
+      const catalog = maybeCatalogList(url, init);
+      if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("job-slow")) {
         return Promise.resolve(
           ingestEventsResponse(jobStatuses.get("job-slow")!),
@@ -862,7 +884,7 @@ it("ignores stale chunk response after switching documents", async () => {
           ingestEventsResponse(jobStatuses.get("job-fast")!),
         );
       }
-      if (url === "/v1/documents") {
+      if (url === "/v1/documents" && init?.method === "POST") {
         return Promise.resolve(
           new Response(
             JSON.stringify({
@@ -948,11 +970,13 @@ it("ignores stale chunk response after switching documents", async () => {
 it("shows per-row stream error on contract SSE error", async () => {
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: RequestInfo) => {
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.url;
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
+      const catalog = maybeCatalogList(url, init);
+      if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("j")) {
         return Promise.resolve(
           new Response(
@@ -964,7 +988,7 @@ it("shows per-row stream error on contract SSE error", async () => {
           ),
         );
       }
-      if (url === "/v1/documents") {
+      if (url === "/v1/documents" && init?.method === "POST") {
         return Promise.resolve(
           new Response(
             JSON.stringify({
@@ -1012,15 +1036,17 @@ it("shows index_unavailable on failed ingest job", async () => {
   };
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: RequestInfo) => {
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.url;
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
       }
+      const catalog = maybeCatalogList(url, init);
+      if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("j")) {
         return Promise.resolve(ingestEventsResponse(failedStatus));
       }
-      if (url === "/v1/documents") {
+      if (url === "/v1/documents" && init?.method === "POST") {
         return Promise.resolve(
           new Response(
             JSON.stringify({
