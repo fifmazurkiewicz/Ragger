@@ -59,6 +59,9 @@ export default function App() {
                 void ws.trashCatalogDocument(docId, title)
               }
               onRestore={(docId) => void ws.restoreCatalogDocument(docId)}
+              onPurge={(docId, title) =>
+                void ws.purgeCatalogDocument(docId, title)
+              }
             />
             <IngestFeature
               uploadBusy={ws.uploadBusy}

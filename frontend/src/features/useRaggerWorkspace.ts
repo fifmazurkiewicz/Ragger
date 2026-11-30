@@ -11,6 +11,7 @@ import {
   HttpError,
   listConversations,
   listDocuments,
+  purgeDocument,
   restoreDocument,
   searchDocuments,
   trashDocument,
@@ -513,6 +514,36 @@ export function useRaggerWorkspace() {
     [refreshCatalog],
   );
 
+  const purgeCatalogDocument = useCallback(
+    async (docId: string, title: string) => {
+      const ok = window.confirm(
+        `Trwale usunąć „${title}” z kosza? Zniknie plik, metadane i chunki — bez odwracania.`,
+      );
+      if (!ok) return;
+      setCatalogBusyDocId(docId);
+      try {
+        await purgeDocument(docId);
+        if (activeDocId === docId) {
+          setActiveDocId(null);
+          setChunks([]);
+          setChunksNextOffset(null);
+          setDocumentIngest(null);
+          setDocumentIngestError(null);
+        }
+        await refreshCatalog();
+      } catch (error) {
+        setCatalogError(
+          error instanceof Error
+            ? error.message
+            : "Trwałe usunięcie nie powiodło się.",
+        );
+      } finally {
+        setCatalogBusyDocId(null);
+      }
+    },
+    [activeDocId, refreshCatalog],
+  );
+
   const attachJobWatch = useCallback((item: QueuedUploadItem) => {
     if (jobUnsubRef.current.has(item.job_id)) return;
 
@@ -900,6 +931,7 @@ export function useRaggerWorkspace() {
     refreshCatalog,
     trashCatalogDocument,
     restoreCatalogDocument,
+    purgeCatalogDocument,
     activeDocId,
     activeDocCompleted,
     activeDocRow,
