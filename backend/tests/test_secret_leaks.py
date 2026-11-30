@@ -41,6 +41,9 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
     set_secret_env(monkeypatch)
     with TestClient(create_app(), raise_server_exceptions=False) as client:
+        from conftest import open_ingest_without_bearer
+
+        open_ingest_without_bearer(client)
         yield client, client.app.state.ragger
 
 

@@ -19,6 +19,8 @@ from ragger.api.deps import app_state
 from ragger.api.errors import ErrorBody, api_error
 from ragger.api.job_view import job_status_for_api
 from ragger.app_state import AppState
+from ragger.auth.deps import require_api_key_if_configured
+from ragger.auth.keys import Principal
 from ragger.contracts.chunks import Chunk
 from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
 from ragger.db.store import LOCAL_OWNER, utc_now
@@ -33,6 +35,13 @@ from ragger.storage import (
 
 router = APIRouter(prefix="/v1")
 LOGGER = logging.getLogger(__name__)
+
+IngestReadPrincipal = Annotated[
+    Principal, Depends(require_api_key_if_configured("read"))
+]
+IngestWritePrincipal = Annotated[
+    Principal, Depends(require_api_key_if_configured("write"))
+]
 
 HEARTBEAT_SECONDS = 15.0
 
@@ -123,6 +132,7 @@ async def _read_upload(file: UploadFile) -> tuple[str, bytes]:
 
 @router.get("/documents")
 def list_documents(
+    _principal: IngestReadPrincipal,
     state: Annotated[AppState, Depends(app_state)],
     include_deleted: Annotated[bool, Query()] = False,
 ) -> DocumentListResponse:
@@ -132,6 +142,7 @@ def list_documents(
 
 @router.get("/documents/{doc_id}")
 def get_document(
+    _principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> DocumentSummary:
@@ -143,6 +154,7 @@ def get_document(
 
 @router.get("/documents/{doc_id}/ingest")
 def get_document_ingest(
+    _principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> DocumentIngestResponse:
@@ -161,6 +173,7 @@ def get_document_ingest(
 
 @router.post("/documents", status_code=202)
 async def upload_documents(
+    _principal: IngestWritePrincipal,
     state: Annotated[AppState, Depends(app_state)],
     files: Annotated[list[UploadFile] | None, File(alias="files[]")] = None,
 ) -> UploadResponse:
@@ -221,6 +234,7 @@ async def upload_documents(
 
 @router.get("/jobs/{job_id}")
 def get_job(
+    _principal: IngestReadPrincipal,
     job_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> JobStatus:
@@ -232,6 +246,7 @@ def get_job(
 
 @router.post("/jobs/{job_id}/cancel")
 async def cancel_job(
+    _principal: IngestWritePrincipal,
     job_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> JobStatus:
@@ -250,6 +265,7 @@ async def cancel_job(
 
 @router.get("/jobs/{job_id}/events")
 async def job_events(
+    _principal: IngestReadPrincipal,
     job_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> StreamingResponse:
@@ -306,6 +322,7 @@ async def job_events(
     },
 )
 async def delete_document(
+    _principal: IngestWritePrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
     purge: Annotated[bool, Query()] = False,
@@ -331,6 +348,7 @@ async def delete_document(
 
 @router.post("/documents/{doc_id}/restore")
 async def restore_trashed_document(
+    _principal: IngestWritePrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> JSONResponse:
@@ -349,6 +367,7 @@ async def restore_trashed_document(
 
 @router.get("/documents/{doc_id}/chunks")
 def list_document_chunks(
+    _principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
     offset: Annotated[int, Query(ge=0)] = 0,

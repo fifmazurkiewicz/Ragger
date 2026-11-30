@@ -20,6 +20,7 @@ MINIMAL_PDF = b"%PDF-1.4\n% fake minimal\n"
 @pytest.fixture()
 def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("RAGGER_API_KEY_PEPPER", raising=False)
 
     def stub_ingest(pdf: Path, *, ocr: bool = False) -> IngestPdfResult:
         return IngestPdfResult(
@@ -32,6 +33,9 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
     app = create_app()
     with TestClient(app) as test_client:
+        from conftest import open_ingest_without_bearer
+
+        open_ingest_without_bearer(test_client)
         state = test_client.app.state.ragger
         memory_index = MemoryChunkIndexer()
         state.indexer = memory_index

@@ -8,6 +8,17 @@ import pytest
 
 
 @pytest.fixture(autouse=True)
+def clear_api_key_pepper(monkeypatch):
+    """Ingest stays open in tests unless a fixture sets pepper and api_keys."""
+    monkeypatch.delenv("RAGGER_API_KEY_PEPPER", raising=False)
+
+
+def open_ingest_without_bearer(client) -> None:
+    """R0 contract tests: no Bearer on ingest even when pepper exists in .env."""
+    client.app.state.api_keys = None
+
+
+@pytest.fixture(autouse=True)
 def block_network(request, monkeypatch):
     # Docling in backend-ingest CI may fetch pinned HF weights once (ING-02 job).
     if request.module and request.module.__name__ == "test_ingest_docling_ci":
