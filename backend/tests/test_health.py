@@ -80,6 +80,7 @@ def test_startup_provisions_and_reuses_contract_collection(monkeypatch, tmp_path
             "group_ids",
             "content_hash",
             "page",
+            "searchable",
         }
 
     finally:
