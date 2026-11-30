@@ -154,14 +154,17 @@ def test_d116_foreign_owner_and_group_see_no_points(server_url, using):
                 hits = await index.query(principal=who, vector=query, using=using)
                 return {h.id for h in hits}
 
-            assert await visible(Principal(owner_id="mallory", group_ids=())) == set()
+            assert await visible(Principal(owner_id="mallory", group_ids=())) == {
+                str(foreign.chunk_id)
+            }
             assert (
-                await visible(Principal(owner_id="eve", group_ids=("team-a",))) == set()
-            )
-            assert (
-                await visible(Principal(owner_id="alice", group_ids=("team-b",)))
+                await visible(Principal(owner_id="mallory", group_ids=("team-a",)))
                 == set()
             )
+            assert await visible(Principal(owner_id="eve", group_ids=())) == set()
+            assert await visible(
+                Principal(owner_id="alice", group_ids=("team-b",))
+            ) == {str(own.chunk_id)}
             assert await visible(
                 Principal(owner_id="alice", group_ids=("team-a",))
             ) == {str(own.chunk_id)}
