@@ -16,6 +16,7 @@ from contextlib import contextmanager
 import pytest
 
 SECRETS: dict[str, str] = {
+    "COHERE_API_KEY": "QA24synthCohereKey9b8a7c6d5e4f",
     "OPENROUTER_API_KEY": "sk-or-v1-QA24synthOpenRouterKey9f3c7a1d",
     "LANGFUSE_PUBLIC_KEY": "pk-lf-QA24synthPublic5b8e2c40",
     "LANGFUSE_SECRET_KEY": "sk-lf-QA24synthSecret7d1a9e63",

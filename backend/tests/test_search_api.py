@@ -54,11 +54,10 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
             owner_id="alice", group_ids=("team-a",)
         )
         async with httpx.AsyncClient(transport=openrouter_transport()) as provider:
-            runtime_key = "" if degraded else "fake"
-            index_embeddings = OpenRouterEmbeddings(provider, "fake")
-            search_embeddings = OpenRouterEmbeddings(provider, runtime_key)
-            drex = OpenRouterDrexNoul(provider, runtime_key)
-            index = TextChunkIndexer(client, index_embeddings, bm25)
+            embed_key = "" if degraded else "fake"
+            embeddings = OpenRouterEmbeddings(provider, "fake")
+            drex = OpenRouterDrexNoul(provider, embed_key)
+            index = TextChunkIndexer(client, embeddings, bm25)
             index.collection_name = "test_" + uuid4().hex
             app.state.search = SearchPipeline(index, bm25, search_embeddings, drex)
             try:
@@ -74,7 +73,9 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                     assert data["trace_id"] == json_response.headers["x-trace-id"]
                     assert data["query_class"] == "retrieve" and not data["abstain"]
                     assert data["degraded"] == (
-                        ["embedding_unavailable", "drex_skipped"] if degraded else []
+                        ["embedding_unavailable", "drex_skipped", "rerank_skipped"]
+                        if degraded
+                        else ["rerank_skipped"]
                     )
                     assert {r["chunk_id"] for r in data["results"]} == {
                         str(own.chunk_id),
@@ -120,14 +121,16 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                         "stage",
                         "stage",
                         "stage",
+                        "stage",
                         "result",
                     ]
-                    assert [e[1]["stage"] for e in events[:3]] == [
+                    assert [e[1]["stage"] for e in events[:4]] == [
                         "bm25_knn",
                         "rrf",
                         "drex",
+                        "rerank",
                     ]
-                    assert all("text" not in e[1] for e in events[:3])
+                    assert all("text" not in e[1] for e in events[:4])
                     final = events[-1][1]
                     assert (
                         final["results"] == data["results"]
@@ -241,7 +244,9 @@ def test_search_error_and_forbidden_log_never_leak_secrets(
     if sse:
         assert r.status_code == 200
         assert [e[0] for e in frames(r.text)] == (
-            ["error"] if phase == "retrieval" else ["stage", "stage", "stage", "error"]
+            ["error"]
+            if phase == "retrieval"
+            else ["stage", "stage", "stage", "stage", "error"]
         )
     else:
         assert r.status_code == 503 and r.json()["error"] == "index_unavailable"

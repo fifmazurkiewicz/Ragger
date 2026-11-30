@@ -50,7 +50,7 @@ paths:
             `error`.
 
 
-            R0: stage bm25_knn, stage rrf, jeden result i EOF. Stage nie przenosi
+            IDX-06: stages bm25_knn, rrf, drex, rerank, jeden result i EOF. Stage nie przenosi
             fragmentów.
 
             Błąd po starcie: error i EOF bez result. Ramka: event: <name>\ndata: <JSON>\n\n.
@@ -58,7 +58,8 @@ paths:
             Brak replay. JSON i result są identyczne. query_class=retrieve, abstain
             przy pustych
 
-            wynikach, score/rank końcowe = RRF; pominięte etapy R1 nie oznaczają degraded.
+            wynikach. Maksymalnie min(top_k, 5) wyników; końcowy score pochodzi z Cohere,
+            albo z RRF przy fallbacku rerank_skipped.
 
             Embedding niedostępny: BM25 działa, knn null, degraded embedding_unavailable.
 
@@ -688,9 +689,21 @@ components:
         drex_skipped:
           type: boolean
           description: debug=true — filtr Drex pominięty (timeout, brak klucza, błąd API)
+        rerank:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          type: array
+        rerank_skipped:
+          type: boolean
+          default: false
       required:
       - bm25
       - knn
       - rrf
       title: SearchTrace
       type: object
+
+# IDX-06: results are capped at five (or smaller top_k). Fragment.score is the
+# Cohere relevance score when reranking succeeds; stages.rrf retains its RRF score.
+# stages.rerank uses StagePos; trace.rerank contains ranked technical candidates,
+# trace.rerank_skipped marks fallback. Timings include rerank in JSON and SSE.

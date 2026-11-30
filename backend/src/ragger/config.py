@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     # Environment only: the launcher explicitly chooses which .env file to load.
     model_config = SettingsConfigDict(extra="ignore", populate_by_name=True)
 
+    cohere_api_key: SecretStr = SecretStr("")
     openrouter_api_key: SecretStr = SecretStr("")
     langfuse_public_key: SecretStr = SecretStr("")
     langfuse_secret_key: SecretStr = SecretStr("")
