@@ -85,7 +85,7 @@ def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Fil
     required.append(
         m.FieldCondition(key="group_ids", values_count=m.ValuesCount(gte=0))
     )
-    must_not = [
+    must_not: list[m.Condition] = [
         m.IsNullCondition(is_null=m.PayloadField(key="owner_id")),
         m.IsEmptyCondition(is_empty=m.PayloadField(key="owner_id")),
         m.IsNullCondition(is_null=m.PayloadField(key="group_ids")),

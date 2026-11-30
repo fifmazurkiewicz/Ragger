@@ -242,7 +242,7 @@ async def delete_document(
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
     purge: Annotated[bool, Query()] = False,
-):
+) -> TrashDocumentResponse | Response:
     if purge:
         try:
             await purge_document(state, doc_id)
