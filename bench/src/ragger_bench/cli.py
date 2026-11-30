@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import json
 import math
 import os
 import re
@@ -293,6 +294,20 @@ def _positive_int(text: str) -> int:
     return value
 
 
+def cmd_router_eval(args: argparse.Namespace, paths: Paths) -> int:
+    """RT-03: offline accuracy of router labels (predictions come from an owner run)."""
+    from ragger_bench.router_eval import evaluate, load_predictions, load_router_set, render
+
+    cases_path = Path(args.cases)
+    if not cases_path.is_absolute():
+        cases_path = paths.root / cases_path
+    report = evaluate(load_router_set(cases_path), load_predictions(Path(args.predictions)))
+    print(render(report))
+    if args.json:
+        Path(args.json).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n")
+    return 0 if report["accuracy"] >= args.min_accuracy else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="ragger-bench", description=__doc__)
     p.add_argument("--root", type=Path, default=None, help="katalog bench/ (domyślnie pakietu)")
@@ -359,6 +374,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="maksymalny spadek bezwzględny (0..1), domyślnie 0",
     )
 
+    rev = sub.add_parser(
+        "router-eval",
+        help="offline RT-03: trafność klas routera (predykcje z przebiegu właściciela)",
+    )
+    rev.add_argument("predictions", help="JSON {id_przypadku: klasa}")
+    rev.add_argument("--cases", default="golden/router-v1.yaml", help="względem bench/")
+    rev.add_argument("--json", default=None, help="zapisz raport JSON")
+    rev.add_argument(
+        "--min-accuracy", type=float, default=0.0, help="poniżej tego kod wyjścia 1 (0..1)"
+    )
+
     pr = sub.add_parser("promote", help="zaakceptowani → golden/<wersja>.yaml")
     pr.add_argument("--version", default="golden-v1", help="np. golden-v2")
     pr.add_argument("--force", action="store_true", help="nadpisz istniejącą wersję")
@@ -384,6 +410,7 @@ def main(argv: list[str] | None = None) -> int:
         "promote": cmd_promote,
         "run": cmd_run,
         "compare": cmd_compare,
+        "router-eval": cmd_router_eval,
     }
     try:
         return handlers[args.cmd](args, paths)

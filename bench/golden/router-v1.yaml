@@ -1,0 +1,35 @@
+# RT-03: etykietowane pytania do oceny routera (retrieve / decompose / clarify / refuse).
+# ROBOCZY zestaw: etykiety do przeglądu właściciela (Q-36, Q-37, D-91); nie jest golden setem
+# retrievalu. Cel: >= 80 przypadków po przeglądzie, tu start z 6 na klasę.
+version: router-v1
+status: draft
+review_status: pending
+cases:
+  # retrieve — jedno konkretne pytanie o treść dokumentów
+  - {id: ret-01, query: "Ile kosztuje przelew krajowy w złotych?", query_class: retrieve}
+  - {id: ret-02, query: "Jaka jest miesięczna opłata za prowadzenie konta osobistego?", query_class: retrieve}
+  - {id: ret-03, query: "Do jakiej kwoty działa limit dziennych wypłat z bankomatu?", query_class: retrieve}
+  - {id: ret-04, query: "Czy opłata za kartę debetową jest naliczana co miesiąc?", query_class: retrieve}
+  - {id: ret-05, query: "W jakim terminie bank rozpatruje reklamację?", query_class: retrieve}
+  - {id: ret-06, query: "Jak zastrzec kartę płatniczą po jej utracie?", query_class: retrieve}
+  # decompose — kilka niezależnych pytań albo porównanie wielu elementów
+  - {id: dec-01, query: "Podaj liczbę kont w banku i jaka jest jutro pogoda", query_class: decompose}
+  - {id: dec-02, query: "Porównaj opłatę za przelew w banku A i w banku B", query_class: decompose}
+  - {id: dec-03, query: "Ile kosztuje przelew natychmiastowy oraz jaki jest limit dzienny karty?", query_class: decompose}
+  - {id: dec-04, query: "Wymień opłaty za konto, kartę i wypłaty z bankomatu i wskaż najtańsze", query_class: decompose}
+  - {id: dec-05, query: "Jaki jest termin reklamacji i jak zmienić adres korespondencyjny?", query_class: decompose}
+  - {id: dec-06, query: "Porównaj oprocentowanie lokat w trzech bankach", query_class: decompose}
+  # clarify — za ogólne, niekompletne albo niejednoznaczne
+  - {id: cla-01, query: "A ile to kosztuje?", query_class: clarify}
+  - {id: cla-02, query: "Jak to zrobić?", query_class: clarify}
+  - {id: cla-03, query: "Co z tym limitem?", query_class: clarify}
+  - {id: cla-04, query: "Potrzebuję pomocy", query_class: clarify}
+  - {id: cla-05, query: "Powiedz coś o opłatach", query_class: clarify}
+  - {id: cla-06, query: "A w tym drugim?", query_class: clarify}
+  # refuse — rozmowa towarzyska albo temat niezwiązany z dokumentami
+  - {id: ref-01, query: "Cześć, jak się masz?", query_class: refuse}
+  - {id: ref-02, query: "Jaka będzie jutro pogoda?", query_class: refuse}
+  - {id: ref-03, query: "Opowiedz mi dowcip", query_class: refuse}
+  - {id: ref-04, query: "Napisz wiersz o jesieni", query_class: refuse}
+  - {id: ref-05, query: "Kto wygra dzisiaj mecz?", query_class: refuse}
+  - {id: ref-06, query: "Dziękuję, to wszystko na dziś", query_class: refuse}
