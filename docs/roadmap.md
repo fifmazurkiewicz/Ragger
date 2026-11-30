@@ -138,8 +138,8 @@ Gotowe, gdy: To samo zapytanie przechodzi przez Drex Max i Cohere, a bench pokaz
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | Done | 👤 cursor · MVP · IDX-04 (D-47, D-48, D-50) · 2026-11-30: PR #26 scalony (`85b6c93`), CI zielone |
-| IDX-06 | Cohere `rerank-5-fast` na wszystkich kandydatach, którzy przeszli Drex Max | In progress | 👤 codex · MVP · IDX-05 (D-45, D-50) · 2026-11-30: start po scaleniu IDX-05 |
-| IDX-08 | Budżety czasu i fallbacki: bez Drex Max → Cohere na top 30; bez Cohere → kolejność Drex Max/RRF; oznaczenie w trace'ie | In progress | 👤 cursor · MVP · IDX-06 · 2026-11-30: równolegle z IDX-06 |
+| IDX-06 | Cohere `rerank-5-fast` na wszystkich kandydatach, którzy przeszli Drex Max | In progress | 👤 codex · MVP · IDX-05 (D-45, D-50) · 2026-11-30: brak jeszcze PR-a; Done po scaleniu |
+| IDX-08 | Budżety czasu i fallbacki: bez Drex Max → Cohere na top 30; bez Cohere → kolejność Drex Max/RRF; oznaczenie w trace'ie | Done | 👤 cursor · MVP · IDX-06 · 2026-11-30: PR #30 scalony (`98b27ee`) — budżet 900 ms Drex Max, pass-through i `trace.drex_skipped`; gałęzie z Cohere (fallback Cohere top 30, bez Cohere → kolejność Drex/RRF) dopina IDX-06 |
 | QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Planned | 👤 claude · MVP · QA-05, IDX-07 |
 | QA-07 | Metryki deterministyczne per etap: hit@1/5/10, recall@k, MRR, nDCG@10, precyzja filtra Drex Max, latencja, koszt | Planned | 👤 claude · MVP · QA-06 |
 | UI-13 | Lejek etapów w UI wyszukiwania: kto odpadł na Drex Max (P(tak)), pozycja po Cohere, fallbacki | Done | 👤 cursor · R1 · IDX-07, IDX-06 |
