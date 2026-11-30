@@ -101,6 +101,27 @@ paths:
                 $ref: search.openapi.yaml#/components/schemas/JobStatus
         '404': *id002
         '422': *id002
+  /v1/jobs/{job_id}/cancel:
+    post:
+      operationId: cancelJob
+      summary: Anuluj job w kolejce lub w trakcie ingestu
+      parameters:
+      - *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: search.openapi.yaml#/components/schemas/JobStatus
+        '404': *id002
+        '409':
+          description: Job już zakończony
+          content:
+            application/json:
+              schema:
+                $ref: search.openapi.yaml#/components/schemas/Error
+        '422': *id002
   /v1/jobs/{job_id}/events:
     get:
       operationId: jobEvents

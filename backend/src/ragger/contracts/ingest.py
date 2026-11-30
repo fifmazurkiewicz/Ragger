@@ -44,12 +44,15 @@ class JobStatus(BaseModel):
             "index_unavailable",
             "embedding_unavailable",
             "interrupted",
+            "cancelled",
         ]
         | None
     )
     created_at: datetime
     updated_at: datetime
     trace: IngestJobTrace | None = None
+    queue_position: int | None = Field(default=None, ge=1)
+    cancel_requested: bool = False
 
     @model_validator(mode="after")
     def consistent(self) -> Self:
