@@ -19,7 +19,8 @@ beforeAll(() => {
         },
       };
     }
-    globalThis.DataTransfer = MockDataTransfer as unknown as typeof DataTransfer;
+    globalThis.DataTransfer =
+      MockDataTransfer as unknown as typeof DataTransfer;
   }
 });
 
