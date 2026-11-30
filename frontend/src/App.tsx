@@ -183,8 +183,8 @@ export default function App() {
               Admin · aplikacje i grupy
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Zarządzanie ACL (AUTH-06 / Faza B). Logowanie admina: wycinek
-              UI-01 (<code className="text-xs">/v1/admin/login</code>).
+              ACL i klucze API (AUTH-06). UI-01 logowanie (#133); wycinek UI-04:
+              lista kluczy i unieważnianie — użytkownicy po AUTH-03.
             </p>
           </header>
           <AdminFeature />

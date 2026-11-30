@@ -8,6 +8,7 @@ import {
   listAdminApplications,
   listAdminGroups,
   listAdminKeys,
+  revokeAdminKey,
   setAdminKeyGroups,
 } from "../../api/adminClient";
 import { HttpError } from "../../api/http";
@@ -39,6 +40,7 @@ export function useAdminWorkspace() {
   const [newGroupName, setNewGroupName] = useState("");
   const [newAppName, setNewAppName] = useState("");
   const [issuedKey, setIssuedKey] = useState<AdminIssuedKey | null>(null);
+  const [revokeBusyKeyId, setRevokeBusyKeyId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     abortRef.current?.abort();
@@ -214,6 +216,32 @@ export function useAdminWorkspace() {
     [refresh],
   );
 
+  const revokeKey = useCallback(
+    async (keyId: string, appName: string) => {
+      const ok = window.confirm(
+        `Unieważnić klucz ${keyId} (aplikacja „${appName}”)? Integracja przestanie działać, dopóki nie wydasz nowego klucza.`,
+      );
+      if (!ok) return;
+      setRevokeBusyKeyId(keyId);
+      setSaveMessage(null);
+      try {
+        await revokeAdminKey(keyId);
+        setSaveMessage(`Klucz ${keyId} unieważniony.`);
+        await refresh();
+        if (selectedApp === appName) selectApplication(appName);
+      } catch (err) {
+        setSaveMessage(
+          err instanceof HttpError
+            ? describeAdminHttpError(err.status, err.body)
+            : "Unieważnienie nie powiodło się.",
+        );
+      } finally {
+        setRevokeBusyKeyId(null);
+      }
+    },
+    [refresh, selectApplication, selectedApp],
+  );
+
   const logout = useCallback(async () => {
     setSaveBusy(true);
     setLoginError(null);
@@ -284,6 +312,8 @@ export function useAdminWorkspace() {
     newAppName,
     setNewAppName,
     issuedKey,
+    revokeBusyKeyId,
+    revokeKey,
     refresh,
     selectApplication,
     toggleDraftGroup,
