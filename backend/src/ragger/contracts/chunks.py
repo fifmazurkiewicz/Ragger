@@ -3,7 +3,7 @@
 import hashlib
 import json
 from collections.abc import Mapping
-from typing import Literal, Self
+from typing import Any, Literal, Self
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -49,7 +49,7 @@ class Chunk(BaseModel):
 _INDEX_PAYLOAD_KEYS = frozenset({"searchable"})
 
 
-def chunk_from_index_payload(payload: Mapping[str, object] | None) -> Chunk:
+def chunk_from_index_payload(payload: Mapping[str, Any] | None) -> Chunk:
     if payload is None:
         raise ValueError("missing payload")
     data = {k: v for k, v in payload.items() if k not in _INDEX_PAYLOAD_KEYS}
