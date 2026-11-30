@@ -130,6 +130,50 @@ def test_acl_real_qdrant(server_url, using):
 
 
 @pytest.mark.integration
+@pytest.mark.parametrize("using", ["dense", "sparse"])
+def test_d116_foreign_owner_and_group_see_no_points(server_url, using):
+    """D-116: na żywym Qdrant cudzy owner_id / group_id nie widzi cudzych punktów."""
+
+    async def scenario():
+        client = AsyncQdrantClient(url=server_url)
+        name = "test_" + uuid4().hex
+        index = QdrantIndex(client, collection_name=name)
+        try:
+            await index.provision()
+            own = chunk("alice", ("team-a",))
+            foreign = chunk("carol", ("team-b",))
+
+            async def supplied(chunks):
+                return {c.chunk_id: vectors() for c in chunks}
+
+            index.vector_provider = supplied
+            await index.index_chunks([own, foreign])
+            query = vectors().dense if using == "dense" else vectors().sparse
+
+            async def visible(who: Principal) -> set[str]:
+                hits = await index.query(principal=who, vector=query, using=using)
+                return {h.id for h in hits}
+
+            eve_hits = await visible(Principal(owner_id="eve", group_ids=()))
+            assert eve_hits == set()
+            mallory_team_a = await visible(
+                Principal(owner_id="mallory", group_ids=("team-a",))
+            )
+            assert str(foreign.chunk_id) not in mallory_team_a
+            assert str(own.chunk_id) in mallory_team_a
+            mallory_team_b = await visible(
+                Principal(owner_id="mallory", group_ids=("team-b",))
+            )
+            assert str(own.chunk_id) not in mallory_team_b
+            assert str(foreign.chunk_id) in mallory_team_b
+        finally:
+            await client.delete_collection(name)
+            await client.close()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.integration
 def test_provision_and_upsert_visibility(server_url):
     async def scenario():
         client = AsyncQdrantClient(url=server_url)

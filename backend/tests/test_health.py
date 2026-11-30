@@ -69,6 +69,8 @@ def test_startup_provisions_and_reuses_contract_collection(monkeypatch, tmp_path
             assert client.get("/health").status_code == 200
             assert app.state.index_ready
             assert app.state.index.ready
+            assert isinstance(app.state.index, TextChunkIndexer)
+            assert app.state.ragger.indexer is app.state.index
     qdrant = QdrantClient(url=server_url)
     try:
         info = qdrant.get_collection(name)
