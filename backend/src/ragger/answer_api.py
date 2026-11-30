@@ -107,7 +107,9 @@ async def answer(
         generator = getattr(request.app.state, "answer_generator", None)
         fragments = [Fragment.model_validate(f) for f in payload["results"]]
         result = AnswerPayload()
-        if fragments:
+        if fragments and not _below_abstain_threshold(
+            fragments, request.app.state.ragger.settings.answer_min_rerank_score
+        ):
             result = (
                 await generator.generate(body.query, fragments)
                 if generator is not None
@@ -199,3 +201,20 @@ def _gated_response(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+def _below_abstain_threshold(fragments: list[Fragment], minimum: float | None) -> bool:
+    """API-08: weak evidence -> "Nie wiem." without paying for the answer LLM.
+
+    Only Cohere scores are comparable with the threshold; when rerank was skipped
+    (RRF scores) or any fragment lacks a rerank stage, the check does not apply."""
+    if minimum is None:
+        return False
+    scores = [
+        f.stages.rerank.score
+        for f in fragments
+        if f.stages.rerank is not None and f.stages.rerank.score is not None
+    ]
+    if len(scores) != len(fragments):
+        return False
+    return max(scores) < minimum
