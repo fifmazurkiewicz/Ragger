@@ -30,7 +30,7 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 | ID | Kamień milowy | Status | Zależności |
 |---|---|---|---|
 | R0 | Walking skeleton: upload PDF → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → fragmenty w UI; `ragger-bench` mierzy hit@k/recall na golden v1 | In progress | — |
-| R1 | Rerank: Drex Max + Cohere z fallbackami; ślad dowodu per etap (lejek) i werdykt vs baseline w bench | Planned | R0 |
+| R1 | Rerank: Drex Max + Cohere z fallbackami; ślad dowodu per etap (lejek) i werdykt vs baseline w bench | In progress | R0 |
 | R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse + Sentry | Planned | R1 |
 | R3 | Kontrakt `/v1/search` dla SimplyBota: stabilne OpenAPI + SSE + klucz API przypisany do grupy (SimplyBot S4 zależy od R3) | Planned | R1 |
 | R4 | Konta i grupy: logowanie, admin, grupy i członkostwo w UI | Planned | R3 |
@@ -41,14 +41,14 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 
 ## Fazy dostawy (stan 2026-11-30)
 
-Wąskie przyrosty R0/R3 scalone na `main`; pełny benchmark QA-22 wciąż robi właściciel ręcznie (agenci: tylko `golden-smoke-1pct`).
+Wąskie przyrosty R0/R3 scalone na `main`; pełny benchmark QA-22 wciąż robi właściciel ręcznie (agenci: tylko `golden-smoke-1pct`; pełny bench — `ragger-bench run` na całym golden v1 — uruchamia wyłącznie właściciel).
 
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
 | A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |
 | B | Admin UI: aplikacje → grupy, tworzenie grup i pierwszego klucza (frontend) | Done | PR #20 (UI) + PR #22 (backend `/v1/admin/*` zamontowany, kontrakt `docs/api/admin.openapi.yaml`) |
 | C | Korpus + ACL: `ragger-admin seed simplybot`, `corpus grant`, smoke SimplyBota | Done | PR #18, `docs/development.md` |
-| D | Logowanie admina: `ADMIN_LOGIN`/`ADMIN_PASSWORD` + session cookie (zastępuje `RAGGER_DEV_ADMIN_SESSION`); śledzenie: Langfuse Cloud. Sentry poza zakresem tej fazy (brak monitoringu = luka gotowości produkcyjnej) | Planned | implementacja w toku poza tym PR-em docs |
+| D | Logowanie admina: `ADMIN_LOGIN`/`ADMIN_PASSWORD` + session cookie (zastępuje `RAGGER_DEV_ADMIN_SESSION`); śledzenie: Langfuse Cloud. Sentry poza zakresem tej fazy (brak monitoringu = luka gotowości produkcyjnej) | Done | PR #23 (bootstrap `ADMIN_*` + `admin_session_secret`), PR #24 (sync faz) |
 
 Uruchomienie seedu SimplyBota i Admin UI: `docs/development.md` → „Korpus i ACL SimplyBota” oraz „Admin UI”.
 
@@ -137,7 +137,7 @@ Gotowe, gdy: To samo zapytanie przechodzi przez Drex Max i Cohere, a bench pokaz
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | Planned | 👤 codex · MVP · IDX-04 (D-47, D-48, D-50) |
+| IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | In progress | 👤 cursor (równolegle, 2026-11-30) · MVP · IDX-04 (D-47, D-48, D-50) |
 | IDX-06 | Cohere `rerank-5-fast` na wszystkich kandydatach, którzy przeszli Drex Max | Planned | 👤 codex · MVP · IDX-05 (D-45, D-50) |
 | IDX-08 | Budżety czasu i fallbacki: bez Drex Max → Cohere na top 30; bez Cohere → kolejność Drex Max/RRF; oznaczenie w trace'ie | Planned | 👤 codex · MVP · IDX-06 |
 | QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Planned | 👤 claude · MVP · QA-05, IDX-07 |
