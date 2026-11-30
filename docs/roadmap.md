@@ -44,7 +44,7 @@ Kolejność wskazana przez właściciela. Statusy zadań bez zmian (wszystkie Pl
 
 | Blok | Zadania | Stan |
 |---|---|---|
-| Ingest | ING-08 (Done, #74), ING-11 (Done, #77), ING-10 (Done, #79), ING-06 (dane w promptach — PR) | ING-08, ING-10, ING-11 Done; ING-06 w dostawie |
+| Ingest | ING-08 (Done, #74), ING-11 (Done, #77), ING-10 (Done, #79), ING-06 (Done, #81) | ING-08, ING-10, ING-11, ING-06 Done (ING-06: MVP thin) |
 | API | API-03 (API indeksowania `/v1/documents`), API-07 (testy kontraktu API-03), API-04 (sesje i klucze na wszystkich endpointach), API-06 (`/v1/records`), API-09 (historia rozmowy) | Planned |
 | Frontend | zakres do doprecyzowania przez właściciela (kandydaci w tabeli zadań: UI-02, UI-07, UI-08) | Planned |
 | Router (RT) | RT-01…RT-04 (klasyfikacja Drex `choice`, bramka, benchmark routera, decomposition); RT-07 to pomysł P2 | Planned |
@@ -162,7 +162,7 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Done | 👤 cursor · 2026-11-29: review 2 REV-09…13; testy jednostkowe w CI; `page`/`page_end` (D-06, D-101) |
 | ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Done | 👤 codex · MVP · ING-03 (D-22) · 2026-11-30: PR #16 (`fda612c`) — `bm25.py`: lematyzacja spaCy `pl_core_news_sm` wspólna dla tekstu chunków i zapytań, trwałe wagi TF BM25 |
 | ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Done | 👤 cursor · R0: metadane w `structural_chunks` + idempotentny upsert `MemoryChunkIndexer`; usuwanie poza zakresem R0 |
-| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | 👤 cursor · MVP · ING-03 |
+| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Done | 👤 cursor · MVP · ING-03 · 2026-11-30: PR #81 scalony (`6a42ac0`) — koperta JSON `ragger_retrieval_context_v1` z polami `*_untrusted` w `/v1/answer`, prompt `answer.md` traktuje je jako dane; PR #80 + #82 — 7 testów abuse (wrogi tekst w kanale danych, brak fałszowania źródeł i formatu). Poza przyrostem: Drex `noul` (tekst dokumentu w `instructions`, wymaga kontraktu Drex API), pełny GR D-117 |
 | IDX-01 | Kolekcja Qdrant: named vectors `dense` (1024) + `sparse` (BM25, modyfikator IDF), indeksy payload (ACL, dokument) | Done | 👤 codex · MVP · SH-07 · 2026-11-30: PR #16 (`a6cbd55`) — `qdrant.py` + `contracts/qdrant.json`: named vectors `dense` (1024) i `sparse` z modyfikatorem IDF, indeksy payload ACL; niezgodna kolekcja nigdy nie jest odtwarzana |
 | IDX-02 | Embeddingi `baai/bge-m3` przez OpenRouter (ingest i zapytania), cache embeddingów zapytań | Done | 👤 codex · MVP · IDX-01 (D-46) · 2026-11-30: PR #16 (`fda612c`) — `embeddings.py`: `baai/bge-m3` przez OpenRouter, cache LRU embeddingów zapytań, bez automatycznych retry płatnych wywołań; `indexing.py` embeduje chunki |
 | IDX-03 | Zapytanie batch: BM25 top 50 i kNN top 50 z filtrem ACL | Done | 👤 codex · MVP · IDX-02, ING-04 · 2026-11-30: PR #16 (`7ba2e3d`) — `search.py`: BM25 top 50 ‖ kNN top 50, filtr ACL w Qdrant przed wyborem top-50 |
@@ -305,7 +305,7 @@ Gotowe, gdy: spreparowany PDF z instrukcjami nie zmienia odpowiedzi ani wyników
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | In progress | MVP thin: koperta JSON `*_untrusted` w `/v1/answer` (pełny GR D-117 osobno) |
+| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Done (MVP thin) | MVP thin: koperta JSON `*_untrusted` w `/v1/answer` (pełny GR D-117 osobno); PR #81, #80, #82; pozostaje GR: Drex, URL/markdown w odpowiedzi, XSS (GR-01) |
 | GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Planned | GR · odłożone (D-117); dziś: `textContent`, CSP, test API w `bench` |
 
 ## Komentarze
