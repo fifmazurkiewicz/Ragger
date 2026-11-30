@@ -307,11 +307,7 @@ class QdrantIndex:
 
     async def set_document_searchable(self, doc_id: UUID, *, searchable: bool) -> None:
         doc_filter = m.Filter(
-            must=[
-                m.FieldCondition(
-                    key="doc_id", match=m.MatchValue(value=str(doc_id))
-                )
-            ]
+            must=[m.FieldCondition(key="doc_id", match=m.MatchValue(value=str(doc_id)))]
         )
         async with self._write_lock:
             try:
@@ -328,11 +324,7 @@ class QdrantIndex:
 
     async def delete_document_chunks(self, doc_id: UUID) -> None:
         doc_filter = m.Filter(
-            must=[
-                m.FieldCondition(
-                    key="doc_id", match=m.MatchValue(value=str(doc_id))
-                )
-            ]
+            must=[m.FieldCondition(key="doc_id", match=m.MatchValue(value=str(doc_id)))]
         )
         async with self._write_lock:
             try:

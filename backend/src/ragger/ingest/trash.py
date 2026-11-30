@@ -27,9 +27,7 @@ async def _delete_index_chunks(state: AppState, doc_id: UUID) -> None:
             pass
     store = getattr(indexer, "chunks", None)
     if isinstance(store, dict):
-        for chunk_id in [
-            cid for cid, c in store.items() if c.doc_id == doc_id
-        ]:
+        for chunk_id in [cid for cid, c in store.items() if c.doc_id == doc_id]:
             store.pop(chunk_id, None)
 
 

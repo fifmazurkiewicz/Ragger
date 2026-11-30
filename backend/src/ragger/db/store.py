@@ -235,12 +235,8 @@ class IngestStore:
         self._run_tx(work)
         return found
 
-    def expired_trash_doc_ids(
-        self, *, before: datetime | None = None
-    ) -> list[UUID]:
-        cutoff = before or (
-            utc_now() - timedelta(days=TRASH_RETENTION_DAYS)
-        )
+    def expired_trash_doc_ids(self, *, before: datetime | None = None) -> list[UUID]:
+        cutoff = before or (utc_now() - timedelta(days=TRASH_RETENTION_DAYS))
         stamp = _iso(cutoff)
         rows = self._conn.execute(
             """
