@@ -6,6 +6,28 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+IngestStage = Literal["parsing", "chunking", "indexing"]
+
+
+class IngestStepMetrics(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    pages: int | None = Field(default=None, ge=0)
+    tables: int | None = Field(default=None, ge=0)
+    chunks: int | None = Field(default=None, ge=0)
+
+
+class IngestStepRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    stage: IngestStage
+    duration_ms: int = Field(ge=0)
+    metrics: IngestStepMetrics = Field(default_factory=IngestStepMetrics)
+    warnings: list[str] = Field(default_factory=list)
+
+
+class IngestJobTrace(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    steps: list[IngestStepRecord] = Field(default_factory=list)
+
 
 class JobStatus(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -27,6 +49,7 @@ class JobStatus(BaseModel):
     )
     created_at: datetime
     updated_at: datetime
+    trace: IngestJobTrace | None = None
 
     @model_validator(mode="after")
     def consistent(self) -> Self:

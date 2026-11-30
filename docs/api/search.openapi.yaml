@@ -487,6 +487,68 @@ components:
       - group_ids
       title: Chunk
       type: object
+    IngestStepMetrics:
+      additionalProperties: false
+      properties:
+        pages:
+          anyOf:
+          - minimum: 0
+            type: integer
+          - type: 'null'
+          default: null
+          title: Pages
+        tables:
+          anyOf:
+          - minimum: 0
+            type: integer
+          - type: 'null'
+          default: null
+          title: Tables
+        chunks:
+          anyOf:
+          - minimum: 0
+            type: integer
+          - type: 'null'
+          default: null
+          title: Chunks
+      title: IngestStepMetrics
+      type: object
+    IngestStepRecord:
+      additionalProperties: false
+      properties:
+        stage:
+          enum:
+          - parsing
+          - chunking
+          - indexing
+          title: Stage
+          type: string
+        duration_ms:
+          minimum: 0
+          title: Duration Ms
+          type: integer
+        metrics:
+          $ref: '#/components/schemas/IngestStepMetrics'
+        warnings:
+          items:
+            type: string
+          title: Warnings
+          type: array
+      required:
+      - stage
+      - duration_ms
+      title: IngestStepRecord
+      type: object
+    IngestJobTrace:
+      additionalProperties: false
+      properties:
+        steps:
+          items:
+            $ref: '#/components/schemas/IngestStepRecord'
+          title: Steps
+          type: array
+      title: IngestJobTrace
+      type: object
     JobStatus:
       additionalProperties: false
       properties:
@@ -536,6 +598,11 @@ components:
           format: date-time
           title: Updated At
           type: string
+        trace:
+          anyOf:
+          - $ref: '#/components/schemas/IngestJobTrace'
+          - type: 'null'
+          default: null
       required:
       - job_id
       - batch_id

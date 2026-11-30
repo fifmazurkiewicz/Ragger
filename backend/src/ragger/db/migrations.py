@@ -11,7 +11,13 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, "schema.sql"),
     (2, "auth_schema.sql"),
     (3, "applications_schema.sql"),
+    (4, "ingest_trace.sql"),
 )
+
+
+def _ingest_jobs_has_trace(conn: sqlite3.Connection) -> bool:
+    rows = conn.execute("PRAGMA table_info(ingest_jobs)").fetchall()
+    return any(row[1] == "trace" for row in rows)
 
 
 def migrate(conn: sqlite3.Connection) -> None:
@@ -26,6 +32,9 @@ def migrate(conn: sqlite3.Connection) -> None:
         conn.execute("PRAGMA user_version=1")
     for target, script in MIGRATIONS:
         if target > version:
+            if target == 4 and _ingest_jobs_has_trace(conn):
+                conn.execute(f"PRAGMA user_version={target}")
+                continue
             conn.executescript((CONTRACTS / script).read_text())
             conn.execute(f"PRAGMA user_version={target}")
     conn.commit()
