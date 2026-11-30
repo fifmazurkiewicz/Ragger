@@ -8,6 +8,10 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
+import {
+  readSearchFeedback,
+  SEARCH_FEEDBACK_STORAGE_KEY,
+} from "./features/search/searchFeedbackStorage";
 
 afterEach(() => {
   cleanup();
@@ -66,6 +70,7 @@ const jobStatuses = new Map<string, Record<string, unknown>>();
 
 beforeEach(() => {
   jobStatuses.clear();
+  localStorage.clear();
 });
 
 it("shows pending while health is loading", () => {
@@ -159,6 +164,48 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   expect(screen.getByText(/Jak to znaleziono/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /pokaż lejek/i }));
   expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
+});
+
+it("stores search thumbs feedback in localStorage (UI-05)", async () => {
+  const sseBody = [
+    "event: result",
+    'data: {"trace_id":"tr_fb","query_class":"retrieve","abstain":false,"degraded":[],"results":[],"timings_ms":{}}',
+    "",
+    "",
+  ].join("\n");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/search") {
+        return Promise.resolve(
+          new Response(sseBody, {
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
+  await screen.findByText(/trace_id: tr_fb/);
+
+  fireEvent.click(screen.getByRole("button", { name: /Przydatne \(👍\)/i }));
+  expect(readSearchFeedback("tr_fb")).toBe("up");
+  expect(localStorage.getItem(SEARCH_FEEDBACK_STORAGE_KEY)).toMatch(/tr_fb/);
+  expect(screen.getByText(/Zapisano 👍/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: /Nieprzydatne \(👎\)/i }));
+  expect(readSearchFeedback("tr_fb")).toBe("down");
+  expect(screen.getByText(/Zapisano 👎/)).toBeTruthy();
 });
 
 it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
