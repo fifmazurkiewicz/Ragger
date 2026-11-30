@@ -12,6 +12,7 @@ import { ResultsList } from "./ResultsList";
 import { SearchFeedback } from "./SearchFeedback";
 import type { SearchFeedbackVote } from "./searchFeedbackStorage";
 import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
+import { GoldenPlaygroundDraftPanel } from "../golden/GoldenPlaygroundDraftPanel";
 
 export function SearchFeature({
   query,
@@ -36,6 +37,7 @@ export function SearchFeature({
   searchFunnelExpanded,
   onToggleFunnelExpanded,
   traceId,
+  searchQueryClass,
   searchAbstain,
   searchAbstainMessage,
   fragments,
@@ -64,6 +66,7 @@ export function SearchFeature({
   searchFunnelExpanded: boolean;
   onToggleFunnelExpanded: () => void;
   traceId: string | null;
+  searchQueryClass: string;
   searchAbstain: boolean;
   searchAbstainMessage: string | null;
   fragments: Fragment[];
@@ -167,12 +170,25 @@ export function SearchFeature({
         <>
           <TraceIdLine traceId={traceId} />
           {!searchBusy && !searchError ? (
-            <SearchFeedback
-              traceId={traceId}
-              vote={searchFeedbackVote}
-              disabled={searchBusy}
-              onVote={onSearchFeedback}
-            />
+            <>
+              <SearchFeedback
+                traceId={traceId}
+                vote={searchFeedbackVote}
+                disabled={searchBusy}
+                onVote={onSearchFeedback}
+              />
+              {fragments.length > 0 ? (
+                <GoldenPlaygroundDraftPanel
+                  traceId={traceId}
+                  query={query}
+                  queryClass={searchQueryClass}
+                  fragments={fragments}
+                  source="search"
+                  feedbackVote={searchFeedbackVote}
+                  disabled={searchBusy}
+                />
+              ) : null}
+            </>
           ) : null}
         </>
       ) : null}
