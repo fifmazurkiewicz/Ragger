@@ -242,11 +242,10 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
     if (url === "/v1/search" && init?.method === "POST") {
       const body = JSON.parse(String(init.body)) as {
         top_k: number;
-        include_stages: boolean;
         query: string;
       };
       expect(body.top_k).toBe(5);
-      expect(body.include_stages).toBe(true);
+      expect(body).not.toHaveProperty("include_stages");
       return Promise.resolve(
         new Response(sseBody, {
           headers: { "Content-Type": "text/event-stream" },

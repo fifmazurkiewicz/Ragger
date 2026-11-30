@@ -16,6 +16,11 @@ from ragger.prompt_loader import PromptLoader
 MODEL = "google/gemini-3.8-flash"
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 ANSWER_PROMPT_NAME = "answer"
+# Gemini 3.8 Flash has mandatory reasoning (default medium). Reasoning tokens share
+# max_tokens with the visible answer; medium + 1000 often yields finish_reason=length
+# and empty content → false "Nie wiem." despite retrieval hits.
+MAX_TOKENS = 4000
+REASONING = {"effort": "low"}
 
 # ING-06: a hostile document can make the model emit a markdown image or link whose URL
 # carries data out (the client fetches it when rendering). Sources are attributed by the
@@ -35,6 +40,22 @@ def neutralize_links(text: str) -> str:
     return _MD_LINK.sub(
         lambda m: f"[{m.group(1)}]" if m.group(1).isdigit() else m.group(1), text
     ).strip()
+
+
+def _message_content(message: dict[str, object]) -> str:
+    """Normalize Chat Completions `message.content` (string or text parts)."""
+    content = message.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for part in content:
+            if isinstance(part, str):
+                parts.append(part)
+            elif isinstance(part, dict) and isinstance(part.get("text"), str):
+                parts.append(part["text"])
+        return "".join(parts)
+    return ""
 
 
 class GeneratedAnswer(BaseModel):
@@ -122,8 +143,9 @@ class OpenRouterAnswer:
                         },
                     ],
                     "response_format": {"type": "json_object"},
-                    "max_tokens": 1000,
+                    "max_tokens": MAX_TOKENS,
                     "temperature": 0,
+                    "reasoning": REASONING,
                     "provider": {"allow_fallbacks": False},
                 },
                 timeout=15,
@@ -150,9 +172,14 @@ class OpenRouterAnswer:
         try:
             payload = json.loads(body)
             choice = payload["choices"][0]
-            if choice["finish_reason"] != "stop":
+            content = _message_content(choice["message"])
+            if not content.strip():
+                raise ValueError("empty answer")
+            # Accept "length" when the JSON body is still complete — mandatory
+            # Gemini reasoning can exhaust a tight budget after a valid object.
+            if choice.get("finish_reason") not in ("stop", "length"):
                 raise ValueError("incomplete answer")
-            answer = GeneratedAnswer.model_validate_json(choice["message"]["content"])
+            answer = GeneratedAnswer.model_validate_json(content)
             if answer.abstain:
                 return AnswerPayload(timings_ms=timings)
             citations = sorted({int(n) for n in re.findall(r"\[(\d+)\]", answer.text)})
