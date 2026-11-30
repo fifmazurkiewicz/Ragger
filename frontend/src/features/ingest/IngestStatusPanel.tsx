@@ -4,6 +4,7 @@ import {
   ingestProgress,
   ingestStepLabel,
 } from "./ingestLabels";
+import { IngestProgressSteps } from "./IngestProgressSteps";
 
 export function IngestStatusPanel({
   filename,
@@ -50,6 +51,7 @@ export function IngestStatusPanel({
                 style={{ width: `${progress}%` }}
               />
             </div>
+            <IngestProgressSteps status={status.status} />
             <p className="text-xs text-slate-500" role="status">
               {status.status} · {ingestStepLabel(status.status)}
               {status.status !== "failed"

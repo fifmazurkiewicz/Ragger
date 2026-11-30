@@ -42,6 +42,8 @@ export default function App() {
               activeDocId={ws.activeDocId}
               activeDocCompleted={ws.activeDocCompleted}
               activeJobStatus={ws.activeDocRow?.job}
+              ingestConnectingHint={ws.activeDocRow?.connectingHint}
+              ingestStreamError={ws.activeDocRow?.streamError}
               chunks={ws.chunks}
               chunksLoading={ws.chunksLoading}
               chunksError={ws.chunksError}

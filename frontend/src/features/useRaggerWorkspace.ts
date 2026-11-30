@@ -315,6 +315,7 @@ export function useRaggerWorkspace() {
             doc_id: item.doc_id,
             job_id: item.job_id,
             job: null,
+            connectingHint: "Otwieranie strumienia SSE…",
           });
           attachJobWatch(item);
         }

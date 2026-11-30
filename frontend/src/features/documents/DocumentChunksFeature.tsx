@@ -1,10 +1,14 @@
 import { PlainText } from "../../components/PlainText";
 import type { DocumentChunk, IngestJobStatus } from "../../api/types";
+import { ingestProgress, ingestStepLabel } from "../ingest/ingestLabels";
+import { IngestProgressSteps } from "../ingest/IngestProgressSteps";
 
 export function DocumentChunksFeature({
   activeDocId,
   activeDocCompleted,
   activeJobStatus,
+  ingestConnectingHint,
+  ingestStreamError,
   chunks,
   chunksLoading,
   chunksError,
@@ -15,6 +19,8 @@ export function DocumentChunksFeature({
   activeDocId: string | null;
   activeDocCompleted: boolean;
   activeJobStatus: IngestJobStatus | null | undefined;
+  ingestConnectingHint?: string | null;
+  ingestStreamError?: string | null;
   chunks: DocumentChunk[];
   chunksLoading: boolean;
   chunksError: string | null;
@@ -41,11 +47,49 @@ export function DocumentChunksFeature({
           doc_id: {activeDocId}
         </p>
       ) : null}
-      {activeDocId && activeJobStatus && !activeDocCompleted ? (
-        <p className="mt-4 text-sm text-slate-600" role="status">
-          Przetwarzanie dokumentu ({activeJobStatus.status}) — chunki po
-          zakończeniu ingestu.
-        </p>
+      {activeDocId && !activeDocCompleted ? (
+        <div
+          className="mt-4 rounded-lg border border-slate-100 bg-slate-50 p-3"
+          role="status"
+          aria-live="polite"
+        >
+          <p className="text-sm font-medium text-slate-800">
+            Ingest w toku (SSE)
+          </p>
+          {activeJobStatus ? (
+            <>
+              <IngestProgressSteps status={activeJobStatus.status} />
+              <div
+                className="mt-2 h-2 overflow-hidden rounded-full bg-slate-200"
+                role="progressbar"
+                aria-valuenow={ingestProgress(activeJobStatus.status)}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Postęp ingestu"
+              >
+                <div
+                  className="h-full rounded-full bg-emerald-600 transition-[width] duration-300 motion-reduce:transition-none"
+                  style={{
+                    width: `${ingestProgress(activeJobStatus.status)}%`,
+                  }}
+                />
+              </div>
+              <p className="mt-2 text-xs text-slate-600">
+                {ingestStepLabel(activeJobStatus.status)} ·{" "}
+                {activeJobStatus.chunks_count} chunków
+              </p>
+            </>
+          ) : (
+            <p className="mt-2 text-xs text-slate-600">
+              {ingestConnectingHint ?? "Oczekiwanie na status SSE…"}
+            </p>
+          )}
+          {ingestStreamError ? (
+            <p className="mt-2 text-xs text-red-700" role="alert">
+              {ingestStreamError}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {chunksLoading && chunks.length === 0 ? (
         <p className="mt-4 text-sm text-slate-600" role="status">

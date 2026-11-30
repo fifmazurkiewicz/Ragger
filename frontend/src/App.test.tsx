@@ -617,6 +617,8 @@ it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
 
   expect(await screen.findByText("chunk body")).toBeTruthy();
   expect(screen.queryByText(/jeszcze gotowy/i)).toBeNull();
+  expect(screen.getAllByRole("progressbar").length).toBeGreaterThan(0);
+  expect(screen.getByLabelText("Etapy ingestu")).toBeTruthy();
 });
 
 it("omits scope in search by default and sends doc_ids when scoped", async () => {
