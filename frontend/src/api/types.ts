@@ -76,6 +76,19 @@ export type StageEvent = {
   candidates: number;
 };
 
+/** Ramka `answer` ze stubu API-02 (`POST /v1/answer`). */
+export type AnswerPayload = {
+  text: string;
+  abstain: boolean;
+  stub?: boolean;
+};
+
+export type AnswerStreamResult = {
+  trace_id: string;
+  fragments: SearchResponse;
+  answer: AnswerPayload;
+};
+
 export type QueuedUploadItem = {
   filename: string;
   status: "queued";

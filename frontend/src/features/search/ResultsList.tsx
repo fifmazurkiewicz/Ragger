@@ -5,12 +5,18 @@ import {
 } from "../../components/search/stageChips";
 import type { Fragment } from "../../api/types";
 
-export function ResultsList({ fragments }: { fragments: Fragment[] }) {
+export function ResultsList({
+  fragments,
+  emptyHint,
+}: {
+  fragments: Fragment[];
+  emptyHint?: string;
+}) {
   if (!fragments.length) {
     return (
       <p className="mt-4 text-sm text-slate-500">
-        Uruchom wyszukiwanie, aby zobaczyć fragmenty z pozycjami BM25 / kNN /
-        RRF.
+        {emptyHint ??
+          "Uruchom wyszukiwanie, aby zobaczyć fragmenty z pozycjami BM25 / kNN / RRF."}
       </p>
     );
   }

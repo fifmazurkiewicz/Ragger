@@ -6,6 +6,8 @@ import {
   sseReconnectDelayMs,
 } from "./sse";
 import type {
+  AnswerPayload,
+  AnswerStreamResult,
   ApiError,
   DocumentChunksResponse,
   DocumentUploadResponse,
@@ -27,6 +29,26 @@ async function parseJson<T>(response: Response): Promise<T> {
     );
   }
   return response.json() as Promise<T>;
+}
+
+export function describeAnswerHttpError(
+  status: number,
+  body?: ApiError | null,
+): string {
+  const trace = body?.trace_id ? ` (trace_id: ${body.trace_id})` : "";
+  const detail = body?.detail ?? body?.error;
+  switch (status) {
+    case 404:
+    case 405:
+      return `Odpowiedź niedostępna — endpoint API-02 nie jest jeszcze wdrożony.${trace}`;
+    case 503:
+      if (body?.error === "index_unavailable") {
+        return `Indeks wyszukiwania niedostępny — odpowiedź wymaga retrievalu.${trace}`;
+      }
+      return detail ?? `Odpowiedź tymczasowo niedostępna (503).${trace}`;
+    default:
+      return describeSearchHttpError(status, body);
+  }
 }
 
 export function describeSearchHttpError(
@@ -339,4 +361,63 @@ export async function searchDocuments(
   const json = (await response.json()) as SearchResponse;
   const mock = mockHeader || json.trace_id.startsWith("mock_");
   return { ...json, stage_events: [], mock };
+}
+
+export async function answerQuestion(
+  body: SearchRequest,
+  signal?: AbortSignal,
+): Promise<AnswerStreamResult> {
+  const response = await httpFetch("/v1/answer", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+    },
+    body: JSON.stringify({
+      top_k: 5,
+      ...body,
+    }),
+    signal,
+  });
+
+  const contentType = response.headers.get("content-type") ?? "";
+
+  if (!response.ok) {
+    const errBody = await parseApiError(response);
+    throw new HttpError(
+      describeAnswerHttpError(response.status, errBody),
+      response.status,
+      errBody ?? undefined,
+    );
+  }
+
+  if (!contentType.includes("text/event-stream") || !response.body) {
+    throw new Error("Odpowiedź wymaga strumienia SSE.");
+  }
+
+  let fragments: SearchResponse | null = null;
+  let answer: AnswerPayload | null = null;
+  let doneTraceId: string | null = null;
+
+  for await (const frame of readSseFrames(response.body)) {
+    if (frame.event === "fragments") {
+      fragments = parseJsonFrame<SearchResponse>(frame.data, "fragments");
+    } else if (frame.event === "answer") {
+      answer = parseJsonFrame<AnswerPayload>(frame.data, "answer");
+    } else if (frame.event === "done") {
+      const done = parseJsonFrame<{ trace_id: string }>(frame.data, "done");
+      doneTraceId = done.trace_id;
+    } else if (frame.event === "error") {
+      const err = parseJsonFrame<ApiError>(frame.data, "error");
+      throw formatStreamApiError(err, response.status);
+    }
+  }
+
+  const headerTrace = response.headers.get("X-Trace-Id");
+  const trace_id = doneTraceId ?? headerTrace ?? fragments?.trace_id ?? "";
+  if (!fragments || !answer || !trace_id) {
+    throw new Error("Strumień odpowiedzi zakończony bez pełnego wyniku.");
+  }
+
+  return { trace_id, fragments, answer };
 }

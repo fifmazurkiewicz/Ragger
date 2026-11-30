@@ -1,13 +1,9 @@
 import type { AppNavId } from "./nav";
 
 const COPY: Record<
-  Exclude<AppNavId, "search" | "documents">,
+  Exclude<AppNavId, "search" | "documents" | "answer">,
   { title: string; body: string }
 > = {
-  answer: {
-    title: "Answer · POST /v1/answer",
-    body: "Tu będzie odpowiedź LLM z cytatami albo „nie wiem” (SSE: najpierw źródła, potem tokeny) — zadanie API-02 / UI playground odpowiedzi (R2). Search zostaje osobną zakładką.",
-  },
   quality: {
     title: "Jakość i benchmark",
     body: "Tu pojawi się werdykt golden setu, metryki per etap (hit@k, MRR, nDCG) i regresje — zadania UI-06 i QA-08 (R7).",
