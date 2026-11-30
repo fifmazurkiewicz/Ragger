@@ -140,6 +140,8 @@ def test_llm_grounded_answer_and_trusted_sources():
         assert result.sources[0].citation == 1
         assert result.sources[0].chunk_id == items[0].chunk_id
         assert result.sources[0].page == 1
+        assert result.timings_ms["ttft_ms"] >= 0
+        assert result.timings_ms["ttlt_ms"] >= result.timings_ms["ttft_ms"]
 
     asyncio.run(run())
 

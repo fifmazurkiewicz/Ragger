@@ -919,6 +919,9 @@ export function useRaggerWorkspace() {
           onAnswer: (payload) => {
             setAnswerPayload(payload);
             setAnswerStreamText((prev) => prev || payload.text);
+            if (payload.timings_ms) {
+              setAnswerTimingsMs((prev) => ({ ...prev, ...payload.timings_ms }));
+            }
             setAnswerPhase("ready");
           },
           onDone: (traceId) => setAnswerTraceId(traceId),

@@ -1,0 +1,26 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { AnswerTurnTimings } from "./AnswerTurnTimings";
+
+describe("AnswerTurnTimings", () => {
+  it("formats operator timing line with Drex, TTFT, TTLT, total", () => {
+    render(
+      <AnswerTurnTimings
+        timings={{ drex: 12.4, ttft_ms: 180.2, ttlt_ms: 900.7, total_ms: 1100 }}
+        degraded={[]}
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toBe(
+      "Drex 12ms · TTFT 180ms · TTLT 901ms · total 1.10s",
+    );
+  });
+
+  it("renders degraded note", () => {
+    render(
+      <AnswerTurnTimings timings={{}} degraded={["answer_unavailable"]} />,
+    );
+    expect(screen.getByText(/degraded: answer_unavailable/).textContent).toMatch(
+      /answer_unavailable/,
+    );
+  });
+});

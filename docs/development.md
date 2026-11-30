@@ -260,9 +260,12 @@ Reference: https://docs.cohere.com/docs/models and https://docs.cohere.com/v2/re
 `POST /v1/answer` accepts the search JSON request and read-scoped Bearer key.
 Retrieval completes with existing ACL before SSE starts; errors retain safe JSON
 HTTP status. SSE emits `fragments` (SearchResponse), `answer` (text, abstain,
-stub=false, sources, degraded), `done` (trace_id), then EOF. The fragments event
+stub=false, sources, degraded, timings_ms), `done` (trace_id), then EOF. The fragments event
 is sent before waiting for generation; the answer is buffered and validated,
 not token streamed. `fragments.abstain` describes retrieval only.
+`answer.timings_ms` exposes generation `ttft_ms` / `ttlt_ms` (HTTP first/last body
+byte via streamed OpenRouter response), optional search `drex`, and end-to-end
+`total_ms` from retrieval start through answer emission.
 
 With candidates and `OPENROUTER_API_KEY`, one request uses
 `google/gemini-3.8-flash` at OpenRouter chat/completions, max_tokens=1000,

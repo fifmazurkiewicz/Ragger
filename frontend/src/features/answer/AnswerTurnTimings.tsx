@@ -1,4 +1,46 @@
-/** UI-09 thin: `timings_ms` z odpowiedzi retrieval (answer używa JSON search). */
+/** Operator timings from search `fragments` + answer generation (`timings_ms`). */
+
+const ORDERED_KEYS = ["drex", "ttft_ms", "ttlt_ms", "total_ms", "total"] as const;
+
+const LABELS: Record<string, string> = {
+  drex: "Drex",
+  ttft_ms: "TTFT",
+  ttlt_ms: "TTLT",
+  total_ms: "total",
+  total: "total",
+};
+
+function formatMs(ms: number): string {
+  if (!Number.isFinite(ms)) return "—";
+  if (ms >= 1000) {
+    const seconds = ms / 1000;
+    const digits = seconds >= 10 ? 1 : 2;
+    return `${seconds.toFixed(digits)}s`;
+  }
+  return `${Math.round(ms)}ms`;
+}
+
+function orderedEntries(timings: Record<string, number>): Array<[string, number]> {
+  const used = new Set<string>();
+  const ordered: Array<[string, number]> = [];
+  for (const key of ORDERED_KEYS) {
+    const value = timings[key];
+    if (typeof value === "number") {
+      ordered.push([key, value]);
+      used.add(key);
+    }
+  }
+  // Prefer total_ms over search `total` when both exist.
+  if (used.has("total_ms") && used.has("total")) {
+    return ordered.filter(([key]) => key !== "total");
+  }
+  for (const [key, value] of Object.entries(timings)) {
+    if (used.has(key) || typeof value !== "number") continue;
+    ordered.push([key, value]);
+  }
+  return ordered;
+}
+
 export function AnswerTurnTimings({
   timings,
   degraded,
@@ -6,21 +48,21 @@ export function AnswerTurnTimings({
   timings: Record<string, number>;
   degraded: string[];
 }) {
-  const entries = Object.entries(timings).filter(
-    ([key, ms]) => key !== "total" && typeof ms === "number",
-  );
+  const entries = orderedEntries(timings);
   if (entries.length === 0 && degraded.length === 0) return null;
+  const line = entries
+    .map(([key, ms]) => `${LABELS[key] ?? key} ${formatMs(ms)}`)
+    .join(" · ");
   return (
-    <dl className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
-      {entries.map(([key, ms]) => (
-        <div key={key}>
-          <dt className="inline">{key}: </dt>
-          <dd className="inline font-mono">{ms} ms</dd>
-        </div>
-      ))}
-      {degraded.length > 0 ? (
-        <div className="text-amber-800">degraded: {degraded.join(", ")}</div>
+    <div className="mt-2 space-y-1 text-xs text-slate-600">
+      {line ? (
+        <p className="font-mono" role="status">
+          {line}
+        </p>
       ) : null}
-    </dl>
+      {degraded.length > 0 ? (
+        <p className="text-amber-800">degraded: {degraded.join(", ")}</p>
+      ) : null}
+    </div>
   );
 }
