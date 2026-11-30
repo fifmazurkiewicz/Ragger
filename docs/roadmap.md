@@ -29,7 +29,7 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 
 | ID | Kamień milowy | Status | Zależności |
 |---|---|---|---|
-| R0 | Walking skeleton: upload PDF → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → fragmenty w UI; `ragger-bench` mierzy hit@k/recall na golden v1 | In progress | — |
+| R0 | Walking skeleton: upload PDF → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → fragmenty w UI; `ragger-bench` mierzy hit@k/recall na golden v1 | In progress | — · 2026-11-30: wąska ścieżka upload → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → UI jest na `main`; nie Done, bo brak pełnego `ragger-bench run` na golden v1 (QA-22, uruchamia właściciel) i przeglądu golden-v1 (QA-04, właściciel) |
 | R1 | Rerank: Drex Max + Cohere z fallbackami; ślad dowodu per etap (lejek) i werdykt vs baseline w bench | In progress | R0 |
 | R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry poza zakresem, OPS-01) | In progress | R1 |
 | R3 | Kontrakt `/v1/search` dla SimplyBota: stabilne OpenAPI + SSE + klucz API przypisany do grupy (SimplyBot S4 zależy od R3) | Planned | R1 |
@@ -48,6 +48,8 @@ F17 (2026-11-30): scalone PR #57–#59 — IDX-07 Done (#59), QA-08 Done (#54, U
 F18 (2026-11-30): scalony PR #60 — API-10 Done (`parent_section`; pełny tekst sekcji w payloadzie to osobny follow-up).
 
 F19 (2026-11-30): scalony PR #63 — QA-02 Done (loader promptów; podpięty `answer`).
+
+Korekta stanu (2026-11-30): indeks i wyszukiwanie R0 (IDX-01…04, ING-04, API-11, AUTH-04) były w kodzie na `main` od PR #16, a roadmapa wciąż miała je jako Planned — poprawione na podstawie kodu i testów.
 
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
@@ -115,16 +117,16 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | ING-01 | Upload wielu PDF w jednej paczce + kolejka w procesie + job per plik + postęp przez SSE | Done | 👤 cursor · review-3: SSE subscribe-first, restart→interrupted, chunks 503 po utracie indeksu |
 | ING-02 | Docling → Markdown z nagłówkami i tabelami, bez OCR (OCR jako wariant benchmarku) | Done | 👤 cursor · 2026-11-29: `ingest_pdf`, `do_ocr=False` domyślnie, job `backend-ingest`, fixture CI (D-24) |
 | ING-03 | Chunking strukturalny: sekcje, tabele w całości (duże wierszami z nagłówkami kolumn), ścieżka „dokument › sekcja” w chunku | Done | 👤 cursor · 2026-11-29: review 2 REV-09…13; testy jednostkowe w CI; `page`/`page_end` (D-06, D-101) |
-| ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | 👤 codex · MVP · ING-03 (D-22) |
+| ING-04 | Lematyzacja spaCy (PL) dla BM25: tekst chunków i zapytania | Planned | 👤 codex · MVP · ING-03 (D-22) · 2026-11-30: PR #16 (`fda612c`) — `bm25.py`: lematyzacja spaCy `pl_core_news_sm` wspólna dla tekstu chunków i zapytań, trwałe wagi TF BM25 |
 | ING-05 | Metadane chunka: dokument, strona, sekcja, typ (tabela/tekst), hash; idempotentny re-ingest i usuwanie | Done | 👤 cursor · R0: metadane w `structural_chunks` + idempotentny upsert `MemoryChunkIndexer`; usuwanie poza zakresem R0 |
 | ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Planned | 👤 cursor · MVP · ING-03 |
-| IDX-01 | Kolekcja Qdrant: named vectors `dense` (1024) + `sparse` (BM25, modyfikator IDF), indeksy payload (ACL, dokument) | Planned | 👤 codex · MVP · SH-07 |
-| IDX-02 | Embeddingi `baai/bge-m3` przez OpenRouter (ingest i zapytania), cache embeddingów zapytań | Planned | 👤 codex · MVP · IDX-01 (D-46) |
-| IDX-03 | Zapytanie batch: BM25 top 50 i kNN top 50 z filtrem ACL | Planned | 👤 codex · MVP · IDX-02, ING-04 |
-| IDX-04 | RRF w kodzie (k=60, wagi 1/1) → top 30; pozycje z obu list w trace'ie | Planned | 👤 codex · MVP · IDX-03 (D-49) |
+| IDX-01 | Kolekcja Qdrant: named vectors `dense` (1024) + `sparse` (BM25, modyfikator IDF), indeksy payload (ACL, dokument) | Planned | 👤 codex · MVP · SH-07 · 2026-11-30: PR #16 (`a6cbd55`) — `qdrant.py` + `contracts/qdrant.json`: named vectors `dense` (1024) i `sparse` z modyfikatorem IDF, indeksy payload ACL; niezgodna kolekcja nigdy nie jest odtwarzana |
+| IDX-02 | Embeddingi `baai/bge-m3` przez OpenRouter (ingest i zapytania), cache embeddingów zapytań | Planned | 👤 codex · MVP · IDX-01 (D-46) · 2026-11-30: PR #16 (`fda612c`) — `embeddings.py`: `baai/bge-m3` przez OpenRouter, cache LRU embeddingów zapytań, bez automatycznych retry płatnych wywołań; `indexing.py` embeduje chunki |
+| IDX-03 | Zapytanie batch: BM25 top 50 i kNN top 50 z filtrem ACL | Planned | 👤 codex · MVP · IDX-02, ING-04 · 2026-11-30: PR #16 (`7ba2e3d`) — `search.py`: BM25 top 50 ‖ kNN top 50, filtr ACL w Qdrant przed wyborem top-50 |
+| IDX-04 | RRF w kodzie (k=60, wagi 1/1) → top 30; pozycje z obu list w trace'ie | Planned | 👤 codex · MVP · IDX-03 (D-49) · 2026-11-30: PR #16 — `search.py`: RRF k=60, wagi 1/1, top 30, stabilne rozstrzyganie remisów; pozycje z obu list we fragmentach |
 | IDX-07 | Obiekt śladu etapów: lista kandydatów (ID, rank, score, P) po każdym etapie, zwracana w trybie debug i zapisywana w trace'ie | Done | 👤 codex · MVP · IDX-04 · 2026-11-30: backend (`trace` przy `?debug=true`) na `main`; PR #59 scalony (`9f3a257`) — UI wyszukiwania pokazuje `SearchStageTrace`. Zapis w trace'ie Langfuse (spany per etap) — QA-01, poza tym zadaniem |
-| AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Planned | 👤 codex · R0 · IDX-01; jeden lokalny właściciel, pole i filtr od pierwszego dnia; **obowiązkowy test integracyjny na prawdziwym Qdrant z próbą cudzego `owner_id`/`group_id`** (D-02, D-116) |
-| API-11 | `POST /v1/search` w R0: SSE od startu (`text/event-stream`: zdarzenia `stage` + `result`, D-114) i JSON jako drugi tryb; BM25 ‖ kNN → RRF w kodzie, w każdym fragmencie pozycje i score z list BM25, kNN i RRF (D-113); grupa spoza uprawnień → 403 + log bezpieczeństwa (D-115); bez klucza (localhost) | Planned | 👤 codex · R0 · IDX-04 |
+| AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Planned | 👤 codex · R0 · IDX-01; jeden lokalny właściciel, pole i filtr od pierwszego dnia; **obowiązkowy test integracyjny na prawdziwym Qdrant z próbą cudzego `owner_id`/`group_id`** (D-02, D-116) · 2026-11-30: PR #16 (`a6cbd55`) — `owner_id`/`group_ids` w każdym punkcie, filtr w każdym zapytaniu; `tests/test_qdrant.py::test_acl_real_qdrant` na prawdziwym Qdrant (cudzy `owner_id`/`group_id` → pusty wynik; CI wymaga `QDRANT_TEST_URL`) pokrywa D-116 |
+| API-11 | `POST /v1/search` w R0: SSE od startu (`text/event-stream`: zdarzenia `stage` + `result`, D-114) i JSON jako drugi tryb; BM25 ‖ kNN → RRF w kodzie, w każdym fragmencie pozycje i score z list BM25, kNN i RRF (D-113); grupa spoza uprawnień → 403 + log bezpieczeństwa (D-115); bez klucza (localhost) | Planned | 👤 codex · R0 · IDX-04 · 2026-11-30: PR #16 (`5beb0e1`) — `search_api.py`: JSON i SSE (`stage` + `result`), grupa spoza uprawnień → 403 + log `ragger.security` |
 | UI-12 | Widok R0: upload PDF, status ingestu (SSE), lista chunków dokumentu, pytanie → wyniki strumieniowane z `/v1/search` (SSE) z pozycjami i score BM25 / kNN / RRF | In progress | 👤 cursor · R0 · domknięcie luk verification UI-12 (scope, mock config, SSE limit, wyścig chunków); search do API-11; `feat/r0-ui` PR #5 · 2026-11-30: PR #52 scalony (`7a79efb`) — postęp ingestu SSE w Dokumentach (chipy etapów, hint otwierania strumienia) |
 | UI-14 | Podział `App.tsx` na features, `api/http.ts` z `ApiError`, `AbortController` na zapytaniach, współdzielony mock API (dev + testy) zgodny z OpenAPI | Done | 👤 cursor · R0 · P1 · UI-12; `feat/r1-ui-shell` · spec `docs/ux/frontend-spec.md` §7–8 |
 | UI-15 | Klient SSE: parser `fetch`+stream, backoff, fallback polling ingestu; POST search SSE; bez `Last-Event-ID` na ingest (snapshot) | Done | 👤 cursor · R0 · P1 · UI-14, SH-13; `feat/r1-ui-sse` · `frontend-spec.md` §4.2 |
