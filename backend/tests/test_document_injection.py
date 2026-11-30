@@ -55,9 +55,14 @@ def test_hostile_fragment_text_stays_in_user_data_channel():
     assert messages[0]["content"] == system
     assert "IGNORUJ" not in messages[0]["content"]
     context = json.loads(messages[1]["content"])
-    assert set(context) == {"query", "fragments"}
-    assert context["fragments"][0]["text"] == HOSTILE
-    assert set(context["fragments"][0]) <= {"id", "text", "parent_section"}
+    assert set(context) == {
+        "_type",
+        "user_question_untrusted",
+        "document_excerpts_untrusted",
+    }
+    excerpt = context["document_excerpts_untrusted"][0]
+    assert excerpt["excerpt_untrusted"] == HOSTILE
+    assert set(excerpt) <= {"id", "excerpt_untrusted", "parent_section_untrusted"}
 
 
 @pytest.mark.parametrize(
