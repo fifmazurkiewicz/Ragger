@@ -33,6 +33,7 @@ from ragger.db.store import LOCAL_OWNER
 from ragger.drex import drex_trace, filter_with_drex
 from ragger.langfuse_trace import emit_search_trace_input
 from ragger.qdrant import Principal, Scope
+from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.rerank import rerank_candidates
 from ragger.search import SearchPipeline, fuse, stage_trace
 
@@ -122,12 +123,20 @@ async def search_events(
     scope: Scope | None,
     trace_id: str,
     debug: bool,
+    rewriter: OpenRouterQueryRewriter | None = None,
 ) -> AsyncIterator[tuple[str, BaseModel]]:
     start = perf_counter()
+    effective_query = body.query
+    rewritten_query: str | None = None
+    if body.history and rewriter is not None:
+        standalone = await rewriter.standalone(body.query, body.history)
+        if standalone:
+            effective_query = standalone
+            rewritten_query = standalone
     try:
         if pipeline is None:
             raise RuntimeError("index_unavailable")
-        retrieval = await pipeline.retrieve(body.query, principal, scope)
+        retrieval = await pipeline.retrieve(effective_query, principal, scope)
         retrieved = perf_counter()
         retrieval_ms = (retrieved - start) * 1000
         yield (
@@ -145,7 +154,7 @@ async def search_events(
             StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
         )
         drex = getattr(pipeline, "drex", None) if pipeline else None
-        drex_result = await filter_with_drex(drex, body.query, fused)
+        drex_result = await filter_with_drex(drex, effective_query, fused)
         drex_ms = drex_result.elapsed_ms
         yield (
             "stage",
@@ -156,7 +165,9 @@ async def search_events(
             ),
         )
         rerank = await rerank_candidates(
-            getattr(pipeline, "reranker", None), body.query, drex_result.survivors
+            getattr(pipeline, "reranker", None),
+            effective_query,
+            drex_result.survivors,
         )
         yield (
             "stage",
@@ -235,6 +246,7 @@ async def search_events(
             SearchResponse(
                 trace_id=trace_id,
                 query_class="retrieve",
+                rewritten_query=rewritten_query,
                 abstain=not fragments,
                 degraded=degraded,
                 results=fragments,
@@ -309,7 +321,8 @@ async def search(
         except ValueError:
             return failure("invalid_scope", trace_id, 400)
     pipeline = getattr(request.app.state, "search", None)
-    events = search_events(pipeline, body, principal, scope, trace_id, debug)
+    rewriter = getattr(request.app.state, "query_rewriter", None)
+    events = search_events(pipeline, body, principal, scope, trace_id, debug, rewriter)
     if media == "text/event-stream":
 
         async def stream() -> AsyncIterator[str]:

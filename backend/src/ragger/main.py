@@ -32,6 +32,7 @@ from ragger.ingest.trash import purge_expired_trash
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
 from ragger.prompt_loader import PromptLoader
+from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.rerank import CohereRerank
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
@@ -80,10 +81,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         )
         prompt_loader = PromptLoader(settings, http)
         app.state.prompt_loader = prompt_loader
+        api_key = settings.openrouter_api_key.get_secret_value()
         app.state.answer_generator = OpenRouterAnswer(
-            http,
-            settings.openrouter_api_key.get_secret_value(),
-            prompt_loader=prompt_loader,
+            http, api_key, prompt_loader=prompt_loader
+        )
+        app.state.query_rewriter = OpenRouterQueryRewriter(
+            http, api_key, prompt_loader=prompt_loader
         )
         app.state.embeddings = search.embeddings if search else None
         app.state.index = indexer
