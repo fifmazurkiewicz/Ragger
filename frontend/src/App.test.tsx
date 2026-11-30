@@ -847,7 +847,7 @@ it("ignores stale chunk response after switching documents", async () => {
   jobStatuses.set("job-fast", completed("doc-fast", "job-fast", "fast.pdf"));
   vi.stubGlobal(
     "fetch",
-    vi.fn((input: RequestInfo) => {
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.url;
       if (url === "/health") {
         return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
@@ -862,7 +862,7 @@ it("ignores stale chunk response after switching documents", async () => {
           ingestEventsResponse(jobStatuses.get("job-fast")!),
         );
       }
-      if (url === "/v1/documents") {
+      if (url === "/v1/documents" && init?.method === "POST") {
         return Promise.resolve(
           new Response(
             JSON.stringify({
@@ -933,10 +933,18 @@ it("ignores stale chunk response after switching documents", async () => {
       ],
     },
   });
-  const showButtons = await screen.findAllByRole("button", {
-    name: /Pokaż chunki/i,
+  await waitFor(() => {
+    expect(
+      screen.getAllByRole("button", { name: /Pokaż chunki/i }),
+    ).toHaveLength(2);
   });
-  fireEvent.click(showButtons[1]!);
+  const fastRow = screen.getByText("fast.pdf").closest("li");
+  expect(fastRow).toBeTruthy();
+  fireEvent.click(
+    within(fastRow as HTMLElement).getByRole("button", {
+      name: /Pokaż chunki/i,
+    }),
+  );
   expect(await screen.findByText("fresh fast chunks")).toBeTruthy();
   resolveDoc1?.(slowChunksResponse);
   await waitFor(() => {
