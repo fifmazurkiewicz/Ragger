@@ -9,8 +9,7 @@ from test_embeddings import response
 def decisions_response(body: dict, scores: dict[str, float] | None = None):
     scores = scores or {}
     answers = {
-        key: {"type": "noul", "noul": scores.get(key, 0.9)}
-        for key in body["questions"]
+        key: {"type": "noul", "noul": scores.get(key, 0.9)} for key in body["questions"]
     }
     return {"answers": answers, "id": "dec-mock"}
 

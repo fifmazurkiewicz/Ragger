@@ -73,9 +73,7 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                     assert data["trace_id"] == json_response.headers["x-trace-id"]
                     assert data["query_class"] == "retrieve" and not data["abstain"]
                     assert data["degraded"] == (
-                        ["embedding_unavailable", "drex_skipped"]
-                        if degraded
-                        else []
+                        ["embedding_unavailable", "drex_skipped"] if degraded else []
                     )
                     assert {r["chunk_id"] for r in data["results"]} == {
                         str(own.chunk_id),
@@ -89,9 +87,7 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                         if degraded:
                             assert row["stages"].get("drex") is None
                         else:
-                            assert row["stages"]["drex"]["p_yes"] == pytest.approx(
-                                0.9
-                            )
+                            assert row["stages"]["drex"]["p_yes"] == pytest.approx(0.9)
                         assert row["stages"]["bm25"]["rank"] >= 1
                         assert (
                             row["stages"]["knn"]["rank"] is None
@@ -240,9 +236,7 @@ def test_search_error_and_forbidden_log_never_leak_secrets(
     if sse:
         assert r.status_code == 200
         assert [e[0] for e in frames(r.text)] == (
-            ["error"]
-            if phase == "retrieval"
-            else ["stage", "stage", "stage", "error"]
+            ["error"] if phase == "retrieval" else ["stage", "stage", "stage", "error"]
         )
     else:
         assert r.status_code == 503 and r.json()["error"] == "index_unavailable"
