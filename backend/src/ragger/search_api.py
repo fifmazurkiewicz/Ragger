@@ -182,7 +182,9 @@ async def search_events(
         trace_payload = None
         if debug:
             trace_payload = stage_trace(retrieval, fused)
-            if not drex_result.skipped and drex_result.scores:
+            if drex is not None and drex_result.skipped:
+                trace_payload.drex_skipped = True
+            elif not drex_result.skipped and drex_result.scores:
                 trace_payload.drex = drex_trace(fused, drex_result.scores)
         yield (
             "result",

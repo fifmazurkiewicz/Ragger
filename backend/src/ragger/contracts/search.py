@@ -40,6 +40,7 @@ class SearchTrace(BaseModel):
     knn: list[TraceCandidate]
     rrf: list[TraceCandidate]
     drex: list[TraceCandidate] | None = None
+    drex_skipped: bool | None = None
 
 
 class SearchScope(BaseModel):

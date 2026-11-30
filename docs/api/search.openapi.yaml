@@ -685,6 +685,9 @@ components:
             $ref: '#/components/schemas/TraceCandidate'
           title: Drex
           type: array
+        drex_skipped:
+          type: boolean
+          description: debug=true — filtr Drex pominięty (timeout, brak klucza, błąd API)
       required:
       - bm25
       - knn
