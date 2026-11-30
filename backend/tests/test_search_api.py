@@ -7,6 +7,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from fastapi import FastAPI
+from openrouter_mock import openrouter_transport
 from qdrant_client import AsyncQdrantClient
 from secret_leak import (
     SECRETS,
@@ -15,7 +16,6 @@ from secret_leak import (
     logs_text,
     set_secret_env,
 )
-from openrouter_mock import openrouter_transport
 from test_bm25 import tokenizer
 from test_qdrant import chunk
 
@@ -115,7 +115,12 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                         "content-type"
                     ].startswith("text/event-stream")
                     events = frames(stream.text)
-                    assert [e[0] for e in events] == ["stage", "stage", "stage", "result"]
+                    assert [e[0] for e in events] == [
+                        "stage",
+                        "stage",
+                        "stage",
+                        "result",
+                    ]
                     assert [e[1]["stage"] for e in events[:3]] == [
                         "bm25_knn",
                         "rrf",

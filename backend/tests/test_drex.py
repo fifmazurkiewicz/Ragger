@@ -1,7 +1,8 @@
 import httpx
 import pytest
+from openrouter_mock import decisions_response
+from test_qdrant import chunk
 
-from openrouter_mock import decisions_response, openrouter_transport
 from ragger.drex import (
     P_YES_THRESHOLD,
     OpenRouterDrexNoul,
@@ -9,7 +10,6 @@ from ragger.drex import (
     filter_with_drex,
 )
 from ragger.search import FusedCandidate
-from test_qdrant import chunk
 
 
 def candidate(identifier: str, p_yes_target: float = 0.5):

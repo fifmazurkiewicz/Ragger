@@ -3,7 +3,6 @@
 import json
 
 import httpx
-
 from test_embeddings import response
 
 
