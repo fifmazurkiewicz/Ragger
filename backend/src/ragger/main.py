@@ -14,6 +14,7 @@ from starlette.responses import JSONResponse
 from ragger.answer_api import router as answer_router
 from ragger.answer_llm import OpenRouterAnswer
 from ragger.api.admin import router as admin_router
+from ragger.api.admin_login import router as admin_login_router
 from ragger.api.ingest import router as ingest_router
 from ragger.api.ingest import (
     starlette_http_exception_handler,
@@ -93,6 +94,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.api_keys = (
             ApiKeyService(settings.sqlite_path(), pepper) if pepper else None
         )
+        app.state.settings = settings
+        app.state.admin_login = settings.admin_login.strip()
+        app.state.admin_password = settings.admin_password.get_secret_value()
         app.state.admin_session_secret = settings.admin_session_secret()
 
         app.state.api_key_rotation_grace_seconds = (
@@ -119,6 +123,7 @@ def create_app() -> FastAPI:
     application.include_router(ingest_router)
     application.include_router(search_router)
     application.include_router(answer_router)
+    application.include_router(admin_login_router)
     application.include_router(admin_router)
     application.add_exception_handler(
         RequestValidationError,
