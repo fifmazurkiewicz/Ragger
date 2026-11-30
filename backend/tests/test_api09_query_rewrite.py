@@ -9,8 +9,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from ragger.main import create_app
 from ragger.contracts.search import HistoryTurn
+from ragger.main import create_app
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.search import Retrieval
 
