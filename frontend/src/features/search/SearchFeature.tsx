@@ -11,6 +11,7 @@ import { DEGRADED_LABELS } from "./searchLabels";
 import { ResultsList } from "./ResultsList";
 import { SearchFeedback } from "./SearchFeedback";
 import type { SearchFeedbackVote } from "./searchFeedbackStorage";
+import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
 
 export function SearchFeature({
   query,
@@ -164,9 +165,7 @@ export function SearchFeature({
       ) : null}
       {traceId ? (
         <>
-          <p className="mt-2 font-mono text-xs text-slate-500">
-            trace_id: {traceId}
-          </p>
+          <TraceIdLine traceId={traceId} />
           {!searchBusy && !searchError ? (
             <SearchFeedback
               traceId={traceId}
