@@ -10,7 +10,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ragger.main import create_app
-from ragger.prompt_loader import PromptLoader
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.search import Retrieval
 
@@ -33,14 +32,17 @@ def test_rewriter_parses_openrouter_json():
             },
         )
 
+    class StubLoader:
+        async def get(self, name: str, *, label: str = "production") -> str:  # noqa: ARG002
+            return "Rewrite."
+
     async def run() -> str | None:
         async with httpx.AsyncClient(
             transport=httpx.MockTransport(handle)
         ) as client:
-            loader = PromptLoader.__new__(PromptLoader)
-            loader._cache = {}
-            loader.read_repo = lambda name: "Rewrite."  # noqa: ARG005
-            rewriter = OpenRouterQueryRewriter(client, "test-key", prompt_loader=loader)
+            rewriter = OpenRouterQueryRewriter(
+                client, "test-key", prompt_loader=StubLoader()  # type: ignore[arg-type]
+            )
             return await rewriter.standalone(
                 "a tam?",
                 [{"role": "user", "content": "Pytam o konto"}],
