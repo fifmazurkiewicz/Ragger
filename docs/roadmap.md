@@ -31,7 +31,7 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 |---|---|---|---|
 | R0 | Walking skeleton: upload PDF → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → fragmenty w UI; `ragger-bench` mierzy hit@k/recall na golden v1 | In progress | — |
 | R1 | Rerank: Drex Max + Cohere z fallbackami; ślad dowodu per etap (lejek) i werdykt vs baseline w bench | In progress | R0 |
-| R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse + Sentry | Planned | R1 |
+| R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry poza zakresem, OPS-01) | Planned | R1 |
 | R3 | Kontrakt `/v1/search` dla SimplyBota: stabilne OpenAPI + SSE + klucz API przypisany do grupy (SimplyBot S4 zależy od R3) | Planned | R1 |
 | R4 | Konta i grupy: logowanie, admin, grupy i członkostwo w UI | Planned | R3 |
 | R5 | Dokumenty jako produkt: API indeksowania, katalog, wersje, kosz, ślad ingestu, profile chunkowania | Planned | R4 |
@@ -137,7 +137,7 @@ Gotowe, gdy: To samo zapytanie przechodzi przez Drex Max i Cohere, a bench pokaz
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | In progress | 👤 cursor (równolegle, 2026-11-30) · MVP · IDX-04 (D-47, D-48, D-50) |
+| IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | In progress | 👤 cursor · MVP · IDX-04 (D-47, D-48, D-50) · 2026-11-30: PR #26 `feat/f2-drex-noul` otwarty, CI backend czerwone — Done dopiero po zielonym CI i scaleniu |
 | IDX-06 | Cohere `rerank-5-fast` na wszystkich kandydatach, którzy przeszli Drex Max | Planned | 👤 codex · MVP · IDX-05 (D-45, D-50) |
 | IDX-08 | Budżety czasu i fallbacki: bez Drex Max → Cohere na top 30; bez Cohere → kolejność Drex Max/RRF; oznaczenie w trace'ie | Planned | 👤 codex · MVP · IDX-06 |
 | QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Planned | 👤 claude · MVP · QA-05, IDX-07 |
@@ -158,7 +158,7 @@ Gotowe, gdy: Pytanie w UI daje strumieniowaną odpowiedź z cytatami albo „nie
 | QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | 👤 claude · MVP · QA-01 (D-32, D-40) |
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | Planned | 👤 cursor · MVP · API-02, IDX-07 |
 | UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | Planned | 👤 cursor · MVP · UI-03, QA-01 |
-| OPS-01 | Sentry: błędy serwisu i niedostępność OpenRoutera/Qdranta; test braku treści zapytań i dokumentów w eventach | Planned | 👤 codex · MVP · SH-05 (D-42) |
+| OPS-01 | Sentry: błędy serwisu i niedostępność OpenRoutera/Qdranta; test braku treści zapytań i dokumentów w eventach | Out of scope | 👤 codex · SH-05 (D-42) · 2026-11-30: decyzja właściciela — Sentry poza zakresem; PR #10 zamknięty bez scalenia. Brak monitoringu błędów = jawna luka gotowości produkcyjnej |
 
 ### R3 — przyrost / R3
 

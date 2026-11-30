@@ -53,6 +53,7 @@ Native backend reads exported environment variables (not implicit dotenv files).
 `OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `RAGGER_DATA_DIR`, optional `BM25_DICTIONARY_PATH` are backend-only.
 `BACKEND_URL` configures the Vite server proxy, default http://127.0.0.1:8000.
 Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credential variables.
+Drex Max `noul` (IDX-05, rerank po RRF) uses the same `OPENROUTER_API_KEY`; model `nace-ai/drex-max` and threshold P(yes) = 0.75 are code constants, not env variables. Without the key or on a Drex error search degrades to RRF order and reports `drex_skipped` (no automatic retries of paid calls).
 Embedding HTTP client is initialized at startup; no paid requests occur until indexing/query embedding. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01; configured values alone do not activate telemetry.
 
 ## Ingest (backend)
