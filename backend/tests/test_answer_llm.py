@@ -90,9 +90,7 @@ def test_llm_grounded_answer_and_trusted_sources():
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
             items = fragments()
-            result = await llm_answer(client, "synthetic-key").generate(
-                "q", items
-            )
+            result = await llm_answer(client, "synthetic-key").generate("q", items)
         assert result.text == "Odpowiedź [1]" and not result.abstain
         assert result.sources[0].citation == 1
         assert result.sources[0].chunk_id == items[0].chunk_id
@@ -252,9 +250,7 @@ def test_five_fragment_cap_and_deduplicated_source_mapping(text, cited):
             )
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
-            result = await llm_answer(client, "synthetic-key").generate(
-                "q", items
-            )
+            result = await llm_answer(client, "synthetic-key").generate("q", items)
         assert not result.abstain and result.text == text
         assert [s.citation for s in result.sources] == cited
         assert [s.chunk_id for s in result.sources] == [
