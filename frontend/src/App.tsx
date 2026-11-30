@@ -67,6 +67,7 @@ export default function App() {
               uploadBusy={ws.uploadBusy}
               uploadError={ws.uploadError}
               uploadRows={ws.uploadRows}
+              uploadBatchId={ws.uploadBatchId}
               activeDocId={ws.activeDocId}
               onUpload={(files) => void ws.onUpload(files)}
               onSelectDocument={ws.selectDocument}
