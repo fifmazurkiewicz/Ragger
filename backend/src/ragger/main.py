@@ -16,6 +16,8 @@ from ragger.answer_llm import OpenRouterAnswer
 from ragger.api.admin import router as admin_router
 from ragger.api.admin_login import router as admin_login_router
 from ragger.api.ingest import router as ingest_router
+from ragger.api.records import router as records_router
+from ragger.api.records import router as records_router
 from ragger.api.ingest import (
     starlette_http_exception_handler,
     validation_exception_handler,
@@ -127,6 +129,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     application = FastAPI(title="Ragger", lifespan=lifespan)
     application.include_router(ingest_router)
+    application.include_router(records_router)
+    application.include_router(records_router)
     application.include_router(search_router)
     application.include_router(answer_router)
     application.include_router(admin_login_router)

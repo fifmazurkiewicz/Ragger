@@ -8,7 +8,8 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from uuid import UUID
+from typing import Literal
+from uuid import UUID, uuid4
 
 from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
 from ragger.db.migrations import migrate
@@ -127,6 +128,84 @@ class IngestStore:
             )
 
         self._run_tx(work)
+
+    def get_document_by_external_id(
+        self, external_id: str, owner_id: str = LOCAL_OWNER
+    ) -> Document | None:
+        row = self._conn.execute(
+            """
+            SELECT * FROM documents
+            WHERE external_id = ? AND owner_id = ?
+            """,
+            (external_id, owner_id),
+        ).fetchone()
+        return None if row is None else _row_to_document(row)
+
+    def plan_record_ingest(
+        self,
+        *,
+        external_id: str,
+        title: str,
+        content_hash: str,
+        batch_id: UUID,
+        owner_id: str = LOCAL_OWNER,
+    ) -> tuple[UUID, UUID | None, Literal["queued", "unchanged"]]:
+        """Upsert logical record doc; queue job when content changed."""
+        existing = self.get_document_by_external_id(external_id, owner_id)
+        if existing is not None:
+            if existing.deleted_at is not None:
+                raise ValueError("record_in_trash")
+            if existing.content_hash == content_hash:
+                return existing.doc_id, None, "unchanged"
+
+        doc_id = existing.doc_id if existing is not None else uuid4()
+        job_id = uuid4()
+        now = _iso(utc_now())
+        filename = f"{external_id}.md"
+        storage_key = f"records/{doc_id}.md"
+
+        def work() -> None:
+            if existing is None:
+                self._conn.execute(
+                    """
+                    INSERT INTO documents
+                    (doc_id, filename, title, content_hash, owner_id, group_ids,
+                     storage_key, created_at, external_id)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        str(doc_id),
+                        filename,
+                        title,
+                        content_hash,
+                        owner_id,
+                        json.dumps([]),
+                        storage_key,
+                        now,
+                        external_id,
+                    ),
+                )
+            else:
+                self._conn.execute(
+                    """
+                    UPDATE documents
+                    SET title = ?, content_hash = ?, filename = ?
+                    WHERE doc_id = ?
+                    """,
+                    (title, content_hash, filename, str(doc_id)),
+                )
+            self._conn.execute(
+                """
+                INSERT INTO ingest_jobs
+                (job_id, batch_id, doc_id, status, chunks_count, error_code,
+                 created_at, updated_at)
+                VALUES (?, ?, ?, 'queued', 0, NULL, ?, ?)
+                """,
+                (str(job_id), str(batch_id), str(doc_id), now, now),
+            )
+
+        self._run_tx(work)
+        return doc_id, job_id, "queued"
 
     def get_job(self, job_id: UUID) -> JobStatus | None:
         row = self._conn.execute(
@@ -420,6 +499,7 @@ class IngestStore:
 def _row_to_document(row: sqlite3.Row) -> Document:
     deleted_raw = row["deleted_at"] if "deleted_at" in row.keys() else None
     deleted_at = None if deleted_raw is None else _parse_iso(str(deleted_raw))
+    external_raw = row["external_id"] if "external_id" in row.keys() else None
     return Document(
         doc_id=UUID(row["doc_id"]),
         filename=str(row["filename"]),
@@ -430,6 +510,7 @@ def _row_to_document(row: sqlite3.Row) -> Document:
         storage_key=str(row["storage_key"]),
         created_at=_parse_iso(str(row["created_at"])),
         deleted_at=deleted_at,
+        external_id=None if external_raw is None else str(external_raw),
     )
 
 

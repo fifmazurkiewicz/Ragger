@@ -36,7 +36,7 @@ FastAPI. Ten dokument opisuje zachowanie.
 | `POST /v1/documents/{doc_id}/restore` | Przywrócenie z kosza bez ponownego ingestu | R5 |
 | `DELETE /v1/documents/{doc_id}?purge=true` | Trwałe usunięcie: plik, metadane, chunki (właściciel lub admin) | R5 |
 | `GET /v1/jobs/{job_id}` · `GET /v1/jobs/{job_id}/events` (SSE) | Status i postęp ingestu (per plik w paczce) | R0 (wycinek) / R5 |
-| `POST /v1/records` | Indeksowanie danych bez pliku: lista rekordów `{external_id, title, text, metadata}` (np. FAQ z aplikacji) | R5 |
+| `POST /v1/records` | Indeksowanie danych bez pliku: lista rekordów `{external_id, title, text, metadata}` (np. FAQ z aplikacji) | R5 · thin MVP: upsert po `external_id`, pole `metadata` — później |
 
 ### Przykład: kilka plików naraz do grupy
 

@@ -140,10 +140,10 @@ class IngestWorker:
     async def _process(self, job_id: UUID) -> None:
         trace = IngestJobTrace()
         path = self._store.job_doc_path(job_id, self._settings.ragger_data_dir)
+        is_record = path is not None and path.suffix.lower() == ".md"
         if path is None or not path.is_file():
-            status = self._store.update_job(
-                job_id, status="failed", error_code="invalid_pdf"
-            )
+            code = "invalid_record" if is_record else "invalid_pdf"
+            status = self._store.update_job(job_id, status="failed", error_code=code)
             if status is not None:
                 await self._hub.publish(status)
             return
@@ -154,11 +154,19 @@ class IngestWorker:
         if await self._finish_if_cancelled(job_id, trace):
             return
 
+        is_record = path.suffix.lower() == ".md"
         parse_started = time.perf_counter()
         try:
-            ingested: IngestPdfResult = await asyncio.to_thread(
-                self._ingest, path, ocr=False
-            )
+            if is_record:
+                title = self._store.document_title(job.doc_id) or "Record"
+                body = path.read_text(encoding="utf-8")
+                ingested = IngestPdfResult(
+                    markdown=f"# {title}\n\n{body}",
+                    pages={1: body},
+                    tables=(),
+                )
+            else:
+                ingested = await asyncio.to_thread(self._ingest, path, ocr=False)
         except Exception as exc:
             LOGGER.warning(
                 "Ingest parse failure for job %s (%s)",
@@ -227,6 +235,11 @@ class IngestWorker:
             return
 
         index_started = time.perf_counter()
+        storage_key = self._store.document_storage_key(job.doc_id) or ""
+        if storage_key.startswith("records/") and hasattr(
+            self._indexer, "delete_document_chunks"
+        ):
+            await self._indexer.delete_document_chunks(job.doc_id)
         try:
             await self._indexer.index_chunks(chunks)
         except IndexingError as exc:

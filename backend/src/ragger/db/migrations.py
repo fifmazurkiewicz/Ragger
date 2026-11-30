@@ -14,6 +14,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (4, "ingest_trace.sql"),
     (5, "ingest_cancel.sql"),
     (6, "ingest_trash.sql"),
+    (7, "ingest_records.sql"),
 )
 
 
@@ -50,6 +51,9 @@ def migrate(conn: sqlite3.Connection) -> None:
                 conn.execute(f"PRAGMA user_version={target}")
                 continue
             if target == 6 and _documents_has_column(conn, "deleted_at"):
+                conn.execute(f"PRAGMA user_version={target}")
+                continue
+            if target == 7 and _documents_has_column(conn, "external_id"):
                 conn.execute(f"PRAGMA user_version={target}")
                 continue
             conn.executescript((CONTRACTS / script).read_text())

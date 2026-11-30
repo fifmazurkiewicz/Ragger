@@ -12,8 +12,13 @@ PDF_SIGNATURE = b"%PDF"
 MIME_PDF = "application/pdf"
 
 
+def records_dir(settings: Settings) -> Path:
+    return settings.ragger_data_dir / "records"
+
+
 def ensure_data_dirs(settings: Settings) -> None:
     settings.pdfs_dir().mkdir(parents=True, exist_ok=True)
+    records_dir(settings).mkdir(parents=True, exist_ok=True)
     settings.sqlite_path().parent.mkdir(parents=True, exist_ok=True)
     settings.resolved_bm25_dictionary_path().parent.mkdir(parents=True, exist_ok=True)
 
@@ -64,3 +69,25 @@ def remove_pdf(settings: Settings, doc_id: UUID) -> None:
     path = pdf_storage_path(settings, doc_id)
     if path.is_file():
         path.unlink()
+
+
+def record_storage_path(settings: Settings, doc_id: UUID) -> Path:
+    base = records_dir(settings).resolve()
+    path = (base / f"{doc_id}.md").resolve()
+    if path.parent != base:
+        raise ValueError("storage path escapes records dir")
+    return path
+
+
+def storage_key_for_record(doc_id: UUID) -> str:
+    return f"records/{doc_id}.md"
+
+
+def write_record_text(settings: Settings, doc_id: UUID, body: str) -> Path:
+    path = record_storage_path(settings, doc_id)
+    path.write_text(body, encoding="utf-8")
+    return path
+
+
+def sha256_text(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
