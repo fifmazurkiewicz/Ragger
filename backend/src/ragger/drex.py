@@ -137,9 +137,7 @@ def apply_drex_scores(
         if p_yes >= P_YES_THRESHOLD:
             survivors.append(candidate)
             continue
-        chunk = Chunk.model_validate_json(
-            json.dumps(candidate.point.payload, default=str)
-        )
+        chunk = chunk_from_index_payload(candidate.point.payload)
         rejected.append(
             DrexRejectedItem(
                 chunk_id=candidate.chunk_id,
