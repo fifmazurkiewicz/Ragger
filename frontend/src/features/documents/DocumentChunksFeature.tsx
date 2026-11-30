@@ -21,6 +21,7 @@ export function DocumentChunksFeature({
   chunksLoading,
   chunksError,
   chunksPendingIngest,
+  chunksInTrash,
   chunksNextOffset,
   onLoadMore,
 }: {
@@ -33,6 +34,7 @@ export function DocumentChunksFeature({
   chunksLoading: boolean;
   chunksError: string | null;
   chunksPendingIngest: boolean;
+  chunksInTrash: boolean;
   chunksNextOffset: number | null;
   onLoadMore: () => void;
 }) {
@@ -114,9 +116,13 @@ export function DocumentChunksFeature({
       ) : null}
       {chunksError ? (
         <p
-          role={chunksPendingIngest ? "status" : "alert"}
+          role={chunksPendingIngest || chunksInTrash ? "status" : "alert"}
           className={`mt-4 text-sm ${
-            chunksPendingIngest ? "text-slate-600" : "text-red-700"
+            chunksInTrash
+              ? "text-amber-900"
+              : chunksPendingIngest
+                ? "text-slate-600"
+                : "text-red-700"
           }`}
         >
           {chunksError}

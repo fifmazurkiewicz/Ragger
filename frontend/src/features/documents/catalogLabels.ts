@@ -30,3 +30,12 @@ export function catalogIngestLabel(status: string | null): string {
 export function catalogRowKey(item: DocumentSummary): string {
   return item.document.doc_id;
 }
+
+/** `undefined` = jeszcze nie pobrano ze śladu ingestu. */
+export function formatCatalogChunkCount(
+  count: number | null | undefined,
+): string {
+  if (count === undefined) return "…";
+  if (count === null) return "—";
+  return String(count);
+}

@@ -131,10 +131,14 @@ export type UploadDocumentsOptions = {
   idempotencyKey?: string;
 };
 
+export type UploadDocumentsResult = DocumentUploadResponse & {
+  idempotencyReplayed: boolean;
+};
+
 export async function uploadDocuments(
   files: File[],
   options?: UploadDocumentsOptions,
-): Promise<DocumentUploadResponse> {
+): Promise<UploadDocumentsResult> {
   const form = new FormData();
   for (const file of files) {
     form.append("files[]", file);
@@ -150,7 +154,12 @@ export async function uploadDocuments(
     signal: options?.signal,
     headers: Object.keys(headers).length ? headers : undefined,
   });
-  return parseJson(response);
+  const payload = await parseJson<DocumentUploadResponse>(response);
+  return {
+    ...payload,
+    idempotencyReplayed:
+      response.headers.get("Idempotency-Replayed") === "true",
+  };
 }
 
 export async function listDocuments(options?: {

@@ -8,7 +8,6 @@ import {
   getConversation,
   getDocumentChunks,
   getDocumentIngest,
-  HttpError,
   listConversations,
   listDocuments,
   purgeDocument,
@@ -49,6 +48,9 @@ import {
   saveActiveChunkProfile,
   type ChunkProfileId,
 } from "./documents/chunkingProfiles";
+import { chunksLoadIssueFromError } from "./documents/chunkLoadMessages";
+import { ingestTraceChunkCount } from "./documents/documentChunkAggregates";
+import { prefetchCatalogChunkCounts } from "./documents/prefetchCatalogChunkCounts";
 
 const MOCK_SEARCH_ENABLED = import.meta.env.VITE_MOCK_API === "1";
 
@@ -66,6 +68,7 @@ export function useRaggerWorkspace() {
   const ingestRequestRef = useRef(0);
   const conversationsAbortRef = useRef<AbortController | null>(null);
   const pendingAutoLoadDocIdRef = useRef<string | null>(null);
+  const catalogHintsAbortRef = useRef<AbortController | null>(null);
 
   const [activeNav, setActiveNav] = useState<AppNavId>("search");
   const [backendHealth, setBackendHealth] = useState<BackendHealth>("loading");
@@ -75,7 +78,12 @@ export function useRaggerWorkspace() {
   const [cancelBusyJobId, setCancelBusyJobId] = useState<string | null>(null);
   const [uploadRows, setUploadRows] = useState<UploadRow[]>([]);
   const [uploadBatchId, setUploadBatchId] = useState<string | null>(null);
+  const [uploadIdempotencyReplayed, setUploadIdempotencyReplayed] =
+    useState(false);
   const [catalogItems, setCatalogItems] = useState<DocumentSummary[]>([]);
+  const [catalogChunkCounts, setCatalogChunkCounts] = useState<
+    Record<string, number | null | undefined>
+  >({});
   const [catalogView, setCatalogView] = useState<CatalogView>("active");
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
@@ -86,6 +94,7 @@ export function useRaggerWorkspace() {
   const [chunksLoading, setChunksLoading] = useState(false);
   const [chunksError, setChunksError] = useState<string | null>(null);
   const [chunksPendingIngest, setChunksPendingIngest] = useState(false);
+  const [chunksInTrash, setChunksInTrash] = useState(false);
   const [documentIngest, setDocumentIngest] =
     useState<DocumentIngestResponse | null>(null);
   const [documentIngestLoading, setDocumentIngestLoading] = useState(false);
@@ -218,6 +227,7 @@ export function useRaggerWorkspace() {
       setChunksLoading(true);
       setChunksError(null);
       setChunksPendingIngest(false);
+      setChunksInTrash(false);
       try {
         const data = await getDocumentChunks(
           docId,
@@ -232,14 +242,10 @@ export function useRaggerWorkspace() {
         if (requestId !== chunksRequestRef.current) return;
         if (error instanceof DOMException && error.name === "AbortError")
           return;
-        const is409 = error instanceof HttpError && error.status === 409;
-        const message = is409
-          ? "Dokument w trakcie przetwarzania — chunki będą dostępne po zakończeniu ingestu."
-          : error instanceof Error
-            ? error.message
-            : "Nie udało się pobrać chunków.";
+        const { message, issue } = chunksLoadIssueFromError(error);
         setChunksError(message);
-        setChunksPendingIngest(is409);
+        setChunksPendingIngest(issue === "pending_ingest");
+        setChunksInTrash(issue === "in_trash");
         if (!append) setChunks([]);
         setChunksNextOffset(null);
       } finally {
@@ -263,6 +269,13 @@ export function useRaggerWorkspace() {
       const data = await getDocumentIngest(docId, controller.signal);
       if (requestId !== ingestRequestRef.current) return;
       setDocumentIngest(data);
+      const chunkCount = ingestTraceChunkCount(data);
+      if (chunkCount != null) {
+        setCatalogChunkCounts((prev) => ({
+          ...prev,
+          [docId]: chunkCount,
+        }));
+      }
     } catch (error) {
       if (requestId !== ingestRequestRef.current) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -287,6 +300,7 @@ export function useRaggerWorkspace() {
         includeDeleted: catalogView === "trash",
       });
       setCatalogItems(data.items);
+      setCatalogChunkCounts({});
     } catch (error) {
       setCatalogError(
         error instanceof Error
@@ -297,6 +311,34 @@ export function useRaggerWorkspace() {
       setCatalogLoading(false);
     }
   }, [catalogView]);
+
+  useEffect(() => {
+    if (catalogView !== "active" || catalogLoading) return;
+    catalogHintsAbortRef.current?.abort();
+    const controller = new AbortController();
+    catalogHintsAbortRef.current = controller;
+    void prefetchCatalogChunkCounts(
+      catalogItems,
+      (docId, count) => {
+        setCatalogChunkCounts((prev) => {
+          if (prev[docId] !== undefined) return prev;
+          return { ...prev, [docId]: count };
+        });
+      },
+      controller.signal,
+    );
+    return () => {
+      controller.abort();
+    };
+  }, [catalogItems, catalogLoading, catalogView]);
+
+  useEffect(() => {
+    if (!chunksPendingIngest || !activeDocId) return;
+    const timer = window.setInterval(() => {
+      void loadChunks(activeDocId, 0, false);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [activeDocId, chunksPendingIngest, loadChunks]);
 
   const refreshCatalog = useCallback(() => fetchCatalog(), [fetchCatalog]);
 
@@ -311,6 +353,7 @@ export function useRaggerWorkspace() {
             includeDeleted: view === "trash",
           });
           setCatalogItems(data.items);
+          setCatalogChunkCounts({});
         } catch (error) {
           setCatalogError(
             error instanceof Error
@@ -455,6 +498,7 @@ export function useRaggerWorkspace() {
       setChunksNextOffset(null);
       setChunksError(null);
       setChunksPendingIngest(false);
+      setChunksInTrash(false);
       setDocumentIngest(null);
       setDocumentIngestError(null);
       setDocumentIngestLoading(false);
@@ -584,6 +628,15 @@ export function useRaggerWorkspace() {
                 : item,
             ),
           );
+          const traceChunks = status.trace?.steps.find(
+            (s) => s.stage === "chunking",
+          )?.metrics.chunks;
+          if (traceChunks != null) {
+            setCatalogChunkCounts((prev) => ({
+              ...prev,
+              [status.doc_id]: traceChunks,
+            }));
+          }
         }
         if (TERMINAL_JOB.has(status.status)) {
           clearSub();
@@ -634,6 +687,7 @@ export function useRaggerWorkspace() {
       chunksAbortRef.current?.abort();
       ingestAbortRef.current?.abort();
       conversationsAbortRef.current?.abort();
+      catalogHintsAbortRef.current?.abort();
     };
   }, []);
 
@@ -649,6 +703,7 @@ export function useRaggerWorkspace() {
       setUploadBusy(true);
       setUploadError(null);
       setUploadBatchId(null);
+      setUploadIdempotencyReplayed(false);
       setFragments([]);
       setSearchStages([]);
       setTraceId(null);
@@ -661,6 +716,7 @@ export function useRaggerWorkspace() {
           idempotencyKey: newUploadIdempotencyKey(),
         });
         setUploadBatchId(response.batch_id);
+        setUploadIdempotencyReplayed(response.idempotencyReplayed);
         const rows: UploadRow[] = [];
         for (const item of response.items) {
           if (item.status === "rejected") {
@@ -927,7 +983,9 @@ export function useRaggerWorkspace() {
     uploadError,
     uploadRows,
     uploadBatchId,
+    uploadIdempotencyReplayed,
     catalogView,
+    catalogChunkCounts,
     setCatalogView: setCatalogViewAndLoad,
     catalogItems,
     catalogLoading,
@@ -946,6 +1004,7 @@ export function useRaggerWorkspace() {
     chunksLoading,
     chunksError,
     chunksPendingIngest,
+    chunksInTrash,
     documentIngest,
     documentIngestLoading,
     documentIngestError,

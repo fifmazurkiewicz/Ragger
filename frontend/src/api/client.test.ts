@@ -114,9 +114,26 @@ describe("uploadDocuments", () => {
         );
       }),
     );
-    await uploadDocuments([new File(["x"], "a.pdf")], {
+    const data = await uploadDocuments([new File(["x"], "a.pdf")], {
       idempotencyKey: "idem-upload-1",
     });
+    expect(data.idempotencyReplayed).toBe(false);
+  });
+
+  it("sets idempotencyReplayed from response header", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ batch_id: "b1", items: [] }), {
+            status: 202,
+            headers: { "Idempotency-Replayed": "true" },
+          }),
+        ),
+      ),
+    );
+    const data = await uploadDocuments([new File(["x"], "a.pdf")]);
+    expect(data.idempotencyReplayed).toBe(true);
   });
 
   it("surfaces 422 upload errors", async () => {

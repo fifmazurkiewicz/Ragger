@@ -44,11 +44,34 @@ describe("DocumentCatalogFeature", () => {
         onTrash={onTrash}
         onRestore={() => {}}
         onPurge={() => {}}
+        catalogChunkCounts={{}}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /do kosza/i }));
     expect(onTrash).toHaveBeenCalledWith("doc-1", "Regulamin");
     vi.restoreAllMocks();
+  });
+
+  it("shows chunk count for completed documents", () => {
+    render(
+      <DocumentCatalogFeature
+        view="active"
+        onViewChange={() => {}}
+        items={sample}
+        loading={false}
+        error={null}
+        activeDocId={null}
+        busyDocId={null}
+        onRefresh={() => {}}
+        onSelect={() => {}}
+        onTrash={() => {}}
+        onRestore={() => {}}
+        onPurge={() => {}}
+        catalogChunkCounts={{ "doc-1": 42 }}
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: /chunki/i })).toBeTruthy();
+    expect(screen.getByText("42")).toBeTruthy();
   });
 
   it("switches to trash tab", () => {
@@ -67,6 +90,7 @@ describe("DocumentCatalogFeature", () => {
         onTrash={() => {}}
         onRestore={() => {}}
         onPurge={() => {}}
+        catalogChunkCounts={{}}
       />,
     );
     fireEvent.click(screen.getByRole("tab", { name: /^Kosz$/i }));
@@ -99,6 +123,7 @@ describe("DocumentCatalogFeature", () => {
         onTrash={() => {}}
         onRestore={() => {}}
         onPurge={onPurge}
+        catalogChunkCounts={{}}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /usuń na stałe/i }));

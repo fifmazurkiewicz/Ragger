@@ -62,12 +62,14 @@ export default function App() {
               onPurge={(docId, title) =>
                 void ws.purgeCatalogDocument(docId, title)
               }
+              catalogChunkCounts={ws.catalogChunkCounts}
             />
             <IngestFeature
               uploadBusy={ws.uploadBusy}
               uploadError={ws.uploadError}
               uploadRows={ws.uploadRows}
               uploadBatchId={ws.uploadBatchId}
+              uploadIdempotencyReplayed={ws.uploadIdempotencyReplayed}
               activeDocId={ws.activeDocId}
               onUpload={(files) => void ws.onUpload(files)}
               onSelectDocument={ws.selectDocument}
@@ -99,6 +101,7 @@ export default function App() {
               chunksLoading={ws.chunksLoading}
               chunksError={ws.chunksError}
               chunksPendingIngest={ws.chunksPendingIngest}
+              chunksInTrash={ws.chunksInTrash}
               chunksNextOffset={ws.chunksNextOffset}
               onLoadMore={() =>
                 ws.activeDocId &&
