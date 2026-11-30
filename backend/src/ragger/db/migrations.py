@@ -17,6 +17,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (7, "records.sql"),
     (8, "conversations.sql"),
     (9, "idempotency.sql"),
+    (10, "prompt_overrides.sql"),
 )
 
 

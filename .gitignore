@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+!.env.required
 /graft/
 __pycache__/
 .venv/

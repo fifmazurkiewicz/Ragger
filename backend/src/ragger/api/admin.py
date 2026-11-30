@@ -12,8 +12,10 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from ragger.api.errors import api_error
 from ragger.auth.keys import ApiKeyService, IssuedKey, KeyInfo
 from ragger.auth.session import require_admin_session
+from ragger.db.prompts import EDITABLE_PROMPTS, PromptOverrideStore
 from ragger.db.store import _iso as iso_now
 from ragger.db.store import utc_now
+from ragger.prompt_loader import PromptLoader, repo_prompts_dir
 
 router = APIRouter(
     prefix="/v1/admin",
@@ -30,6 +32,19 @@ def _api_keys(request: Request) -> ApiKeyService:
     if service is None:
         raise api_error(503, "auth_unavailable")
     return service
+
+
+def _prompt_overrides(request: Request) -> PromptOverrideStore:
+    store: PromptOverrideStore | None = getattr(
+        request.app.state, "prompt_overrides", None
+    )
+    if store is None:
+        raise api_error(503, "prompts_unavailable")
+    return store
+
+
+def _prompt_loader(request: Request) -> PromptLoader | None:
+    return getattr(request.app.state, "prompt_loader", None)
 
 
 class GroupOut(BaseModel):
@@ -268,3 +283,87 @@ def revoke_key(key_id: str, request: Request) -> None:
     if service.get_key(key_id) is None:
         raise api_error(404, "unknown_key")
     service.revoke_key(key_id)
+
+
+class PromptOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str
+    body: str
+    default_body: str
+    overridden: bool
+    updated_at: str | None = None
+
+
+class PromptList(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[PromptOut]
+
+
+class PromptPutIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    body: str = Field(min_length=1)
+
+
+def _default_prompt_body(name: str) -> str:
+    path = repo_prompts_dir() / f"{name}.md"
+    return path.read_text(encoding="utf-8").strip()
+
+
+def _prompt_out(store: PromptOverrideStore, name: str) -> PromptOut:
+    default_body = _default_prompt_body(name)
+    row = store.get_row(name)
+    if row is not None:
+        body, updated = row
+        return PromptOut(
+            name=name,
+            body=body,
+            default_body=default_body,
+            overridden=True,
+            updated_at=updated,
+        )
+    return PromptOut(
+        name=name,
+        body=default_body,
+        default_body=default_body,
+        overridden=False,
+        updated_at=None,
+    )
+
+
+@router.get("/prompts")
+def list_prompts(request: Request) -> PromptList:
+    store = _prompt_overrides(request)
+    return PromptList(items=[_prompt_out(store, name) for name in EDITABLE_PROMPTS])
+
+
+@router.get("/prompts/{name}")
+def get_prompt(name: str, request: Request) -> PromptOut:
+    if name not in EDITABLE_PROMPTS:
+        raise api_error(404, "unknown_prompt")
+    return _prompt_out(_prompt_overrides(request), name)
+
+
+@router.put("/prompts/{name}")
+def put_prompt(name: str, body: PromptPutIn, request: Request) -> PromptOut:
+    if name not in EDITABLE_PROMPTS:
+        raise api_error(404, "unknown_prompt")
+    store = _prompt_overrides(request)
+    try:
+        store.put(name, body.body)
+    except ValueError:
+        raise api_error(422, "invalid_request") from None
+    loader = _prompt_loader(request)
+    if loader is not None:
+        loader.invalidate(name)
+    return _prompt_out(store, name)
+
+
+@router.delete("/prompts/{name}", status_code=204)
+def reset_prompt(name: str, request: Request) -> None:
+    if name not in EDITABLE_PROMPTS:
+        raise api_error(404, "unknown_prompt")
+    store = _prompt_overrides(request)
+    store.delete(name)
+    loader = _prompt_loader(request)
+    if loader is not None:
+        loader.invalidate(name)

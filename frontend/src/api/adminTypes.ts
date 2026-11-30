@@ -26,4 +26,12 @@ export type AdminKeyInfo = {
 
 export type AdminIssuedKey = AdminKeyInfo & { key: string };
 
+export type AdminPrompt = {
+  name: string;
+  body: string;
+  default_body: string;
+  overridden: boolean;
+  updated_at: string | null;
+};
+
 export type AdminListResponse<T> = { items: T[] };

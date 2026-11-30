@@ -232,6 +232,96 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/admin/prompts:
+    get:
+      operationId: listPrompts
+      description: |
+        Edytowalne prompty (`answer`, `query_rewrite`, `decompose`, `drex_noul`).
+        `body` to treść obowiązująca (override albo plik z `prompts/`); bez sekretów.
+      responses:
+        '200':
+          description: Lista promptów
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Prompt'
+        '401':
+          $ref: '#/components/responses/Error'
+  /v1/admin/prompts/{name}:
+    get:
+      operationId: getPrompt
+      parameters:
+      - $ref: '#/components/parameters/PromptName'
+      responses:
+        '200':
+          description: Prompt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prompt'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Nieznany prompt (kod `unknown_prompt`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: putPrompt
+      parameters:
+      - $ref: '#/components/parameters/PromptName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [body]
+              properties:
+                body:
+                  type: string
+                  minLength: 1
+      responses:
+        '200':
+          description: Zapisane nadpisanie
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prompt'
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Nieznany prompt (kod `unknown_prompt`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+    delete:
+      operationId: resetPrompt
+      description: Usuwa nadpisanie — wraca domyślny plik z repozytorium.
+      parameters:
+      - $ref: '#/components/parameters/PromptName'
+      responses:
+        '204':
+          description: Przywrócono domyślny
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Nieznany prompt (kod `unknown_prompt`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     session:
@@ -247,6 +337,13 @@ components:
       schema:
         type: string
         pattern: '^[0-9a-f]{16}$'
+    PromptName:
+      name: name
+      in: path
+      required: true
+      schema:
+        type: string
+        enum: [answer, query_rewrite, decompose, drex_noul]
   responses:
     Error:
       description: Błąd (kody 401 `unauthorized`, 422 `invalid_request`); bez odbicia wejścia
@@ -368,3 +465,24 @@ components:
         active_keys:
           type: integer
           minimum: 0
+    Prompt:
+      type: object
+      additionalProperties: false
+      required: [name, body, default_body, overridden]
+      properties:
+        name:
+          type: string
+          enum: [answer, query_rewrite, decompose, drex_noul]
+        body:
+          type: string
+          description: Obowiązująca treść (override albo default)
+        default_body:
+          type: string
+          description: Treść z pliku w prompts/
+        overridden:
+          type: boolean
+        updated_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
