@@ -120,7 +120,7 @@ class DrexRejectedItem(BaseModel):
 
 class SearchResponse(BaseModel):
     trace_id: str
-    query_class: Literal["retrieve"]
+    query_class: Literal["retrieve", "decompose", "clarify", "refuse"]
     rewritten_query: str | None = None
     message: str | None = None
     abstain: bool
