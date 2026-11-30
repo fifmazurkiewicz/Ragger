@@ -20,7 +20,9 @@ class AdminLoginBody(BaseModel):
 
 
 @router.post("/login")
-def admin_login(body: AdminLoginBody, request: Request, response: Response) -> dict[str, str]:
+def admin_login(
+    body: AdminLoginBody, request: Request, response: Response
+) -> dict[str, str]:
     expected_login = getattr(request.app.state, "admin_login", "") or ""
     expected_password = getattr(request.app.state, "admin_password", "") or ""
     session_secret = getattr(request.app.state, "admin_session_secret", "") or ""

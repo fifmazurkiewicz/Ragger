@@ -19,7 +19,8 @@ def _client(*, login: str = "admin", password: str = "admin") -> TestClient:
 
 def test_admin_login_sets_cookie() -> None:
     client = _client()
-    response = client.post("/v1/admin/login", json={"login": "admin", "password": "admin"})
+    payload = {"login": "admin", "password": "admin"}
+    response = client.post("/v1/admin/login", json=payload)
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
     assert client.cookies.get("ragger_session") == "admin"
@@ -27,11 +28,13 @@ def test_admin_login_sets_cookie() -> None:
 
 def test_admin_login_rejects_bad_password() -> None:
     client = _client()
-    response = client.post("/v1/admin/login", json={"login": "admin", "password": "nope"})
+    payload = {"login": "admin", "password": "nope"}
+    response = client.post("/v1/admin/login", json=payload)
     assert response.status_code == 401
 
 
 def test_admin_login_requires_env() -> None:
     client = _client(login="", password="")
-    response = client.post("/v1/admin/login", json={"login": "admin", "password": "admin"})
+    payload = {"login": "admin", "password": "admin"}
+    response = client.post("/v1/admin/login", json=payload)
     assert response.status_code == 503
