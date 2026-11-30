@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { PdfUploadDropzone } from "./PdfUploadDropzone";
 
