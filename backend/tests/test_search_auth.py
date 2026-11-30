@@ -17,7 +17,8 @@ from ragger.search import Retrieval
 
 
 @pytest.fixture
-def authenticated(tmp_path):
+def authenticated(tmp_path, monkeypatch):
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
     service = ApiKeyService(tmp_path / "auth.sqlite", PEPPER)
     gid = service.create_group("SimplyBot documents", slug="simplybot")
     service.create_application("SimplyBot", [gid])
@@ -28,12 +29,10 @@ def authenticated(tmp_path):
             return Retrieval([], [], [])
 
     app = create_app()
-    app.state.api_keys = service
-    app.state.search = Empty()
-    # No lifespan: auth and search are real; only external retrieval is a fake.
-    client = TestClient(app)
-    yield client, service, key, gid
-    client.close()
+    with TestClient(app) as client:
+        client.app.state.api_keys = service
+        client.app.state.search = Empty()
+        yield client, service, key, gid
     service.close()
 
 
@@ -82,10 +81,19 @@ def test_search_requires_bearer_without_local_fallback(authenticated, header):
     assert response.headers["www-authenticate"] == "Bearer"
 
 
-def test_search_refuses_unconfigured_auth():
-    response = TestClient(create_app()).post("/v1/search", json={"query": "q"})
-    assert response.status_code == 503
-    assert response.json()["error"] == "auth_unavailable"
+def test_search_allows_local_r0_without_pepper(monkeypatch, tmp_path):
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+
+    class Empty:
+        async def retrieve(self, *args):
+            return Retrieval([], [], [])
+
+    with TestClient(create_app()) as client:
+        client.app.state.api_keys = None
+        client.app.state.search = Empty()
+        response = client.post("/v1/search", json={"query": "q"})
+    assert response.status_code == 200
+    assert response.json()["results"] == []
 
 
 def test_search_scope_revocation_rate_and_untrusted_identity(authenticated):

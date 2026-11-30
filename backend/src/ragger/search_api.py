@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.routing import APIRoute
 from pydantic import BaseModel
 
-from ragger.auth.deps import require_api_key
+from ragger.auth.deps import require_api_key_if_configured
 from ragger.auth.keys import Principal as KeyPrincipal
 from ragger.contracts.chunks import chunk_from_index_payload
 from ragger.contracts.ingest import SecurityLog
@@ -29,6 +29,7 @@ from ragger.contracts.search import (
     Stages,
     TraceCandidate,
 )
+from ragger.db.store import LOCAL_OWNER
 from ragger.drex import drex_trace, filter_with_drex
 from ragger.langfuse_trace import emit_search_trace_input
 from ragger.qdrant import Principal, Scope
@@ -54,11 +55,21 @@ router = APIRouter(prefix="/v1", tags=["search"], route_class=SearchRoute)
 
 
 def get_principal(
-    key: Annotated[KeyPrincipal, Depends(require_api_key("read"))],
+    key: Annotated[KeyPrincipal, Depends(require_api_key_if_configured("read"))],
 ) -> Principal:
-    """Adapt the authenticated key without inventing document ownership."""
+    """Adapt the authenticated key; local R0 when api_keys is not configured."""
+    if key.kind == "local":
+        return Principal(
+            owner_id=LOCAL_OWNER,
+            group_ids=(),
+            kind="local",
+            id=LOCAL_OWNER,
+        )
     return Principal(
-        owner_id=None, group_ids=tuple(sorted(key.group_ids)), kind=key.kind, id=key.id
+        owner_id=None,
+        group_ids=tuple(sorted(key.group_ids)),
+        kind=key.kind,
+        id=key.id,
     )
 
 

@@ -198,7 +198,8 @@ Admin API (`/v1/admin/*`, kontrakt `docs/api/admin.openapi.yaml`): ustaw `RAGGER
 `uv run ragger-admin key create --app simplybot --group support --scope read` (klucz pokazany raz) →
 `key list | rotate KEY_ID | revoke KEY_ID`. API-04: z `RAGGER_API_KEY_PEPPER` ingest
 wymaga `Authorization: Bearer` (read na odczycie, write na upload/kosz); bez pieprza R0 UI
-zostaje otwarte. Search/answer już wymagają klucza przy skonfigurowanym pieprzu.
+zostaje otwarte. Search i answer używają tej samej bramki: Bearer przy pieprzu,
+principal `local` bez pieprza (R0).
 
 Rotacja: `key rotate KEY_ID [--grace SEKUNDY]` wystawia nowy klucz, a stary działa jeszcze przez okno przejściowe
 (domyślnie `RAGGER_API_KEY_ROTATION_GRACE_SECONDS=300`; `--grace 0` = odwołanie od razu); `key revoke` kończy okno natychmiast.
