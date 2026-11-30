@@ -54,12 +54,13 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
             owner_id="alice", group_ids=("team-a",)
         )
         async with httpx.AsyncClient(transport=openrouter_transport()) as provider:
-            embed_key = "" if degraded else "fake"
-            embeddings = OpenRouterEmbeddings(provider, embed_key)
-            drex = OpenRouterDrexNoul(provider, embed_key)
-            index = TextChunkIndexer(client, embeddings, bm25)
+            runtime_key = "" if degraded else "fake"
+            index_embeddings = OpenRouterEmbeddings(provider, "fake")
+            search_embeddings = OpenRouterEmbeddings(provider, runtime_key)
+            drex = OpenRouterDrexNoul(provider, runtime_key)
+            index = TextChunkIndexer(client, index_embeddings, bm25)
             index.collection_name = "test_" + uuid4().hex
-            app.state.search = SearchPipeline(index, bm25, embeddings, drex)
+            app.state.search = SearchPipeline(index, bm25, search_embeddings, drex)
             try:
                 await index.provision()
                 await index.index_chunks(foreign + [own, shared])

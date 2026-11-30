@@ -255,13 +255,14 @@ def test_bearer_search_real_qdrant_isolates_application_groups(
         app = create_app()
         app.state.api_keys = service
         async with httpx.AsyncClient(transport=openrouter_transport()) as http:
-            embed_key = "" if degraded else "fake"
-            embeddings = OpenRouterEmbeddings(http, embed_key)
-            drex = OpenRouterDrexNoul(http, embed_key)
+            runtime_key = "" if degraded else "fake"
+            index_embeddings = OpenRouterEmbeddings(http, "fake")
+            search_embeddings = OpenRouterEmbeddings(http, runtime_key)
+            drex = OpenRouterDrexNoul(http, runtime_key)
             bm25 = PolishBM25(tmp_path / "terms", nlp=tokenizer())
-            index = TextChunkIndexer(client, embeddings, bm25)
+            index = TextChunkIndexer(client, index_embeddings, bm25)
             index.collection_name = "test_auth_" + uuid4().hex
-            app.state.search = SearchPipeline(index, bm25, embeddings, drex)
+            app.state.search = SearchPipeline(index, bm25, search_embeddings, drex)
             try:
                 await index.provision()
                 await index.index_chunks(foreign + [visible, private])
