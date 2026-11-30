@@ -197,6 +197,27 @@ export function SearchFeature({
           {searchAbstainMessage ?? "Brak trafień (abstain)."}
         </p>
       ) : null}
+      {typeof searchTimingsMs.drex === "number" ||
+      typeof searchTimingsMs.total === "number" ? (
+        <p className="mt-3 font-mono text-xs text-slate-600" role="status">
+          {[
+            typeof searchTimingsMs.drex === "number"
+              ? `Drex ${Math.round(searchTimingsMs.drex)}ms`
+              : null,
+            typeof searchTimingsMs.total === "number"
+              ? `total ${
+                  searchTimingsMs.total >= 1000
+                    ? `${(searchTimingsMs.total / 1000).toFixed(
+                        searchTimingsMs.total >= 10000 ? 1 : 2,
+                      )}s`
+                    : `${Math.round(searchTimingsMs.total)}ms`
+                }`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      ) : null}
       <ResultsList fragments={fragments} />
     </section>
   );

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from time import perf_counter
 from typing import Literal
 
 import httpx
@@ -58,6 +59,8 @@ class AnswerPayload(BaseModel):
     degraded: list[Literal["answer_unavailable", "answer_invalid"]] = Field(
         default_factory=list
     )
+    # Generation wall times (ms); API may merge search `drex` and `total_ms`.
+    timings_ms: dict[str, float] = Field(default_factory=dict)
 
 
 def llm_fragment_entry(index: int, fragment: Fragment) -> dict[str, object]:
@@ -100,8 +103,10 @@ class OpenRouterAnswer:
             return AnswerPayload(degraded=["answer_unavailable"])
         selected = fragments[:5]
         system_prompt = await self._prompt_loader.get(ANSWER_PROMPT_NAME)
+        started = perf_counter()
         try:
-            response = await self._client.post(
+            async with self._client.stream(
+                "POST",
                 ENDPOINT,
                 headers={"Authorization": f"Bearer {self._api_key}"},
                 json={
@@ -123,25 +128,41 @@ class OpenRouterAnswer:
                 },
                 timeout=15,
                 follow_redirects=False,
-            )
-            response.raise_for_status()
+            ) as response:
+                response.raise_for_status()
+                chunks: list[bytes] = []
+                ttft_ms: float | None = None
+                async for chunk in response.aiter_bytes():
+                    if chunk and ttft_ms is None:
+                        ttft_ms = (perf_counter() - started) * 1000
+                    chunks.append(chunk)
+                ttlt_ms = (perf_counter() - started) * 1000
+                if ttft_ms is None:
+                    ttft_ms = ttlt_ms
+                body = b"".join(chunks)
         except httpx.HTTPError:
-            return AnswerPayload(degraded=["answer_unavailable"])
+            elapsed = (perf_counter() - started) * 1000
+            return AnswerPayload(
+                degraded=["answer_unavailable"],
+                timings_ms={"ttft_ms": elapsed, "ttlt_ms": elapsed},
+            )
+        timings = {"ttft_ms": ttft_ms, "ttlt_ms": ttlt_ms}
         try:
-            choice = response.json()["choices"][0]
+            payload = json.loads(body)
+            choice = payload["choices"][0]
             if choice["finish_reason"] != "stop":
                 raise ValueError("incomplete answer")
             answer = GeneratedAnswer.model_validate_json(choice["message"]["content"])
             if answer.abstain:
-                return AnswerPayload()
+                return AnswerPayload(timings_ms=timings)
             citations = sorted({int(n) for n in re.findall(r"\[(\d+)\]", answer.text)})
             if not citations or any(n < 1 or n > len(selected) for n in citations):
                 raise ValueError("invalid citations")
-        except (ValueError, KeyError, IndexError, TypeError):
-            return AnswerPayload(degraded=["answer_invalid"])
+        except (ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError):
+            return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
         text = neutralize_links(answer.text)
         if not text:
-            return AnswerPayload(degraded=["answer_invalid"])
+            return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
         return AnswerPayload(
             text=text,
             abstain=False,
@@ -155,4 +176,5 @@ class OpenRouterAnswer:
                 )
                 for n in citations
             ],
+            timings_ms=timings,
         )

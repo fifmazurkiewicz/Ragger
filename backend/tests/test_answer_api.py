@@ -34,13 +34,14 @@ def test_answer_streams_fragments_then_explicit_stub_abstention(
     if has_fragment:
         assert events[0][1]["results"][0]["chunk_id"] == str(hit.id)
         assert events[0][1]["results"][0]["text"] == hit.payload["text"]
-    assert events[1][1] == {
-        "text": "Nie wiem.",
-        "abstain": True,
-        "stub": False,
-        "sources": [],
-        "degraded": ["answer_unavailable"] if has_fragment else [],
-    }
+    answer = events[1][1]
+    assert answer["text"] == "Nie wiem."
+    assert answer["abstain"] is True
+    assert answer["stub"] is False
+    assert answer["sources"] == []
+    assert answer["degraded"] == (["answer_unavailable"] if has_fragment else [])
+    assert "total_ms" in answer["timings_ms"]
+    assert answer["timings_ms"]["total_ms"] >= 0
     assert events[2][1]["trace_id"] == response.headers["x-trace-id"]
 
 
@@ -158,3 +159,72 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
             }
         ]
     )
+    timings = result["timings_ms"]
+    assert timings["total_ms"] >= 0
+    if empty:
+        assert "ttft_ms" not in timings and "ttlt_ms" not in timings
+    else:
+        assert timings["ttft_ms"] >= 0
+        assert timings["ttlt_ms"] >= timings["ttft_ms"]
+    # Search JSON timings are reused when Drex ran (may be absent if pipeline stub).
+    if "drex" in events[0][1].get("timings_ms", {}):
+        assert timings["drex"] == events[0][1]["timings_ms"]["drex"]
+
+
+def test_answer_stream_exposes_generation_timings(authenticated):
+    import asyncio
+    import json
+
+    import httpx
+    from test_drex import candidate
+
+    from ragger.answer_llm import OpenRouterAnswer
+    from ragger.config import Settings
+    from ragger.prompt_loader import PromptLoader
+    from ragger.search import Retrieval
+
+    client, _, key, _ = authenticated
+    hit = candidate("alice").point
+
+    class Pipeline:
+        async def retrieve(self, *args):
+            return Retrieval([hit], [], [])
+
+    def handle(request):
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {
+                            "content": json.dumps(
+                                {"text": "Treść [1]", "abstain": False}
+                            )
+                        },
+                    }
+                ]
+            },
+        )
+
+    provider = httpx.AsyncClient(transport=httpx.MockTransport(handle))
+    client.app.state.search = Pipeline()
+    client.app.state.answer_generator = OpenRouterAnswer(
+        provider,
+        "synthetic-key",
+        prompt_loader=PromptLoader(Settings(), provider),
+    )
+    response = client.post(
+        "/v1/answer",
+        json={"query": "q"},
+        headers={"Authorization": f"Bearer {key.key}"},
+    )
+    asyncio.run(provider.aclose())
+    assert response.status_code == 200
+    events = frames(response.text)
+    assert [name for name, _ in events] == ["fragments", "answer", "done"]
+    timings = events[1][1]["timings_ms"]
+    assert set(timings) >= {"ttft_ms", "ttlt_ms", "total_ms"}
+    assert timings["ttft_ms"] >= 0
+    assert timings["ttlt_ms"] >= timings["ttft_ms"]
+    assert timings["total_ms"] >= timings["ttlt_ms"]

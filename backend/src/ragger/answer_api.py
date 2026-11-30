@@ -3,6 +3,7 @@
 import json
 import logging
 from collections.abc import AsyncIterator
+from time import perf_counter
 from typing import Any, Self
 from uuid import UUID, uuid4
 
@@ -94,6 +95,7 @@ async def answer(
             gated, body, store=store, owner_key=owner_key, trace_id=uuid4().hex
         )
     # Reuse the complete authenticated/scoped search path, including safe failures.
+    request_started = perf_counter()
     retrieval = await search(
         search_body, request, principal, accept="application/json", debug=False
     )
@@ -101,6 +103,7 @@ async def answer(
         return retrieval
     payload = json.loads(bytes(retrieval.body))
     trace_id = payload["trace_id"]
+    search_timings = payload.get("timings_ms") or {}
 
     async def stream() -> AsyncIterator[str]:
         yield f"event: fragments\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
@@ -115,6 +118,7 @@ async def answer(
                 if generator is not None
                 else AnswerPayload(degraded=["answer_unavailable"])
             )
+        result = _with_answer_timings(result, search_timings, request_started)
         if body.conversation_id is not None:
             try:
                 store.add_turn(
@@ -201,6 +205,20 @@ def _gated_response(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+def _with_answer_timings(
+    result: AnswerPayload,
+    search_timings: dict[str, float],
+    request_started: float,
+) -> AnswerPayload:
+    """Merge generation timings with search `drex` and end-to-end `total_ms`."""
+    timings = dict(result.timings_ms)
+    drex = search_timings.get("drex")
+    if isinstance(drex, (int, float)):
+        timings["drex"] = float(drex)
+    timings["total_ms"] = (perf_counter() - request_started) * 1000
+    return result.model_copy(update={"timings_ms": timings})
 
 
 def _below_abstain_threshold(fragments: list[Fragment], minimum: float | None) -> bool:

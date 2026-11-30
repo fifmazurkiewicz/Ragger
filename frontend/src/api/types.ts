@@ -153,6 +153,8 @@ export type AnswerPayload = {
   stub?: boolean;
   sources?: AnswerSource[];
   degraded?: Array<"answer_unavailable" | "answer_invalid">;
+  /** Generation + merged search timings (`drex`, `ttft_ms`, `ttlt_ms`, `total_ms`). */
+  timings_ms?: Record<string, number>;
 };
 
 export type AnswerStreamResult = {

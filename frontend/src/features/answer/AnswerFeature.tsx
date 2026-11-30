@@ -4,6 +4,7 @@ import { ResultsList } from "../search/ResultsList";
 import { ANSWER_PHASE_STATUS, type AnswerPhase } from "./answerLabels";
 import { answerSourceAnchorId } from "./answerCitations";
 import { AnswerCitedText } from "./AnswerCitedText";
+import { AnswerTurnTimings } from "./AnswerTurnTimings";
 import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
 
 export function AnswerFeature({
@@ -17,6 +18,8 @@ export function AnswerFeature({
   answer,
   answerStreamText,
   traceId,
+  answerTimingsMs = {},
+  answerDegraded = [],
 }: {
   query: string;
   onQueryChange: (value: string) => void;
@@ -28,6 +31,8 @@ export function AnswerFeature({
   answer: AnswerPayload | null;
   answerStreamText: string;
   traceId: string | null;
+  answerTimingsMs?: Record<string, number>;
+  answerDegraded?: string[];
 }) {
   const inputId = useId();
   const [activeCitation, setActiveCitation] = useState<number | null>(null);
@@ -158,6 +163,10 @@ export function AnswerFeature({
               Oczekiwanie na treść odpowiedzi…
             </p>
           )}
+          <AnswerTurnTimings
+            timings={answer?.timings_ms ?? answerTimingsMs}
+            degraded={answer?.degraded ?? answerDegraded}
+          />
           {traceId ? (
             <TraceIdLine
               traceId={traceId}
