@@ -243,21 +243,20 @@ describe("searchDocuments", () => {
       "",
       "",
     ].join("\n");
-    const fetchMock = vi.fn((_input: RequestInfo) =>
-      Promise.resolve(
+    let requestUrl = "";
+    const fetchMock = vi.fn((input: RequestInfo) => {
+      requestUrl = typeof input === "string" ? input : input.url;
+      return Promise.resolve(
         new Response(sse, {
           status: 200,
           headers: { "Content-Type": "text/event-stream" },
         }),
-      ),
-    );
+      );
+    });
     vi.stubGlobal("fetch", fetchMock);
     await searchDocuments({ query: "q" }, { debug: true });
     expect(fetchMock).toHaveBeenCalled();
-    const call = fetchMock.mock.calls[0] as [RequestInfo] | undefined;
-    const url =
-      typeof call?.[0] === "string" ? call[0] : (call?.[0] as Request).url;
-    expect(url).toContain("/v1/search?debug=true");
+    expect(requestUrl).toContain("/v1/search?debug=true");
   });
 
   it("throws on stream error frame with trace_id", async () => {
