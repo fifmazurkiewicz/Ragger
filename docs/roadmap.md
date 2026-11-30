@@ -43,6 +43,8 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 
 Wąskie przyrosty R0/R3 scalone na `main`; pełny benchmark QA-22 wciąż robi właściciel ręcznie (agenci: tylko `golden-smoke-1pct`; pełny bench — `ragger-bench run` na całym golden v1 — uruchamia wyłącznie właściciel).
 
+F17 (2026-11-30): scalone PR #57–#59 — IDX-07 Done (#59), QA-08 Done (#54, UI #58). R1 nadal In progress: otwarte PR #8 (lejek i metryki bench) i #11 (pełny werdykt).
+
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
 | A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |
@@ -116,7 +118,7 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | IDX-02 | Embeddingi `baai/bge-m3` przez OpenRouter (ingest i zapytania), cache embeddingów zapytań | Planned | 👤 codex · MVP · IDX-01 (D-46) |
 | IDX-03 | Zapytanie batch: BM25 top 50 i kNN top 50 z filtrem ACL | Planned | 👤 codex · MVP · IDX-02, ING-04 |
 | IDX-04 | RRF w kodzie (k=60, wagi 1/1) → top 30; pozycje z obu list w trace'ie | Planned | 👤 codex · MVP · IDX-03 (D-49) |
-| IDX-07 | Obiekt śladu etapów: lista kandydatów (ID, rank, score, P) po każdym etapie, zwracana w trybie debug i zapisywana w trace'ie | Planned | 👤 codex · MVP · IDX-04 |
+| IDX-07 | Obiekt śladu etapów: lista kandydatów (ID, rank, score, P) po każdym etapie, zwracana w trybie debug i zapisywana w trace'ie | Done | 👤 codex · MVP · IDX-04 · 2026-11-30: backend (`trace` przy `?debug=true`) na `main`; PR #59 scalony (`9f3a257`) — UI wyszukiwania pokazuje `SearchStageTrace`. Zapis w trace'ie Langfuse (spany per etap) — QA-01, poza tym zadaniem |
 | AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Planned | 👤 codex · R0 · IDX-01; jeden lokalny właściciel, pole i filtr od pierwszego dnia; **obowiązkowy test integracyjny na prawdziwym Qdrant z próbą cudzego `owner_id`/`group_id`** (D-02, D-116) |
 | API-11 | `POST /v1/search` w R0: SSE od startu (`text/event-stream`: zdarzenia `stage` + `result`, D-114) i JSON jako drugi tryb; BM25 ‖ kNN → RRF w kodzie, w każdym fragmencie pozycje i score z list BM25, kNN i RRF (D-113); grupa spoza uprawnień → 403 + log bezpieczeństwa (D-115); bez klucza (localhost) | Planned | 👤 codex · R0 · IDX-04 |
 | UI-12 | Widok R0: upload PDF, status ingestu (SSE), lista chunków dokumentu, pytanie → wyniki strumieniowane z `/v1/search` (SSE) z pozycjami i score BM25 / kNN / RRF | In progress | 👤 cursor · R0 · domknięcie luk verification UI-12 (scope, mock config, SSE limit, wyścig chunków); search do API-11; `feat/r0-ui` PR #5 · 2026-11-30: PR #52 scalony (`7a79efb`) — postęp ingestu SSE w Dokumentach (chipy etapów, hint otwierania strumienia) |
@@ -143,7 +145,7 @@ Gotowe, gdy: To samo zapytanie przechodzi przez Drex Max i Cohere, a bench pokaz
 | QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Done | 👤 claude · MVP · QA-05, IDX-07 · 2026-11-30: PR #33 scalony (`368042d`) — `hit_*` w `golden-smoke-1pct`; pełny lejek i metryki per etap (QA-07) w PR #8 (otwarty, CI zielone) |
 | QA-07 | Metryki deterministyczne per etap: hit@1/5/10, recall@k, MRR, nDCG@10, precyzja filtra Drex Max, latencja, koszt | Done | 👤 claude · MVP · QA-06 · 2026-11-30: PR #36 scalony (`6898342`) — hit@k, MRR, nDCG w `golden-smoke-1pct`; pełne metryki per etap (precyzja filtra Drex, latencja, koszt, lejek) w PR #8 (otwarty) |
 | UI-13 | Lejek etapów w UI wyszukiwania: kto odpadł na Drex Max (P(tak)), pozycja po Cohere, fallbacki | Done | 👤 cursor · R1 · IDX-07, IDX-06 · 2026-11-30: PR #56 scalony (`83709cd`) — badge'e etapów (BM25, kNN, RRF, Drex, Cohere) z `stages` w Search |
-| QA-08 | Werdykt per etap vs baseline z `main` (tolerancje, ≥3 case'y dobrze→źle) i raport z listą case'ów | Done | 👤 codex · MVP · QA-07 (D-38) · 2026-11-30: PR #54 scalony (`d8d6d4f`) — offline `compare baseline.json current.json` dla smoke 1 case, exit 1 przy regresji; zakres smoke. Pełny werdykt: PR #11 (`ragger-bench compare`, tolerancje, ≥3 case'y dobrze→źle) otwarty, bazuje na PR #8 (niescalony); baseline `report.json` dopiero po stabilnym QA-22; zakres ≥3 case'ów i baseline z `main` — po scaleniu #11 i QA-22 |
+| QA-08 | Werdykt per etap vs baseline z `main` (tolerancje, ≥3 case'y dobrze→źle) i raport z listą case'ów | Done | 👤 codex · MVP · QA-07 (D-38) · 2026-11-30: PR #54 scalony (`d8d6d4f`) — offline `compare baseline.json current.json` dla smoke 1 case, exit 1 przy regresji; zakres smoke. Pełny werdykt: PR #11 (`ragger-bench compare`, tolerancje, ≥3 case'y dobrze→źle) otwarty, bazuje na PR #8 (niescalony); baseline `report.json` dopiero po stabilnym QA-22; zakres ≥3 case'ów i baseline z `main` — po scaleniu #11 i QA-22 · PR #58 scalony (`758bb05`) — „Porównaj vs baseline” w zakładce Jakość (offline, smoke; PASS/REGRESSION) |
 
 ### R2 — przyrost / R2
 
