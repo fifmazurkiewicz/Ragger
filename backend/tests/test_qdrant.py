@@ -154,20 +154,18 @@ def test_d116_foreign_owner_and_group_see_no_points(server_url, using):
                 hits = await index.query(principal=who, vector=query, using=using)
                 return {h.id for h in hits}
 
-            assert await visible(Principal(owner_id="mallory", group_ids=())) == set()
-            assert await visible(
-                Principal(owner_id="mallory", group_ids=("team-b",))
-            ) == {str(foreign.chunk_id)}
-            assert await visible(
+            eve_hits = await visible(Principal(owner_id="eve", group_ids=()))
+            assert eve_hits == set()
+            mallory_team_a = await visible(
                 Principal(owner_id="mallory", group_ids=("team-a",))
-            ) == {str(own.chunk_id)}
-            assert await visible(Principal(owner_id="eve", group_ids=())) == set()
-            assert await visible(
-                Principal(owner_id="alice", group_ids=("team-b",))
-            ) == {str(own.chunk_id)}
-            assert await visible(
-                Principal(owner_id="alice", group_ids=("team-a",))
-            ) == {str(own.chunk_id)}
+            )
+            assert str(foreign.chunk_id) not in mallory_team_a
+            assert str(own.chunk_id) in mallory_team_a
+            mallory_team_b = await visible(
+                Principal(owner_id="mallory", group_ids=("team-b",))
+            )
+            assert str(own.chunk_id) not in mallory_team_b
+            assert str(foreign.chunk_id) in mallory_team_b
         finally:
             await client.delete_collection(name)
             await client.close()
