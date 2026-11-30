@@ -3,7 +3,8 @@ import { compareSmokeReports } from "./compareSmokeReports";
 import type { SmokeReport } from "./smokeReportTypes";
 
 function syntheticReport(): SmokeReport {
-  const stages = ["bm25", "knn", "rrf"] as const;
+  const snapshot = { hit_at: { "1": true }, recall_at: { "1": 1 } };
+  const metrics = { "hit@1": 1, "recall@1": 1 };
   return {
     run_id: "synthetic",
     golden_version: "golden-smoke-1pct",
@@ -11,18 +12,19 @@ function syntheticReport(): SmokeReport {
     evaluated_count: 1,
     skipped_abstain: 0,
     config: { top_k: 30 },
-    metrics: Object.fromEntries(
-      stages.map((stage) => [stage, { "hit@1": 1, "recall@1": 1 }]),
-    ) as SmokeReport["metrics"],
+    metrics: {
+      bm25: { ...metrics },
+      knn: { ...metrics },
+      rrf: { ...metrics },
+    },
     per_case: [
       {
         case_id: "smoke-case",
-        stages: Object.fromEntries(
-          stages.map((stage) => [
-            stage,
-            { hit_at: { "1": true }, recall_at: { "1": 1 } },
-          ]),
-        ) as SmokeReport["per_case"][0]["stages"],
+        stages: {
+          bm25: { ...snapshot },
+          knn: { ...snapshot },
+          rrf: { ...snapshot },
+        },
       },
     ],
   };
