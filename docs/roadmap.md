@@ -16,11 +16,27 @@ Status „Done” tylko po przejściu smoke na żywym stosie (raport cursora); s
 | # | Ścieżka | Status | Stan faktyczny (2026-11-30) |
 |---|---|---|---|
 | 1 | Ragger — dokumenty: upload PDF → ingest → chunki w Qdrant, widoczne w UI Dokumenty / search | Czeka na smoke | Kod na `main` (`/v1/documents`, `/v1/jobs`, `/v1/search` obecne na żywym backendzie); brak raportu smoke z uploadu PDF na żywym stosie |
-| 2 | Ragger — odpowiedź: pytanie w Answer → SSE z cytatami albo „nie wiem” (`/v1/answer`) | **FAIL na żywym stosie** | Kod `/v1/answer` jest na `main` (PR #39, #47), ale działający kontener `ragger-local-backend-1` (obraz sprzed tych zmian, 14 h) nie ma tej ścieżki w OpenAPI. FAIL do restartu z nowym obrazem przez cursora i ponownego smoke |
+| 2 | Ragger — odpowiedź: pytanie w Answer → SSE z cytatami albo „nie wiem” (`/v1/answer`) | **Done (smoke PASS)** | 2026-11-30: PR #70 (`19fb8b0`) kopiuje `prompts/` do obrazu backendu (`/prompts`); po `build` + `up --force-recreate` `POST /v1/answer` zwraca `fragments` → `answer` → `done` bez `FileNotFoundError` (raport cursora); `/v1/answer` jest w OpenAPI żywego backendu. Wcześniej FAIL: stary obraz bez ścieżki, potem brak `prompts/` w obrazie |
 | 3 | SimplyBot — zapytanie: tura w czacie → odpowiedź bota (klasyfikator + flow/wiedza) | Poza tym repo, niezweryfikowane | Do potwierdzenia raportem SimplyBota |
 | 4 | SimplyBot → dokumenty z Raggera: `BOT_CORE_KNOWLEDGE_CLIENT=http` dostaje fragmenty z `/v1/search` (Źródła / cytaty), nie Fake | Poza tym repo, niezweryfikowane | Zależy od 1 (dokumenty w indeksie) i klucza API grupy; do potwierdzenia raportem SimplyBota |
 
 Reguła aktualizacji: ścieżki 1–2 przechodzą na Done dopiero po smoke PASS (po restarcie backendu), nie wcześniej.
+
+### Obszary pracy (priorytet właściciela)
+
+Źródło: `/Users/Filip/dev/obszary_priorytet.md` (stan 2026-11-30). Agenci pracują tylko w wybranym obszarze.
+
+| ID | Obszar | Status | Uwagi |
+|---|---|---|---|
+| A | Ragger → dokumenty (ścieżka 1) | Częściowo | Smoke uploadu PDF na żywym Qdrant do dogrania; indeksacja kodem Done |
+| B | Ragger → wyszukiwanie | Kod Done | Żywy search wymaga klucza API |
+| **C** | **Ragger → odpowiedź (ścieżka 2)** | **Done** | PR #70 — `prompts/` w obrazie Dockera; smoke `/v1/answer` PASS |
+| D | SimplyBot → rozmowa (ścieżka 3) | Częściowo | Poza tym repo |
+| E | SimplyBot → dokumenty z Raggera (ścieżka 4) | Blocked | Bot musi wysłać `Authorization: Bearer`; zależy od D, A i B |
+| F | Auth / klucze / ACL | Kod głównie Done | Test D-116 w CI zgłoszony jako flaky |
+| G | Jakość / golden / bench | In progress | Przegląd golden = właściciel; PR #8/#11 otwarte |
+| H–J | Głos Track A, Track B, ewaluacja botów | Planned / częściowo | Po domknięciu tekstowego MVP |
+| K | Docs / kosmetyka | Nie priorytet | Tylko przy sync po merge |
 
 **Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
 i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
