@@ -45,7 +45,7 @@ Kolejność wskazana przez właściciela. Statusy zadań bez zmian (wszystkie Pl
 | Blok | Zadania | Stan |
 |---|---|---|
 | Ingest | ING-08 (Done, #74), ING-11 (Done, #77), ING-10 (Done, #79), ING-06 (Done, #81) | ING-08, ING-10, ING-11, ING-06 Done (ING-06: MVP thin) |
-| API | API-03 (Done, MVP thin: katalog, #84), API-07 (Done, R0: #85), API-04 (Done, #89: Bearer na ingest), API-06 (Done, wycinek: #91), API-09 (historia rozmowy) | Planned |
+| API | API-03 (Done, MVP thin: katalog, #84), API-07 (Done, R0: #85), API-04 (Done, #89: Bearer na ingest), API-06 (Done, wycinek: #91), API-09 (Done, wycinek: #94) | Planned |
 | Frontend | zakres do doprecyzowania przez właściciela (kandydaci w tabeli zadań: UI-02, UI-07, UI-08) | Planned |
 | Router (RT) | RT-01…RT-04 (klasyfikacja Drex `choice`, bramka, benchmark routera, decomposition); RT-07 to pomysł P2 | Planned |
 
@@ -262,7 +262,7 @@ Gotowe, gdy: Rozmowa z historią w UI, router odmawia pytań spoza zakresu, MCP 
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| API-09 | Historia rozmowy: zapis rozmów w SQLite, pole `history` (ostatnie 5 tur) i przepisanie pytania na samodzielne | Planned | MVP · API-02 (D-75, D-92) |
+| API-09 | Historia rozmowy: zapis rozmów w SQLite, pole `history` (ostatnie 5 tur) i przepisanie pytania na samodzielne | Done | MVP · API-02 (D-75, D-92) · 2026-11-30: PR #94 scalony (`48842d3`) — bezstanowy wycinek: niepuste `history` → OpenRouter przepisuje `query` na samodzielne przed retrieve/Drex/rerank, `rewritten_query` w odpowiedzi `/v1/search`. Poza wycinkiem: zapis rozmów w SQLite, `conversation_id`, lista/usuwanie rozmów (UI-09). Dubel #95 zamknięty |
 | UI-09 | Czat Raggera jak ChatGPT: lista rozmów, powrót i usuwanie, odpowiedzi strumieniowane z cytatami, lejek etapów dla każdej odpowiedzi | Planned | MVP · API-09 (D-92) |
 | RT-01 | Klasyfikacja Drex Max `choice` na 4 klasy: retrieve, decompose, clarify, refuse (chitchat = refuse); reguły dla oczywistości | Planned | MVP · IDX-05 (D-91) |
 | RT-02 | Bramka: retrieve → pipeline; clarify → LLM grzecznie pyta, w czym pomóc; refuse → przyjazny komunikat o zakresie; decompose w MVP jak retrieve | Planned | MVP · RT-01 (D-91) |
