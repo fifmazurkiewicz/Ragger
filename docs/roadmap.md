@@ -8,6 +8,20 @@ decyzje).
 Wizja i rejestr decyzji: `docs/vision.md`. Pipeline, ewaluacja i Langfuse:
 `docs/quality-vision.md`. Otwarte pytania: `docs/open-questions.md`.
 
+## MVP minimum (priorytet właściciela, 2026-11-30)
+
+Źródło: `/Users/Filip/dev/mvp_minimum.md`. Jedyny cel: zielone „działa lokalnie”. Poza MVP na teraz: linki Langfuse, drafty bench #8/#11, Track B, głos, kosmetyka UI.
+Status „Done” tylko po przejściu smoke na żywym stosie (raport cursora); sam kod na `main` nie wystarcza.
+
+| # | Ścieżka | Status | Stan faktyczny (2026-11-30) |
+|---|---|---|---|
+| 1 | Ragger — dokumenty: upload PDF → ingest → chunki w Qdrant, widoczne w UI Dokumenty / search | Czeka na smoke | Kod na `main` (`/v1/documents`, `/v1/jobs`, `/v1/search` obecne na żywym backendzie); brak raportu smoke z uploadu PDF na żywym stosie |
+| 2 | Ragger — odpowiedź: pytanie w Answer → SSE z cytatami albo „nie wiem” (`/v1/answer`) | **FAIL na żywym stosie** | Kod `/v1/answer` jest na `main` (PR #39, #47), ale działający kontener `ragger-local-backend-1` (obraz sprzed tych zmian, 14 h) nie ma tej ścieżki w OpenAPI. FAIL do restartu z nowym obrazem przez cursora i ponownego smoke |
+| 3 | SimplyBot — zapytanie: tura w czacie → odpowiedź bota (klasyfikator + flow/wiedza) | Poza tym repo, niezweryfikowane | Do potwierdzenia raportem SimplyBota |
+| 4 | SimplyBot → dokumenty z Raggera: `BOT_CORE_KNOWLEDGE_CLIENT=http` dostaje fragmenty z `/v1/search` (Źródła / cytaty), nie Fake | Poza tym repo, niezweryfikowane | Zależy od 1 (dokumenty w indeksie) i klucza API grupy; do potwierdzenia raportem SimplyBota |
+
+Reguła aktualizacji: ścieżki 1–2 przechodzą na Done dopiero po smoke PASS (po restarcie backendu), nie wcześniej.
+
 **Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
 i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
 „nie wiem”. Każdy etap jest mierzony na golden secie. Lokalna pokazówka, a
