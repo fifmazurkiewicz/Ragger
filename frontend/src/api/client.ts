@@ -10,6 +10,7 @@ import type {
   AnswerStreamResult,
   ApiError,
   DocumentChunksResponse,
+  DocumentIngestResponse,
   DocumentListResponse,
   DocumentUploadResponse,
   IngestJobStatus,
@@ -322,6 +323,17 @@ export function watchJobEvents(
 
   void run();
   return stop;
+}
+
+export async function getDocumentIngest(
+  docId: string,
+  signal?: AbortSignal,
+): Promise<DocumentIngestResponse> {
+  const response = await httpFetch(
+    `/v1/documents/${encodeURIComponent(docId)}/ingest`,
+    { signal },
+  );
+  return parseJson(response);
 }
 
 export async function getDocumentChunks(

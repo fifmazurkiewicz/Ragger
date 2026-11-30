@@ -1,6 +1,7 @@
 import { AdminFeature } from "./features/admin/AdminFeature";
 import { DocumentCatalogFeature } from "./features/documents/DocumentCatalogFeature";
 import { DocumentChunksFeature } from "./features/documents/DocumentChunksFeature";
+import { DocumentIngestTracePanel } from "./features/documents/DocumentIngestTracePanel";
 import { IngestFeature } from "./features/ingest/IngestFeature";
 import { AnswerFeature } from "./features/answer/AnswerFeature";
 import { SearchFeature } from "./features/search/SearchFeature";
@@ -57,7 +58,13 @@ export default function App() {
               onUpload={(files) => void ws.onUpload(files)}
               onSelectDocument={ws.selectDocument}
             />
+            <DocumentIngestTracePanel
+              ingest={ws.documentIngest}
+              loading={ws.documentIngestLoading}
+              error={ws.documentIngestError}
+            />
             <DocumentChunksFeature
+              key={ws.activeDocId ?? "no-doc"}
               activeDocId={ws.activeDocId}
               activeDocCompleted={ws.activeDocCompleted}
               activeJobStatus={ws.activeDocRow?.job}

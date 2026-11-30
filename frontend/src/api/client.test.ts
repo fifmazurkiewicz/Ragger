@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   describeSearchHttpError,
   getDocumentChunks,
+  getDocumentIngest,
   HttpError,
   listDocuments,
   MAX_SSE_RECONNECT_ATTEMPTS,
@@ -227,6 +228,31 @@ describe("watchJobEvents", () => {
     expect(abortSignals.length).toBeGreaterThan(0);
     stop();
     expect(abortSignals[0]?.aborted).toBe(true);
+  });
+});
+
+describe("getDocumentIngest", () => {
+  it("GET /v1/documents/{id}/ingest", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        expect(url).toBe("/v1/documents/doc-x/ingest");
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              doc_id: "doc-x",
+              job_id: "j1",
+              status: "completed",
+              trace: { steps: [] },
+            }),
+            { status: 200 },
+          ),
+        );
+      }),
+    );
+    const data = await getDocumentIngest("doc-x");
+    expect(data.status).toBe("completed");
   });
 });
 
