@@ -78,9 +78,10 @@ def test_injection_in_fragment_stays_in_user_json_only():
             system = body["messages"][0]["content"]
             user_payload = json.loads(body["messages"][1]["content"])
             assert poison not in system
-            assert user_payload["document_excerpts_untrusted"][0][
-                "excerpt_untrusted"
-            ] == poison
+            assert (
+                user_payload["document_excerpts_untrusted"][0]["excerpt_untrusted"]
+                == poison
+            )
             return httpx.Response(
                 200,
                 json={
@@ -281,9 +282,13 @@ def test_five_fragment_cap_and_deduplicated_source_mapping(text, cited):
         def handle(request):
             body = json.loads(request.content)
             context = json.loads(body["messages"][1]["content"])
-            assert [
-                f["id"] for f in context["document_excerpts_untrusted"]
-            ] == [1, 2, 3, 4, 5]
+            assert [f["id"] for f in context["document_excerpts_untrusted"]] == [
+                1,
+                2,
+                3,
+                4,
+                5,
+            ]
             return httpx.Response(
                 200,
                 json={
