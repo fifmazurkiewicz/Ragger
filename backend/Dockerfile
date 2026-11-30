@@ -6,6 +6,7 @@ COPY packages/ragger-docling /packages/ragger-docling
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project --group ingest
 COPY backend/src ./src
+COPY prompts /prompts
 RUN uv sync --frozen --no-dev --group ingest
 EXPOSE 8000
 CMD ["uv", "run", "--no-sync", "uvicorn", "ragger.main:app", "--host", "0.0.0.0", "--port", "8000"]
