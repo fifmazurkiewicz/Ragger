@@ -129,10 +129,10 @@ async def search_events(
     effective_query = body.query
     rewritten_query: str | None = None
     if body.history and rewriter is not None:
-        candidate = await rewriter.standalone(body.query, body.history)
-        if candidate:
-            effective_query = candidate
-            rewritten_query = candidate
+        standalone = await rewriter.standalone(body.query, body.history)
+        if standalone:
+            effective_query = standalone
+            rewritten_query = standalone
     try:
         if pipeline is None:
             raise RuntimeError("index_unavailable")

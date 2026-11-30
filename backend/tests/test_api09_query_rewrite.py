@@ -38,11 +38,11 @@ def test_rewriter_parses_openrouter_json():
             return "Rewrite."
 
     async def run() -> str | None:
-        async with httpx.AsyncClient(
-            transport=httpx.MockTransport(handle)
-        ) as client:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
             rewriter = OpenRouterQueryRewriter(
-                client, "test-key", prompt_loader=StubLoader()  # type: ignore[arg-type]
+                client,
+                "test-key",
+                prompt_loader=StubLoader(),  # type: ignore[arg-type]
             )
             return await rewriter.standalone(
                 "a tam?",
