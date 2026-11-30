@@ -8,6 +8,11 @@ export type UploadRow =
     }
   | {
       filename: string;
+      kind: "unchanged";
+      doc_id: string;
+    }
+  | {
+      filename: string;
       kind: "job";
       doc_id: string;
       job_id: string;

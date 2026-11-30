@@ -64,13 +64,25 @@ export function IngestFeature({
               key={
                 row.kind === "job"
                   ? row.job_id
-                  : `rejected-${index}-${row.filename}`
+                  : `${row.kind}-${index}-${row.filename}`
               }
             >
               {row.kind === "rejected" ? (
                 <p className="text-sm text-amber-800" role="status">
                   <span className="font-medium">{row.filename}</span> ·
                   odrzucono: {row.detail}
+                </p>
+              ) : row.kind === "unchanged" ? (
+                <p className="text-sm text-slate-700" role="status">
+                  <span className="font-medium">{row.filename}</span> · bez
+                  zmian — ten plik jest już zaindeksowany.{" "}
+                  <button
+                    type="button"
+                    className="min-h-11 rounded px-1 font-medium text-slate-900 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600"
+                    onClick={() => onSelectDocument(row.doc_id)}
+                  >
+                    Pokaż dokument
+                  </button>
                 </p>
               ) : (
                 <IngestStatusPanel

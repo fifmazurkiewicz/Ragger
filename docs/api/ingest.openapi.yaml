@@ -115,6 +115,20 @@ paths:
                             const: rejected
                           error:
                             $ref: search.openapi.yaml#/components/schemas/Error
+                      - type: object
+                        description: ING-09 (wycinek) — ta sama nazwa i treść co aktywny,
+                          w pełni zaindeksowany dokument; bez nowego joba i bez zapisu.
+                        additionalProperties: false
+                        required:
+                        - filename
+                        - status
+                        - doc_id
+                        properties:
+                          filename:
+                            type: string
+                          status:
+                            const: unchanged
+                          doc_id: *id001
         '400': &id002
           description: Bezpieczny błąd przed startem streamu
           content:
