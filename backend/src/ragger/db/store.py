@@ -278,6 +278,47 @@ class IngestStore:
             ).fetchall()
         return [_row_to_document(r) for r in rows]
 
+    def record_document(
+        self, owner_id: str, external_id: str
+    ) -> tuple[UUID, str, bool] | None:
+        """(doc_id, content_hash, in_trash) for a record, if it exists."""
+        row = self._conn.execute(
+            """
+            SELECT d.doc_id, d.content_hash, d.deleted_at
+            FROM record_keys r JOIN documents d ON d.doc_id = r.doc_id
+            WHERE r.owner_id = ? AND r.external_id = ?
+            """,
+            (owner_id, external_id),
+        ).fetchone()
+        if row is None:
+            return None
+        return (
+            UUID(row["doc_id"]),
+            str(row["content_hash"]),
+            row["deleted_at"] is not None,
+        )
+
+    def link_record(self, owner_id: str, external_id: str, doc_id: UUID) -> None:
+        def work() -> None:
+            self._conn.execute(
+                "INSERT INTO record_keys (owner_id, external_id, doc_id) "
+                "VALUES (?, ?, ?)",
+                (owner_id, external_id, str(doc_id)),
+            )
+
+        self._run_tx(work)
+
+    def update_record_content(
+        self, doc_id: UUID, *, title: str, content_hash: str
+    ) -> None:
+        def work() -> None:
+            self._conn.execute(
+                "UPDATE documents SET title = ?, content_hash = ? WHERE doc_id = ?",
+                (title, content_hash, str(doc_id)),
+            )
+
+        self._run_tx(work)
+
     def document_ids(self) -> list[UUID]:
         rows = self._conn.execute("SELECT doc_id FROM documents ORDER BY doc_id")
         return [UUID(r["doc_id"]) for r in rows.fetchall()]

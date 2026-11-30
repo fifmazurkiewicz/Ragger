@@ -122,6 +122,104 @@ paths:
               schema:
                 $ref: search.openapi.yaml#/components/schemas/Error
         '422': *id002
+  /v1/records:
+    post:
+      operationId: indexRecords
+      description: 'API-06 (wycinek): indeksowanie rekordów bez pliku, jeden chunk na
+        rekord, synchronicznie. Upsert po external_id dla lokalnego właściciela: ta
+        sama treść -> unchanged (bez wywołania indeksu), zmieniona -> ten sam doc_id i
+        podmieniony chunk. Brak metadata/target/grup (R5). Rekord w koszu -> 409
+        document_in_trash dla całej paczki bez zapisów. Błąd indeksu -> 503, ponowienie
+        indeksuje od nowa.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - records
+              properties:
+                records:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  description: external_id unikalne w paczce.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required:
+                    - external_id
+                    - title
+                    - text
+                    properties:
+                      external_id:
+                        type: string
+                        minLength: 1
+                        maxLength: 200
+                      title:
+                        type: string
+                        minLength: 1
+                        maxLength: 300
+                      text:
+                        type: string
+                        minLength: 1
+                        maxLength: 20000
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - external_id
+                      - doc_id
+                      - job_id
+                      - status
+                      properties:
+                        external_id:
+                          type: string
+                        doc_id:
+                          type: string
+                          format: uuid
+                        job_id:
+                          type:
+                          - string
+                          - 'null'
+                          format: uuid
+                        status:
+                          enum:
+                          - indexed
+                          - unchanged
+        '409':
+          description: Rekord w koszu
+          content:
+            application/json:
+              schema:
+                $ref: search.openapi.yaml#/components/schemas/Error
+        '422':
+          description: Walidacja
+          content:
+            application/json:
+              schema:
+                $ref: search.openapi.yaml#/components/schemas/Error
+        '503':
+          description: Indeks niedostępny
+          content:
+            application/json:
+              schema:
+                $ref: search.openapi.yaml#/components/schemas/Error
   /v1/jobs/{job_id}:
     get:
       operationId: getJob
