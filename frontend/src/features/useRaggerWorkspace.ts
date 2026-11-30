@@ -41,6 +41,11 @@ import {
 } from "./search/searchFeedbackStorage";
 import type { AnswerPhase } from "./answer/answerLabels";
 import type { AppNavId } from "../shell/nav";
+import {
+  readActiveChunkProfile,
+  saveActiveChunkProfile,
+  type ChunkProfileId,
+} from "./documents/chunkingProfiles";
 
 const MOCK_SEARCH_ENABLED = import.meta.env.VITE_MOCK_API === "1";
 
@@ -140,6 +145,9 @@ export function useRaggerWorkspace() {
     useState<ConversationDetail | null>(null);
   const [conversationDetailLoading, setConversationDetailLoading] =
     useState(false);
+  const [chunkProfile, setChunkProfile] = useState<ChunkProfileId>(
+    readActiveChunkProfile,
+  );
 
   const activeDocRow = uploadRows.find(
     (r): r is Extract<UploadRow, { kind: "job" }> =>
@@ -804,6 +812,11 @@ export function useRaggerWorkspace() {
     [query, traceId],
   );
 
+  const onChunkProfileChange = useCallback((id: ChunkProfileId) => {
+    setChunkProfile(id);
+    saveActiveChunkProfile(id);
+  }, []);
+
   const onDiagnosticModeChange = useCallback((enabled: boolean) => {
     setDiagnosticMode(enabled);
     setSearchFunnelExpanded(enabled);
@@ -899,5 +912,7 @@ export function useRaggerWorkspace() {
     selectConversation,
     deleteConversationById,
     fetchConversations,
+    chunkProfile,
+    onChunkProfileChange,
   };
 }

@@ -2,6 +2,12 @@ import { AdminFeature } from "./features/admin/AdminFeature";
 import { DocumentCatalogFeature } from "./features/documents/DocumentCatalogFeature";
 import { DocumentChunksFeature } from "./features/documents/DocumentChunksFeature";
 import { DocumentIngestTracePanel } from "./features/documents/DocumentIngestTracePanel";
+import { DocumentChunkingFeature } from "./features/documents/DocumentChunkingFeature";
+import {
+  aggregateDocumentChunks,
+  ingestTraceChunkCount,
+} from "./features/documents/documentChunkAggregates";
+import { useMemo } from "react";
 import { IngestFeature } from "./features/ingest/IngestFeature";
 import { ChatAnswerFeature } from "./features/chat/ChatAnswerFeature";
 import { SearchFeature } from "./features/search/SearchFeature";
@@ -20,6 +26,10 @@ const smokeBenchReport = pickLatestSmokeReport(loadBundledBenchReports());
 
 export default function App() {
   const ws = useRaggerWorkspace();
+  const chunkAggregate = useMemo(
+    () => aggregateDocumentChunks(ws.chunks),
+    [ws.chunks],
+  );
 
   let main: React.ReactNode;
   switch (ws.activeNav) {
@@ -62,6 +72,15 @@ export default function App() {
               ingest={ws.documentIngest}
               loading={ws.documentIngestLoading}
               error={ws.documentIngestError}
+            />
+            <DocumentChunkingFeature
+              activeDocId={ws.activeDocId}
+              activeDocCompleted={ws.activeDocCompleted}
+              stats={ws.chunks.length > 0 ? chunkAggregate : null}
+              statsLoading={ws.chunksLoading}
+              ingestChunkCount={ingestTraceChunkCount(ws.documentIngest)}
+              activeProfile={ws.chunkProfile}
+              onProfileChange={ws.onChunkProfileChange}
             />
             <DocumentChunksFeature
               key={ws.activeDocId ?? "no-doc"}

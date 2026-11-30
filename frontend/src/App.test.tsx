@@ -803,7 +803,7 @@ it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
     fireEvent.change(input, { target: { files: [file] } });
   });
 
-  expect(await screen.findByText(/Docling/)).toBeTruthy();
+  expect(await screen.findByText(/Docling \(parsowanie\)/)).toBeTruthy();
   expect(
     await screen.findByRole("list", { name: "Lista chunków" }),
   ).toBeTruthy();
