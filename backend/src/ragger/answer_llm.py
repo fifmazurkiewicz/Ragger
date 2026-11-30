@@ -46,6 +46,23 @@ class AnswerPayload(BaseModel):
     )
 
 
+def llm_fragment_entry(index: int, fragment: Fragment) -> dict[str, object]:
+    """API-10: chunk text plus optional parent section metadata; no neighbor chunks."""
+    entry: dict[str, object] = {"id": index, "text": fragment.text}
+    if fragment.section:
+        entry["parent_section"] = fragment.section
+    return entry
+
+
+def build_llm_context(query: str, fragments: list[Fragment]) -> dict[str, object]:
+    return {
+        "query": query,
+        "fragments": [
+            llm_fragment_entry(i, fragment) for i, fragment in enumerate(fragments, 1)
+        ],
+    }
+
+
 class OpenRouterAnswer:
     def __init__(self, client: httpx.AsyncClient, api_key: str) -> None:
         self._client = client
@@ -68,13 +85,7 @@ class OpenRouterAnswer:
                         {
                             "role": "user",
                             "content": json.dumps(
-                                {
-                                    "query": query,
-                                    "fragments": [
-                                        {"id": i, "text": f.text}
-                                        for i, f in enumerate(selected, 1)
-                                    ],
-                                },
+                                build_llm_context(query, selected),
                                 ensure_ascii=False,
                             ),
                         },
