@@ -151,20 +151,17 @@ def test_d116_foreign_owner_and_group_see_no_points(server_url, using):
             query = vectors().dense if using == "dense" else vectors().sparse
 
             async def visible(who: Principal) -> set[str]:
-                hits = await index.query(
-                    principal=who, vector=query, using=using
-                )
+                hits = await index.query(principal=who, vector=query, using=using)
                 return {h.id for h in hits}
 
-            assert await visible(
-                Principal(owner_id="mallory", group_ids=())
-            ) == set()
-            assert await visible(
-                Principal(owner_id="eve", group_ids=("team-a",))
-            ) == set()
-            assert await visible(
-                Principal(owner_id="alice", group_ids=("team-b",))
-            ) == set()
+            assert await visible(Principal(owner_id="mallory", group_ids=())) == set()
+            assert (
+                await visible(Principal(owner_id="eve", group_ids=("team-a",))) == set()
+            )
+            assert (
+                await visible(Principal(owner_id="alice", group_ids=("team-b",)))
+                == set()
+            )
             assert await visible(
                 Principal(owner_id="alice", group_ids=("team-a",))
             ) == {str(own.chunk_id)}
