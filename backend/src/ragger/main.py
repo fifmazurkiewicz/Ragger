@@ -27,6 +27,7 @@ from ragger.config import Settings
 from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
+from ragger.ingest.trash import purge_expired_trash
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
 from ragger.prompt_loader import PromptLoader
@@ -89,6 +90,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.search = search
         app.state.langfuse = LangfuseTracer.from_settings(settings, http)
         state = build_state(settings, indexer=indexer)
+        purged = await purge_expired_trash(state)
+        if purged:
+            logging.getLogger(__name__).info(
+                "purged %s expired trash document(s)", purged
+            )
         restore_logging = install_log_redaction(state.settings)
         pepper = settings.ragger_api_key_pepper.get_secret_value()
         app.state.api_keys = (

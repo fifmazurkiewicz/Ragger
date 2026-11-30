@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -12,7 +11,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from ragger.contracts.chunks import Chunk
+from ragger.contracts.chunks import chunk_from_index_payload
 from ragger.contracts.search import DrexRejectedItem, Source, TraceCandidate
 
 if TYPE_CHECKING:
@@ -66,9 +65,7 @@ class OpenRouterDrexNoul:
             return {}
         questions: dict[str, dict[str, object]] = {}
         for candidate in candidates[:MAX_CANDIDATES]:
-            chunk = Chunk.model_validate_json(
-                json.dumps(candidate.point.payload, default=str)
-            )
+            chunk = chunk_from_index_payload(candidate.point.payload)
             questions[candidate.chunk_id] = {
                 "type": "noul",
                 "instructions": (
@@ -139,9 +136,7 @@ def apply_drex_scores(
         if p_yes >= P_YES_THRESHOLD:
             survivors.append(candidate)
             continue
-        chunk = Chunk.model_validate_json(
-            json.dumps(candidate.point.payload, default=str)
-        )
+        chunk = chunk_from_index_payload(candidate.point.payload)
         rejected.append(
             DrexRejectedItem(
                 chunk_id=candidate.chunk_id,

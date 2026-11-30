@@ -77,7 +77,10 @@ def test_text_to_both_vectors_visible_retry_and_safe_failure(tmp_path, failure):
                 await index.index_chunks([c])
                 assert list(stored) == [str(c.chunk_id)]
                 point = stored[str(c.chunk_id)]
-                assert point["payload"] == c.model_dump(mode="json")
+                assert point["payload"] == {
+                    **c.model_dump(mode="json"),
+                    "searchable": True,
+                }
                 assert point["vector"]["dense"] == [1.0] * 1024
                 assert point["vector"]["sparse"]["indices"] == [0]
                 assert point["vector"]["sparse"]["values"] == pytest.approx(

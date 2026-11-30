@@ -13,7 +13,13 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (3, "applications_schema.sql"),
     (4, "ingest_trace.sql"),
     (5, "ingest_cancel.sql"),
+    (6, "ingest_trash.sql"),
 )
+
+
+def _documents_has_column(conn: sqlite3.Connection, name: str) -> bool:
+    rows = conn.execute("PRAGMA table_info(documents)").fetchall()
+    return any(row[1] == name for row in rows)
 
 
 def _ingest_jobs_has_column(conn: sqlite3.Connection, name: str) -> bool:
@@ -41,6 +47,9 @@ def migrate(conn: sqlite3.Connection) -> None:
                 conn.execute(f"PRAGMA user_version={target}")
                 continue
             if target == 5 and _ingest_jobs_has_column(conn, "cancel_requested"):
+                conn.execute(f"PRAGMA user_version={target}")
+                continue
+            if target == 6 and _documents_has_column(conn, "deleted_at"):
                 conn.execute(f"PRAGMA user_version={target}")
                 continue
             conn.executescript((CONTRACTS / script).read_text())

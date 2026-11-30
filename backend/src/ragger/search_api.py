@@ -1,6 +1,5 @@
 """POST search, one pipeline for JSON and bounded SSE (no replay)."""
 
-import json
 import logging
 import math
 from collections.abc import AsyncIterator, Callable, Coroutine
@@ -16,7 +15,7 @@ from pydantic import BaseModel
 
 from ragger.auth.deps import require_api_key
 from ragger.auth.keys import Principal as KeyPrincipal
-from ragger.contracts.chunks import Chunk
+from ragger.contracts.chunks import chunk_from_index_payload
 from ragger.contracts.ingest import SecurityLog
 from ragger.contracts.search import (
     DrexStage,
@@ -160,7 +159,7 @@ async def search_events(
         rrf_rank = {c.chunk_id: i for i, c in enumerate(fused, 1)}
         fragments = []
         for rank, candidate in enumerate(ranked[: body.top_k], 1):
-            chunk = Chunk.model_validate_json(json.dumps(candidate.point.payload))
+            chunk = chunk_from_index_payload(candidate.point.payload)
             drex_stage = None
             p_yes = drex_result.scores.get(candidate.chunk_id)
             if not drex_result.skipped and p_yes is not None:

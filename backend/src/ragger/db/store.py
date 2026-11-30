@@ -6,7 +6,7 @@ import json
 import sqlite3
 import threading
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
@@ -14,6 +14,7 @@ from ragger.contracts.ingest import IngestJobTrace, JobStatus
 from ragger.db.migrations import migrate
 
 LOCAL_OWNER = "local"
+TRASH_RETENTION_DAYS = 30
 
 
 def utc_now() -> datetime:
@@ -153,6 +154,99 @@ class IngestStore:
             (str(doc_id), owner_id),
         ).fetchone()
         return row is not None
+
+    def document_deleted_at(self, doc_id: UUID, owner_id: str) -> datetime | None:
+        row = self._conn.execute(
+            "SELECT deleted_at FROM documents WHERE doc_id = ? AND owner_id = ?",
+            (str(doc_id), owner_id),
+        ).fetchone()
+        if row is None:
+            return None
+        raw = row["deleted_at"]
+        if raw is None:
+            return None
+        return _parse_iso(str(raw))
+
+    def soft_delete_document(
+        self, doc_id: UUID, owner_id: str, *, deleted_at: datetime
+    ) -> bool:
+        stamp = _iso(deleted_at)
+        found = False
+
+        def work() -> None:
+            nonlocal found
+            cur = self._conn.execute(
+                """
+                UPDATE documents
+                SET deleted_at = ?
+                WHERE doc_id = ? AND owner_id = ? AND deleted_at IS NULL
+                """,
+                (stamp, str(doc_id), owner_id),
+            )
+            found = cur.rowcount == 1
+
+        self._run_tx(work)
+        return found
+
+    def restore_document(self, doc_id: UUID, owner_id: str) -> bool:
+        found = False
+
+        def work() -> None:
+            nonlocal found
+            cur = self._conn.execute(
+                """
+                UPDATE documents
+                SET deleted_at = NULL
+                WHERE doc_id = ? AND owner_id = ? AND deleted_at IS NOT NULL
+                """,
+                (str(doc_id), owner_id),
+            )
+            found = cur.rowcount == 1
+
+        self._run_tx(work)
+        return found
+
+    def document_storage_key(self, doc_id: UUID) -> str | None:
+        row = self._conn.execute(
+            "SELECT storage_key FROM documents WHERE doc_id = ?", (str(doc_id),)
+        ).fetchone()
+        return None if row is None else str(row["storage_key"])
+
+    def purge_document(self, doc_id: UUID, owner_id: str) -> bool:
+        found = False
+
+        def work() -> None:
+            nonlocal found
+            row = self._conn.execute(
+                "SELECT 1 FROM documents WHERE doc_id = ? AND owner_id = ?",
+                (str(doc_id), owner_id),
+            ).fetchone()
+            if row is None:
+                return
+            self._conn.execute(
+                "DELETE FROM ingest_jobs WHERE doc_id = ?", (str(doc_id),)
+            )
+            cur = self._conn.execute(
+                "DELETE FROM documents WHERE doc_id = ? AND owner_id = ?",
+                (str(doc_id), owner_id),
+            )
+            found = cur.rowcount == 1
+
+        self._run_tx(work)
+        return found
+
+    def expired_trash_doc_ids(self, *, before: datetime | None = None) -> list[UUID]:
+        cutoff = before or (utc_now() - timedelta(days=TRASH_RETENTION_DAYS))
+        stamp = _iso(cutoff)
+        rows = self._conn.execute(
+            """
+            SELECT doc_id FROM documents
+            WHERE deleted_at IS NOT NULL AND deleted_at < ?
+            ORDER BY doc_id
+            """,
+            (stamp,),
+        ).fetchall()
+        return [UUID(r["doc_id"]) for r in rows]
 
     def document_ids(self) -> list[UUID]:
         rows = self._conn.execute("SELECT doc_id FROM documents ORDER BY doc_id")
