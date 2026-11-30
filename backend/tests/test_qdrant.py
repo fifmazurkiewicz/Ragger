@@ -141,7 +141,7 @@ def test_d116_foreign_owner_and_group_see_no_points(server_url, using):
         try:
             await index.provision()
             own = chunk("alice", ("team-a",))
-            foreign = chunk("mallory", ("team-b",))
+            foreign = chunk("carol", ("team-b",))
 
             async def supplied(chunks):
                 return {c.chunk_id: vectors() for c in chunks}
@@ -154,9 +154,7 @@ def test_d116_foreign_owner_and_group_see_no_points(server_url, using):
                 hits = await index.query(principal=who, vector=query, using=using)
                 return {h.id for h in hits}
 
-            assert await visible(Principal(owner_id="mallory", group_ids=())) == {
-                str(foreign.chunk_id)
-            }
+            assert await visible(Principal(owner_id="mallory", group_ids=())) == set()
             assert await visible(
                 Principal(owner_id="mallory", group_ids=("team-b",))
             ) == {str(foreign.chunk_id)}
