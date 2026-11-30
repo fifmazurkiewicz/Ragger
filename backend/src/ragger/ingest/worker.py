@@ -1,10 +1,11 @@
-"""In-process ingest queue (one job at a time in R0)."""
+"""In-process ingest queue (ING-11: up to 2 parallel jobs)."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
 import time
+from collections import deque
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 from uuid import UUID
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
     from ragger.ingest.hub import JobEventHub
 
 LOGGER = logging.getLogger(__name__)
+MAX_PARALLEL_JOBS = 2
 
 
 class PdfIngestor(Protocol):
@@ -49,39 +51,91 @@ class IngestWorker:
         self._hub = hub
         self._ingest = ingest
         self._queue: asyncio.Queue[UUID] = asyncio.Queue()
-        self._task: asyncio.Task[None] | None = None
+        self._pending: deque[UUID] = deque()
+        self._slots = asyncio.Semaphore(MAX_PARALLEL_JOBS)
+        self._runner: asyncio.Task[None] | None = None
+        self._job_tasks: set[asyncio.Task[None]] = set()
 
     def start(self) -> None:
-        if self._task is None:
-            self._task = asyncio.create_task(self._run(), name="ingest-worker")
+        if self._runner is None:
+            self._runner = asyncio.create_task(self._dispatch(), name="ingest-dispatch")
 
     async def stop(self) -> None:
-        if self._task is None:
+        if self._runner is None:
             return
-        self._task.cancel()
+        self._runner.cancel()
         try:
-            await self._task
+            await self._runner
         except asyncio.CancelledError:
             pass
-        self._task = None
+        self._runner = None
+        for task in list(self._job_tasks):
+            task.cancel()
+        if self._job_tasks:
+            await asyncio.gather(*self._job_tasks, return_exceptions=True)
+        self._job_tasks.clear()
+
+    def queue_position(self, job_id: UUID) -> int | None:
+        try:
+            return self._pending.index(job_id) + 1
+        except ValueError:
+            return None
 
     async def enqueue(self, job_id: UUID) -> None:
+        self._pending.append(job_id)
         await self._queue.put(job_id)
 
-    async def _run(self) -> None:
+    async def _dispatch(self) -> None:
         while True:
             job_id = await self._queue.get()
-            try:
+            task = asyncio.create_task(
+                self._run_job(job_id), name=f"ingest-job-{job_id}"
+            )
+            self._job_tasks.add(task)
+            task.add_done_callback(self._job_tasks.discard)
+
+    async def _run_job(self, job_id: UUID) -> None:
+        try:
+            async with self._slots:
+                self._drop_pending(job_id)
+                if await self._finish_if_cancelled(job_id, IngestJobTrace()):
+                    return
                 await self._process(job_id)
-            except Exception:
-                LOGGER.exception("Unhandled ingest failure for job %s", job_id)
-                status = self._store.update_job(
-                    job_id, status="failed", error_code="interrupted"
-                )
-                if status is not None:
-                    await self._hub.publish(status)
-            finally:
-                self._queue.task_done()
+        except Exception:
+            LOGGER.exception("Unhandled ingest failure for job %s", job_id)
+            status = self._store.update_job(
+                job_id, status="failed", error_code="interrupted"
+            )
+            if status is not None:
+                await self._hub.publish(status)
+        finally:
+            self._queue.task_done()
+
+    def _drop_pending(self, job_id: UUID) -> None:
+        try:
+            self._pending.remove(job_id)
+        except ValueError:
+            pass
+
+    async def _finish_if_cancelled(self, job_id: UUID, trace: IngestJobTrace) -> bool:
+        job = self._store.get_job(job_id)
+        if job is None:
+            return True
+        if job.status == "failed" and job.error_code == "cancelled":
+            await self._hub.publish(job)
+            return True
+        if not job.cancel_requested:
+            return False
+        status = self._store.update_job(
+            job_id,
+            status="failed",
+            error_code="cancelled",
+            trace=trace,
+            touch_trace=bool(trace.steps),
+        )
+        if status is not None:
+            await self._hub.publish(status)
+        return True
 
     async def _process(self, job_id: UUID) -> None:
         trace = IngestJobTrace()
@@ -96,6 +150,8 @@ class IngestWorker:
 
         job = await self._advance(job_id, "parsing", trace=trace)
         if job is None:
+            return
+        if await self._finish_if_cancelled(job_id, trace):
             return
 
         parse_started = time.perf_counter()
@@ -137,6 +193,8 @@ class IngestWorker:
         job = await self._advance(job_id, "chunking", trace=trace)
         if job is None:
             return
+        if await self._finish_if_cancelled(job_id, trace):
+            return
 
         chunk_started = time.perf_counter()
         title = self._store.document_title(job.doc_id) or "PDF"
@@ -164,6 +222,8 @@ class IngestWorker:
 
         job = await self._advance(job_id, "indexing", trace=trace)
         if job is None:
+            return
+        if await self._finish_if_cancelled(job_id, trace):
             return
 
         index_started = time.perf_counter()
@@ -205,6 +265,7 @@ class IngestWorker:
             "index_unavailable",
             "embedding_unavailable",
             "interrupted",
+            "cancelled",
         )
         code = error_code if error_code in known else "parse_failed"
         return self._store.update_job(

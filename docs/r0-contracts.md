@@ -117,6 +117,11 @@ z search przez względne $ref. R0 security=[]; opisuje serwerowego principala.
   Nazwa pliku jest etykietą, nigdy ścieżką zapisu. Duplikaty i wersje to R5:
   w R0 każde przyjęcie tworzy nowy doc_id i job_id.
 - GET /v1/jobs/{job_id}: 200 JobStatus; 404 dla brakującego lub niedostępnego joba.
+  W kolejce: `queue_position` (1 = następny po zajętych slotach). `cancel_requested`
+  po żądaniu anulowania.
+- POST /v1/jobs/{job_id}/cancel: 200 JobStatus (queued → od razu failed/cancelled;
+  trwający job → `cancel_requested` do granicy etapu); 409 gdy completed/failed.
+- Kolejka ingestu: do 2 jobów równolegle (D-104), bez limitu głębokości FIFO.
 - GET /v1/jobs/{job_id}/events: SSE `event: status`, data=JobStatus.
   Natychmiast bieżący snapshot, następnie zmiany. Terminal completed/failed
   wysyłany raz na połączenie, potem EOF. Ponowne połączenie zwraca aktualny

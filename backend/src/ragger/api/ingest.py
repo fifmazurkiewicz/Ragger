@@ -17,6 +17,7 @@ from starlette.responses import JSONResponse, StreamingResponse
 
 from ragger.api.deps import app_state
 from ragger.api.errors import ErrorBody, api_error
+from ragger.api.job_view import job_status_for_api
 from ragger.app_state import AppState
 from ragger.contracts.chunks import Chunk
 from ragger.contracts.ingest import JobStatus
@@ -152,7 +153,25 @@ def get_job(
     job = state.store.get_job(job_id)
     if job is None:
         raise api_error(404, "not_found", "job not found")
-    return job
+    return job_status_for_api(state, job)
+
+
+@router.post("/jobs/{job_id}/cancel")
+async def cancel_job(
+    job_id: UUID,
+    state: Annotated[AppState, Depends(app_state)],
+) -> JobStatus:
+    job = state.store.get_job(job_id)
+    if job is None:
+        raise api_error(404, "not_found", "job not found")
+    if job.status in ("completed", "failed"):
+        raise api_error(409, "job_not_cancellable", "job already finished")
+    updated = state.store.request_job_cancel(job_id)
+    if updated is None:
+        raise api_error(404, "not_found", "job not found")
+    view = job_status_for_api(state, updated)
+    await state.hub.publish(view)
+    return view
 
 
 @router.get("/jobs/{job_id}/events")
@@ -175,7 +194,7 @@ async def job_events(
                     )
                     return
                 snapshot_at = current.updated_at
-                yield _sse_frame("status", current)
+                yield _sse_frame("status", job_status_for_api(state, current))
                 if current.status in ("completed", "failed"):
                     return
                 while True:
@@ -188,7 +207,7 @@ async def job_events(
                         continue
                     if update.updated_at < snapshot_at:
                         continue
-                    yield _sse_frame("status", update)
+                    yield _sse_frame("status", job_status_for_api(state, update))
                     snapshot_at = update.updated_at
                     if update.status in ("completed", "failed"):
                         break

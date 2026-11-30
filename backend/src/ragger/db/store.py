@@ -249,6 +249,40 @@ class IngestStore:
         self._run_tx(work)
         return self.get_job(job_id)
 
+    _ACTIVE = frozenset({"queued", "parsing", "chunking", "indexing"})
+
+    def request_job_cancel(self, job_id: UUID) -> JobStatus | None:
+        current = self.get_job(job_id)
+        if current is None:
+            return None
+        if current.status not in self._ACTIVE:
+            return current
+        updated_at = _iso(utc_now())
+
+        def work() -> None:
+            if current.status == "queued":
+                self._conn.execute(
+                    """
+                    UPDATE ingest_jobs
+                    SET cancel_requested = 1, status = 'failed',
+                        error_code = 'cancelled', updated_at = ?
+                    WHERE job_id = ?
+                    """,
+                    (updated_at, str(job_id)),
+                )
+            else:
+                self._conn.execute(
+                    """
+                    UPDATE ingest_jobs
+                    SET cancel_requested = 1, updated_at = ?
+                    WHERE job_id = ?
+                    """,
+                    (updated_at, str(job_id)),
+                )
+
+        self._run_tx(work)
+        return self.get_job(job_id)
+
     def _run_tx(self, fn: Callable[[], None]) -> None:
         with self._lock:
             try:
@@ -262,6 +296,9 @@ class IngestStore:
 def _row_to_status(row: sqlite3.Row) -> JobStatus:
     raw_trace = row["trace"] if "trace" in row.keys() else None
     trace = IngestJobTrace.model_validate(json.loads(raw_trace)) if raw_trace else None
+    cancel_req = (
+        bool(row["cancel_requested"]) if "cancel_requested" in row.keys() else False
+    )
     return JobStatus(
         job_id=UUID(row["job_id"]),
         batch_id=UUID(row["batch_id"]),
@@ -272,4 +309,5 @@ def _row_to_status(row: sqlite3.Row) -> JobStatus:
         created_at=_parse_iso(row["created_at"]),
         updated_at=_parse_iso(row["updated_at"]),
         trace=trace,
+        cancel_requested=cancel_req,
     )

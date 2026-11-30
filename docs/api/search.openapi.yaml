@@ -587,6 +587,7 @@ components:
             - index_unavailable
             - embedding_unavailable
             - interrupted
+            - cancelled
             type: string
           - type: 'null'
           title: Error Code
@@ -603,6 +604,17 @@ components:
           - $ref: '#/components/schemas/IngestJobTrace'
           - type: 'null'
           default: null
+        queue_position:
+          anyOf:
+          - minimum: 1
+            type: integer
+          - type: 'null'
+          default: null
+          title: Queue Position
+        cancel_requested:
+          default: false
+          title: Cancel Requested
+          type: boolean
       required:
       - job_id
       - batch_id
