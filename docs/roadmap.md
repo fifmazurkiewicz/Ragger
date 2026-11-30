@@ -45,7 +45,7 @@ Kolejność wskazana przez właściciela. Statusy zadań bez zmian (wszystkie Pl
 | Blok | Zadania | Stan |
 |---|---|---|
 | Ingest | ING-08 (Done, #74), ING-11 (Done, #77), ING-10 (Done, #79), ING-06 (Done, #81) | ING-08, ING-10, ING-11, ING-06 Done (ING-06: MVP thin) |
-| API | API-03 (Done, MVP thin: katalog, #84), API-07 (Done, R0: #85), API-04 (sesje i klucze na wszystkich endpointach), API-06 (`/v1/records`), API-09 (historia rozmowy) | Planned |
+| API | API-03 (Done, MVP thin: katalog, #84), API-07 (Done, R0: #85), API-04 (sesje i klucze na wszystkich endpointach), API-06 (`/v1/records`), API-09 (historia rozmowy) | API-03, API-07 Done (MVP thin / R0); reszta Planned |
 | Frontend | zakres do doprecyzowania przez właściciela (kandydaci w tabeli zadań: UI-02, UI-07, UI-08) | Planned |
 | Router (RT) | RT-01…RT-04 (klasyfikacja Drex `choice`, bramka, benchmark routera, decomposition); RT-07 to pomysł P2 | Planned |
 
