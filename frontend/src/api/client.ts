@@ -363,8 +363,16 @@ export async function searchDocuments(
   return { ...json, stage_events: [], mock };
 }
 
-export async function answerQuestion(
+export type AnswerSseHandlers = {
+  onFragments?: (payload: SearchResponse) => void;
+  onAnswer?: (payload: AnswerPayload) => void;
+  onToken?: (delta: string) => void;
+  onDone?: (traceId: string) => void;
+};
+
+export async function streamAnswerQuestion(
   body: SearchRequest,
+  handlers: AnswerSseHandlers = {},
   signal?: AbortSignal,
 ): Promise<AnswerStreamResult> {
   const response = await httpFetch("/v1/answer", {
@@ -402,11 +410,21 @@ export async function answerQuestion(
   for await (const frame of readSseFrames(response.body)) {
     if (frame.event === "fragments") {
       fragments = parseJsonFrame<SearchResponse>(frame.data, "fragments");
+      handlers.onFragments?.(fragments);
     } else if (frame.event === "answer") {
       answer = parseJsonFrame<AnswerPayload>(frame.data, "answer");
+      handlers.onAnswer?.(answer);
+    } else if (frame.event === "token") {
+      const token = parseJsonFrame<{ delta?: string; text?: string }>(
+        frame.data,
+        "token",
+      );
+      const delta = token.delta ?? token.text ?? "";
+      if (delta) handlers.onToken?.(delta);
     } else if (frame.event === "done") {
       const done = parseJsonFrame<{ trace_id: string }>(frame.data, "done");
       doneTraceId = done.trace_id;
+      handlers.onDone?.(done.trace_id);
     } else if (frame.event === "error") {
       const err = parseJsonFrame<ApiError>(frame.data, "error");
       throw formatStreamApiError(err, response.status);
@@ -420,4 +438,11 @@ export async function answerQuestion(
   }
 
   return { trace_id, fragments, answer };
+}
+
+export async function answerQuestion(
+  body: SearchRequest,
+  signal?: AbortSignal,
+): Promise<AnswerStreamResult> {
+  return streamAnswerQuestion(body, {}, signal);
 }

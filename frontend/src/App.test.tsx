@@ -269,6 +269,42 @@ it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
   expect(screen.getByText(/tr_ans/)).toBeTruthy();
 });
 
+it("shows answer error panel on 503", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/answer" && init?.method === "POST") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              error: "index_unavailable",
+              trace_id: "tr_fail",
+            }),
+            { status: 503, headers: { "Content-Type": "application/json" } },
+          ),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  await goToAnswer();
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", {
+      name: /Odpowiedz/i,
+    }),
+  );
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toMatch(/index_unavailable|retrievalu/i);
+  expect(alert.textContent).toMatch(/spróbuj ponownie/i);
+});
+
 it("shows abstain message and degraded flags", async () => {
   const sseBody = [
     "event: result",

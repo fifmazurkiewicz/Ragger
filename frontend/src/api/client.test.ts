@@ -5,6 +5,7 @@ import {
   HttpError,
   MAX_SSE_RECONNECT_ATTEMPTS,
   answerQuestion,
+  streamAnswerQuestion,
   searchDocuments,
   uploadDocuments,
   watchJobEvents,
@@ -367,5 +368,59 @@ describe("answerQuestion", () => {
       message: expect.stringMatching(/retrievalu/),
       status: 503,
     });
+  });
+
+  it("invokes handlers in stream order and supports token frames", async () => {
+    const fragments = {
+      trace_id: "tr_stream",
+      query_class: "retrieve",
+      abstain: false,
+      degraded: [],
+      results: [],
+      timings_ms: {},
+    };
+    const sse = [
+      "event: fragments",
+      `data: ${JSON.stringify(fragments)}`,
+      "",
+      "event: token",
+      'data: {"delta":"Hej"}',
+      "",
+      "event: token",
+      'data: {"delta":"!"}',
+      "",
+      "event: answer",
+      'data: {"text":"Hej!","abstain":false}',
+      "",
+      "event: done",
+      'data: {"trace_id":"tr_stream"}',
+      "",
+      "",
+    ].join("\n");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(sse, {
+            status: 200,
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        ),
+      ),
+    );
+    const tokens: string[] = [];
+    const phases: string[] = [];
+    const data = await streamAnswerQuestion(
+      { query: "q" },
+      {
+        onFragments: () => phases.push("fragments"),
+        onToken: (delta) => tokens.push(delta),
+        onAnswer: () => phases.push("answer"),
+        onDone: () => phases.push("done"),
+      },
+    );
+    expect(phases).toEqual(["fragments", "answer", "done"]);
+    expect(tokens).toEqual(["Hej", "!"]);
+    expect(data.answer.text).toBe("Hej!");
   });
 });

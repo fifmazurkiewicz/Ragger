@@ -71,8 +71,10 @@ export default function App() {
             onAnswer={() => void ws.onAnswer()}
             answerBusy={ws.answerBusy}
             answerError={ws.answerError}
+            answerPhase={ws.answerPhase}
             fragments={ws.answerFragments}
             answer={ws.answerPayload}
+            answerStreamText={ws.answerStreamText}
             traceId={ws.answerTraceId}
           />
         </>

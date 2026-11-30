@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  answerQuestion,
+  streamAnswerQuestion,
   fetchHealth,
   fetchQdrantReady,
   getDocumentChunks,
@@ -25,6 +25,7 @@ import {
   saveSearchFeedback,
   type SearchFeedbackVote,
 } from "./search/searchFeedbackStorage";
+import type { AnswerPhase } from "./answer/answerLabels";
 import type { AppNavId } from "../shell/nav";
 
 const MOCK_SEARCH_ENABLED = import.meta.env.VITE_MOCK_API === "1";
@@ -86,6 +87,8 @@ export function useRaggerWorkspace() {
     null,
   );
   const [answerTraceId, setAnswerTraceId] = useState<string | null>(null);
+  const [answerPhase, setAnswerPhase] = useState<AnswerPhase>("idle");
+  const [answerStreamText, setAnswerStreamText] = useState("");
 
   const activeDocRow = uploadRows.find(
     (r): r is Extract<UploadRow, { kind: "job" }> =>
@@ -409,13 +412,33 @@ export function useRaggerWorkspace() {
     setAnswerFragments([]);
     setAnswerPayload(null);
     setAnswerTraceId(null);
+    setAnswerStreamText("");
+    setAnswerPhase("retrieval");
     try {
-      const data = await answerQuestion({ query: trimmed }, controller.signal);
-      setAnswerFragments(data.fragments.results);
-      setAnswerPayload(data.answer);
-      setAnswerTraceId(data.trace_id);
+      await streamAnswerQuestion(
+        { query: trimmed },
+        {
+          onFragments: (payload) => {
+            setAnswerFragments(payload.results);
+            setAnswerTraceId(payload.trace_id);
+            setAnswerPhase("generating");
+          },
+          onToken: (delta) => {
+            setAnswerStreamText((prev) => prev + delta);
+            setAnswerPhase("generating");
+          },
+          onAnswer: (payload) => {
+            setAnswerPayload(payload);
+            setAnswerStreamText((prev) => prev || payload.text);
+            setAnswerPhase("ready");
+          },
+          onDone: (traceId) => setAnswerTraceId(traceId),
+        },
+        controller.signal,
+      );
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
+      setAnswerPhase("idle");
       setAnswerError(
         error instanceof Error ? error.message : "Odpowiedź nie powiodła się.",
       );
@@ -503,5 +526,7 @@ export function useRaggerWorkspace() {
     answerFragments,
     answerPayload,
     answerTraceId,
+    answerPhase,
+    answerStreamText,
   };
 }
