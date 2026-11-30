@@ -44,6 +44,21 @@ zob. `.env.example`). Generator nie zapisuje klucza ani treści błędów dostaw
 Testy: `uv run pytest`, `uv run ruff check .`, `uv run mypy` — cookbook w
 `docs/testing-strategy.md` §7.
 
+## RT-03 — trafność klas routera (offline)
+
+```bash
+uv run ragger-bench router-eval predykcje.json
+uv run ragger-bench router-eval predykcje.json --json raport.json --min-accuracy 0.8
+```
+
+`predykcje.json` to obiekt `{id_przypadku: klasa}` (retrieve / decompose / clarify /
+refuse); przypadki z `golden/router-v1.yaml`. Komenda tylko porównuje etykiety:
+accuracy, precision/recall/F1 per klasa, macierz pomyłek i lista błędów; brak
+predykcji liczy się jako błąd, predykcja dla nieznanego przypadku jest odrzucana.
+Nie wywołuje sieci ani płatnych API. Predykcje z realnego routera (Drex Max `choice`,
+płatne) przygotowuje właściciel. `router-v1.yaml` to zestaw **roboczy** do przeglądu;
+golden-v1 się nie nadaje, bo wszystkie jego przypadki mają `query_class: retrieve`.
+
 ## QA-08 — compare smoke vs baseline (offline)
 
 ```bash
