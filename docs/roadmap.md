@@ -241,7 +241,7 @@ Gotowe, gdy: Nowa wersja dokumentu podmienia chunki bez przestoju, a usunięty d
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| API-03 | API indeksowania wg `docs/ingest-api.md`: `POST/PUT /v1/documents` (wiele plików, `target`, `external_id`), katalog, chunki, ślad ingestu, kosz/przywrócenie/purge, joby + SSE, `Idempotency-Key` | In progress | MVP · thin: `GET /v1/documents`, `GET /v1/documents/{id}` (2026-11-30) |
+| API-03 | API indeksowania wg `docs/ingest-api.md`: `POST/PUT /v1/documents` (wiele plików, `target`, `external_id`), katalog, chunki, ślad ingestu, kosz/przywrócenie/purge, joby + SSE, `Idempotency-Key` | In progress | MVP · thin katalog Done #84; reszta Planned |
 | API-06 | `POST /v1/records`: indeksowanie danych bez pliku (rekordy `external_id`, `title`, `text`, `metadata`), upsert po `external_id` | Planned | P1 · API-03 (D-60) |
 | API-07 | Testy kontraktu API indeksowania: paczka z błędnym plikiem, ta sama nazwa → nowa wersja, ten sam hash → `unchanged`, kosz → brak w wyszukiwaniu | In progress | MVP · R0: `test_api07_ingest_contract.py` (wersje/unchanged → R5) |
 | ING-07 | Profile chunkowania: struktura+small-to-big (aktywny domyślny), stały rozmiar, contextual retrieval LLM; warianty do porównania tworzone na żądanie w osobnych kolekcjach | Planned | MVP · ING-03 (D-88, D-101) |
