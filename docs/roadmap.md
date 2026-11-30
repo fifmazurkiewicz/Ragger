@@ -38,6 +38,17 @@ Reguła aktualizacji: ścieżki 1–2 przechodzą na Done dopiero po smoke PASS 
 | H–J | Głos Track A, Track B, ewaluacja botów | Planned / częściowo | Po domknięciu tekstowego MVP |
 | K | Docs / kosmetyka | Nie priorytet | Tylko przy sync po merge |
 
+### Kolejka właściciela po MVP minimum (2026-11-30)
+
+Kolejność wskazana przez właściciela. Statusy zadań bez zmian (wszystkie Planned — brak otwartych PR-ów); wiersze w tabelach zadań poniżej są kanoniczne. Poza kolejką: EVAL SimplyBota.
+
+| Blok | Zadania | Stan |
+|---|---|---|
+| Ingest | ING-08 (ślad kroków jobu), ING-11 (kolejka: 2 joby równolegle, anulowanie), ING-10 (kosz), ING-06 (treść jako dane, nie instrukcje) | Planned (ING-06 w sekcji „odłożone” D-117) |
+| API | API-03 (API indeksowania `/v1/documents`), API-07 (testy kontraktu API-03), API-04 (sesje i klucze na wszystkich endpointach), API-06 (`/v1/records`), API-09 (historia rozmowy) | Planned |
+| Frontend | zakres do doprecyzowania przez właściciela (kandydaci w tabeli zadań: UI-02, UI-07, UI-08) | Planned |
+| Router (RT) | RT-01…RT-04 (klasyfikacja Drex `choice`, bramka, benchmark routera, decomposition); RT-07 to pomysł P2 | Planned |
+
 **Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
 i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
 „nie wiem”. Każdy etap jest mierzony na golden secie. Lokalna pokazówka, a
