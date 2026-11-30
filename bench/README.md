@@ -43,3 +43,25 @@ zob. `.env.example`). Generator nie zapisuje klucza ani treści błędów dostaw
 
 Testy: `uv run pytest`, `uv run ruff check .`, `uv run mypy` — cookbook w
 `docs/testing-strategy.md` §7.
+
+## QA-08 — compare smoke vs baseline (offline)
+
+```bash
+uv run ragger-bench compare baseline-smoke.json current-smoke.json
+uv run ragger-bench compare baseline-smoke.json current-smoke.json --tolerance 0.01
+```
+
+Oba pliki muszą mieć `golden_version: golden-smoke-1pct`, jeden oceniony case,
+ten sam `case_id` i `top_k`; pełny golden-v1 jest odrzucany. Komenda wyłącznie
+czyta raporty — nie uruchamia ingest/search, benchmarku ani wywołań LLM.
+Baseline wybiera właściciel z przebiegu na `main` dla tego samego korpusu i
+konfiguracji; compare nie potwierdza pochodzenia commita, treści golden ani
+zgodności korpusu. Jeden case to smoke, nie dowód jakości całego golden setu.
+
+Na stdout trafia Markdown: wartości bazowe/obecne, delty per etap i ID pogorszonych
+case'ów. Każdy spadek metryki agregowanej lub per-case większy od bezwzględnej
+`tolerance` oznacza REGRESSION. Równość na granicy tolerancji przechodzi. Zniknięcie
+istniejącej metryki/etapu to regresja bez względu na tolerancję. Nowe metryki są
+pokazane jako `new`; stare raporty bez MRR/nDCG pozostają obsługiwane.
+Exit: **0 PASS**, **1 REGRESSION**, **2 niepoprawne lub nieporównywalne dane**.
+Nie są oceniane latencja ani odpowiedzi LLM; nie wypisujemy treści błędnych plików.
