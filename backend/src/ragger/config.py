@@ -1,12 +1,12 @@
 from pathlib import Path
 
-from pydantic import Field, HttpUrl, SecretStr
+from pydantic import AliasChoices, Field, HttpUrl, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     # Environment only: the launcher explicitly chooses which .env file to load.
-    model_config = SettingsConfigDict(extra="ignore")
+    model_config = SettingsConfigDict(extra="ignore", populate_by_name=True)
 
     openrouter_api_key: SecretStr = SecretStr("")
     langfuse_public_key: SecretStr = SecretStr("")
@@ -21,7 +21,31 @@ class Settings(BaseSettings):
     ragger_api_key: SecretStr = SecretStr("")
     # Interim admin UI session (AUTH-02): cookie `ragger_session` must match exactly.
     # When empty, /v1/admin/* always returns 401 until login is implemented.
-    ragger_dev_admin_session: SecretStr = SecretStr("")
+    # ADMIN_PASSWORD wypełnia session, jeśli RAGGER_DEV_ADMIN_SESSION jest puste.
+    ragger_dev_admin_session: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices(
+            "RAGGER_DEV_ADMIN_SESSION",
+            "ragger_dev_admin_session",
+        ),
+    )
+    # Login admina (AUTH-02); na razie tylko dokumentacja / przyszły login form.
+    admin_login: str = Field(
+        default="",
+        validation_alias=AliasChoices("ADMIN_LOGIN", "admin_login"),
+    )
+    admin_password: SecretStr = Field(
+        default=SecretStr(""),
+        validation_alias=AliasChoices("ADMIN_PASSWORD", "admin_password"),
+    )
+
+    def admin_session_secret(self) -> str:
+        """Wartość cookie `ragger_session` (DEV session albo ADMIN_PASSWORD)."""
+        return (
+            self.ragger_dev_admin_session.get_secret_value().strip()
+            or self.admin_password.get_secret_value().strip()
+        )
+
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")

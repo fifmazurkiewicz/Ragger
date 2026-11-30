@@ -73,9 +73,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.api_keys = (
             ApiKeyService(settings.sqlite_path(), pepper) if pepper else None
         )
-        app.state.admin_session_secret = (
-            settings.ragger_dev_admin_session.get_secret_value()
-        )
+        app.state.admin_session_secret = settings.admin_session_secret()
+
         app.state.api_key_rotation_grace_seconds = (
             settings.ragger_api_key_rotation_grace_seconds
         )
