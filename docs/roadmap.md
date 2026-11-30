@@ -45,7 +45,7 @@ Kolejność wskazana przez właściciela. Statusy zadań bez zmian (wszystkie Pl
 | Blok | Zadania | Stan |
 |---|---|---|
 | Ingest | ING-08 (Done, #74), ING-11 (Done, #77), ING-10 (Done, #79), ING-06 (Done, #81) | ING-08, ING-10, ING-11, ING-06 Done (ING-06: MVP thin) |
-| API | API-03 (Done, MVP thin: katalog, #84), API-07 (testy kontraktu API-03), API-04 (sesje i klucze na wszystkich endpointach), API-06 (`/v1/records`), API-09 (historia rozmowy) | Planned |
+| API | API-03 (Done, MVP thin: katalog, #84), API-07 (Done, R0: #85), API-04 (sesje i klucze na wszystkich endpointach), API-06 (`/v1/records`), API-09 (historia rozmowy) | Planned |
 | Frontend | zakres do doprecyzowania przez właściciela (kandydaci w tabeli zadań: UI-02, UI-07, UI-08) | Planned |
 | Router (RT) | RT-01…RT-04 (klasyfikacja Drex `choice`, bramka, benchmark routera, decomposition); RT-07 to pomysł P2 | Planned |
 
@@ -241,9 +241,9 @@ Gotowe, gdy: Nowa wersja dokumentu podmienia chunki bez przestoju, a usunięty d
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| API-03 | API indeksowania wg `docs/ingest-api.md`: `POST/PUT /v1/documents` (wiele plików, `target`, `external_id`), katalog, chunki, ślad ingestu, kosz/przywrócenie/purge, joby + SSE, `Idempotency-Key` | Done | MVP thin · 2026-11-30: PR #84 scalony (`565ac22`) — katalog `GET /v1/documents` (`include_deleted`) i `GET /v1/documents/{doc_id}`, kosz/restore/purge (#79), joby + SSE, ślad ingestu (#74), chunki. Poza przyrostem (R5): `PUT` nowej wersji, `target`/`external_id`, `Idempotency-Key`, ING-09 (wersje) |
+| API-03 | API indeksowania wg `docs/ingest-api.md`: `POST/PUT /v1/documents` (wiele plików, `target`, `external_id`), katalog, chunki, ślad ingestu, kosz/przywrócenie/purge, joby + SSE, `Idempotency-Key` | Done | MVP thin · 2026-11-30: PR #84 scalony (`565ac22`) — katalog `GET /v1/documents` (`include_deleted`) i `GET /v1/documents/{doc_id}`, kosz/restore/purge (#79), joby + SSE, ślad ingestu (#74; `GET /v1/documents/{doc_id}/ingest`, PR #87 `cb1869a`), chunki. Poza przyrostem (R5): `PUT` nowej wersji, `target`/`external_id`, `Idempotency-Key`, ING-09 (wersje) |
 | API-06 | `POST /v1/records`: indeksowanie danych bez pliku (rekordy `external_id`, `title`, `text`, `metadata`), upsert po `external_id` | Planned | P1 · API-03 (D-60) |
-| API-07 | Testy kontraktu API indeksowania: paczka z błędnym plikiem, ta sama nazwa → nowa wersja, ten sam hash → `unchanged`, kosz → brak w wyszukiwaniu | In progress | MVP · R0: `test_api07_ingest_contract.py` (wersje/unchanged → R5) |
+| API-07 | Testy kontraktu API indeksowania: paczka z błędnym plikiem, ta sama nazwa → nowa wersja, ten sam hash → `unchanged`, kosz → brak w wyszukiwaniu | Done | MVP · R0 · 2026-11-30: PR #85 scalony (`914e41b`) — `test_api07_ingest_contract.py`: paczka z błędnymi plikami nie blokuje reszty, kosz → brak w katalogu + 409 na chunkach, `searchable` po trash/restore. Poza R0: „ta sama nazwa → nowa wersja” i `unchanged` (wymaga ING-09 i `PUT`, R5) |
 | ING-07 | Profile chunkowania: struktura+small-to-big (aktywny domyślny), stały rozmiar, contextual retrieval LLM; warianty do porównania tworzone na żądanie w osobnych kolekcjach | Planned | MVP · ING-03 (D-88, D-101) |
 | ING-08 | Ślad kroków ingestu per job: etap, czas, liczby (strony, tabele, chunki, tokeny), ostrzeżenia (strony bez tekstu → sugestia OCR), koszt embeddingów | Done | MVP · etap/czas/liczby w `JobStatus.trace` (SSE/GET) · 2026-11-30: PR #74 scalony (`c800609`) — `JobStatus.trace` (kroki `parsing`/`chunking`/`indexing`: `duration_ms`, strony/tabele/chunki, ostrzeżenie `pages_without_text`), zapis w SQLite (migracja v4), na istniejącym zdarzeniu SSE `status` |
 | ING-09 | Wersje dokumentu: stabilne `doc_id`, wykrycie tej samej nazwy w tym samym miejscu, hash → no-op, ingest obok + atomowa podmiana chunków, historia wersji | Planned | MVP · ING-05 (D-56) |
