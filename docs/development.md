@@ -223,6 +223,15 @@ Smoke na prawdziwym korpusie wymaga klucza SimplyBot ustawionego lokalnie przez 
 ### Admin UI (Faza B)
 
 Panel „Admin” w frontendzie (`cd frontend && npm run dev`, proxy do backendu): lista aplikacji, przypisanie grup
-(`PUT /v1/admin/keys/{id}/groups`), tworzenie grup i pierwszego klucza. Backend `/v1/admin/*` nie jest jeszcze
-zamontowany (kontrakt: `docs/api/admin.openapi.yaml`), więc na razie UI zwraca komunikat „Admin API nie jest
-jeszcze zamontowane”; do czasu AUTH-02/UI-04 grupy i klucze zakładaj przez `ragger-admin` (sekcje powyżej).
+(`PUT /v1/admin/keys/{id}/groups`), tworzenie grup i pierwszego klucza. Backend `/v1/admin/*` jest zamontowany
+(PR #22, kontrakt: `docs/api/admin.openapi.yaml`); uwierzytelnienie sesją: do czasu Fazy D ciasteczko `ragger_session`
+równe `RAGGER_DEV_ADMIN_SESSION`.
+
+### Zmienne admina i smoke (Faza D)
+
+- Planowane (Faza D, jeszcze nie w `.env.example`): `ADMIN_LOGIN`, `ADMIN_PASSWORD` — logowanie admina i session cookie;
+  ustawiaj lokalnie, nie commituj i nie wklejaj do czatu.
+- Śledzenie: Langfuse Cloud (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` — `.env.example`). Sentry poza zakresem.
+- Kolejność: `ragger-admin seed simplybot` → `corpus grant --group simplybot` → smoke SimplyBota (sekcja wyżej).
+- Smoke jakości: tylko `ragger-bench run --golden golden/golden-smoke-1pct.yaml` (1 case, `docs/faza-a-smoke.md`).
+  Agenci nie robią pełnego benchmarku — robi go właściciel ręcznie.
