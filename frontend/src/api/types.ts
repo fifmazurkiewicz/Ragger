@@ -194,9 +194,12 @@ export type IngestJobStatus = {
     | "index_unavailable"
     | "embedding_unavailable"
     | "interrupted"
+    | "cancelled"
     | null;
   created_at: string;
   updated_at: string;
+  queue_position?: number | null;
+  cancel_requested?: boolean;
 };
 
 export type DocumentChunk = {

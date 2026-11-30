@@ -54,7 +54,20 @@ export function ingestErrorLabel(
       return "Parsowanie dokumentu nie powiodło się.";
     case "interrupted":
       return "Ingest przerwany.";
+    case "cancelled":
+      return "Ingest anulowany.";
     default:
       return `error_code: ${code}`;
   }
+}
+
+export function ingestQueueHint(status: IngestJobStatus): string | null {
+  if (status.status !== "queued") return null;
+  const pos = status.queue_position;
+  if (pos != null && pos >= 1) {
+    return pos === 1
+      ? "W kolejce — następny na start"
+      : `W kolejce — pozycja ${pos}`;
+  }
+  return "W kolejce";
 }
