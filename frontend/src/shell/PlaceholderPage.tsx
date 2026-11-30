@@ -1,13 +1,9 @@
 import type { AppNavId } from "./nav";
 
 const COPY: Record<
-  Exclude<AppNavId, "search" | "documents" | "answer">,
+  Exclude<AppNavId, "search" | "documents" | "answer" | "quality">,
   { title: string; body: string }
 > = {
-  quality: {
-    title: "Jakość i benchmark",
-    body: "Tu pojawi się werdykt golden setu, metryki per etap (hit@k, MRR, nDCG) i regresje — zadania UI-06 i QA-08 (R7).",
-  },
   admin: {
     title: "Panel administratora",
     body: "Tu pojawią się użytkownicy, grupy i klucze API — zadanie UI-04 (R4). Reset hasła i unieważnianie kluczy wymaga potwierdzenia.",
