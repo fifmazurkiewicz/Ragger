@@ -165,7 +165,11 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   await waitFor(() => {
     expect(screen.getByText("Fragment testowy")).toBeTruthy();
   });
-  expect(screen.getByText(/BM25 #1/)).toBeTruthy();
+  expect(
+    screen.getByRole("list", { name: /Etapy rankingu dla wyniku #1/ }),
+  ).toBeTruthy();
+  expect(screen.getByText("BM25")).toBeTruthy();
+  expect(screen.getByText(/#1 \(10\.0\)/)).toBeTruthy();
   expect(screen.getByText(/Jak to znaleziono/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /pokaż lejek/i }));
   expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();

@@ -1,8 +1,5 @@
 import { PlainText } from "../../components/PlainText";
-import {
-  DREX_P_YES_THRESHOLD,
-  formatStageChips,
-} from "../../components/search/stageChips";
+import { StageBadges } from "../../components/search/StageBadges";
 import type { Fragment } from "../../api/types";
 import { answerSourceAnchorId } from "../answer/answerCitations";
 
@@ -55,23 +52,7 @@ export function ResultsList({
             className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-800"
           />
           {item.stages ? (
-            <ul
-              className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600"
-              aria-label={`Etapy rankingu dla wyniku #${item.rank}`}
-            >
-              {formatStageChips(item.stages).map((chip) => (
-                <li key={chip} className="font-mono">
-                  {chip}
-                </li>
-              ))}
-              {item.stages.drex?.p_yes != null &&
-              item.stages.drex.p_yes < DREX_P_YES_THRESHOLD ? (
-                <li className="text-amber-800">
-                  odpadł na Drex: P(tak) {item.stages.drex.p_yes.toFixed(2)}{" "}
-                  &lt; {DREX_P_YES_THRESHOLD}
-                </li>
-              ) : null}
-            </ul>
+            <StageBadges stages={item.stages} resultRank={item.rank} />
           ) : null}
         </li>
       ))}
