@@ -703,6 +703,12 @@ components:
           - type: 'null'
           default: null
           title: Deleted At
+        external_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          title: External Id
       required:
       - doc_id
       - filename
