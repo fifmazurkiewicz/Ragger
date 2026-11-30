@@ -7,6 +7,7 @@ import {
   TERMINAL_JOB,
 } from "./ingestLabels";
 import { IngestProgressSteps } from "./IngestProgressSteps";
+import { ingestJobWarnings } from "./ingestJobWarnings";
 
 export function IngestStatusPanel({
   filename,
@@ -30,6 +31,7 @@ export function IngestStatusPanel({
   const progress = status ? ingestProgress(status.status) : 0;
   const failed = status?.status === "failed";
   const completed = status?.status === "completed";
+  const traceWarnings = status ? ingestJobWarnings(status.trace) : [];
 
   return (
     <div
@@ -78,6 +80,16 @@ export function IngestStatusPanel({
               <p role="alert" className="text-xs text-red-700">
                 {ingestErrorLabel(status.error_code)}
               </p>
+            ) : null}
+            {traceWarnings.length > 0 ? (
+              <ul
+                className="list-disc pl-5 text-xs text-amber-900"
+                aria-label="Ostrzeżenia ingestu"
+              >
+                {traceWarnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
             ) : null}
           </>
         ) : (

@@ -16,6 +16,8 @@ function renderFeature(onSelectDocument = vi.fn()) {
       activeDocId={null}
       onUpload={vi.fn()}
       onSelectDocument={onSelectDocument}
+      onCancelJob={vi.fn()}
+      cancelBusyJobId={null}
     />,
   );
   return onSelectDocument;

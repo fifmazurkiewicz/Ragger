@@ -208,6 +208,8 @@ export type IngestJobStatus = {
   updated_at: string;
   queue_position?: number | null;
   cancel_requested?: boolean;
+  /** ING-08: kroki i ostrzeżenia (SSE/GET job), uzupełniane w trakcie ingestu. */
+  trace?: IngestJobTrace | null;
 };
 
 export type DocumentChunk = {

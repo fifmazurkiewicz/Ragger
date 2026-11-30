@@ -15,7 +15,7 @@ const queued = {
   cancel_requested: false,
 };
 
-describe("IngestStatusPanel (ING-11)", () => {
+describe("IngestStatusPanel (ING-11, ING-08)", () => {
   it("shows queue position and cancel", () => {
     const onCancel = vi.fn();
     render(
@@ -30,5 +30,36 @@ describe("IngestStatusPanel (ING-11)", () => {
     expect(screen.getByText(/pozycja 2/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Anuluj ingest" }));
     expect(onCancel).toHaveBeenCalled();
+  });
+
+  it("lists ingest trace warnings from SSE job", () => {
+    render(
+      <IngestStatusPanel
+        filename="scan.pdf"
+        status={{
+          ...queued,
+          status: "indexing",
+          queue_position: null,
+          trace: {
+            steps: [
+              {
+                stage: "parsing",
+                duration_ms: 100,
+                metrics: { pages: 3 },
+                warnings: [
+                  "3 stron(y) bez warstwy tekstu — rozważ OCR w benchu",
+                ],
+              },
+            ],
+          },
+        }}
+        selected={false}
+        onSelect={() => {}}
+      />,
+    );
+    expect(
+      screen.getByRole("list", { name: "Ostrzeżenia ingestu" }),
+    ).toBeTruthy();
+    expect(screen.getByText(/bez warstwy tekstu/)).toBeTruthy();
   });
 });
