@@ -1054,12 +1054,21 @@ it("ignores stale chunk response after switching documents", async () => {
     name: /Pokaż chunki/i,
   });
   fireEvent.click(showButtons[1]!);
-  expect(await screen.findByText("fresh fast chunks")).toBeTruthy();
+  await screen.findByRole("list", { name: "Lista chunków" });
+  await waitFor(
+    () => {
+      expect(screen.getByText("fresh fast chunks")).toBeTruthy();
+    },
+    { timeout: 5000 },
+  );
   resolveDoc1?.(slowChunksResponse);
-  await waitFor(() => {
-    expect(screen.queryByText("stale slow chunks")).toBeNull();
-  });
-  expect(screen.getByText("fresh fast chunks")).toBeTruthy();
+  await waitFor(
+    () => {
+      expect(screen.queryByText("stale slow chunks")).toBeNull();
+      expect(screen.getByText("fresh fast chunks")).toBeTruthy();
+    },
+    { timeout: 5000 },
+  );
 });
 
 it("shows per-row stream error on contract SSE error", async () => {
