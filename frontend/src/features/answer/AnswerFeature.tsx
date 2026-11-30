@@ -4,6 +4,7 @@ import { ResultsList } from "../search/ResultsList";
 import { ANSWER_PHASE_STATUS, type AnswerPhase } from "./answerLabels";
 import { answerSourceAnchorId } from "./answerCitations";
 import { AnswerCitedText } from "./AnswerCitedText";
+import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
 
 export function AnswerFeature({
   query,
@@ -158,9 +159,11 @@ export function AnswerFeature({
             </p>
           )}
           {traceId ? (
-            <p className="mt-3 text-xs text-slate-500">
-              trace_id: <code>{traceId}</code>
-            </p>
+            <TraceIdLine
+              traceId={traceId}
+              wrapCode
+              className="mt-3 text-xs text-slate-500"
+            />
           ) : null}
         </article>
       ) : null}
