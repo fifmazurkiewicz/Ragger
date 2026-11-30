@@ -159,6 +159,7 @@ export default function App() {
             searchTimingsMs={ws.searchTimingsMs}
             searchDegraded={ws.searchDegraded}
             searchDrexRejected={ws.searchDrexRejected}
+            searchTrace={ws.searchTrace}
             searchFunnelExpanded={ws.searchFunnelExpanded}
             onToggleFunnelExpanded={() => ws.setSearchFunnelExpanded((v) => !v)}
             traceId={ws.traceId}

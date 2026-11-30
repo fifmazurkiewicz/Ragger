@@ -32,7 +32,8 @@ export function mockApiPlugin(): Plugin {
     name: "ragger-mock-search",
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        const path = req.url?.split("?")[0] ?? "";
+        const rawUrl = req.url ?? "";
+        const path = rawUrl.split("?")[0] ?? "";
         if (req.method !== "POST" || path !== "/v1/search") {
           next();
           return;
@@ -42,8 +43,11 @@ export function mockApiPlugin(): Plugin {
           const body = (await readJsonBody(req)) as MockSearchRequest;
           const query = typeof body.query === "string" ? body.query : "";
           const top_k = typeof body.top_k === "number" ? body.top_k : 5;
+          const debug = rawUrl.includes("debug=true");
           const trace_id = `mock_${randomUUID().slice(0, 12)}`;
-          const frames = buildMockSearchSseFrames(query, top_k, trace_id);
+          const frames = buildMockSearchSseFrames(query, top_k, trace_id, {
+            debug,
+          });
 
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/event-stream");

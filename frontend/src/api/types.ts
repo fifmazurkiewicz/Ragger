@@ -39,6 +39,26 @@ export type DrexRejectedItem = {
   p_yes: number;
 };
 
+/** IDX-07: ślad kandydatów w JSON przy ?debug=true (bez tekstu chunków). */
+export type TraceCandidate = {
+  chunk_id: string;
+  rank: number;
+  score: number;
+  p_yes?: number | null;
+  bm25?: StagePos;
+  knn?: StagePos;
+};
+
+export type SearchTrace = {
+  bm25: TraceCandidate[];
+  knn: TraceCandidate[];
+  rrf: TraceCandidate[];
+  drex?: TraceCandidate[] | null;
+  drex_skipped?: boolean | null;
+  rerank?: TraceCandidate[] | null;
+  rerank_skipped?: boolean;
+};
+
 export type Fragment = {
   rank: number;
   chunk_id: string;
@@ -67,6 +87,7 @@ export type SearchResponse = {
   >;
   results: Fragment[];
   timings_ms: Record<string, number>;
+  trace?: SearchTrace | null;
   drex_rejected?: DrexRejectedItem[];
 };
 
