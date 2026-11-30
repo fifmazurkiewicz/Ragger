@@ -23,6 +23,11 @@ export function describeAdminHttpError(
       );
     case 401:
       return detail ?? "Wymagana sesja administratora.";
+    case 503:
+      if (body?.error === "admin_not_configured") {
+        return "Logowanie admina wyłączone — ustaw ADMIN_LOGIN, ADMIN_PASSWORD i sekret sesji w backendzie (.env).";
+      }
+      return detail ?? "Usługa niedostępna.";
     case 409:
       return (
         detail ?? "Konflikt (np. grupa już istnieje lub klucz unieważniony)."
@@ -30,6 +35,26 @@ export function describeAdminHttpError(
     default:
       return detail ?? `HTTP ${status}`;
   }
+}
+
+export async function adminLogin(
+  login: string,
+  password: string,
+  signal?: AbortSignal,
+): Promise<{ status: string }> {
+  return fetchJson<{ status: string }>("/v1/admin/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ login, password }),
+    signal,
+  });
+}
+
+export async function adminLogout(signal?: AbortSignal): Promise<void> {
+  await fetchJson<{ status: string }>("/v1/admin/logout", {
+    method: "POST",
+    signal,
+  });
 }
 
 export async function listAdminGroups(

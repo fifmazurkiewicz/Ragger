@@ -183,7 +183,8 @@ export default function App() {
               Admin · aplikacje i grupy
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Zarządzanie ACL aplikacji integracyjnych (AUTH-06 / Faza B).
+              Zarządzanie ACL (AUTH-06 / Faza B). Logowanie admina: wycinek
+              UI-01 (<code className="text-xs">/v1/admin/login</code>).
             </p>
           </header>
           <AdminFeature />
