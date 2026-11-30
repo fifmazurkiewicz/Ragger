@@ -229,6 +229,11 @@ it("shows smoke hit@k on Quality tab when report is bundled", async () => {
   expect(screen.getByText(/Smoke 1% · hit@k/)).toBeTruthy();
   expect(screen.getByRole("columnheader", { name: "hit@10" })).toBeTruthy();
   expect(screen.getAllByText(/100%/).length).toBeGreaterThan(0);
+  fireEvent.click(
+    screen.getByRole("button", { name: /Porównaj vs baseline/i }),
+  );
+  expect(screen.getByText(/Werdykt QA-08/)).toBeTruthy();
+  expect(screen.getByText("PASS")).toBeTruthy();
 });
 
 it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
