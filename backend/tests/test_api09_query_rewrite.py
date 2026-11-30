@@ -10,6 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ragger.main import create_app
+from ragger.contracts.search import HistoryTurn
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.search import Retrieval
 
@@ -45,7 +46,7 @@ def test_rewriter_parses_openrouter_json():
             )
             return await rewriter.standalone(
                 "a tam?",
-                [{"role": "user", "content": "Pytam o konto"}],
+                [HistoryTurn(role="user", content="Pytam o konto")],
             )
 
     assert asyncio.run(run()) == "Konto w banku PKO BP"
