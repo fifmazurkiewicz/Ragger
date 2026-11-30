@@ -49,6 +49,8 @@ class Chunk(BaseModel):
 _INDEX_PAYLOAD_KEYS = frozenset({"searchable"})
 
 
-def chunk_from_index_payload(payload: Mapping[str, object]) -> Chunk:
+def chunk_from_index_payload(payload: Mapping[str, object] | None) -> Chunk:
+    if payload is None:
+        raise ValueError("missing payload")
     data = {k: v for k, v in payload.items() if k not in _INDEX_PAYLOAD_KEYS}
     return Chunk.model_validate_json(json.dumps(data, default=str))
