@@ -230,8 +230,8 @@ równe `RAGGER_DEV_ADMIN_SESSION`.
 
 ### Zmienne admina i smoke (Faza D)
 
-- Planowane (Faza D, jeszcze nie w `.env.example`): `ADMIN_LOGIN`, `ADMIN_PASSWORD` — logowanie admina i session cookie;
-  ustawiaj lokalnie, nie commituj i nie wklejaj do czatu.
+- `ADMIN_LOGIN`, `ADMIN_PASSWORD` (w `.env.example`; przykład lokalny `admin`/`admin`) — logowanie admina: `POST /v1/admin/login` ustawia cookie `ragger_session`, `POST /v1/admin/logout`;
+  ustaw własne wartości lokalnie, nie commituj i nie wklejaj do czatu.
 - Śledzenie: Langfuse Cloud (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` — `.env.example`). Sentry poza zakresem.
 - Kolejność: `ragger-admin seed simplybot` → `corpus grant --group simplybot` → smoke SimplyBota (sekcja wyżej).
 - Smoke jakości: tylko `ragger-bench run --golden golden/golden-smoke-1pct.yaml` (1 case, `docs/faza-a-smoke.md`).

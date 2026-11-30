@@ -44,7 +44,7 @@ Kolejność wskazana przez właściciela. Statusy zadań bez zmian (wszystkie Pl
 
 | Blok | Zadania | Stan |
 |---|---|---|
-| Ingest | ING-08 (ślad kroków jobu), ING-11 (kolejka: 2 joby równolegle, anulowanie), ING-10 (kosz), ING-06 (treść jako dane, nie instrukcje) | Planned (ING-06 w sekcji „odłożone” D-117) |
+| Ingest | ING-08 (ślad kroków jobu — Done, #74), ING-11 (Done, #77) (kolejka: 2 joby równolegle, anulowanie), ING-10 (kosz), ING-06 (treść jako dane, nie instrukcje) | ING-08 i ING-11 Done; reszta Planned (ING-06 w sekcji „odłożone” D-117) |
 | API | API-03 (API indeksowania `/v1/documents`), API-07 (testy kontraktu API-03), API-04 (sesje i klucze na wszystkich endpointach), API-06 (`/v1/records`), API-09 (historia rozmowy) | Planned |
 | Frontend | zakres do doprecyzowania przez właściciela (kandydaci w tabeli zadań: UI-02, UI-07, UI-08) | Planned |
 | Router (RT) | RT-01…RT-04 (klasyfikacja Drex `choice`, bramka, benchmark routera, decomposition); RT-07 to pomysł P2 | Planned |
@@ -99,7 +99,7 @@ Korekta korekty (2026-11-30): w PR #66 statusy IDX-01…04, ING-04, API-11, AUTH
 | A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |
 | B | Admin UI: aplikacje → grupy, tworzenie grup i pierwszego klucza (frontend) | Done | PR #20 (UI) + PR #22 (backend `/v1/admin/*` zamontowany, kontrakt `docs/api/admin.openapi.yaml`) |
 | C | Korpus + ACL: `ragger-admin seed simplybot`, `corpus grant`, smoke SimplyBota | Done | PR #18, `docs/development.md` |
-| D | Logowanie admina: `ADMIN_LOGIN`/`ADMIN_PASSWORD` + session cookie (zastępuje `RAGGER_DEV_ADMIN_SESSION`); śledzenie: Langfuse Cloud. Sentry poza zakresem tej fazy (brak monitoringu = luka gotowości produkcyjnej) | Done | PR #23 (bootstrap `ADMIN_*` + `admin_session_secret`), PR #24 (sync faz) |
+| D | Logowanie admina: `ADMIN_LOGIN`/`ADMIN_PASSWORD` + session cookie (zastępuje `RAGGER_DEV_ADMIN_SESSION`); śledzenie: Langfuse Cloud. Sentry poza zakresem tej fazy (brak monitoringu = luka gotowości produkcyjnej) | Done | PR #23 (bootstrap `ADMIN_*` + `admin_session_secret`), PR #24 (sync faz) · PR #75 scalony (`cbc66d3`) — `ADMIN_LOGIN`/`ADMIN_PASSWORD` w `.env.example`, `POST /v1/admin/login` (cookie `ragger_session`) i `/v1/admin/logout` |
 
 Uruchomienie seedu SimplyBota i Admin UI: `docs/development.md` → „Korpus i ACL SimplyBota” oraz „Admin UI”.
 
@@ -245,10 +245,10 @@ Gotowe, gdy: Nowa wersja dokumentu podmienia chunki bez przestoju, a usunięty d
 | API-06 | `POST /v1/records`: indeksowanie danych bez pliku (rekordy `external_id`, `title`, `text`, `metadata`), upsert po `external_id` | Planned | P1 · API-03 (D-60) |
 | API-07 | Testy kontraktu API indeksowania: paczka z błędnym plikiem, ta sama nazwa → nowa wersja, ten sam hash → `unchanged`, kosz → brak w wyszukiwaniu | Planned | MVP · API-03 |
 | ING-07 | Profile chunkowania: struktura+small-to-big (aktywny domyślny), stały rozmiar, contextual retrieval LLM; warianty do porównania tworzone na żądanie w osobnych kolekcjach | Planned | MVP · ING-03 (D-88, D-101) |
-| ING-08 | Ślad kroków ingestu per job: etap, czas, liczby (strony, tabele, chunki, tokeny), ostrzeżenia (strony bez tekstu → sugestia OCR), koszt embeddingów | Done | MVP · etap/czas/liczby w `JobStatus.trace` (SSE/GET) |
+| ING-08 | Ślad kroków ingestu per job: etap, czas, liczby (strony, tabele, chunki, tokeny), ostrzeżenia (strony bez tekstu → sugestia OCR), koszt embeddingów | Done | MVP · etap/czas/liczby w `JobStatus.trace` (SSE/GET) · 2026-11-30: PR #74 scalony (`c800609`) — `JobStatus.trace` (kroki `parsing`/`chunking`/`indexing`: `duration_ms`, strony/tabele/chunki, ostrzeżenie `pages_without_text`), zapis w SQLite (migracja v4), na istniejącym zdarzeniu SSE `status` |
 | ING-09 | Wersje dokumentu: stabilne `doc_id`, wykrycie tej samej nazwy w tym samym miejscu, hash → no-op, ingest obok + atomowa podmiana chunków, historia wersji | Planned | MVP · ING-05 (D-56) |
 | ING-10 | Kosz: `deleted_at` + wykluczenie z wyszukiwania, przywracanie bez ingestu, sprzątanie po 30 dniach (plik, metadane, chunki); testy na brak osieroconych chunków | Planned | MVP · ING-05 (D-55, D-61) |
-| ING-11 | Kolejka ingestu bez limitów: 2 joby równolegle, postęp, anulowanie joba | Done | MVP · cancel API + `queue_position` |
+| ING-11 | Kolejka ingestu bez limitów: 2 joby równolegle, postęp, anulowanie joba | Done | MVP · cancel API + `queue_position` · 2026-11-30: PR #77 scalony (`3ff0c96`) — 2 joby równolegle, anulowanie, `queue_position` |
 | UI-02 | Upload wielu PDF naraz (przeciągnij i upuść), wybór miejsca: mój katalog / grupa (jedna lub kilka), status każdego pliku, akcja „Zastąp nową wersją” | Planned | MVP · API-03, ING-09 (D-56, D-59) |
 | UI-07 | Katalog: moje dokumenty i dokumenty moich grup (admin: wszystkie); status, wersja, chunki, data; usuwanie z potwierdzeniem do kosza, zakładka „Kosz” z przywracaniem | Planned | MVP · API-03, ING-10 (D-54, D-61) |
 | UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Planned | MVP · ING-08, UI-07 (D-53) |
