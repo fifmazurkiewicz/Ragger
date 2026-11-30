@@ -137,7 +137,7 @@ Gotowe, gdy: To samo zapytanie przechodzi przez Drex Max i Cohere, a bench pokaz
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | In progress | 👤 cursor · MVP · IDX-04 (D-47, D-48, D-50) · 2026-11-30: PR #26 `feat/f2-drex-noul` otwarty, CI backend czerwone — Done dopiero po zielonym CI i scaleniu |
+| IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | In progress | 👤 cursor · MVP · IDX-04 (D-47, D-48, D-50) · 2026-11-30: PR #26 `feat/f2-drex-noul` otwarty; 3 ostatnie przebiegi CI czerwone (cursor poprawia ruff), nowy commit czeka na CI — Done dopiero po zielonym CI i scaleniu |
 | IDX-06 | Cohere `rerank-5-fast` na wszystkich kandydatach, którzy przeszli Drex Max | Planned | 👤 codex · MVP · IDX-05 (D-45, D-50) |
 | IDX-08 | Budżety czasu i fallbacki: bez Drex Max → Cohere na top 30; bez Cohere → kolejność Drex Max/RRF; oznaczenie w trace'ie | Planned | 👤 codex · MVP · IDX-06 |
 | QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Planned | 👤 claude · MVP · QA-05, IDX-07 |
