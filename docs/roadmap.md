@@ -31,7 +31,7 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 |---|---|---|---|
 | R0 | Walking skeleton: upload PDF → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → fragmenty w UI; `ragger-bench` mierzy hit@k/recall na golden v1 | In progress | — |
 | R1 | Rerank: Drex Max + Cohere z fallbackami; ślad dowodu per etap (lejek) i werdykt vs baseline w bench | In progress | R0 |
-| R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry poza zakresem, OPS-01) | Planned | R1 |
+| R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry poza zakresem, OPS-01) | In progress | R1 |
 | R3 | Kontrakt `/v1/search` dla SimplyBota: stabilne OpenAPI + SSE + klucz API przypisany do grupy (SimplyBot S4 zależy od R3) | Planned | R1 |
 | R4 | Konta i grupy: logowanie, admin, grupy i członkostwo w UI | Planned | R3 |
 | R5 | Dokumenty jako produkt: API indeksowania, katalog, wersje, kosz, ślad ingestu, profile chunkowania | Planned | R4 |
@@ -151,10 +151,10 @@ Gotowe, gdy: Pytanie w UI daje strumieniowaną odpowiedź z cytatami albo „nie
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| API-02 | `POST /answer` (SSE: najpierw cytowane fragmenty, potem tokeny) — `google/gemini-3.8-flash`, cytaty [n] + lista źródeł, jawne „nie wiem” | Planned | 👤 claude · MVP · API-01 (D-26, D-28) |
+| API-02 | `POST /answer` (SSE: najpierw cytowane fragmenty, potem tokeny) — `google/gemini-3.8-flash`, cytaty [n] + lista źródeł, jawne „nie wiem” | In progress | 👤 claude · MVP · API-01 (D-26, D-28) · 2026-11-30: PR #39 scalony (`3a25bd4`) — stub `POST /v1/answer` (SSE: fragmenty, `Nie wiem.`, `stub=true`, `done`), bez wywołania LLM; brakuje odpowiedzi LLM z cytatami i tokenów |
 | API-08 | „Nie wiem” bez LLM: brak kandydatów po Drex Max albo niski score Cohere; próg na case'ach `must_abstain` | Planned | 👤 claude · MVP · API-02 (Q-25) |
 | API-10 | Kontekst LLM: sekcja-rodzic znalezionych chunków (small-to-big), bez sąsiadów; warianty ±1 sąsiad i cały krótki dokument w benchmarku | Planned | 👤 claude · MVP · API-02 (D-102) |
-| QA-01 | Langfuse Cloud: logujemy wszystko — trace per zapytanie i rozmowę, span per etap z kandydatami, czasem, kosztem i wersjami promptów | Planned | 👤 codex · MVP · IDX-07 (D-31, D-35, D-76) |
+| QA-01 | Langfuse Cloud: logujemy wszystko — trace per zapytanie i rozmowę, span per etap z kandydatami, czasem, kosztem i wersjami promptów | In progress | 👤 codex · MVP · IDX-07 (D-31, D-35, D-76) · 2026-11-30: PR #38 scalony (`cbe51f3`) — trace per `/v1/search` z `input` = pytanie i `id` = `X-Trace-Id` (best-effort, D-120); brak spanów per etap, kosztu i wersji promptów |
 | QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | 👤 claude · MVP · QA-01 (D-32, D-40) |
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | Planned | 👤 cursor · MVP · API-02, IDX-07 |
 | UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | Planned | 👤 cursor · MVP · UI-03, QA-01 |
