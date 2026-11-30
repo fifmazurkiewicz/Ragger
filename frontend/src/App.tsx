@@ -135,6 +135,8 @@ export default function App() {
             searchAbstain={ws.searchAbstain}
             searchAbstainMessage={ws.searchAbstainMessage}
             fragments={ws.fragments}
+            searchFeedbackVote={ws.searchFeedbackVote}
+            onSearchFeedback={ws.onSearchFeedback}
           />
         </>
       );

@@ -3,6 +3,8 @@ import { SearchFunnel } from "../../components/search/SearchFunnel";
 import type { DrexRejectedItem, Fragment, StageEvent } from "../../api/types";
 import { DEGRADED_LABELS } from "./searchLabels";
 import { ResultsList } from "./ResultsList";
+import { SearchFeedback } from "./SearchFeedback";
+import type { SearchFeedbackVote } from "./searchFeedbackStorage";
 
 export function SearchFeature({
   query,
@@ -29,6 +31,8 @@ export function SearchFeature({
   searchAbstain,
   searchAbstainMessage,
   fragments,
+  searchFeedbackVote,
+  onSearchFeedback,
 }: {
   query: string;
   onQueryChange: (value: string) => void;
@@ -54,6 +58,8 @@ export function SearchFeature({
   searchAbstain: boolean;
   searchAbstainMessage: string | null;
   fragments: Fragment[];
+  searchFeedbackVote: SearchFeedbackVote | null;
+  onSearchFeedback: (vote: SearchFeedbackVote) => void;
 }) {
   const searchInputId = useId();
 
@@ -146,9 +152,19 @@ export function SearchFeature({
         onToggleExpanded={onToggleFunnelExpanded}
       />
       {traceId ? (
-        <p className="mt-2 font-mono text-xs text-slate-500">
-          trace_id: {traceId}
-        </p>
+        <>
+          <p className="mt-2 font-mono text-xs text-slate-500">
+            trace_id: {traceId}
+          </p>
+          {!searchBusy && !searchError ? (
+            <SearchFeedback
+              traceId={traceId}
+              vote={searchFeedbackVote}
+              disabled={searchBusy}
+              onVote={onSearchFeedback}
+            />
+          ) : null}
+        </>
       ) : null}
       {searchAbstain && fragments.length === 0 ? (
         <p className="mt-3 text-sm text-slate-600" role="status">

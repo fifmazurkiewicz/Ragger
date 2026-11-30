@@ -20,6 +20,11 @@ import type {
 import { TERMINAL_JOB } from "./ingest/ingestLabels";
 import type { UploadRow } from "./ingest/types";
 import { DIAGNOSTIC_PREF_KEY, readDiagnosticPref } from "./search/searchLabels";
+import {
+  readSearchFeedback,
+  saveSearchFeedback,
+  type SearchFeedbackVote,
+} from "./search/searchFeedbackStorage";
 import type { AppNavId } from "../shell/nav";
 
 const MOCK_SEARCH_ENABLED = import.meta.env.VITE_MOCK_API === "1";
@@ -72,6 +77,8 @@ export function useRaggerWorkspace() {
   const [searchMockBanner, setSearchMockBanner] = useState(MOCK_SEARCH_ENABLED);
   const [searchScopeDocOnly, setSearchScopeDocOnly] = useState(false);
   const [searchResultsAnnounced, setSearchResultsAnnounced] = useState("");
+  const [searchFeedbackVote, setSearchFeedbackVote] =
+    useState<SearchFeedbackVote | null>(null);
   const [answerBusy, setAnswerBusy] = useState(false);
   const [answerError, setAnswerError] = useState<string | null>(null);
   const [answerFragments, setAnswerFragments] = useState<Fragment[]>([]);
@@ -337,6 +344,7 @@ export function useRaggerWorkspace() {
     setSearchAbstainMessage(null);
     setSearchDegraded([]);
     setSearchResultsAnnounced("");
+    setSearchFeedbackVote(null);
     try {
       const scopeDocId =
         searchScopeDocOnly &&
@@ -355,6 +363,7 @@ export function useRaggerWorkspace() {
       setFragments(data.results);
       setSearchStages(data.stage_events);
       setTraceId(data.trace_id);
+      setSearchFeedbackVote(readSearchFeedback(data.trace_id));
       setSearchAbstain(data.abstain);
       setSearchAbstainMessage(data.message ?? null);
       setSearchDegraded(data.degraded ?? []);
@@ -415,6 +424,19 @@ export function useRaggerWorkspace() {
     }
   }, [query]);
 
+  const onSearchFeedback = useCallback(
+    (vote: SearchFeedbackVote) => {
+      if (!traceId) return;
+      saveSearchFeedback({
+        trace_id: traceId,
+        query: query.trim(),
+        vote,
+      });
+      setSearchFeedbackVote(vote);
+    },
+    [query, traceId],
+  );
+
   const onDiagnosticModeChange = useCallback((enabled: boolean) => {
     setDiagnosticMode(enabled);
     setSearchFunnelExpanded(enabled);
@@ -468,6 +490,8 @@ export function useRaggerWorkspace() {
     setSearchScopeDocOnly,
     searchResultsAnnounced,
     searchTitleSuffix,
+    searchFeedbackVote,
+    onSearchFeedback,
     onUpload,
     onSearch,
     onAnswer,
