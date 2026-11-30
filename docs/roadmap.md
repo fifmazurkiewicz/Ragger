@@ -45,6 +45,8 @@ Wąskie przyrosty R0/R3 scalone na `main`; pełny benchmark QA-22 wciąż robi w
 
 F17 (2026-11-30): scalone PR #57–#59 — IDX-07 Done (#59), QA-08 Done (#54, UI #58). R1 nadal In progress: otwarte PR #8 (lejek i metryki bench) i #11 (pełny werdykt).
 
+F18 (2026-11-30): scalony PR #60 — API-10 Done (`parent_section`; pełny tekst sekcji w payloadzie to osobny follow-up).
+
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
 | A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |
@@ -155,7 +157,7 @@ Gotowe, gdy: Pytanie w UI daje strumieniowaną odpowiedź z cytatami albo „nie
 |---|---|---|---|
 | API-02 | `POST /answer` (SSE: najpierw cytowane fragmenty, potem tokeny) — `google/gemini-3.8-flash`, cytaty [n] + lista źródeł, jawne „nie wiem” | Done | 👤 claude · MVP · API-01 (D-26, D-28) · 2026-11-30: PR #39 (`3a25bd4`) stub, PR #47 scalony (`bb55a79`) — jedno wywołanie OpenRouter Gemini 3.8 Flash na ≤5 autoryzowanych fragmentach; SSE `fragments` → `answer` → `done`; cytaty walidowane, źródła z zaufanych metadanych; brak klucza, błąd dostawcy lub niepoprawny wynik → bezpieczne „nie wiem”, bez retry. Poza przyrostem: streaming tokenów, rozszerzanie do sekcji, walidacja semantyczna (entailment) |
 | API-08 | „Nie wiem” bez LLM: brak kandydatów po Drex Max albo niski score Cohere; próg na case'ach `must_abstain` | In progress | 👤 claude · MVP · API-02 (Q-25) · 2026-11-30: PR #47 — brak kandydatów ⇒ bez wywołania LLM (zrobione); brak skalibrowanego progu niskiego score Cohere i progu na case'ach `must_abstain` |
-| API-10 | Kontekst LLM: sekcja-rodzic znalezionych chunków (small-to-big), bez sąsiadów; warianty ±1 sąsiad i cały krótki dokument w benchmarku | Planned | 👤 claude · MVP · API-02 (D-102) |
+| API-10 | Kontekst LLM: sekcja-rodzic znalezionych chunków (small-to-big), bez sąsiadów; warianty ±1 sąsiad i cały krótki dokument w benchmarku | Done | 👤 claude · MVP · API-02 (D-102) · 2026-11-30: PR #60 scalony (`df74140`) — `parent_section` w kontekście LLM `/v1/answer`, gdy `Fragment.section` ustawione, bez sąsiadów. Follow-up: pełny tekst sekcji w payloadzie; warianty ±1 sąsiad i cały krótki dokument w benchmarku |
 | QA-01 | Langfuse Cloud: logujemy wszystko — trace per zapytanie i rozmowę, span per etap z kandydatami, czasem, kosztem i wersjami promptów | Done | 👤 codex · MVP · IDX-07 (D-31, D-35, D-76) · 2026-11-30: PR #38 scalony (`cbe51f3`) — trace per `/v1/search` z `input` = pytanie i `id` = `X-Trace-Id` (best-effort, D-120); zakres do tej pory: input; spany per etap, koszt i wersje promptów — poza tym przyrostem |
 | QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Planned | 👤 claude · MVP · QA-01 (D-32, D-40) |
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | In progress | 👤 cursor · MVP · API-02, IDX-07 · 2026-11-30: PR #40 scalony (`ab60553`) — zakładka Answer: stub `POST /v1/answer`, SSE, `trace_id`; PR #46 scalony (`1d7aecd`) — UX Answer pod SSE (fazy retrieval → generating, ładowanie, panel błędu, gotowość na ramki `token`; backend nadal stub); PR #51 scalony (`c01480f`) — klikalne cytaty `[n]` przewijają do fragmentu źródła; lejek etapów w playgroundzie jeszcze nie |
