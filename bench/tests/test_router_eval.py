@@ -14,6 +14,8 @@ from ragger_bench.router_eval import evaluate, load_predictions, load_router_set
 BENCH = Path(__file__).resolve().parents[1]
 DRAFT = BENCH / "golden" / "router-v1.yaml"
 
+REPO_GOLDEN = Path(__file__).resolve().parents[1] / "golden" / "golden-router-smoke.yaml"
+
 
 def write_set(path: Path, rows: list[tuple[str, str]]) -> Path:
     body = "\n".join(f'  - {{id: {i}, query: "pytanie {i}", query_class: {c}}}' for i, c in rows)
