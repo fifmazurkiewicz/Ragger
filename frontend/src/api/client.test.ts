@@ -3,6 +3,7 @@ import {
   describeSearchHttpError,
   getDocumentChunks,
   HttpError,
+  listDocuments,
   MAX_SSE_RECONNECT_ATTEMPTS,
   answerQuestion,
   streamAnswerQuestion,
@@ -29,6 +30,22 @@ describe("describeSearchHttpError", () => {
         trace_id: "tr_x",
       }),
     ).toMatch(/Indeks wyszukiwania/);
+  });
+});
+
+describe("listDocuments", () => {
+  it("GET /v1/documents with include_deleted", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        expect(url).toContain("include_deleted=true");
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [] }), { status: 200 }),
+        );
+      }),
+    );
+    await listDocuments({ includeDeleted: true });
   });
 });
 

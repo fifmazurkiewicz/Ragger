@@ -178,3 +178,35 @@ export type DocumentChunksResponse = {
   items: DocumentChunk[];
   next_offset: number | null;
 };
+
+export type CatalogDocument = {
+  doc_id: string;
+  filename: string;
+  title: string;
+  content_hash: string;
+  owner_id: string;
+  group_ids: string[];
+  storage_key: string;
+  created_at: string;
+  deleted_at?: string | null;
+};
+
+export type DocumentSummary = {
+  document: CatalogDocument;
+  ingest_status: string | null;
+  job_id: string | null;
+};
+
+export type DocumentListResponse = {
+  items: DocumentSummary[];
+};
+
+export type TrashDocumentResponse = {
+  doc_id: string;
+  deleted_at: string;
+};
+
+export type RestoreDocumentResponse = {
+  doc_id: string;
+  restored: boolean;
+};

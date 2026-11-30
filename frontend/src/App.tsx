@@ -1,4 +1,5 @@
 import { AdminFeature } from "./features/admin/AdminFeature";
+import { DocumentCatalogFeature } from "./features/documents/DocumentCatalogFeature";
 import { DocumentChunksFeature } from "./features/documents/DocumentChunksFeature";
 import { IngestFeature } from "./features/ingest/IngestFeature";
 import { AnswerFeature } from "./features/answer/AnswerFeature";
@@ -26,14 +27,28 @@ export default function App() {
         <>
           <header className="mb-6 border-b border-slate-200 pb-4">
             <h1 className="text-2xl font-semibold tracking-tight">
-              Dokumenty · upload i chunki
+              Dokumenty · katalog, upload i chunki
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              <code className="text-xs">POST /v1/documents</code>, status joba
-              SSE, lista chunków — bez wyszukiwania (D-120).
+              Katalog API, upload SSE, kosz — bez grup admina (R0).
             </p>
           </header>
           <div className="grid gap-6">
+            <DocumentCatalogFeature
+              view={ws.catalogView}
+              onViewChange={ws.setCatalogView}
+              items={ws.catalogItems}
+              loading={ws.catalogLoading}
+              error={ws.catalogError}
+              activeDocId={ws.activeDocId}
+              busyDocId={ws.catalogBusyDocId}
+              onRefresh={() => void ws.refreshCatalog()}
+              onSelect={ws.selectDocument}
+              onTrash={(docId, title) =>
+                void ws.trashCatalogDocument(docId, title)
+              }
+              onRestore={(docId) => void ws.restoreCatalogDocument(docId)}
+            />
             <IngestFeature
               uploadBusy={ws.uploadBusy}
               uploadError={ws.uploadError}
