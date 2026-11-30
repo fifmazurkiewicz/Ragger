@@ -408,9 +408,7 @@ export function useRaggerWorkspace() {
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
       setAnswerError(
-        error instanceof Error
-          ? error.message
-          : "Odpowiedź nie powiodła się.",
+        error instanceof Error ? error.message : "Odpowiedź nie powiodła się.",
       );
     } finally {
       setAnswerBusy(false);

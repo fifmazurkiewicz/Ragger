@@ -174,10 +174,10 @@ it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
     "event: fragments",
     `data: ${JSON.stringify(fragments)}`,
     "",
-    'event: answer',
+    "event: answer",
     'data: {"text":"Nie wiem.","abstain":true,"stub":true}',
     "",
-    'event: done',
+    "event: done",
     'data: {"trace_id":"tr_ans"}',
     "",
     "",
@@ -189,7 +189,10 @@ it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
       return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
     }
     if (url === "/v1/answer" && init?.method === "POST") {
-      const body = JSON.parse(String(init.body)) as { query: string; top_k: number };
+      const body = JSON.parse(String(init.body)) as {
+        query: string;
+        top_k: number;
+      };
       expect(body.query).toContain("bankomatu");
       expect(body.top_k).toBe(5);
       return Promise.resolve(

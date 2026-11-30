@@ -40,7 +40,10 @@ export function AnswerFeature({
           onAnswer();
         }}
       >
-        <label className="min-w-0 flex-1 text-sm text-slate-700" htmlFor={inputId}>
+        <label
+          className="min-w-0 flex-1 text-sm text-slate-700"
+          htmlFor={inputId}
+        >
           Pytanie
           <input
             id={inputId}
