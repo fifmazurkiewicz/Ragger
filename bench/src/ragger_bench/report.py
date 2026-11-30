@@ -36,8 +36,11 @@ class RunReport:
 
     def finalize(self, rows: dict[StageName, list[CaseStageMetrics]]) -> None:
         self.metrics = {}
+        core = {StageName.BM25, StageName.KNN, StageName.RRF}
         for stage in StageName:
             stage_rows = rows.get(stage, [])
+            if stage not in core and not stage_rows:
+                continue
             self.metrics[stage.value] = {
                 **{f"hit@{k}": round(aggregate_hit_rates(stage_rows, k), 4) for k in HIT_CUTOFFS},
                 **{
@@ -97,11 +100,34 @@ def render_markdown(report: RunReport) -> str:
         "|" + "|".join(["---"] * (1 + len(HIT_CUTOFFS) + len(RECALL_CUTOFFS))) + "|",
     ]
     for stage in StageName:
-        m = report.metrics.get(stage.value, {})
+        if stage.value not in report.metrics:
+            continue
+        m = report.metrics[stage.value]
         row = [stage.value.upper()]
         row += [f"{m.get(f'hit@{k}', 0):.2%}" for k in HIT_CUTOFFS]
         row += [f"{m.get(f'recall@{k}', 0):.2%}" for k in RECALL_CUTOFFS]
         lines.append("| " + " | ".join(row) + " |")
+    if report.per_case:
+        lines.extend(["", "## Ślad dowodu (QA-06)", ""])
+        for case_row in report.per_case:
+            cid = case_row.get("case_id", "—")
+            trail = case_row.get("evidence_trail") or {}
+            parts = [f"**`{cid}`**"]
+            for stage_key, fields in sorted(trail.items()):
+                if not isinstance(fields, dict):
+                    continue
+                hits = ", ".join(
+                    f"hit_{k}={'✓' if fields.get(f'hit_{k}') else '×'}" for k in HIT_CUTOFFS
+                )
+                rank = fields.get("rank")
+                extra = ""
+                if stage_key == "drex" and "p_drex" in fields:
+                    p = fields.get("p_drex")
+                    extra = f", p_drex={p if p is not None else '—'}"
+                parts.append(
+                    f"{stage_key}: {hits}, rank={rank if rank is not None else '—'}{extra}"
+                )
+            lines.append("- " + "; ".join(parts))
     if report.failures:
         lines.extend(["", "## Chybienia (brak hit@10 na RRF)", ""])
         for fail in report.failures:

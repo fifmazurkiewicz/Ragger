@@ -22,6 +22,8 @@ class FakeSearchHit:
     doc_uuid: str
     evidence: Evidence
     ranks: dict[str, int] = field(default_factory=lambda: {"bm25": 1, "knn": 2, "rrf": 1})
+    drex_p_yes: float | None = None
+    rerank_rank: int | None = None
 
 
 @dataclass
@@ -189,6 +191,13 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
                 page_text = state.pages(hit.evidence.doc, hit.evidence.page)
                 if page_text:
                     text = page_text
+            stages: dict[str, object] = {
+                stage: {"rank": rank, "score": 0.5} for stage, rank in hit.ranks.items()
+            }
+            if hit.drex_p_yes is not None:
+                stages["drex"] = {"p_yes": hit.drex_p_yes}
+            if hit.rerank_rank is not None:
+                stages["rerank"] = {"rank": hit.rerank_rank, "score": 0.91}
             frag = {
                 "rank": 1,
                 "chunk_id": "chk-test",
@@ -198,10 +207,11 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
                 "text": text,
                 "score": 0.9,
                 "source": {"label": "test"},
-                "stages": {
-                    stage: {"rank": rank, "score": 0.5} for stage, rank in hit.ranks.items()
-                },
+                "stages": stages,
             }
+            timings: dict[str, float] = {"bm25_knn": 2, "rrf": 1, "total": 3}
+            if hit.drex_p_yes is not None:
+                timings["drex"] = 10.0
             self._json(
                 200,
                 {
@@ -210,7 +220,7 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
                     "abstain": False,
                     "degraded": [],
                     "results": [frag],
-                    "timings_ms": {"bm25_knn": 2, "total": 3},
+                    "timings_ms": timings,
                 },
             )
 
