@@ -23,6 +23,7 @@ from .metrics import (
 )
 from .models import GoldenCase
 from .report import RunReport, write_report
+from .router_metrics import RouterOutcome, aggregate_router, evaluate_router_case
 from .search import SearchResponse, StageName
 from .store import Paths, load_manifest, load_yaml
 
@@ -154,6 +155,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
     failures: list[dict[str, object]] = []
     per_case: list[dict[str, Any]] = []
     responses: list[SearchResponse] = []
+    router_outcomes: list[RouterOutcome] = []
     timing_buckets: dict[str, list[float]] = {}
     skipped_abstain = 0
 
@@ -162,15 +164,16 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
         base_url=config.backend_url.rstrip("/"), timeout=timeout, headers=headers
     ) as client:
         for case in cases:
-            if case.must_abstain:
-                skipped_abstain += 1
-                continue
             try:
                 resp = _search(client, case, top_k=config.top_k)
             except RuntimeError as exc:
                 failures.append(
                     {"case_id": case.id, "query": case.query[:120], "reasons": [str(exc)]}
                 )
+                continue
+            router_outcomes.append(evaluate_router_case(case, resp))
+            if case.must_abstain:
+                skipped_abstain += 1
                 continue
             responses.append(resp)
             for key, value in resp.timings_ms.items():
@@ -222,6 +225,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
         unmapped_doc_ids=count_unmapped_fragments(responses, mapping),
         failures=failures,
         per_case=per_case,
+        router=aggregate_router(router_outcomes),
     )
     report.latency_ms = {
         key: round(sum(values) / len(values), 2) for key, values in timing_buckets.items()

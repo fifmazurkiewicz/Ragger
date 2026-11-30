@@ -17,6 +17,7 @@ from .metrics import (
     aggregate_mean,
     aggregate_recall,
 )
+from .router_metrics import RouterAggregate, empty_router_aggregate
 from .search import StageName
 from .store import atomic_write
 
@@ -36,6 +37,7 @@ class RunReport:
     latency_ms: dict[str, float] = field(default_factory=dict)
     failures: list[dict[str, object]] = field(default_factory=list)
     per_case: list[dict[str, Any]] = field(default_factory=list)
+    router: RouterAggregate = field(default_factory=empty_router_aggregate)
 
     def finalize(self, rows: dict[StageName, list[CaseStageMetrics]]) -> None:
         self.metrics = {}
@@ -74,6 +76,7 @@ def write_report(report: RunReport, reports_dir: Path) -> tuple[Path, Path]:
         "latency_ms": report.latency_ms,
         "failures": report.failures,
         "per_case": report.per_case,
+        "router": report.router,
     }
     atomic_write(json_path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
     atomic_write(md_path, render_markdown(report))
@@ -118,6 +121,27 @@ def render_markdown(report: RunReport) -> str:
         lines.extend(["", "### Latencja (średnia z ocenionych case'ów)", ""])
         for key in sorted(report.latency_ms):
             lines.append(f"- `{key}`: {report.latency_ms[key]:.1f} ms")
+    if report.router["labeled"]:
+        router = report.router
+        lines.extend(
+            [
+                "",
+                "## Router (RT-03)",
+                "",
+                f"- Trafność `query_class`: **{router['correct']}/{router['labeled']}** "
+                f"({router['accuracy']:.1%})",
+                "",
+            ]
+        )
+        if router["mismatches"]:
+            lines.append("### Niedopasowania")
+            lines.append("")
+            for mismatch in router["mismatches"]:
+                lines.append(
+                    f"- `{mismatch['case_id']}`: oczekiwano **{mismatch['expected']}**, "
+                    f"otrzymano **{mismatch['actual']}**"
+                )
+            lines.append("")
     if report.per_case:
         lines.extend(["", "## Ślad dowodu (QA-06)", ""])
         for case_row in report.per_case:

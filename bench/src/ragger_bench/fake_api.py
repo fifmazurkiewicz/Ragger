@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
+import unicodedata
 import uuid
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -12,6 +14,28 @@ from urllib.parse import urlparse
 
 from .models import Evidence, GoldenCase, ManifestEntry
 from .validate import PageCache
+
+
+def _normalize_query(query: str) -> str:
+    folded = unicodedata.normalize("NFKD", query.casefold().replace("ł", "l"))
+    ascii_text = "".join(c for c in folded if not unicodedata.combining(c))
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", ascii_text)).strip()
+
+
+_CHITCHAT = frozenset({"czesc", "hej", "dzien dobry"})
+
+
+def _fake_query_class(query: str) -> str:
+    """Minimal rules aligned with backend ``rule_class`` for bench tests."""
+    raw = query.strip()
+    if raw in {"???", "...", "?"}:
+        return "clarify"
+    normalized = _normalize_query(query)
+    if not normalized:
+        return "clarify"
+    if normalized in _CHITCHAT:
+        return "refuse"
+    return "retrieve"
 
 
 @dataclass
@@ -172,13 +196,28 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
             raw = self.rfile.read(length) if length else b"{}"
             req = json.loads(raw)
             query = str(req.get("query", ""))
+            query_class = _fake_query_class(query)
+            if query_class in ("refuse", "clarify"):
+                self._json(
+                    200,
+                    {
+                        "trace_id": str(uuid.uuid4()),
+                        "query_class": query_class,
+                        "abstain": True,
+                        "message": "bench gate",
+                        "degraded": [],
+                        "results": [],
+                        "timings_ms": {"router": 0.5, "total": 0.5},
+                    },
+                )
+                return
             hit = next((h for h in state.search_hits if h.query_contains in query), None)
             if hit is None:
                 self._json(
                     200,
                     {
                         "trace_id": str(uuid.uuid4()),
-                        "query_class": "retrieve",
+                        "query_class": query_class,
                         "abstain": False,
                         "degraded": [],
                         "results": [],
@@ -216,7 +255,7 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
                 200,
                 {
                     "trace_id": str(uuid.uuid4()),
-                    "query_class": "retrieve",
+                    "query_class": query_class,
                     "abstain": False,
                     "degraded": [],
                     "results": [frag],
