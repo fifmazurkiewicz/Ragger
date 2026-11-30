@@ -1,5 +1,7 @@
 import { useId } from "react";
+import { AdminKeysPanel } from "./AdminKeysPanel";
 import { AdminLoginPanel } from "./AdminLoginPanel";
+import { AdminUsersPlaceholder } from "./AdminUsersPlaceholder";
 import { useAdminWorkspace } from "./useAdminWorkspace";
 
 export function AdminFeature() {
@@ -191,6 +193,15 @@ export function AdminFeature() {
           </div>
         ) : null}
       </section>
+
+      <AdminKeysPanel
+        keys={ws.keys}
+        groups={ws.groups}
+        revokeBusyKeyId={ws.revokeBusyKeyId}
+        onRevoke={(keyId, appName) => void ws.revokeKey(keyId, appName)}
+      />
+
+      <AdminUsersPlaceholder />
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-medium">Nowa grupa</h2>
