@@ -222,6 +222,43 @@ paths:
                     - 'null'
                     format: uuid
         '404': *id002
+  /v1/documents/{doc_id}/ingest:
+    get:
+      operationId: getDocumentIngest
+      description: Ślad ostatniego jobu ingestu dla dokumentu (ING-08).
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - doc_id
+                - job_id
+                - status
+                - trace
+                properties:
+                  doc_id: *id001
+                  job_id:
+                    type:
+                    - string
+                    - 'null'
+                    format: uuid
+                  status:
+                    type:
+                    - string
+                    - 'null'
+                  trace:
+                    oneOf:
+                    - $ref: search.openapi.yaml#/components/schemas/IngestJobTrace
+                    - type: 'null'
+        '404': *id002
     delete:
       operationId: deleteDocument
       description: Bez purge — kosz (deleted_at, searchable=false w indeksie). purge=true

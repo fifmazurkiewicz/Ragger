@@ -20,7 +20,7 @@ from ragger.api.errors import ErrorBody, api_error
 from ragger.api.job_view import job_status_for_api
 from ragger.app_state import AppState
 from ragger.contracts.chunks import Chunk
-from ragger.contracts.ingest import Document, JobStatus
+from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
 from ragger.db.store import LOCAL_OWNER, utc_now
 from ragger.ingest.trash import purge_document, restore_document, soft_delete_document
 from ragger.storage import (
@@ -89,6 +89,14 @@ class DocumentListResponse(BaseModel):
     items: list[DocumentSummary]
 
 
+class DocumentIngestResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doc_id: UUID
+    job_id: UUID | None
+    status: str | None
+    trace: IngestJobTrace | None
+
+
 def _document_summary(state: AppState, doc: Document) -> DocumentSummary:
     job = state.store.latest_job_for_doc(doc.doc_id)
     return DocumentSummary(
@@ -131,6 +139,24 @@ def get_document(
     if doc is None:
         raise api_error(404, "not_found", "document not found")
     return _document_summary(state, doc)
+
+
+@router.get("/documents/{doc_id}/ingest")
+def get_document_ingest(
+    doc_id: UUID,
+    state: Annotated[AppState, Depends(app_state)],
+) -> DocumentIngestResponse:
+    if not state.store.document_owned_by(doc_id, LOCAL_OWNER):
+        raise api_error(404, "not_found", "document not found")
+    job = state.store.latest_job_for_doc(doc_id)
+    if job is None:
+        raise api_error(404, "not_found", "ingest job not found")
+    return DocumentIngestResponse(
+        doc_id=doc_id,
+        job_id=job.job_id,
+        status=job.status,
+        trace=job.trace,
+    )
 
 
 @router.post("/documents", status_code=202)
