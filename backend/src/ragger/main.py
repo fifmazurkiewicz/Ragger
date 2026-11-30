@@ -24,6 +24,7 @@ from ragger.config import Settings
 from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
+from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
 from ragger.rerank import CohereRerank
 from ragger.search import SearchPipeline
@@ -75,6 +76,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.index = indexer
         app.state.index_ready = index_ready
         app.state.search = search
+        app.state.langfuse = LangfuseTracer.from_settings(settings, http)
         state = build_state(settings, indexer=indexer)
         restore_logging = install_log_redaction(state.settings)
         pepper = settings.ragger_api_key_pepper.get_secret_value()

@@ -31,6 +31,7 @@ from ragger.contracts.search import (
     TraceCandidate,
 )
 from ragger.drex import drex_trace, filter_with_drex
+from ragger.langfuse_trace import emit_search_trace_input
 from ragger.qdrant import Principal, Scope
 from ragger.rerank import rerank_candidates
 from ragger.search import SearchPipeline, fuse, stage_trace
@@ -271,6 +272,7 @@ async def search(
     media = response_media(accept)
     if media is None:
         return failure("not_acceptable", trace_id, 406)
+    await emit_search_trace_input(request, trace_id=trace_id, query=body.query)
     scope = None
     if body.scope is not None:
         groups = body.scope.group_ids
