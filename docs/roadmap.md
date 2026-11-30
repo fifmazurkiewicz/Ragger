@@ -305,7 +305,7 @@ Gotowe, gdy: spreparowany PDF z instrukcjami nie zmienia odpowiedzi ani wyników
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Done (MVP thin) | MVP thin: koperta JSON `*_untrusted` w `/v1/answer` (pełny GR D-117 osobno); PR #81, #80, #82; pozostaje GR: Drex, URL/markdown w odpowiedzi, XSS (GR-01) |
+| ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Done | MVP thin: koperta JSON `*_untrusted` w `/v1/answer` (pełny GR D-117 osobno); PR #81, #80, #82; pozostaje GR: Drex, URL/markdown w odpowiedzi, XSS (GR-01) |
 | GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Planned | GR · odłożone (D-117); dziś: `textContent`, CSP, test API w `bench` |
 
 ## Komentarze
