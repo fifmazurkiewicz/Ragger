@@ -288,6 +288,84 @@ it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
   expect(screen.getByText(/tr_ans/)).toBeTruthy();
 });
 
+it("links answer citations [n] to source fragments", async () => {
+  const fragment = {
+    rank: 1,
+    chunk_id: "chk-1",
+    doc_id: "doc-1",
+    title: "Mock",
+    page: 2,
+    text: "Fragment do cytatu.",
+    score: 0.91,
+    source: { label: "Mock, s. 2" },
+  };
+  const fragments = {
+    trace_id: "tr_cite",
+    query_class: "retrieve",
+    abstain: false,
+    degraded: [],
+    results: [fragment],
+    timings_ms: {},
+  };
+  const answerPayload = {
+    text: "Odpowiedź na podstawie dokumentu [1].",
+    abstain: false,
+    sources: [
+      {
+        citation: 1,
+        chunk_id: "chk-1",
+        doc_id: "doc-1",
+        title: "Mock",
+        page: 2,
+      },
+    ],
+  };
+  const sseBody = [
+    "event: fragments",
+    `data: ${JSON.stringify(fragments)}`,
+    "",
+    "event: answer",
+    `data: ${JSON.stringify(answerPayload)}`,
+    "",
+    "event: done",
+    'data: {"trace_id":"tr_cite"}',
+    "",
+    "",
+  ].join("\n");
+
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/answer" && init?.method === "POST") {
+        return Promise.resolve(
+          new Response(sseBody, {
+            headers: { "Content-Type": "text/event-stream" },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  await goToAnswer();
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", {
+      name: /Odpowiedz/i,
+    }),
+  );
+  await screen.findByText(/dokumentu/);
+  const cite = screen.getByRole("button", { name: /Źródło \[1\]/ });
+  fireEvent.click(cite);
+  expect(document.getElementById("answer-source-1")).toBeTruthy();
+  expect(screen.getByText("Fragment do cytatu.")).toBeTruthy();
+});
+
 it("shows answer error panel on 503", async () => {
   vi.stubGlobal(
     "fetch",

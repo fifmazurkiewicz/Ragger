@@ -76,11 +76,21 @@ export type StageEvent = {
   candidates: number;
 };
 
-/** Ramka `answer` ze stubu API-02 (`POST /v1/answer`). */
+export type AnswerSource = {
+  citation: number;
+  chunk_id: string;
+  doc_id: string;
+  title: string;
+  page: number;
+};
+
+/** Ramka `answer` z API-02 (`POST /v1/answer`). */
 export type AnswerPayload = {
   text: string;
   abstain: boolean;
   stub?: boolean;
+  sources?: AnswerSource[];
+  degraded?: Array<"answer_unavailable" | "answer_invalid">;
 };
 
 export type AnswerStreamResult = {
