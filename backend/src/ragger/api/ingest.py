@@ -20,7 +20,7 @@ from ragger.api.errors import ErrorBody, api_error
 from ragger.api.job_view import job_status_for_api
 from ragger.app_state import AppState
 from ragger.contracts.chunks import Chunk
-from ragger.contracts.ingest import JobStatus
+from ragger.contracts.ingest import Document, JobStatus
 from ragger.db.store import LOCAL_OWNER, utc_now
 from ragger.ingest.trash import purge_document, restore_document, soft_delete_document
 from ragger.storage import (
@@ -77,6 +77,27 @@ class TrashDocumentResponse(BaseModel):
     deleted_at: str
 
 
+class DocumentSummary(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    document: Document
+    ingest_status: str | None
+    job_id: UUID | None
+
+
+class DocumentListResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[DocumentSummary]
+
+
+def _document_summary(state: AppState, doc: Document) -> DocumentSummary:
+    job = state.store.latest_job_for_doc(doc.doc_id)
+    return DocumentSummary(
+        document=doc,
+        ingest_status=None if job is None else job.status,
+        job_id=None if job is None else job.job_id,
+    )
+
+
 def _basename(name: str) -> str:
     return name.replace("\\", "/").split("/")[-1]
 
@@ -90,6 +111,26 @@ async def _read_upload(file: UploadFile) -> tuple[str, bytes]:
     raw_name = file.filename or "upload.pdf"
     body = await file.read()
     return _basename(raw_name), body
+
+
+@router.get("/documents")
+def list_documents(
+    state: Annotated[AppState, Depends(app_state)],
+    include_deleted: Annotated[bool, Query()] = False,
+) -> DocumentListResponse:
+    docs = state.store.list_documents(LOCAL_OWNER, include_deleted=include_deleted)
+    return DocumentListResponse(items=[_document_summary(state, doc) for doc in docs])
+
+
+@router.get("/documents/{doc_id}")
+def get_document(
+    doc_id: UUID,
+    state: Annotated[AppState, Depends(app_state)],
+) -> DocumentSummary:
+    doc = state.store.get_document(doc_id, LOCAL_OWNER)
+    if doc is None:
+        raise api_error(404, "not_found", "document not found")
+    return _document_summary(state, doc)
 
 
 @router.post("/documents", status_code=202)
