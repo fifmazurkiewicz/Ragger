@@ -2,5 +2,5 @@
   "collection_name": "ragger_chunks_v1",
   "vectors": {"dense": {"size": 1024, "distance": "Cosine"}},
   "sparse_vectors": {"sparse": {"modifier": "idf"}},
-  "payload_indexes": {"doc_id": "keyword", "owner_id": "keyword", "group_ids": "keyword", "content_hash": "keyword", "page": "integer"}
+  "payload_indexes": {"doc_id": "keyword", "owner_id": "keyword", "group_ids": "keyword", "content_hash": "keyword", "page": "integer", "searchable": "bool"}
 }

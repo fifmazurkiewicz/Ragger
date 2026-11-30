@@ -201,13 +201,14 @@ def test_provision_and_upsert_visibility(server_url):
                 "group_ids": "keyword",
                 "content_hash": "keyword",
                 "page": "integer",
+                "searchable": "bool",
             }
             await index.index_chunks([])
             await index.index_chunks([c])
             await index.index_chunks([c])
             assert (await client.count(name, exact=True)).count == 1
             (point,) = await client.retrieve(name, [str(c.chunk_id)], with_vectors=True)
-            assert point.payload == c.model_dump(mode="json")
+            assert point.payload == {**c.model_dump(mode="json"), "searchable": True}
             assert set(point.vector) == {"dense", "sparse"}
             updated = c.model_copy(
                 update={
@@ -379,7 +380,8 @@ def test_other_owner_cannot_replace_existing_chunk(server_url):
                 vector=vectors().dense,
                 using="dense",
             )
-            assert [p.payload for p in hits] == [original.model_dump(mode="json")]
+            expected_payload = {**original.model_dump(mode="json"), "searchable": True}
+            assert [p.payload for p in hits] == [expected_payload]
             assert (
                 await index.query(
                     principal=Principal(owner_id="mallory", group_ids=()),
