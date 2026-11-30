@@ -15,6 +15,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (5, "ingest_cancel.sql"),
     (6, "ingest_trash.sql"),
     (7, "records.sql"),
+    (8, "conversations.sql"),
 )
 
 

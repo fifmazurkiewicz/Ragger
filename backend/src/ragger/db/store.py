@@ -8,13 +8,15 @@ import threading
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
+from ragger.contracts.conversations import ConversationSummary, ConversationTurn
 from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
 from ragger.db.migrations import migrate
 
 LOCAL_OWNER = "local"
 TRASH_RETENTION_DAYS = 30
+NEW_CONVERSATION_TITLE = "Nowa rozmowa"
 
 
 def utc_now() -> datetime:
@@ -25,6 +27,11 @@ def _iso(dt: datetime) -> str:
     if dt.tzinfo is None or dt.utcoffset() != UTC.utcoffset(dt):
         raise ValueError("timestamps must be UTC")
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _iso_us() -> str:
+    """UTC with microseconds: conversations are ordered by last activity."""
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
 
 
 def _parse_iso(value: str) -> datetime:
@@ -318,6 +325,158 @@ class IngestStore:
             )
 
         self._run_tx(work)
+
+    # --- API-09: conversations (always scoped by owner_key) -------------------------
+
+    def create_conversation(self, owner_key: str, title: str) -> UUID:
+        conversation_id = uuid4()
+        now = _iso_us()
+
+        def work() -> None:
+            self._conn.execute(
+                "INSERT INTO conversations "
+                "(conversation_id, owner_key, title, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (str(conversation_id), owner_key, title, now, now),
+            )
+
+        self._run_tx(work)
+        return conversation_id
+
+    def _summary(self, row: sqlite3.Row) -> ConversationSummary:
+        return ConversationSummary(
+            conversation_id=UUID(row["conversation_id"]),
+            title=str(row["title"]),
+            created_at=_parse_iso(str(row["created_at"])),
+            updated_at=_parse_iso(str(row["updated_at"])),
+            turns=int(row["turns"]),
+        )
+
+    def list_conversations(
+        self, owner_key: str, limit: int = 100
+    ) -> list[ConversationSummary]:
+        rows = self._conn.execute(
+            """
+            SELECT c.*, (SELECT COUNT(*) FROM conversation_turns t
+                         WHERE t.conversation_id = c.conversation_id) AS turns
+            FROM conversations c WHERE c.owner_key = ?
+            ORDER BY c.updated_at DESC, c.conversation_id LIMIT ?
+            """,
+            (owner_key, limit),
+        ).fetchall()
+        return [self._summary(r) for r in rows]
+
+    def get_conversation(
+        self, owner_key: str, conversation_id: UUID
+    ) -> tuple[ConversationSummary, list[ConversationTurn]] | None:
+        row = self._conn.execute(
+            """
+            SELECT c.*, (SELECT COUNT(*) FROM conversation_turns t
+                         WHERE t.conversation_id = c.conversation_id) AS turns
+            FROM conversations c WHERE c.conversation_id = ? AND c.owner_key = ?
+            """,
+            (str(conversation_id), owner_key),
+        ).fetchone()
+        if row is None:
+            return None
+        turns = self._conn.execute(
+            "SELECT * FROM conversation_turns WHERE conversation_id = ? ORDER BY seq",
+            (str(conversation_id),),
+        ).fetchall()
+        return self._summary(row), [
+            ConversationTurn(
+                seq=int(t["seq"]),
+                question=str(t["question"]),
+                answer=str(t["answer"]),
+                abstain=bool(t["abstain"]),
+                trace_id=None if t["trace_id"] is None else str(t["trace_id"]),
+                created_at=_parse_iso(str(t["created_at"])),
+            )
+            for t in turns
+        ]
+
+    def conversation_messages(
+        self, owner_key: str, conversation_id: UUID, limit: int = 5
+    ) -> list[tuple[str, str]] | None:
+        """Last `limit` messages as (role, content), oldest first; None if not owned."""
+        found = self.get_conversation(owner_key, conversation_id)
+        if found is None:
+            return None
+        messages: list[tuple[str, str]] = []
+        for turn in found[1]:
+            messages.append(("user", turn.question))
+            messages.append(("assistant", turn.answer))
+        return messages[-limit:]
+
+    def add_turn(
+        self,
+        owner_key: str,
+        conversation_id: UUID,
+        *,
+        question: str,
+        answer: str,
+        abstain: bool,
+        trace_id: str | None,
+    ) -> bool:
+        stored = False
+
+        def work() -> None:
+            nonlocal stored
+            row = self._conn.execute(
+                "SELECT title FROM conversations "
+                "WHERE conversation_id = ? AND owner_key = ?",
+                (str(conversation_id), owner_key),
+            ).fetchone()
+            if row is None:
+                return
+            seq = int(
+                self._conn.execute(
+                    "SELECT COALESCE(MAX(seq), 0) + 1 FROM conversation_turns "
+                    "WHERE conversation_id = ?",
+                    (str(conversation_id),),
+                ).fetchone()[0]
+            )
+            now = _iso_us()
+            self._conn.execute(
+                "INSERT INTO conversation_turns "
+                "(conversation_id, seq, question, answer, abstain, trace_id, "
+                "created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (
+                    str(conversation_id),
+                    seq,
+                    question,
+                    answer,
+                    int(abstain),
+                    trace_id,
+                    now,
+                ),
+            )
+            title = row["title"]
+            if seq == 1 and title == NEW_CONVERSATION_TITLE:
+                title = question.strip()[:80] or NEW_CONVERSATION_TITLE
+            self._conn.execute(
+                "UPDATE conversations SET updated_at = ?, title = ? "
+                "WHERE conversation_id = ?",
+                (now, title, str(conversation_id)),
+            )
+            stored = True
+
+        self._run_tx(work)
+        return stored
+
+    def delete_conversation(self, owner_key: str, conversation_id: UUID) -> bool:
+        deleted = False
+
+        def work() -> None:
+            nonlocal deleted
+            cur = self._conn.execute(
+                "DELETE FROM conversations WHERE conversation_id = ? AND owner_key = ?",
+                (str(conversation_id), owner_key),
+            )
+            deleted = cur.rowcount == 1
+
+        self._run_tx(work)
+        return deleted
 
     def document_ids(self) -> list[UUID]:
         rows = self._conn.execute("SELECT doc_id FROM documents ORDER BY doc_id")
