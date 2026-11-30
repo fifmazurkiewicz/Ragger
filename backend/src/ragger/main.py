@@ -16,12 +16,11 @@ from ragger.answer_llm import OpenRouterAnswer
 from ragger.api.admin import router as admin_router
 from ragger.api.admin_login import router as admin_login_router
 from ragger.api.ingest import router as ingest_router
-from ragger.api.records import router as records_router
-from ragger.api.records import router as records_router
 from ragger.api.ingest import (
     starlette_http_exception_handler,
     validation_exception_handler,
 )
+from ragger.api.records import router as records_router
 from ragger.app_state import build_state
 from ragger.auth.keys import ApiKeyService
 from ragger.bm25 import PolishBM25
