@@ -7,6 +7,7 @@ export function IngestFeature({
   uploadError,
   uploadRows,
   uploadBatchId,
+  uploadIdempotencyReplayed,
   activeDocId,
   onUpload,
   onSelectDocument,
@@ -17,6 +18,7 @@ export function IngestFeature({
   uploadError: string | null;
   uploadRows: UploadRow[];
   uploadBatchId: string | null;
+  uploadIdempotencyReplayed: boolean;
   activeDocId: string | null;
   onUpload: (files: FileList | null) => void;
   onSelectDocument: (docId: string) => void;
@@ -65,6 +67,15 @@ export function IngestFeature({
         <p className="mt-3 text-xs text-slate-600" role="status">
           <span className="text-slate-500">batch_id </span>
           <code className="font-mono text-slate-800">{uploadBatchId}</code>
+          {uploadIdempotencyReplayed ? (
+            <>
+              {" "}
+              ·{" "}
+              <span className="text-amber-800">
+                Idempotency-Replayed: wynik z pamięci klucza (bez nowych jobów)
+              </span>
+            </>
+          ) : null}
         </p>
       ) : null}
       {uploadRows.length > 0 ? (

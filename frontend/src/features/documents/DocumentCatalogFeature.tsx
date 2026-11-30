@@ -1,6 +1,7 @@
 import type { DocumentSummary } from "../../api/types";
 import {
   catalogIngestLabel,
+  formatCatalogChunkCount,
   formatCatalogDate,
   catalogRowKey,
 } from "./catalogLabels";
@@ -20,6 +21,7 @@ export function DocumentCatalogFeature({
   onTrash,
   onRestore,
   onPurge,
+  catalogChunkCounts,
 }: {
   view: CatalogView;
   onViewChange: (view: CatalogView) => void;
@@ -28,6 +30,7 @@ export function DocumentCatalogFeature({
   error: string | null;
   activeDocId: string | null;
   busyDocId: string | null;
+  catalogChunkCounts: Record<string, number | null | undefined>;
   onRefresh: () => void;
   onSelect: (docId: string) => void;
   onTrash: (docId: string, title: string) => void;
@@ -132,6 +135,11 @@ export function DocumentCatalogFeature({
                 <th scope="col" className="py-2 pr-4 font-medium">
                   Status ingestu
                 </th>
+                {!tabTrash ? (
+                  <th scope="col" className="py-2 pr-4 font-medium">
+                    Chunki
+                  </th>
+                ) : null}
                 <th scope="col" className="py-2 pr-4 font-medium">
                   {tabTrash ? "Usunięto" : "Utworzono"}
                 </th>
@@ -159,6 +167,15 @@ export function DocumentCatalogFeature({
                     <td className="py-3 pr-4">
                       {catalogIngestLabel(row.ingest_status)}
                     </td>
+                    {!tabTrash ? (
+                      <td className="py-3 pr-4 text-slate-600 tabular-nums">
+                        {row.ingest_status === "completed"
+                          ? formatCatalogChunkCount(
+                              catalogChunkCounts[doc.doc_id],
+                            )
+                          : "—"}
+                      </td>
+                    ) : null}
                     <td className="py-3 pr-4 text-slate-600">
                       {tabTrash && doc.deleted_at
                         ? formatCatalogDate(doc.deleted_at)
