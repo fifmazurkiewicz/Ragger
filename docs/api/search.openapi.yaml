@@ -696,6 +696,13 @@ components:
           format: date-time
           title: Created At
           type: string
+        deleted_at:
+          anyOf:
+          - format: date-time
+            type: string
+          - type: 'null'
+          default: null
+          title: Deleted At
       required:
       - doc_id
       - filename

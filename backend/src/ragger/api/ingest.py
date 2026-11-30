@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, ConfigDict
 from starlette.exceptions import HTTPException as StarletteHTTPException
-from starlette.responses import JSONResponse, StreamingResponse
+from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from ragger.api.deps import app_state
 from ragger.api.errors import ErrorBody, api_error
@@ -22,6 +22,7 @@ from ragger.app_state import AppState
 from ragger.contracts.chunks import Chunk
 from ragger.contracts.ingest import JobStatus
 from ragger.db.store import LOCAL_OWNER, utc_now
+from ragger.ingest.trash import purge_document, restore_document, soft_delete_document
 from ragger.storage import (
     remove_pdf,
     sha256_bytes,
@@ -68,6 +69,12 @@ class ChunkListResponse(BaseModel):
     doc_id: UUID
     items: list[Chunk]
     next_offset: int | None
+
+
+class TrashDocumentResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doc_id: UUID
+    deleted_at: str
 
 
 def _basename(name: str) -> str:
@@ -223,6 +230,51 @@ async def job_events(
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
 
+@router.delete(
+    "/documents/{doc_id}",
+    response_model=None,
+    responses={
+        200: {"model": TrashDocumentResponse},
+        204: {"description": "purged"},
+    },
+)
+async def delete_document(
+    doc_id: UUID,
+    state: Annotated[AppState, Depends(app_state)],
+    purge: Annotated[bool, Query()] = False,
+):
+    if purge:
+        try:
+            await purge_document(state, doc_id)
+        except LookupError:
+            raise api_error(404, "not_found", "document not found") from None
+        return Response(status_code=204)
+    try:
+        await soft_delete_document(state, doc_id)
+    except LookupError:
+        raise api_error(404, "not_found", "document not found") from None
+    except ValueError:
+        raise api_error(409, "document_in_trash", "document already in trash") from None
+    deleted = state.store.document_deleted_at(doc_id, LOCAL_OWNER)
+    if deleted is None:
+        raise api_error(500, "error", "trash state inconsistent")
+    return TrashDocumentResponse(doc_id=doc_id, deleted_at=deleted.isoformat().replace("+00:00", "Z"))
+
+
+@router.post("/documents/{doc_id}/restore")
+async def restore_trashed_document(
+    doc_id: UUID,
+    state: Annotated[AppState, Depends(app_state)],
+) -> JSONResponse:
+    try:
+        await restore_document(state, doc_id)
+    except LookupError:
+        raise api_error(404, "not_found", "document not found") from None
+    except ValueError:
+        raise api_error(409, "document_not_in_trash", "document is not in trash") from None
+    return JSONResponse(status_code=200, content={"doc_id": str(doc_id), "restored": True})
+
+
 @router.get("/documents/{doc_id}/chunks")
 def list_document_chunks(
     doc_id: UUID,
@@ -232,6 +284,8 @@ def list_document_chunks(
 ) -> ChunkListResponse:
     if not state.store.document_owned_by(doc_id, LOCAL_OWNER):
         raise api_error(404, "not_found", "document not found")
+    if state.store.document_deleted_at(doc_id, LOCAL_OWNER) is not None:
+        raise api_error(409, "document_in_trash", "document is in trash")
     job = state.store.latest_job_for_doc(doc_id)
     if job is None:
         raise api_error(404, "not_found", "document not found")

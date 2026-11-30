@@ -86,6 +86,7 @@ class Document(BaseModel):
     group_ids: list[str]
     storage_key: str = Field(min_length=1)
     created_at: datetime
+    deleted_at: datetime | None = None
 
     @model_validator(mode="after")
     def consistent(self) -> Self:

@@ -85,14 +85,13 @@ def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Fil
     required.append(
         m.FieldCondition(key="group_ids", values_count=m.ValuesCount(gte=0))
     )
-    return m.Filter(
-        must=required,
-        must_not=[
-            m.IsNullCondition(is_null=m.PayloadField(key="owner_id")),
-            m.IsEmptyCondition(is_empty=m.PayloadField(key="owner_id")),
-            m.IsNullCondition(is_null=m.PayloadField(key="group_ids")),
-        ],
-    )
+    must_not = [
+        m.IsNullCondition(is_null=m.PayloadField(key="owner_id")),
+        m.IsEmptyCondition(is_empty=m.PayloadField(key="owner_id")),
+        m.IsNullCondition(is_null=m.PayloadField(key="group_ids")),
+        m.FieldCondition(key="searchable", match=m.MatchValue(value=False)),
+    ]
+    return m.Filter(must=required, must_not=must_not)
 
 
 class ChunkVectors(BaseModel):
@@ -250,7 +249,7 @@ class QdrantIndex:
         points = [
             m.PointStruct(
                 id=str(c.chunk_id),
-                payload=c.model_dump(mode="json"),
+                payload={**c.model_dump(mode="json"), "searchable": True},
                 vector={
                     "dense": vectors[c.chunk_id].dense,
                     "sparse": vectors[c.chunk_id].sparse,
@@ -299,6 +298,47 @@ class QdrantIndex:
                             )
                         ]
                     ),
+                    wait=True,
+                )
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+        if result.status != m.UpdateStatus.COMPLETED:
+            raise IndexingError("index_unavailable")
+
+    async def set_document_searchable(self, doc_id: UUID, *, searchable: bool) -> None:
+        doc_filter = m.Filter(
+            must=[
+                m.FieldCondition(
+                    key="doc_id", match=m.MatchValue(value=str(doc_id))
+                )
+            ]
+        )
+        async with self._write_lock:
+            try:
+                result = await self._client.set_payload(
+                    self.collection_name,
+                    {"searchable": searchable},
+                    points=doc_filter,
+                    wait=True,
+                )
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+        if result.status != m.UpdateStatus.COMPLETED:
+            raise IndexingError("index_unavailable")
+
+    async def delete_document_chunks(self, doc_id: UUID) -> None:
+        doc_filter = m.Filter(
+            must=[
+                m.FieldCondition(
+                    key="doc_id", match=m.MatchValue(value=str(doc_id))
+                )
+            ]
+        )
+        async with self._write_lock:
+            try:
+                result = await self._client.delete(
+                    self.collection_name,
+                    points_selector=m.FilterSelector(filter=doc_filter),
                     wait=True,
                 )
             except Exception:

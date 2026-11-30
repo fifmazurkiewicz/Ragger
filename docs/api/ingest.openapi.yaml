@@ -150,6 +150,65 @@ paths:
                 '
         '404': *id002
         '422': *id002
+  /v1/documents/{doc_id}:
+    delete:
+      operationId: deleteDocument
+      description: Bez purge — kosz (deleted_at, searchable=false w indeksie). purge=true
+        usuwa plik, metadane i chunki (204).
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema: *id001
+      - name: purge
+        in: query
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: W koszu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - doc_id
+                - deleted_at
+                properties:
+                  doc_id: *id001
+                  deleted_at:
+                    type: string
+        '204':
+          description: Trwale usunięto
+        '404': *id002
+        '409': *id002
+  /v1/documents/{doc_id}/restore:
+    post:
+      operationId: restoreDocument
+      description: Przywraca z kosza bez ponownego ingestu (searchable=true).
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - doc_id
+                - restored
+                properties:
+                  doc_id: *id001
+                  restored:
+                    type: boolean
+                    const: true
+        '404': *id002
+        '409': *id002
   /v1/documents/{doc_id}/chunks:
     get:
       operationId: listChunks
