@@ -5,7 +5,7 @@ import logging
 import math
 from collections.abc import AsyncIterator, Callable, Coroutine
 from time import perf_counter
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
@@ -174,7 +174,9 @@ async def search_events(
                     ),
                 )
             )
-        degraded = list(retrieval.degraded)
+        degraded: list[Literal["embedding_unavailable", "drex_skipped"]] = []
+        if "embedding_unavailable" in retrieval.degraded:
+            degraded.append("embedding_unavailable")
         if drex_result.skipped and drex is not None:
             degraded.append("drex_skipped")
         trace_payload = None

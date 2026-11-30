@@ -99,9 +99,12 @@ class OpenRouterDrexNoul:
             if not isinstance(entry, dict):
                 raise DrexUnavailable("drex_skipped")
             raw = entry.get("noul")
-            if type(raw) not in (int, float) or not math.isfinite(raw):
+            if not isinstance(raw, (int, float)):
                 raise DrexUnavailable("drex_skipped")
-            scores[key] = float(raw)
+            p_yes = float(raw)
+            if not math.isfinite(p_yes):
+                raise DrexUnavailable("drex_skipped")
+            scores[key] = p_yes
         return scores
 
 
