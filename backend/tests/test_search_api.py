@@ -100,8 +100,12 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                         str(own.chunk_id),
                         str(shared.chunk_id),
                     }
-                    if not degraded:
+                    if degraded:
+                        assert debug["trace"]["drex_skipped"] is True
+                        assert debug["trace"].get("drex") is None
+                    else:
                         assert debug["trace"]["drex"] is not None
+                        assert debug["trace"].get("drex_skipped") is not True
                         assert all(
                             p["p_yes"] is not None for p in debug["trace"]["drex"]
                         )

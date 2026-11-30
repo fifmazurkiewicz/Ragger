@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import math
 from collections.abc import Sequence
@@ -21,6 +22,7 @@ MODEL = "nace-ai/drex-max"
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 P_YES_THRESHOLD = 0.75
 MAX_CANDIDATES = 30
+DREX_BUDGET_MS = 900.0
 
 _NOUL_CRITERIA = {
     "true": "Fragment zawiera treść potrzebną do odpowiedzi na pytanie.",
@@ -166,7 +168,19 @@ async def filter_with_drex(
             elapsed_ms=0.0,
         )
     try:
-        scores = await drex.score_candidates(query, fused)
+        scores = await asyncio.wait_for(
+            drex.score_candidates(query, fused),
+            timeout=DREX_BUDGET_MS / 1000,
+        )
+    except TimeoutError:
+        elapsed = (perf_counter() - start) * 1000
+        return DrexFilterResult(
+            survivors=tuple(fused),
+            rejected=(),
+            scores={},
+            skipped=True,
+            elapsed_ms=elapsed,
+        )
     except DrexUnavailable:
         elapsed = (perf_counter() - start) * 1000
         return DrexFilterResult(

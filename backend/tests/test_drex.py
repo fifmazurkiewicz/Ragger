@@ -97,6 +97,31 @@ def test_filter_skips_without_api_key():
     asyncio.run(run())
 
 
+def test_filter_budget_timeout_falls_back(monkeypatch):
+    import asyncio
+    import time
+
+    async def slow_handle(_request):
+        await asyncio.sleep(0.05)
+        return httpx.Response(200, json={"answers": {}})
+
+    async def run():
+        monkeypatch.setattr("ragger.drex.DREX_BUDGET_MS", 10.0)
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(slow_handle)
+        ) as client:
+            drex = OpenRouterDrexNoul(client, "fake", timeout=30)
+            fused = [candidate("x")]
+            started = time.perf_counter()
+            result = await filter_with_drex(drex, "q", fused)
+            assert result.skipped
+            assert len(result.survivors) == 1
+            assert result.scores == {}
+            assert (time.perf_counter() - started) < 0.2
+
+    asyncio.run(run())
+
+
 def test_filter_http_failure_falls_back():
     def handle(_request):
         return httpx.Response(503)
