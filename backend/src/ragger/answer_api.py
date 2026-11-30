@@ -3,7 +3,7 @@
 import json
 import logging
 from collections.abc import AsyncIterator
-from typing import Self
+from typing import Any, Self
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Request, Response
@@ -11,13 +11,30 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import model_validator
 
 from ragger.answer_llm import AnswerPayload
-from ragger.contracts.search import Error, Fragment, HistoryTurn, SearchRequest
+from ragger.contracts.search import (
+    Error,
+    Fragment,
+    HistoryTurn,
+    SearchRequest,
+    SearchResponse,
+)
 from ragger.qdrant import Principal
+from ragger.router import rule_class
 from ragger.search_api import PrincipalDep, SearchRoute, failure, search
 
 router = APIRouter(prefix="/v1", tags=["answer"], route_class=SearchRoute)
 LOGGER = logging.getLogger(__name__)
 HISTORY_CONTENT_MAX = 4000
+GATE_MESSAGES = {
+    "clarify": (
+        "W czym mogę pomóc? Zadaj pytanie dotyczące dokumentów, "
+        "na przykład o opłaty, warunki lub procedury."
+    ),
+    "refuse": (
+        "Pomagam w pytaniach o treść dokumentów. "
+        "Zadaj pytanie dotyczące dokumentów, a postaram się odpowiedzieć."
+    ),
+}
 
 
 def conversation_owner_key(principal: Principal) -> str:
@@ -71,6 +88,11 @@ async def answer(
     search_body = SearchRequest(
         query=body.query, scope=body.scope, top_k=body.top_k, history=history
     )
+    gated = await _gate(request, body.query, has_history=bool(history))
+    if gated is not None:
+        return _gated_response(
+            gated, body, store=store, owner_key=owner_key, trace_id=uuid4().hex
+        )
     # Reuse the complete authenticated/scoped search path, including safe failures.
     retrieval = await search(
         search_body, request, principal, accept="application/json", debug=False
@@ -104,6 +126,67 @@ async def answer(
             except Exception:
                 # Never log the conversation content; the answer is still delivered.
                 LOGGER.warning("conversation turn not persisted")
+        yield f"event: answer\ndata: {result.model_dump_json()}\n\n"
+        yield f"event: done\ndata: {json.dumps({'trace_id': trace_id})}\n\n"
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={
+            "X-Trace-Id": trace_id,
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+async def _gate(request: Request, query: str, *, has_history: bool) -> str | None:
+    """RT-02: `clarify` / `refuse` skip retrieval; `retrieve` / `decompose` (MVP: the
+    same) go on. A follow-up has no standalone meaning, so with history only the
+    unmistakable rules apply and the paid classifier is not consulted."""
+    router = getattr(request.app.state, "query_router", None)
+    if has_history or router is None:
+        label = rule_class(query)
+    else:
+        label = (await router.classify(query)).label
+    return label if label in GATE_MESSAGES else None
+
+
+def _gated_response(
+    label: str,
+    body: AnswerRequest,
+    *,
+    store: Any,
+    owner_key: str,
+    trace_id: str,
+) -> Response:
+    message = GATE_MESSAGES[label]
+    fragments = SearchResponse(
+        trace_id=trace_id,
+        query_class=label,  # type: ignore[arg-type]
+        message=message,
+        abstain=True,
+        degraded=[],
+        results=[],
+        timings_ms={},
+    )
+    result = AnswerPayload(text=message)
+    if body.conversation_id is not None:
+        try:
+            store.add_turn(
+                owner_key,
+                body.conversation_id,
+                question=body.query,
+                answer=message,
+                abstain=True,
+                trace_id=trace_id,
+            )
+        except Exception:
+            LOGGER.warning("conversation turn not persisted")
+
+    async def stream() -> AsyncIterator[str]:
+        gate = fragments.model_dump_json(exclude_none=True)
+        yield f"event: fragments\ndata: {gate}\n\n"
         yield f"event: answer\ndata: {result.model_dump_json()}\n\n"
         yield f"event: done\ndata: {json.dumps({'trace_id': trace_id})}\n\n"
 

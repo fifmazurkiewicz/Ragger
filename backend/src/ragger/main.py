@@ -35,6 +35,7 @@ from ragger.logging_safety import install_log_redaction
 from ragger.prompt_loader import PromptLoader
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.rerank import CohereRerank
+from ragger.router import DrexRouter
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
 
@@ -89,6 +90,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.query_rewriter = OpenRouterQueryRewriter(
             http, api_key, prompt_loader=prompt_loader
         )
+        app.state.query_router = DrexRouter(http, api_key)
         app.state.embeddings = search.embeddings if search else None
         app.state.index = indexer
         app.state.index_ready = index_ready
