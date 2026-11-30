@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
-from ragger.contracts.ingest import JobStatus
+from ragger.contracts.ingest import IngestJobTrace, JobStatus
 from ragger.db.migrations import migrate
 
 LOCAL_OWNER = "local"
@@ -214,22 +214,37 @@ class IngestStore:
         status: str,
         chunks_count: int | None = None,
         error_code: str | None = None,
+        trace: IngestJobTrace | None = None,
+        touch_trace: bool = False,
     ) -> JobStatus | None:
         updated_at = _iso(utc_now())
         current = self.get_job(job_id)
         if current is None:
             return None
         count = current.chunks_count if chunks_count is None else chunks_count
+        trace_json = json.dumps(trace.model_dump()) if touch_trace and trace else None
+        use_trace = touch_trace
 
         def work() -> None:
-            self._conn.execute(
-                """
-                UPDATE ingest_jobs
-                SET status = ?, chunks_count = ?, error_code = ?, updated_at = ?
-                WHERE job_id = ?
-                """,
-                (status, count, error_code, updated_at, str(job_id)),
-            )
+            if use_trace:
+                self._conn.execute(
+                    """
+                    UPDATE ingest_jobs
+                    SET status = ?, chunks_count = ?, error_code = ?, updated_at = ?,
+                        trace = ?
+                    WHERE job_id = ?
+                    """,
+                    (status, count, error_code, updated_at, trace_json, str(job_id)),
+                )
+            else:
+                self._conn.execute(
+                    """
+                    UPDATE ingest_jobs
+                    SET status = ?, chunks_count = ?, error_code = ?, updated_at = ?
+                    WHERE job_id = ?
+                    """,
+                    (status, count, error_code, updated_at, str(job_id)),
+                )
 
         self._run_tx(work)
         return self.get_job(job_id)
@@ -245,6 +260,8 @@ class IngestStore:
 
 
 def _row_to_status(row: sqlite3.Row) -> JobStatus:
+    raw_trace = row["trace"] if "trace" in row.keys() else None
+    trace = IngestJobTrace.model_validate(json.loads(raw_trace)) if raw_trace else None
     return JobStatus(
         job_id=UUID(row["job_id"]),
         batch_id=UUID(row["batch_id"]),
@@ -254,4 +271,5 @@ def _row_to_status(row: sqlite3.Row) -> JobStatus:
         error_code=row["error_code"],
         created_at=_parse_iso(row["created_at"]),
         updated_at=_parse_iso(row["updated_at"]),
+        trace=trace,
     )

@@ -122,7 +122,8 @@ z search przez względne $ref. R0 security=[]; opisuje serwerowego principala.
   wysyłany raz na połączenie, potem EOF. Ponowne połączenie zwraca aktualny
   snapshot (nie replay); brak Last-Event-ID. Heartbeat to komentarz SSE.
   Każdy snapshot: job_id, batch_id, doc_id, status, chunks_count, error_code,
-  created_at, updated_at; te same reguły co SQLite.
+  created_at, updated_at; opcjonalnie `trace` (ING-08: ukończone kroki parse/chunk/index
+  z duration_ms, liczbami stron/tabel/chunków, ostrzeżeniami). Te same reguły co SQLite.
 - GET /v1/documents/{doc_id}/chunks: 200 {doc_id, items: Chunk[], next_offset}.
   offset>=0 default 0, limit 1..200 default 100. Kolejność page, chunk_id.
   next_offset=null na końcu. Przed completed: 409 document_not_ready;

@@ -135,13 +135,35 @@ def test_job_failure_and_security_allowlist():
 def test_openapi_models_references_and_upload():
     import yaml
 
-    from ragger.contracts.ingest import Document
+    from ragger.contracts.ingest import (
+        Document,
+        IngestJobTrace,
+        IngestStepMetrics,
+        IngestStepRecord,
+    )
 
     search = yaml.safe_load((ROOT / "docs/api/search.openapi.yaml").read_text())
     ingest = yaml.safe_load((ROOT / "docs/api/ingest.openapi.yaml").read_text())
     schemas = search["components"]["schemas"]
-    for model in (Chunk, JobStatus, SecurityLog, Document):
+    ingest_ref = "#/components/schemas/{model}"
+
+    def _strip_defs(node):
+        if isinstance(node, dict):
+            return {k: _strip_defs(v) for k, v in node.items() if k != "$defs"}
+        if isinstance(node, list):
+            return [_strip_defs(child) for child in node]
+        return node
+
+    for model in (Chunk, SecurityLog, Document):
         assert schemas[model.__name__] == model.model_json_schema()
+    for model in (
+        IngestStepMetrics,
+        IngestStepRecord,
+        IngestJobTrace,
+        JobStatus,
+    ):
+        expected = model.model_json_schema(ref_template=ingest_ref)
+        assert _strip_defs(schemas[model.__name__]) == _strip_defs(expected)
 
     def resolve(value, current):
         if isinstance(value, dict):

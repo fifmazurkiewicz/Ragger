@@ -4,15 +4,22 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 from uuid import UUID
 
 from ragger.contracts.index import ChunkIndexer, IndexingError
-from ragger.contracts.ingest import JobStatus
+from ragger.contracts.ingest import (
+    IngestJobTrace,
+    IngestStepMetrics,
+    IngestStepRecord,
+    JobStatus,
+)
 from ragger.ingest import ingest_pdf, structural_chunks
 from ragger.ingest.chunking import ChunkingError
 from ragger.ingest.docling import IngestPdfResult
+from ragger.ingest.trace import page_text_warnings
 
 if TYPE_CHECKING:
     from ragger.config import Settings
@@ -77,6 +84,7 @@ class IngestWorker:
                 self._queue.task_done()
 
     async def _process(self, job_id: UUID) -> None:
+        trace = IngestJobTrace()
         path = self._store.job_doc_path(job_id, self._settings.ragger_data_dir)
         if path is None or not path.is_file():
             status = self._store.update_job(
@@ -86,10 +94,11 @@ class IngestWorker:
                 await self._hub.publish(status)
             return
 
-        job = await self._advance(job_id, "parsing")
+        job = await self._advance(job_id, "parsing", trace=trace)
         if job is None:
             return
 
+        parse_started = time.perf_counter()
         try:
             ingested: IngestPdfResult = await asyncio.to_thread(
                 self._ingest, path, ocr=False
@@ -108,15 +117,28 @@ class IngestWorker:
                 code = "invalid_pdf"
             else:
                 code = "parse_failed"
-            status = self._store.update_job(job_id, status="failed", error_code=code)
+            status = self._fail(job_id, code, trace=trace)
             if status is not None:
                 await self._hub.publish(status)
             return
 
-        job = await self._advance(job_id, "chunking")
+        trace.steps.append(
+            IngestStepRecord(
+                stage="parsing",
+                duration_ms=_elapsed_ms(parse_started),
+                metrics=IngestStepMetrics(
+                    pages=len(ingested.pages),
+                    tables=len(ingested.tables),
+                ),
+                warnings=list(page_text_warnings(ingested.pages)),
+            )
+        )
+
+        job = await self._advance(job_id, "chunking", trace=trace)
         if job is None:
             return
 
+        chunk_started = time.perf_counter()
         title = self._store.document_title(job.doc_id) or "PDF"
         try:
             chunks = structural_chunks(
@@ -126,38 +148,87 @@ class IngestWorker:
                 group_ids=self._store.document_groups(job.doc_id),
             )
         except ChunkingError as exc:
-            status = self._store.update_job(
-                job_id, status="failed", error_code=exc.code
-            )
+            status = self._fail(job_id, exc.code, trace=trace)
             if status is not None:
                 await self._hub.publish(status)
             return
 
-        job = await self._advance(job_id, "indexing")
+        trace.steps.append(
+            IngestStepRecord(
+                stage="chunking",
+                duration_ms=_elapsed_ms(chunk_started),
+                metrics=IngestStepMetrics(chunks=len(chunks)),
+                warnings=[],
+            )
+        )
+
+        job = await self._advance(job_id, "indexing", trace=trace)
         if job is None:
             return
 
+        index_started = time.perf_counter()
         try:
             await self._indexer.index_chunks(chunks)
         except IndexingError as exc:
-            status = self._store.update_job(
-                job_id, status="failed", error_code=exc.code
-            )
+            status = self._fail(job_id, exc.code, trace=trace)
             if status is not None:
                 await self._hub.publish(status)
             return
+
+        trace.steps.append(
+            IngestStepRecord(
+                stage="indexing",
+                duration_ms=_elapsed_ms(index_started),
+                metrics=IngestStepMetrics(chunks=len(chunks)),
+                warnings=[],
+            )
+        )
 
         status = self._store.update_job(
             job_id,
             status="completed",
             chunks_count=len(chunks),
             error_code=None,
+            trace=trace,
+            touch_trace=True,
         )
         if status is not None:
             await self._hub.publish(status)
 
-    async def _advance(self, job_id: UUID, status: str) -> JobStatus | None:
-        updated = self._store.update_job(job_id, status=status, error_code=None)
+    def _fail(
+        self, job_id: UUID, error_code: str, *, trace: IngestJobTrace
+    ) -> JobStatus | None:
+        known = (
+            "invalid_pdf",
+            "parse_failed",
+            "ingest_unavailable",
+            "index_unavailable",
+            "embedding_unavailable",
+            "interrupted",
+        )
+        code = error_code if error_code in known else "parse_failed"
+        return self._store.update_job(
+            job_id,
+            status="failed",
+            error_code=code,
+            trace=trace,
+            touch_trace=bool(trace.steps),
+        )
+
+    async def _advance(
+        self, job_id: UUID, status: str, *, trace: IngestJobTrace
+    ) -> JobStatus | None:
+        updated = self._store.update_job(
+            job_id,
+            status=status,
+            error_code=None,
+            trace=trace,
+            touch_trace=bool(trace.steps),
+        )
         if updated is not None:
             await self._hub.publish(updated)
         return updated
+
+
+def _elapsed_ms(started: float) -> int:
+    return max(0, int((time.perf_counter() - started) * 1000))
