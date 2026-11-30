@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef } from "react";
 import { IngestStatusPanel } from "./IngestStatusPanel";
+import { PdfUploadDropzone } from "./PdfUploadDropzone";
 import type { UploadRow } from "./types";
 
 export function IngestFeature({
@@ -17,16 +17,8 @@ export function IngestFeature({
   onUpload: (files: FileList | null) => void;
   onSelectDocument: (docId: string) => void;
 }) {
-  const uploadInputId = useId();
-  const uploadInputRef = useRef<HTMLInputElement>(null);
   const allRejected =
     uploadRows.length > 0 && uploadRows.every((r) => r.kind === "rejected");
-
-  useEffect(() => {
-    if (!uploadBusy && uploadInputRef.current) {
-      uploadInputRef.current.value = "";
-    }
-  }, [uploadBusy]);
 
   return (
     <section
@@ -42,24 +34,10 @@ export function IngestFeature({
         <code className="text-xs">GET /v1/jobs/&#123;id&#125;/events</code>{" "}
         (SSE).
       </p>
-      <div className="mt-4">
-        <input
-          ref={uploadInputRef}
-          id={uploadInputId}
-          type="file"
-          accept="application/pdf,.pdf"
-          multiple
-          className="peer sr-only"
-          disabled={uploadBusy}
-          onChange={(e) => onUpload(e.target.files)}
-        />
-        <label
-          htmlFor={uploadInputId}
-          className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-300 bg-slate-50 px-4 py-2 text-sm font-medium hover:bg-slate-100 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-slate-600"
-        >
-          Wybierz pliki PDF
-        </label>
-      </div>
+      <PdfUploadDropzone
+        disabled={uploadBusy}
+        onFiles={(files) => onUpload(files)}
+      />
       {uploadBusy ? (
         <p className="mt-3 text-sm text-slate-600" role="status">
           Wysyłanie…
