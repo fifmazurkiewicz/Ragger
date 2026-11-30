@@ -56,6 +56,9 @@ def test_rerank_http_order_and_top_five():
         "short",
         "shape",
         "bool",
+        "invalid_json",
+        "nonfinite",
+        "redirect",
     ],
 )
 def test_rerank_failure_preserves_order(failure):
@@ -67,6 +70,25 @@ def test_rerank_failure_preserves_order(failure):
             calls.append(request)
             if failure == "timeout":
                 raise httpx.ReadTimeout("synthetic-private-error")
+            if failure == "invalid_json":
+                return httpx.Response(200, text="not JSON")
+            if failure == "redirect":
+                return httpx.Response(302, headers={"location": "https://other.test"})
+            if failure == "nonfinite":
+                return httpx.Response(
+                    200,
+                    text=json.dumps(
+                        {
+                            "results": [
+                                {
+                                    "index": i,
+                                    "relevance_score": float("nan") if i == 0 else 0.8,
+                                }
+                                for i in range(5)
+                            ]
+                        }
+                    ),
+                )
             if failure == "http":
                 return httpx.Response(429, text="synthetic-private-error")
             rows = [{"index": i, "relevance_score": 0.8} for i in range(5)]
@@ -113,7 +135,8 @@ def test_empty_survivors_never_call_provider():
 
 @pytest.mark.parametrize("sse", [False, True])
 @pytest.mark.parametrize("key", ["", "synthetic"])
-def test_api_reranks_only_drex_survivors(sse, key):
+@pytest.mark.parametrize("top_k", [1, 30])
+def test_api_reranks_only_drex_survivors(sse, key, top_k):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from test_search_api import frames
@@ -179,7 +202,7 @@ def test_api_reranks_only_drex_survivors(sse, key):
         with TestClient(app) as api:
             response = api.post(
                 "/v1/search?debug=true",
-                json={"query": "q", "top_k": 30},
+                json={"query": "q", "top_k": top_k},
                 headers={"Accept": "text/event-stream"} if sse else {},
             )
         asyncio.run(provider.aclose())
@@ -197,7 +220,7 @@ def test_api_reranks_only_drex_survivors(sse, key):
         data = response.json()
     expected = [7, 6, 5, 4, 3] if key else [1, 2, 3, 4, 5]
     assert [r["chunk_id"] for r in data["results"]] == [
-        items[i].chunk_id for i in expected
+        items[i].chunk_id for i in expected[:top_k]
     ]
     assert data["trace"]["rerank_skipped"] is (not bool(key))
     assert data["degraded"] == ([] if key else ["rerank_skipped"])

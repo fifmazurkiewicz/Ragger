@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "Ragger — pipeline zapytania (quality-vision §1, plan R0–R2)",
+    "title": "Ragger — pipeline zapytania (IDX-06 + plan R2–R6)",
     "output": "docs/architecture/query-pipeline.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "7560198e7285901a01ae777043999803664e2753"
+      "revision": "aa0f56dea289ccc864c1f20cc7b5b4c45fcf7ff7"
     },
     "viewBox": [
       1080,
@@ -127,16 +127,16 @@
       "id": "cohere",
       "type": "cloud",
       "label": "Cohere rerank",
-      "sublabel": "rerank-5-fast · ocaleli",
+      "sublabel": "rerank-v5.0-fast · top 5",
       "stage": 3,
       "row": 0,
-      "tag": "R1",
+      "tag": "IDX-06",
       "sources": [
         {
-          "path": "docs/quality-vision.md",
-          "line": 48,
-          "end_line": 58,
-          "label": "Drex → Cohere"
+          "path": "backend/src/ragger/rerank.py",
+          "line": 1,
+          "end_line": 96,
+          "label": "Cohere i fallback"
         }
       ],
       "width": 130
@@ -303,17 +303,17 @@
       "dot": "emerald",
       "title": "R0 (walking skeleton)",
       "items": [
-        "BM25 ‖ kNN jednym zapytaniem batch do Qdrant, RRF liczone w kodzie",
-        "/v1/search zwraca listę po RRF; bench mierzy hit@k/recall na golden v1"
+        "BM25 i kNN: ACL przed wyborem top 50; RRF top 30",
+        "IDX-05: Drex filtruje; IDX-06: Cohere porządkuje ocalałych"
       ]
     },
     {
       "dot": "amber",
-      "title": "Fallbacki (budżet p95 ≤ 2 s, D-111)",
+      "title": "IDX-06 — fallback Cohere",
       "items": [
-        "Drex Max poza budżetem → Cohere na top 30",
-        "Cohere poza budżetem → kolejność Drex Max albo RRF",
-        "Każdy fallback w polu degraded i w trace'ie"
+        "Brak COHERE_API_KEY / błąd / timeout 15 s → kolejność Drex lub RRF, top 5",
+        "rerank_skipped w degraded i trace; bez retry i redirect",
+        "SSE stage rerank; JSON: timings_ms i stages.rerank"
       ]
     },
     {

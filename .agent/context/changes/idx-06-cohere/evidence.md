@@ -14,3 +14,11 @@
 - ruff check, mypy src and uv build passed. Full benchmark not run.
 - IDX-05 degraded integration setup corrected: index with working mock embeddings,
   switch query embeddings to unavailable only after indexing (two tests).
+
+- REV-001 fixed: docker compose --env-file /dev/null config, with synthetic
+  COHERE_API_KEY override, asserted expected backend value. No real .env read.
+- Archify validate/deliver/check/browser-check pass; Chrome required escalation.
+  No manual visual inspection claimed; Viewer UI retains English fallback.
+
+- Final full backend: 224 passed, 4 optional ingest skipped; ruff lint/format and
+  mypy clean. Independent reviewer approved; 22 focused tests passed.
