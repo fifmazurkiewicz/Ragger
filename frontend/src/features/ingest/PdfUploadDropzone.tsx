@@ -42,13 +42,32 @@ export function PdfUploadDropzone({
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
+  const [filterNotice, setFilterNotice] = useState<string | null>(null);
   const dragDepthRef = useRef(0);
 
   const acceptFiles = useCallback(
     (fileList: FileList | null) => {
       if (!fileList?.length) return;
-      const pdfs = Array.from(fileList).filter(isPdfFile);
-      if (pdfs.length === 0) return;
+      const all = Array.from(fileList);
+      const pdfs = all.filter(isPdfFile);
+      const skipped = all.length - pdfs.length;
+      if (pdfs.length === 0) {
+        setFilterNotice(
+          all.length === 1
+            ? "Ten plik nie jest PDF — akceptujemy tylko .pdf."
+            : `Nie znaleziono plików PDF (wybrano ${all.length}).`,
+        );
+        return;
+      }
+      if (skipped > 0) {
+        setFilterNotice(
+          skipped === 1
+            ? "Pominięto 1 plik, który nie jest PDF."
+            : `Pominięto ${skipped} plików niebędących PDF — wgrano ${pdfs.length}.`,
+        );
+      } else {
+        setFilterNotice(null);
+      }
       onFiles(filesToFileList(pdfs));
     },
     [onFiles],
@@ -158,6 +177,15 @@ export function PdfUploadDropzone({
           (wiele naraz)
         </p>
       </div>
+      {filterNotice ? (
+        <p
+          className="mt-3 text-sm text-amber-900"
+          role="status"
+          aria-label="Filtr uploadu PDF"
+        >
+          {filterNotice}
+        </p>
+      ) : null}
     </div>
   );
 }
