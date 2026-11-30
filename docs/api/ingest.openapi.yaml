@@ -47,7 +47,6 @@ paths:
                           - string
                           - 'null'
                           format: uuid
-        '422': *id002
     post:
       operationId: uploadDocuments
       description: 202 również gdy wszystkie rejected. Jeden job na przyjęty PDF;
