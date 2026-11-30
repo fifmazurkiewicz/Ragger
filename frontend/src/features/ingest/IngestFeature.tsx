@@ -29,8 +29,8 @@ export function IngestFeature({
         Upload PDF
       </h2>
       <p className="mt-1 text-sm text-slate-600">
-        <code className="text-xs">POST /v1/documents</code> — wiele plików,
-        status przez{" "}
+        Przeciągnij wiele PDF lub wybierz z dysku.{" "}
+        <code className="text-xs">POST /v1/documents</code>, status przez{" "}
         <code className="text-xs">GET /v1/jobs/&#123;id&#125;/events</code>{" "}
         (SSE).
       </p>
