@@ -46,7 +46,7 @@ Kolejność wskazana przez właściciela. Statusy zadań bez zmian (wszystkie Pl
 |---|---|---|
 | Ingest | ING-08 (Done, #74), ING-11 (Done, #77), ING-10 (Done, #79), ING-06 (Done, #81) | ING-08, ING-10, ING-11, ING-06 Done (ING-06: MVP thin) |
 | API | API-03 (Done, MVP thin: katalog, #84), API-07 (Done, R0: #85), API-04 (Done, #89: Bearer na ingest), API-06 (Done, wycinek: #91), API-09 (Done, wycinek: #94) | Planned |
-| Frontend | zakres do doprecyzowania przez właściciela (UI-02 Done #96, UI-07 Done #98, UI-08 Done #101; następne: UI-09, UI-10) | UI-02, UI-07, UI-08 Done (wycinki); reszta Planned |
+| Frontend | zakres do doprecyzowania przez właściciela (UI-02 Done #96, UI-07 Done #98, UI-08 Done #101, UI-09 Done #103; następne: UI-10 (czeka na ING-07)) | UI-02, UI-07, UI-08, UI-09 Done (wycinki); reszta Planned |
 | Router (RT) | RT-01…RT-04 (klasyfikacja Drex `choice`, bramka, benchmark routera, decomposition); RT-07 to pomysł P2 | Planned |
 
 **Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
@@ -263,7 +263,7 @@ Gotowe, gdy: Rozmowa z historią w UI, router odmawia pytań spoza zakresu, MCP 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | API-09 | Historia rozmowy: zapis rozmów w SQLite, pole `history` (ostatnie 5 tur) i przepisanie pytania na samodzielne | Done | MVP · API-02 (D-75, D-92) · 2026-11-30: PR #94 scalony (`48842d3`) — bezstanowy wycinek: niepuste `history` → OpenRouter przepisuje `query` na samodzielne przed retrieve/Drex/rerank, `rewritten_query` w odpowiedzi `/v1/search`. Dubel #95 zamknięty. Zapis rozmów (PR #100 scalony, `027a48a`): SQLite (migracja v8), `POST/GET/DELETE /v1/conversations`, `conversation_id` w `/v1/answer` (historia = ostatnie 5 wiadomości z bazy, rozmowa tylko właściciela — cudza → 404); GDPR: usuwanie rozmowy jest, retencji (TTL) i eksportu jeszcze nie ma |
-| UI-09 | Czat Raggera jak ChatGPT: lista rozmów, powrót i usuwanie, odpowiedzi strumieniowane z cytatami, lejek etapów dla każdej odpowiedzi | Planned | MVP · API-09 (D-92) · 2026-11-30: API gotowe (#100) — UI może użyć `/v1/conversations` i `conversation_id` |
+| UI-09 | Czat Raggera jak ChatGPT: lista rozmów, powrót i usuwanie, odpowiedzi strumieniowane z cytatami, lejek etapów dla każdej odpowiedzi | Done | MVP · API-09 (D-92) · 2026-11-30: API gotowe (#100) — UI może użyć `/v1/conversations` i `conversation_id` · MVP thin · 2026-11-30: PR #103 scalony (`73b1648`) — zakładka Answer: lista rozmów, nowa, usuń, wczytanie wątku z SQLite (`/v1/conversations`, `conversation_id` w `/v1/answer`), na żywo cytaty, `rewritten_query` i skrócony lejek. Poza wycinkiem: pełny lejek SSE per odpowiedź, cytaty w historycznych turach, głos (UI-11) |
 | RT-01 | Klasyfikacja Drex Max `choice` na 4 klasy: retrieve, decompose, clarify, refuse (chitchat = refuse); reguły dla oczywistości | Planned | MVP · IDX-05 (D-91) |
 | RT-02 | Bramka: retrieve → pipeline; clarify → LLM grzecznie pyta, w czym pomóc; refuse → przyjazny komunikat o zakresie; decompose w MVP jak retrieve | Planned | MVP · RT-01 (D-91) |
 | RT-03 | Trafność routera w benchmarku na `query_class` z golden setu | Planned | MVP · RT-01, QA-06 |
