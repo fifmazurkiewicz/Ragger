@@ -388,9 +388,8 @@ it("stores search thumbs feedback in localStorage (UI-05)", async () => {
 });
 
 it("saves golden playground draft after search (UI-05)", async () => {
-  const { readGoldenPlaygroundDrafts } = await import(
-    "./features/golden/goldenPlaygroundDraftStorage"
-  );
+  const { readGoldenPlaygroundDrafts } =
+    await import("./features/golden/goldenPlaygroundDraftStorage");
   const sseBody = [
     "event: result",
     'data: {"trace_id":"tr_gold","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_g","doc_id":"doc_g","title":"T","page":2,"text":"Cytat na golden","score":0.9,"source":{"label":"T, s. 2"}}],"timings_ms":{}}',

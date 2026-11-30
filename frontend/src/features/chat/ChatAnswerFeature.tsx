@@ -177,9 +177,7 @@ export function ChatAnswerFeature({
   const streamingText =
     answerStreamText || answer?.text || (answerBusy ? "" : null);
   const goldenDraftQuery =
-    pendingQuestion ??
-    conversationDetail?.items.at(-1)?.question ??
-    "";
+    pendingQuestion ?? conversationDetail?.items.at(-1)?.question ?? "";
 
   return (
     <section aria-labelledby="chat-heading" className="space-y-4">

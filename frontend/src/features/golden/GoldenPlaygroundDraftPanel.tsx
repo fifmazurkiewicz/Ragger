@@ -64,7 +64,9 @@ export function GoldenPlaygroundDraftPanel({
     });
     saveGoldenPlaygroundDraft(draft);
     downloadGoldenDraftJson(draft);
-    setStatus(`Pobrano ${draft.case.id}.json — uzupełnij i dodaj w bench review.`);
+    setStatus(
+      `Pobrano ${draft.case.id}.json — uzupełnij i dodaj w bench review.`,
+    );
   };
 
   return (
@@ -76,7 +78,9 @@ export function GoldenPlaygroundDraftPanel({
         {!langfusePublicKeyConfigured() ? (
           <>
             {" "}
-            Link Langfuse przy <code className="text-[11px]">trace_id</code>{" "}
+            Link Langfuse przy <code className="text-[11px]">
+              trace_id
+            </code>{" "}
             wymaga <code className="text-[11px]">VITE_LANGFUSE_PUBLIC_KEY</code>{" "}
             (patrz <code className="text-[11px]">.env.example</code>).
           </>
