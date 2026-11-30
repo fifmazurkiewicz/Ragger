@@ -47,6 +47,11 @@ class Settings(BaseSettings):
             or self.admin_password.get_secret_value().strip()
         )
 
+    # API-08: below this best Cohere score the answer LLM is skipped and Ragger says
+    # "Nie wiem." Unset = off. The value needs calibration on the must_abstain cases
+    # of the golden set (owner-run benchmark); there is no built-in default.
+    answer_min_rerank_score: float | None = Field(default=None, ge=0, le=1)
+
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")
