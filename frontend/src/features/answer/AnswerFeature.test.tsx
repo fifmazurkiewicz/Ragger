@@ -72,6 +72,45 @@ describe("AnswerFeature stub UX", () => {
     expect(screen.getByText(/Znaleziono fragmenty/i)).toBeTruthy();
   });
 
+  it("shows empty-retrieval hint under fragment list", () => {
+    render(
+      <AnswerFeature
+        {...base}
+        answerBusy={false}
+        answerPhase="ready"
+        answer={{ text: "Nie wiem.", abstain: true }}
+      />,
+    );
+    expect(screen.getByText(/etapie wyszukiwania/i)).toBeTruthy();
+  });
+
+  it("warns on trailing Nie wiem with fragments", () => {
+    render(
+      <AnswerFeature
+        {...base}
+        answerBusy={false}
+        answerPhase="ready"
+        fragments={[
+          {
+            chunk_id: "a",
+            rank: 1,
+            doc_id: "d",
+            title: "Doc",
+            page: 1,
+            text: "x",
+            score: 0.9,
+            source: { label: "test" },
+          },
+        ]}
+        answer={{
+          text: "Fragment mówi o 0 zł. Nie wiem.",
+          abstain: true,
+        }}
+      />,
+    );
+    expect(screen.getByText(/kończy się „Nie wiem”/i)).toBeTruthy();
+  });
+
   it("warns when clarify mixes product question with rates", () => {
     render(
       <AnswerFeature

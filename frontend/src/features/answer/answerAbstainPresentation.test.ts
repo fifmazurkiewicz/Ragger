@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   answerAbstainKind,
+  answerFragmentsEmptyHint,
   answerRefusalCallout,
+  hasTrailingCanonicalRefusal,
   isCanonicalRefusal,
   isDisambiguationMixedWithRates,
 } from "./answerAbstainPresentation";
@@ -31,6 +33,24 @@ describe("answerRefusalCallout", () => {
   it("distinguishes empty retrieval from weak context", () => {
     expect(answerRefusalCallout(0)).toMatch(/przed modelem/i);
     expect(answerRefusalCallout(3)).toMatch(/Znaleziono fragmenty/i);
+  });
+});
+
+describe("hasTrailingCanonicalRefusal", () => {
+  it("detects trailing refusal with body text", () => {
+    expect(
+      hasTrailingCanonicalRefusal("Opłata 0 zł za granicę. Nie wiem."),
+    ).toBe(true);
+    expect(hasTrailingCanonicalRefusal("Nie wiem.")).toBe(false);
+  });
+});
+
+describe("answerFragmentsEmptyHint", () => {
+  it("returns hint for refusal without fragments", () => {
+    expect(answerFragmentsEmptyHint("refusal", 0, true)).toMatch(
+      /wyszukiwania/i,
+    );
+    expect(answerFragmentsEmptyHint("refusal", 2, true)).toBeUndefined();
   });
 });
 

@@ -2,7 +2,9 @@ import {
   ANSWER_ABSTAIN_BADGE,
   ANSWER_ABSTAIN_CALLOUT,
   ANSWER_DISAMBIGUATION_MIXED_CALLOUT,
+  ANSWER_TRAILING_REFUSAL_CALLOUT,
   answerRefusalCallout,
+  hasTrailingCanonicalRefusal,
   isDisambiguationMixedWithRates,
   type AnswerAbstainKind,
 } from "./answerAbstainPresentation";
@@ -63,6 +65,27 @@ export function AnswerDisambiguationMixedHint({
       role="status"
     >
       {ANSWER_DISAMBIGUATION_MIXED_CALLOUT}
+    </p>
+  );
+}
+
+export function AnswerTrailingRefusalHint({
+  answerText,
+  fragmentCount,
+}: {
+  answerText: string | null | undefined;
+  fragmentCount: number;
+}) {
+  const text = answerText?.trim() ?? "";
+  if (fragmentCount <= 0 || !text || !hasTrailingCanonicalRefusal(text)) {
+    return null;
+  }
+  return (
+    <p
+      className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-snug text-amber-950"
+      role="status"
+    >
+      {ANSWER_TRAILING_REFUSAL_CALLOUT}
     </p>
   );
 }

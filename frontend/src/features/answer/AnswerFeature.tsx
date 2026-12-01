@@ -11,10 +11,12 @@ import {
   AnswerAbstainBadge,
   AnswerAbstainCallout,
   AnswerDisambiguationMixedHint,
+  AnswerTrailingRefusalHint,
 } from "./AnswerAbstainCallout";
 import {
   answerAbstainKind,
   answerArticleSurfaceClass,
+  answerFragmentsEmptyHint,
   answerSectionTitle,
 } from "./answerAbstainPresentation";
 
@@ -69,6 +71,11 @@ export function AnswerFeature({
     displayText ?? answer?.text,
   );
   const sectionTitle = answerSectionTitle(abstainKind);
+  const fragmentsEmptyHint = answerFragmentsEmptyHint(
+    abstainKind,
+    fragments.length,
+    !answerBusy && abstainKind === "refusal",
+  );
 
   return (
     <section aria-labelledby="answer-heading" className="space-y-6">
@@ -135,9 +142,10 @@ export function AnswerFeature({
         citationAnchors={fragments.length > 0}
         highlightedCitation={activeCitation}
         emptyHint={
-          answerBusy && answerPhase === "retrieval"
+          fragmentsEmptyHint ??
+          (answerBusy && answerPhase === "retrieval"
             ? "Oczekiwanie na fragmenty…"
-            : "Uruchom odpowiedź, aby zobaczyć fragmenty źródłowe z retrievalu."
+            : "Uruchom odpowiedź, aby zobaczyć fragmenty źródłowe z retrievalu.")
         }
       />
 
@@ -166,6 +174,10 @@ export function AnswerFeature({
             fragmentCount={fragments.length}
           />
           <AnswerDisambiguationMixedHint answerText={displayText} />
+          <AnswerTrailingRefusalHint
+            answerText={displayText}
+            fragmentCount={fragments.length}
+          />
           {displayText ? (
             <>
               <AnswerCitedText

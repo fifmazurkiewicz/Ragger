@@ -21,6 +21,7 @@ import {
   AnswerAbstainBadge,
   AnswerAbstainCallout,
   AnswerDisambiguationMixedHint,
+  AnswerTrailingRefusalHint,
 } from "../answer/AnswerAbstainCallout";
 import {
   answerAbstainKind,
@@ -108,6 +109,10 @@ function TurnBlock({
         fragmentCount={fragments.length}
       />
       <AnswerDisambiguationMixedHint answerText={answerText} />
+      <AnswerTrailingRefusalHint
+        answerText={answerText}
+        fragmentCount={fragments.length}
+      />
       {live && sources.length > 0 ? (
         <>
           <AnswerCitedText
