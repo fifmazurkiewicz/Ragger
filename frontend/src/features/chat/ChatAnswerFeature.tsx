@@ -17,6 +17,14 @@ import { GoldenPlaygroundDraftPanel } from "../golden/GoldenPlaygroundDraftPanel
 import { buildChatTurnDebugJson } from "./chatTurnDebug";
 import type { AuthSession } from "../auth/useAuthSession";
 import { RetrievalAclContext } from "../auth/RetrievalAclContext";
+import {
+  AnswerAbstainBadge,
+  AnswerAbstainCallout,
+} from "../answer/AnswerAbstainCallout";
+import {
+  answerAbstainKind,
+  answerArticleSurfaceClass,
+} from "../answer/answerAbstainPresentation";
 
 function formatUpdatedAt(iso: string): string {
   try {
@@ -63,9 +71,16 @@ function TurnBlock({
   const traceId = live ? liveTraceId : turn?.trace_id;
   const fragments = live ? (liveFragments ?? []) : [];
   const sources = live ? (liveAnswer?.sources ?? []) : [];
+  const abstainFlag = live
+    ? (liveAnswer?.abstain ?? false)
+    : (turn?.abstain ?? false);
+  const abstainKind = answerAbstainKind(abstainFlag, answerText);
+  const surfaceClass = answerArticleSurfaceClass(abstainKind);
 
   return (
-    <article className="space-y-2 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <article
+      className={`space-y-2 rounded-xl border p-4 shadow-sm ${surfaceClass}`}
+    >
       {question ? (
         <p className="rounded-lg bg-slate-900 px-3 py-2 text-sm text-white">
           {question}
@@ -82,6 +97,12 @@ function TurnBlock({
           {ANSWER_PHASE_STATUS.retrieval}
         </p>
       ) : null}
+      {abstainKind !== "none" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <AnswerAbstainBadge kind={abstainKind} />
+        </div>
+      ) : null}
+      <AnswerAbstainCallout kind={abstainKind} />
       {live && sources.length > 0 ? (
         <>
           <AnswerCitedText
