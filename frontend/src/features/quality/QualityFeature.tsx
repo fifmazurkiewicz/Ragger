@@ -86,7 +86,8 @@ export function QualityFeature({
         <p className="mt-2 text-xs text-slate-500">
           <strong>Uruchom smoke 1%</strong> odpala{" "}
           <code className="text-[11px]">golden-smoke-1pct</code> przeciw
-          lokalnemu backendowi (<code className="text-[11px]">127.0.0.1:8000</code>
+          lokalnemu backendowi (
+          <code className="text-[11px]">127.0.0.1:8000</code>
           ). Wymaga sesji admina. Alternatywa CLI:{" "}
           <code className="text-[11px]">./scripts/run-smoke-1pct.sh</code>.
         </p>
@@ -268,8 +269,7 @@ export function QualityFeature({
         Źródło: <code>bench/reports/{report.run_id}.json</code>
         {reportSource === "api"
           ? " (live z API admina)."
-          : " (fallback: bundel przy buildzie UI)."}
-        {" "}
+          : " (fallback: bundel przy buildzie UI)."}{" "}
         Pełny golden v1 — zakładka docelowa UI-06.
       </p>
     </section>

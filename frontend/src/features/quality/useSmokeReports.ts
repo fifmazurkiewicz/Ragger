@@ -67,7 +67,9 @@ export function useSmokeReports(): UseSmokeReportsResult {
       setSource(nextSource);
       setReport(
         picked.report ??
-          (nextSource === "bundle" ? pickLatestSmokeReport(bundledBench) : null),
+          (nextSource === "bundle"
+            ? pickLatestSmokeReport(bundledBench)
+            : null),
       );
       setBaseline(picked.baseline);
       setCurrentSmoke(picked.currentSmoke);
@@ -147,9 +149,7 @@ export function useSmokeReports(): UseSmokeReportsResult {
           );
         } else if (error instanceof HttpError && error.status === 502) {
           const detail =
-            typeof error.body?.detail === "string"
-              ? error.body.detail
-              : null;
+            typeof error.body?.detail === "string" ? error.body.detail : null;
           setRunError(detail ?? "Smoke nie powiódł się (502).");
         } else {
           setRunError(
