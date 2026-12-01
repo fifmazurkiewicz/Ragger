@@ -3,10 +3,15 @@
 From the repo root, with SIMPLYBOT_API_KEY or RAGGER_API_KEY in the environment:
     uv run --project backend python scripts/toipa_g1_answer_smoke.py > matrix.json
 
+G3 voice turn (F3 budget, short spoken answer), optionally against another backend:
+    uv run --project backend python scripts/toipa_g1_answer_smoke.py \
+        --style voice --base-url http://127.0.0.1:8001 > voice.json
+
 Stdout is the JSON matrix. Exit 0 means all ten SSE exchanges completed.
 Compare answer_text and sources with expected_direction to assess answer quality.
 """
 
+import argparse
 import json
 import os
 import re
@@ -32,12 +37,13 @@ def load_cases() -> list[tuple[int, str, str]]:
     return cases
 
 
-def ask(client: httpx.Client, question: str) -> dict:
+def ask(client: httpx.Client, question: str, style: str = "text") -> dict:
     response = client.post(
         "/v1/answer",
         json={
             "query": question,
             "scope": {"group_ids": ["simplybot"]},
+            "style": style,
         },
     )
     response.raise_for_status()
@@ -68,10 +74,15 @@ def ask(client: httpx.Client, question: str) -> dict:
             for source in answer["sources"]
         ],
         "answer_degraded": answer["degraded"],
+        "answer_timings_ms": answer.get("timings_ms", {}),
     }
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--style", choices=["text", "voice"], default="text")
+    parser.add_argument("--base-url", default="http://127.0.0.1:8000")
+    args = parser.parse_args()
     key = os.environ.get("SIMPLYBOT_API_KEY") or os.environ.get("RAGGER_API_KEY")
     if not key:
         print("Set SIMPLYBOT_API_KEY or RAGGER_API_KEY locally.", file=sys.stderr)
@@ -80,7 +91,7 @@ def main() -> int:
     started = datetime.now(UTC).isoformat()
     rows = []
     with httpx.Client(
-        base_url="http://127.0.0.1:8000",
+        base_url=args.base_url,
         headers={"Authorization": f"Bearer {key}", "Accept": "text/event-stream"},
         trust_env=False,
         timeout=120,
@@ -89,7 +100,7 @@ def main() -> int:
             row = {"id": case_id, "question": question, "expected_direction": expected}
             before = monotonic()
             try:
-                row.update(ask(client, question))
+                row.update(ask(client, question, args.style))
             except httpx.HTTPStatusError as exc:
                 row.update(error="http_status", http_status=exc.response.status_code)
             except (httpx.RequestError, ValueError, KeyError, TypeError) as exc:
@@ -97,7 +108,12 @@ def main() -> int:
             row["elapsed_ms"] = round((monotonic() - before) * 1000)
             rows.append(row)
             print(f"G1 {case_id}/10: {row.get('error', 'ok')}", file=sys.stderr)
-    matrix = {"started_at": started, "group": "simplybot", "results": rows}
+    matrix = {
+        "started_at": started,
+        "group": "simplybot",
+        "style": args.style,
+        "results": rows,
+    }
     print(json.dumps(matrix, ensure_ascii=False, indent=2))
     return int(any("error" in row for row in rows))
 
