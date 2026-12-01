@@ -34,6 +34,9 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("PUT", "/v1/admin/keys/{key_id}/groups"): SESSION,
     ("POST", "/v1/admin/keys/{key_id}/revoke"): SESSION,
     ("POST", "/v1/admin/keys/{key_id}/rotate"): SESSION,
+    ("GET", "/v1/admin/users"): SESSION,
+    ("POST", "/v1/admin/users"): SESSION,
+    ("POST", "/v1/admin/users/{user_id}/password"): SESSION,
     ("GET", "/v1/admin/prompts"): SESSION,
     ("GET", "/v1/admin/prompts/{name}"): SESSION,
     ("PUT", "/v1/admin/prompts/{name}"): SESSION,
@@ -82,6 +85,7 @@ def concrete(path: str) -> str:
         .replace("{doc_id}", str(uuid4()))
         .replace("{job_id}", str(uuid4()))
         .replace("{conversation_id}", str(uuid4()))
+        .replace("{user_id}", str(uuid4()))
         .replace("{name}", "answer")
     )
 

@@ -8,6 +8,8 @@ import type {
   AdminListResponse,
   AdminPrompt,
   AdminScope,
+  AdminUser,
+  AdminUserRole,
 } from "./adminTypes";
 
 export function describeAdminHttpError(
@@ -15,7 +17,16 @@ export function describeAdminHttpError(
   body?: ApiError | null,
 ): string {
   const detail = body?.detail ?? body?.error;
+  if (body?.error === "unknown_user") return "Nie ma takiego użytkownika.";
+  if (body?.error === "login_taken") return "Ten login jest już zajęty.";
+  if (body?.error === "auth_not_configured") {
+    return "Konta użytkowników są niedostępne — zaloguj się kontem admina (nie sesją dev ADMIN_LOGIN).";
+  }
   switch (status) {
+    case 403:
+      return "Brak uprawnień — wymagane konto z rolą admin.";
+    case 422:
+      return "Nieprawidłowe dane (login: litery, cyfry, . _ @ + -; hasło: 12–256 znaków).";
     case 404:
     case 405:
       return (
@@ -146,6 +157,44 @@ export async function revokeAdminKey(
       body ?? undefined,
     );
   }
+}
+
+export async function listAdminUsers(
+  signal?: AbortSignal,
+): Promise<AdminUser[]> {
+  const data = await fetchJson<AdminListResponse<AdminUser>>(
+    "/v1/admin/users",
+    { signal },
+  );
+  return data.items;
+}
+
+export async function createAdminUser(
+  body: { login: string; password: string; role: AdminUserRole },
+  signal?: AbortSignal,
+): Promise<AdminUser> {
+  return fetchJson<AdminUser>("/v1/admin/users", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
+export async function resetAdminUserPassword(
+  userId: string,
+  newPassword: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  await fetchJson<{ status: string }>(
+    `/v1/admin/users/${encodeURIComponent(userId)}/password`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ new_password: newPassword }),
+      signal,
+    },
+  );
 }
 
 export async function listAdminPrompts(

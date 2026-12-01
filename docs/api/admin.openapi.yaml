@@ -232,6 +232,131 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/admin/users:
+    get:
+      operationId: listUsers
+      description: Konta użytkowników UI (AUTH-03). Bez haseł i hashy.
+      responses:
+        '200':
+          description: Lista użytkowników (posortowana po loginie)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          description: Sesja bez roli `admin` (kod `forbidden`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [login, password]
+              properties:
+                login:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                  pattern: '^[A-Za-z0-9._@+-]{1,64}$'
+                password:
+                  type: string
+                  minLength: 12
+                  maxLength: 256
+                role:
+                  type: string
+                  enum: [admin, user]
+                  default: user
+      responses:
+        '201':
+          description: Utworzony użytkownik
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          description: Sesja bez roli `admin` (kod `forbidden`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Login zajęty (kod `login_taken`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /v1/admin/users/{user_id}/password:
+    post:
+      operationId: resetUserPassword
+      description: |
+        Reset hasła bez znajomości obecnego. Unieważnia WSZYSTKIE sesje tego użytkownika
+        (także sesję admina, jeśli resetuje własne konto).
+      parameters:
+      - name: user_id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [new_password]
+              properties:
+                new_password:
+                  type: string
+                  minLength: 12
+                  maxLength: 256
+      responses:
+        '200':
+          description: Hasło zmienione
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          description: Sesja bez roli `admin` (kod `forbidden`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Nieznany użytkownik (kod `unknown_user`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          $ref: '#/components/responses/Error'
   /v1/admin/prompts:
     get:
       operationId: listPrompts
@@ -465,6 +590,18 @@ components:
         active_keys:
           type: integer
           minimum: 0
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, login, role]
+      properties:
+        id:
+          type: string
+        login:
+          type: string
+        role:
+          type: string
+          enum: [admin, user]
     Prompt:
       type: object
       additionalProperties: false
