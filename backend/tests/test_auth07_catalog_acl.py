@@ -129,3 +129,14 @@ def test_catalog_detail_and_chunks_are_404_for_foreign_group(two_group_catalog):
 
     foreign_detail = client.get(f"/v1/documents/{doc_a}", headers=_bearer(key_b.key))
     assert foreign_detail.status_code == 404
+
+
+def test_catalog_key_has_only_its_group_target(two_group_catalog):
+    client, (key, shared, _), _ = two_group_catalog
+    headers = _bearer(key.key)
+    private = client.get("/v1/documents", params={"target": "my"}, headers=headers)
+    assert private.status_code == 200
+    assert private.json()["items"] == []
+    group = client.get("/v1/documents", params={"target": "group"}, headers=headers)
+    assert group.status_code == 200
+    assert [i["document"]["doc_id"] for i in group.json()["items"]] == [shared]

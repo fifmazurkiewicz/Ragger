@@ -50,6 +50,7 @@ IngestWritePrincipal = Annotated[
     Principal, Depends(require_api_key_if_configured("write"))
 ]
 
+CatalogTarget = Literal["my", "group"]
 IngestStatus = Literal[
     "queued", "parsing", "chunking", "indexing", "completed", "failed"
 ]
@@ -192,8 +193,19 @@ def _basename(name: str) -> str:
     return name.replace("\\", "/").split("/")[-1]
 
 
-def _document_visible(principal: Principal, doc: Document) -> bool:
-    return principal.can_access(doc.owner_id, doc.group_ids)
+def _document_visible(
+    principal: Principal, doc: Document, target: CatalogTarget | None = None
+) -> bool:
+    if any(group.startswith(PERSONAL_GROUP_PREFIX) for group in doc.group_ids):
+        return (
+            target != "group"
+            and principal.kind == "user"
+            and doc.group_ids == [personal_group(principal.id)]
+        )
+    placement = "group" if doc.group_ids else "my"
+    return (target is None or target == placement) and principal.can_access(
+        doc.owner_id, doc.group_ids
+    )
 
 
 def _get_visible_document(
@@ -216,17 +228,31 @@ async def _read_upload(file: UploadFile) -> tuple[str, bytes]:
     return _basename(raw_name), body
 
 
-@router.get("/documents")
+@router.get(
+    "/documents",
+    responses={
+        422: {"model": ErrorBody, "description": "Nieprawidłowa wartość filtra."}
+    },
+)
 def list_documents(
     principal: IngestReadPrincipal,
     state: Annotated[AppState, Depends(app_state)],
     include_deleted: Annotated[bool, Query()] = False,
     status: Annotated[IngestStatus | None, Query()] = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
+    target: Annotated[
+        CatalogTarget | None,
+        Query(
+            description=(
+                "Prywatny katalog wywołującego (my) lub widoczne dokumenty grupowe "
+                "(group). Klucz API ma pusty katalog prywatny."
+            )
+        ),
+    ] = None,
 ) -> DocumentListResponse:
     needle = q.strip().casefold() if q else ""
     docs = state.store.list_documents(LOCAL_OWNER, include_deleted=include_deleted)
-    docs = [d for d in docs if _document_visible(principal, d)]
+    docs = [d for d in docs if _document_visible(principal, d, target)]
     if needle:
         docs = [
             d

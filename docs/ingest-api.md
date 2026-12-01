@@ -86,6 +86,15 @@ Równoważnie: `group_id=pko-bp` albo `target={"kind":"group","group_ids":["pko-
 Błąd jednego pliku (np. nie-PDF albo uszkodzony; bez limitów rozmiaru, D-95) nie zatrzymuje reszty
 paczki: ten plik dostaje `status: rejected` z powodem.
 
+### Filtrowanie katalogu
+
+`GET /v1/documents?target=my` zwraca prywatne dokumenty zalogowanego użytkownika.
+W trybie lokalnym obejmuje dokumenty właściciela `local` bez przypisanej grupy.
+Dla klucza API zwraca `200` z pustą listą. `target=group` zwraca dokumenty
+grupowe widoczne zgodnie z ACL wywołującego. Pominięcie `target` zwraca oba
+widoki. Każdy z nich można zawęzić przez `status` i `q`, a przez
+`include_deleted=true` także uwzględnić kosz. Nieznana wartość `target` daje `422`.
+
 ## Kosz (30 dni)
 
 - `DELETE` ustawia `deleted_at` i oznacza chunki w Qdrant. Filtr wyszukiwania je
