@@ -833,8 +833,8 @@ it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
   render(<App />);
   await screen.findByText(/tryb lokalny/);
   await goToDocuments();
-  const input = document.querySelector(
-    'input[type="file"]',
+  const input = document.getElementById(
+    "ingest-upload-files",
   ) as HTMLInputElement;
   const file = new File(["%PDF"], "test.pdf", { type: "application/pdf" });
   await waitFor(() => {
@@ -929,8 +929,8 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
   render(<App />);
   await screen.findByText(/tryb lokalny/);
   await goToDocuments();
-  const uploadInput = document.querySelector(
-    'input[type="file"]',
+  const uploadInput = document.getElementById(
+    "ingest-upload-files",
   ) as HTMLInputElement;
   fireEvent.change(uploadInput, {
     target: {
@@ -1077,8 +1077,8 @@ it("ignores stale chunk response after switching documents", async () => {
   render(<App />);
   await screen.findByText(/tryb lokalny/);
   await goToDocuments();
-  const uploadInput = document.querySelector(
-    'input[type="file"]',
+  const uploadInput = document.getElementById(
+    "ingest-upload-files",
   ) as HTMLInputElement;
   fireEvent.change(uploadInput, {
     target: {
@@ -1154,8 +1154,8 @@ it("shows per-row stream error on contract SSE error", async () => {
   render(<App />);
   await screen.findByText(/tryb lokalny/);
   await goToDocuments();
-  const input = document.querySelector(
-    'input[type="file"]',
+  const input = document.getElementById(
+    "ingest-upload-files",
   ) as HTMLInputElement;
   fireEvent.change(input, {
     target: {
@@ -1212,8 +1212,8 @@ it("shows index_unavailable on failed ingest job", async () => {
   render(<App />);
   await screen.findByText(/tryb lokalny/);
   await goToDocuments();
-  const input = document.querySelector(
-    'input[type="file"]',
+  const input = document.getElementById(
+    "ingest-upload-files",
   ) as HTMLInputElement;
   fireEvent.change(input, {
     target: {

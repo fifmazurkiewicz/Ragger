@@ -126,6 +126,14 @@ paths:
                             const: queued
                           doc_id: *id001
                           job_id: *id001
+                          version:
+                            type: integer
+                            minimum: 1
+                          replaces_version:
+                            type:
+                            - integer
+                            - 'null'
+                            minimum: 1
                       - type: object
                         additionalProperties: false
                         required:
@@ -328,7 +336,8 @@ paths:
   /v1/documents/{doc_id}:
     get:
       operationId: getDocument
-      description: Metadane dokumentu i status ostatniego jobu ingestu.
+      description: Metadane dokumentu, numer bieżącej wersji i historia ukończonych
+        wersji (ING-09).
       parameters:
       - name: doc_id
         in: path
@@ -345,6 +354,8 @@ paths:
                 - document
                 - ingest_status
                 - job_id
+                - version
+                - version_history
                 properties:
                   document:
                     $ref: search.openapi.yaml#/components/schemas/Document
@@ -357,6 +368,26 @@ paths:
                     - string
                     - 'null'
                     format: uuid
+                  version:
+                    type: integer
+                    minimum: 1
+                  version_history:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                      - version
+                      - job_id
+                      - ingested_at
+                      properties:
+                        version:
+                          type: integer
+                          minimum: 1
+                        job_id: *id001
+                        ingested_at:
+                          type: string
+                          format: date-time
         '404': *id002
     put:
       operationId: replaceDocumentVersion

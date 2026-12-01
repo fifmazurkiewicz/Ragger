@@ -15,8 +15,10 @@ import type {
   CreatedConversationResponse,
   DocumentChunksResponse,
   DocumentIngestResponse,
+  DocumentDetailResponse,
   DocumentListResponse,
   DocumentUploadResponse,
+  ReplaceVersionResponse,
   IngestJobStatus,
   RestoreDocumentResponse,
   TrashDocumentResponse,
@@ -160,6 +162,30 @@ export async function uploadDocuments(
     idempotencyReplayed:
       response.headers.get("Idempotency-Replayed") === "true",
   };
+}
+
+export async function replaceDocumentVersion(
+  docId: string,
+  file: File,
+  signal?: AbortSignal,
+): Promise<ReplaceVersionResponse> {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await httpFetch(
+    `/v1/documents/${encodeURIComponent(docId)}`,
+    { method: "PUT", body: form, signal },
+  );
+  return parseJson<ReplaceVersionResponse>(response);
+}
+
+export async function getDocument(
+  docId: string,
+  signal?: AbortSignal,
+): Promise<DocumentDetailResponse> {
+  return fetchJson<DocumentDetailResponse>(
+    `/v1/documents/${encodeURIComponent(docId)}`,
+    { signal },
+  );
 }
 
 export async function listDocuments(options?: {

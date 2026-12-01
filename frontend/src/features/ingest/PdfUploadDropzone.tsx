@@ -35,11 +35,14 @@ function filesToFileList(files: File[]): FileList {
 export function PdfUploadDropzone({
   disabled,
   onFiles,
+  uploadInputId = "ingest-upload-files",
 }: {
   disabled: boolean;
   onFiles: (fileList: FileList) => void;
+  uploadInputId?: string;
 }) {
-  const inputId = useId();
+  const autoId = useId();
+  const inputId = uploadInputId || autoId;
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [filterNotice, setFilterNotice] = useState<string | null>(null);

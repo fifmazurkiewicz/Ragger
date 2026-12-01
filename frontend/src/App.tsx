@@ -57,6 +57,9 @@ export default function App() {
               onPurge={(docId, title) =>
                 void ws.purgeCatalogDocument(docId, title)
               }
+              onReplace={(docId, file) =>
+                void ws.replaceCatalogDocument(docId, file)
+              }
               catalogChunkCounts={ws.catalogChunkCounts}
             />
             <IngestFeature
