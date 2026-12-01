@@ -8,6 +8,12 @@ describe("documentPlacementLabel", () => {
     );
   });
 
+  it("labels a session private upload (user:<id> scope) as private catalog", () => {
+    expect(
+      documentPlacementLabel({ owner_id: "local", group_ids: ["user:u-1"] }),
+    ).toBe("Mój katalog");
+  });
+
   it("resolves group names when provided", () => {
     expect(
       documentPlacementLabel(
