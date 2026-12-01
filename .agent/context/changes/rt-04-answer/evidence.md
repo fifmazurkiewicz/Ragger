@@ -38,3 +38,7 @@
 Tokens for compound answers are buffered until each section passes existing generator
 validation; single-question raw token behavior is preserved. Retrieval completes before
 SSE and failure returns HTTP 503. Real model quality/cost benchmark remains owner-only.
+
+Diagram: docs/diagrams/rt-04-answer/candidate.json + rt-04-answer.html.
+Archify showcase validate/deliver/check/browser-check pass; verification.md records
+portable hashes. Automated browser inspection only; no perceptual review claimed.
