@@ -9,6 +9,7 @@ import { mockApiPlugin } from "./vite/mockApiPlugin";
 
 const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 const qdrant = process.env.QDRANT_URL ?? "http://127.0.0.1:6333";
+const apiKey = process.env.RAGGER_API_KEY?.trim() ?? "";
 /** Mock search tylko po jawnym VITE_MOCK_API=1 (dev bez backendu). */
 const useMockApi = process.env.VITE_MOCK_API === "1";
 
@@ -20,7 +21,16 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       "/health": backend,
-      "/v1": backend,
+      "/v1": {
+        target: backend,
+        configure: (proxy) => {
+          proxy.on("proxyReq", (proxyReq) => {
+            if (apiKey && !proxyReq.getHeader("authorization")) {
+              proxyReq.setHeader("authorization", `Bearer ${apiKey}`);
+            }
+          });
+        },
+      },
       "/qdrant": {
         target: qdrant,
         rewrite: (path) => path.replace(/^\/qdrant/, ""),

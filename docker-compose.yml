@@ -35,6 +35,8 @@ services:
     build: ./frontend
     environment:
       BACKEND_URL: http://backend:8000
+      QDRANT_URL: http://qdrant:6333
+      RAGGER_API_KEY: ${RAGGER_API_KEY:-}
       VITE_MOCK_API: "0"
       VITE_LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       VITE_LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
