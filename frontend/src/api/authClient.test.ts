@@ -77,6 +77,11 @@ it("logout and change-password use POST with cookies", async () => {
 it("describes missing backend and detail errors", () => {
   expect(describeAuthHttpError(404, "me")).toMatch(/AUTH-02/);
   expect(
+    describeAuthHttpError(403, "change_password", {
+      error: "invalid_current_password",
+    }),
+  ).toBe("Aktualne hasło jest nieprawidłowe.");
+  expect(
     describeAuthHttpError(422, "change_password", {
       error: "x",
       detail: "za krótkie",

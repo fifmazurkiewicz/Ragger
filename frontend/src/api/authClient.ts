@@ -34,6 +34,11 @@ export function describeAuthHttpError(
         return detail ?? "Aktualne hasło jest nieprawidłowe lub sesja wygasła.";
       }
       return detail ?? "Sesja wygasła — zaloguj się ponownie.";
+    case 403:
+      if (context === "change_password") {
+        return "Aktualne hasło jest nieprawidłowe.";
+      }
+      return detail ?? "Brak uprawnień.";
     case 400:
     case 422:
       return detail ?? "Nieprawidłowe dane formularza.";
