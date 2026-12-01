@@ -103,7 +103,9 @@ export function AnswerReadAloudPanel({
                     {label}
                   </button>
                 ) : (
-                  <p className="text-xs font-semibold text-slate-800">{label}</p>
+                  <p className="text-xs font-semibold text-slate-800">
+                    {label}
+                  </p>
                 )}
                 {locator.quote ? (
                   <p className="mt-0.5 text-xs leading-snug text-slate-600">

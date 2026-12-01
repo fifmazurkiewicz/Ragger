@@ -41,7 +41,9 @@ describe("AnswerReadAloudPanel", () => {
         onLocatorClick={() => {}}
       />,
     );
-    expect(screen.getByRole("button", { name: /Odczytaj odpowiedź/i })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Odczytaj odpowiedź/i }),
+    ).toBeTruthy();
     expect(screen.getByText(/\[1\] Regulamin, str\. 2/)).toBeTruthy();
     expect(screen.getByText(/Opłata miesięczna/)).toBeTruthy();
   });
@@ -50,7 +52,10 @@ describe("AnswerReadAloudPanel", () => {
     const speak = vi.fn();
     const cancel = vi.fn();
     vi.stubGlobal("speechSynthesis", { speak, cancel });
-    const Utterance = vi.fn(function (this: SpeechSynthesisUtterance, t: string) {
+    const Utterance = vi.fn(function (
+      this: SpeechSynthesisUtterance,
+      t: string,
+    ) {
       this.text = t;
     });
     vi.stubGlobal("SpeechSynthesisUtterance", Utterance);
@@ -62,7 +67,9 @@ describe("AnswerReadAloudPanel", () => {
         fragments={fragments}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /Odczytaj odpowiedź/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Odczytaj odpowiedź/i }),
+    );
     expect(cancel).toHaveBeenCalled();
     expect(Utterance).toHaveBeenCalledWith("Wynik jest poprawny.");
     expect(speak).toHaveBeenCalled();

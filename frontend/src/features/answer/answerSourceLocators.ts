@@ -10,7 +10,10 @@ export type AnswerSourceLocator = {
   quote: string | null;
 };
 
-export function clipLocatorQuote(text: string, max = LOCATOR_QUOTE_MAX): string {
+export function clipLocatorQuote(
+  text: string,
+  max = LOCATOR_QUOTE_MAX,
+): string {
   const compact = text.replace(/\s+/g, " ").trim();
   if (compact.length <= max) return compact;
   return `${compact.slice(0, max - 1)}…`;
@@ -36,9 +39,7 @@ export function buildAnswerSourceLocators(
     .sort((a, b) => a.citation - b.citation)
     .map((source) => {
       const fragment = byRank.get(source.citation);
-      const quote = fragment?.text
-        ? clipLocatorQuote(fragment.text)
-        : null;
+      const quote = fragment?.text ? clipLocatorQuote(fragment.text) : null;
       return {
         citation: source.citation,
         title: source.title,
@@ -48,6 +49,8 @@ export function buildAnswerSourceLocators(
     });
 }
 
-export function formatAnswerSourceLocator(locator: AnswerSourceLocator): string {
+export function formatAnswerSourceLocator(
+  locator: AnswerSourceLocator,
+): string {
   return `[${locator.citation}] ${locator.title}, str. ${locator.page}`;
 }
