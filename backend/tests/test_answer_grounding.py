@@ -45,3 +45,30 @@ def test_answer_calls_llm_when_salient_term_missing_from_fragments(authenticated
     assert generator.calls == 1
     assert answer["abstain"] is False
     assert answer["text"] == "Wymyślona opłata [1]"
+
+
+def test_sorbet_typo_with_sepa_chunk_reaches_llm(authenticated):  # noqa: F811
+    """Literówka „sorbet” przy chunku SORBNET nie blokuje ścieżki odpowiedzi."""
+    client, _, key, _ = authenticated
+    hit = candidate("alice").point
+
+    class Pipeline:
+        reranker = None
+
+        async def retrieve(self, *args):
+            return Retrieval([hit], [], [])
+
+    generator = Generator()
+    client.app.state.search = Pipeline()
+    client.app.state.answer_generator = generator
+    client.app.state.query_router = None
+
+    response = client.post(
+        "/v1/answer",
+        headers={"Authorization": f"Bearer {key.key}"},
+        json={"query": "ile kosztuje przelew sepa z sorbet 2?"},
+    )
+    assert response.status_code == 200
+    _, answer, _ = (data for _, data in frames(response.text))
+    assert generator.calls == 1
+    assert answer["abstain"] is False
