@@ -9,7 +9,7 @@ from fastapi.exceptions import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from ragger.api.errors import api_error
-from ragger.auth.keys import AuthError, FailureLimiter
+from ragger.auth.keys import ApiKeyService, AuthError, FailureLimiter
 from ragger.auth.session import SessionUser, require_user_session, user_store
 from ragger.db.users import (
     MAX_PASSWORD_LEN,
@@ -53,7 +53,7 @@ class LoginOut(BaseModel):
     user: UserOut
 
 
-def _api_keys(request: Request):
+def _api_keys(request: Request) -> ApiKeyService | None:
     return getattr(request.app.state, "api_keys", None)
 
 
