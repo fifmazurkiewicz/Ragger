@@ -280,8 +280,7 @@ export type ReplaceVersionUnchanged = {
 };
 
 export type ReplaceVersionResponse =
-  | ReplaceVersionQueued
-  | ReplaceVersionUnchanged;
+  ReplaceVersionQueued | ReplaceVersionUnchanged;
 
 export type DocumentListResponse = {
   items: DocumentSummary[];

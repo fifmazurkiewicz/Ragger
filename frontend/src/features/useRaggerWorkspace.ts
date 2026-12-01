@@ -598,81 +598,84 @@ export function useRaggerWorkspace() {
     [activeDocId, refreshCatalog],
   );
 
-  const attachJobWatch = useCallback((item: QueuedUploadItem) => {
-    if (jobUnsubRef.current.has(item.job_id)) return;
+  const attachJobWatch = useCallback(
+    (item: QueuedUploadItem) => {
+      if (jobUnsubRef.current.has(item.job_id)) return;
 
-    const clearSub = () => {
-      jobUnsubRef.current.get(item.job_id)?.();
-      jobUnsubRef.current.delete(item.job_id);
-    };
+      const clearSub = () => {
+        jobUnsubRef.current.get(item.job_id)?.();
+        jobUnsubRef.current.delete(item.job_id);
+      };
 
-    const stop = watchJobEvents(
-      item.job_id,
-      (status) => {
-        setUploadRows((rows) =>
-          rows.map((row) =>
-            row.kind === "job" && row.job_id === item.job_id
-              ? {
-                  ...row,
-                  job: status,
-                  streamError: null,
-                  connectingHint: null,
-                }
-              : row,
-          ),
-        );
-        if (status.status === "completed") {
-          setActiveDocId((current) => {
-            if (current === null) {
-              pendingAutoLoadDocIdRef.current = status.doc_id;
-              return status.doc_id;
-            }
-            return current;
-          });
-          setCatalogItems((items) =>
-            items.map((item) =>
-              item.document.doc_id === status.doc_id
-                ? { ...item, ingest_status: "completed" }
-                : item,
+      const stop = watchJobEvents(
+        item.job_id,
+        (status) => {
+          setUploadRows((rows) =>
+            rows.map((row) =>
+              row.kind === "job" && row.job_id === item.job_id
+                ? {
+                    ...row,
+                    job: status,
+                    streamError: null,
+                    connectingHint: null,
+                  }
+                : row,
             ),
           );
-          const traceChunks = status.trace?.steps.find(
-            (s) => s.stage === "chunking",
-          )?.metrics.chunks;
-          if (traceChunks != null) {
-            setCatalogChunkCounts((prev) => ({
-              ...prev,
-              [status.doc_id]: traceChunks,
-            }));
+          if (status.status === "completed") {
+            setActiveDocId((current) => {
+              if (current === null) {
+                pendingAutoLoadDocIdRef.current = status.doc_id;
+                return status.doc_id;
+              }
+              return current;
+            });
+            setCatalogItems((items) =>
+              items.map((item) =>
+                item.document.doc_id === status.doc_id
+                  ? { ...item, ingest_status: "completed" }
+                  : item,
+              ),
+            );
+            const traceChunks = status.trace?.steps.find(
+              (s) => s.stage === "chunking",
+            )?.metrics.chunks;
+            if (traceChunks != null) {
+              setCatalogChunkCounts((prev) => ({
+                ...prev,
+                [status.doc_id]: traceChunks,
+              }));
+            }
+            void refreshCatalog();
           }
-          void refreshCatalog();
-        }
-        if (TERMINAL_JOB.has(status.status)) {
+          if (TERMINAL_JOB.has(status.status)) {
+            clearSub();
+          }
+        },
+        (message) => {
+          setUploadRows((rows) =>
+            rows.map((row) =>
+              row.kind === "job" && row.job_id === item.job_id
+                ? { ...row, streamError: message, connectingHint: null }
+                : row,
+            ),
+          );
           clearSub();
-        }
-      },
-      (message) => {
-        setUploadRows((rows) =>
-          rows.map((row) =>
-            row.kind === "job" && row.job_id === item.job_id
-              ? { ...row, streamError: message, connectingHint: null }
-              : row,
-          ),
-        );
-        clearSub();
-      },
-      () => {
-        setUploadRows((rows) =>
-          rows.map((row) =>
-            row.kind === "job" && row.job_id === item.job_id
-              ? { ...row, connectingHint: "Łączenie ponowne…" }
-              : row,
-          ),
-        );
-      },
-    );
-    jobUnsubRef.current.set(item.job_id, stop);
-  }, [refreshCatalog]);
+        },
+        () => {
+          setUploadRows((rows) =>
+            rows.map((row) =>
+              row.kind === "job" && row.job_id === item.job_id
+                ? { ...row, connectingHint: "Łączenie ponowne…" }
+                : row,
+            ),
+          );
+        },
+      );
+      jobUnsubRef.current.set(item.job_id, stop);
+    },
+    [refreshCatalog],
+  );
 
   const replaceCatalogDocument = useCallback(
     async (docId: string, file: File) => {

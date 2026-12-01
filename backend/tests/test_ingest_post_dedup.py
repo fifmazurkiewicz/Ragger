@@ -88,7 +88,7 @@ def test_post_same_name_while_ingest_busy_is_rejected(client):
         return None
 
     state.worker.enqueue = noop_enqueue  # type: ignore[method-assign]
-    first = upload(test_client, "doc.pdf", PDF_A)
+    upload(test_client, "doc.pdf", PDF_A)
     second = test_client.post(
         "/v1/documents",
         files=[("files[]", ("doc.pdf", PDF_B, "application/pdf"))],
