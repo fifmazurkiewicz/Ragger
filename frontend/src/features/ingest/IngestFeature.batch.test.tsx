@@ -41,6 +41,6 @@ describe("IngestFeature · batch_id (API-03)", () => {
         {...ingestFeatureTestExtras}
       />,
     );
-    expect(screen.getByText(/Idempotency-Replayed/)).toBeTruthy();
+    expect(screen.getByText(/Powtórzone wysłanie/)).toBeTruthy();
   });
 });

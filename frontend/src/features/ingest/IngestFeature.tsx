@@ -44,16 +44,12 @@ export function IngestFeature({
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
     >
       <h2 id="upload-heading" className="text-lg font-medium">
-        Upload PDF
+        Wgraj PDF
       </h2>
       <p className="mt-1 text-sm text-slate-600">
-        Przeciągnij wiele PDF lub wybierz z dysku.{" "}
-        <code className="text-xs">POST /v1/documents</code>, status przez{" "}
-        <code className="text-xs">GET /v1/jobs/&#123;id&#125;/events</code>{" "}
-        (SSE). Paczka ma <code className="text-xs">batch_id</code>; klient
-        wysyła <code className="text-xs">Idempotency-Key</code> (R5, R0
-        ignoruje). Pole <code className="text-xs">target</code> w multipart
-        (R5).
+        Przeciągnij jeden lub więcej plików PDF albo wybierz z dysku. Wybierz,
+        czy dokument ma trafić do Twojego prywatnego katalogu, czy do grupy.
+        Postęp indeksowania zobaczysz poniżej dla każdego pliku.
       </p>
       <UploadTargetPicker
         value={uploadTarget}
@@ -83,14 +79,15 @@ export function IngestFeature({
       ) : null}
       {uploadBatchId ? (
         <p className="mt-3 text-xs text-slate-600" role="status">
-          <span className="text-slate-500">batch_id </span>
-          <code className="font-mono text-slate-800">{uploadBatchId}</code>
+          Paczka wysłana{" "}
+          <span className="font-mono text-slate-800">{uploadBatchId}</span>
           {uploadIdempotencyReplayed ? (
             <>
               {" "}
               ·{" "}
               <span className="text-amber-800">
-                Idempotency-Replayed: wynik z pamięci klucza (bez nowych jobów)
+                Powtórzone wysłanie — bez nowego indeksowania (ten sam wynik co
+                wcześniej)
               </span>
             </>
           ) : null}

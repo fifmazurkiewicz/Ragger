@@ -196,11 +196,17 @@ export async function getDocument(
 
 export async function listDocuments(options?: {
   includeDeleted?: boolean;
+  /** `my` | `group` — `docs/ingest-api.md`; pominięcie = oba widoki */
+  target?: "my" | "group";
   signal?: AbortSignal;
 }): Promise<DocumentListResponse> {
   const params = new URLSearchParams();
   if (options?.includeDeleted) {
     params.set("include_deleted", "true");
+  }
+  const target = options?.target?.trim();
+  if (target) {
+    params.set("target", target);
   }
   const qs = params.toString();
   const path = qs ? `/v1/documents?${qs}` : "/v1/documents";

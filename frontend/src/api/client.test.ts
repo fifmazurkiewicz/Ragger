@@ -53,6 +53,20 @@ describe("listDocuments", () => {
     );
     await listDocuments({ includeDeleted: true });
   });
+
+  it("GET /v1/documents with target filter (ingest-api)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo) => {
+        const url = typeof input === "string" ? input : input.url;
+        expect(url).toContain("target=group");
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [] }), { status: 200 }),
+        );
+      }),
+    );
+    await listDocuments({ target: "group" });
+  });
 });
 
 describe("purgeDocument", () => {
