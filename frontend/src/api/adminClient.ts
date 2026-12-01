@@ -18,6 +18,7 @@ export function describeAdminHttpError(
 ): string {
   const detail = body?.detail ?? body?.error;
   if (body?.error === "unknown_user") return "Nie ma takiego użytkownika.";
+  if (body?.error === "unknown_group") return "Nie ma takiej grupy.";
   if (body?.error === "login_taken") return "Ten login jest już zajęty.";
   if (body?.error === "auth_not_configured") {
     return "Konta użytkowników są niedostępne — zaloguj się kontem admina (nie sesją dev ADMIN_LOGIN).";
@@ -195,6 +196,53 @@ export async function resetAdminUserPassword(
       signal,
     },
   );
+}
+
+async function sendNoContent(
+  path: string,
+  method: "PUT" | "DELETE",
+  signal?: AbortSignal,
+): Promise<void> {
+  const response = await httpFetch(path, { method, signal });
+  if (!response.ok && response.status !== 204) {
+    const body = await parseApiError(response);
+    throw new HttpError(
+      describeAdminHttpError(response.status, body),
+      response.status,
+      body ?? undefined,
+    );
+  }
+}
+
+const memberPath = (groupId: string, userId?: string) =>
+  `/v1/admin/groups/${encodeURIComponent(groupId)}/members` +
+  (userId === undefined ? "" : `/${encodeURIComponent(userId)}`);
+
+export async function listAdminGroupMembers(
+  groupId: string,
+  signal?: AbortSignal,
+): Promise<AdminUser[]> {
+  const data = await fetchJson<AdminListResponse<AdminUser>>(
+    memberPath(groupId),
+    { signal },
+  );
+  return data.items;
+}
+
+export function addAdminGroupMember(
+  groupId: string,
+  userId: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  return sendNoContent(memberPath(groupId, userId), "PUT", signal);
+}
+
+export function removeAdminGroupMember(
+  groupId: string,
+  userId: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  return sendNoContent(memberPath(groupId, userId), "DELETE", signal);
 }
 
 export async function listAdminPrompts(

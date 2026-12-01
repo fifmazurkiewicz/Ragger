@@ -1,10 +1,13 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
+  addAdminGroupMember,
   adminLogin,
   adminLogout,
   createAdminUser,
   describeAdminHttpError,
+  listAdminGroupMembers,
   listAdminUsers,
+  removeAdminGroupMember,
   resetAdminUserPassword,
 } from "../../api/adminClient";
 
@@ -33,6 +36,57 @@ describe("describeAdminHttpError", () => {
       /zajęty/i,
     );
     expect(describeAdminHttpError(403)).toMatch(/rol/i);
+    expect(describeAdminHttpError(404, { error: "unknown_group" })).toMatch(
+      /takiej grupy/i,
+    );
+  });
+});
+
+describe("admin group members client", () => {
+  it("lists, adds and removes via /v1/admin/groups/{id}/members", async () => {
+    const calls: Array<[string, string | undefined]> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo, init?: RequestInit) => {
+        calls.push([String(input), init?.method]);
+        return Promise.resolve(
+          init?.method
+            ? new Response(null, { status: 204 })
+            : new Response(
+                JSON.stringify({
+                  items: [{ id: "u1", login: "bob", role: "user" }],
+                }),
+                { status: 200 },
+              ),
+        );
+      }),
+    );
+    expect(await listAdminGroupMembers("g 1")).toEqual([
+      { id: "u1", login: "bob", role: "user" },
+    ]);
+    await addAdminGroupMember("g 1", "u/1");
+    await removeAdminGroupMember("g 1", "u/1");
+    expect(calls.map(([url, method]) => [url, method ?? "GET"])).toEqual([
+      ["/v1/admin/groups/g%201/members", "GET"],
+      ["/v1/admin/groups/g%201/members/u%2F1", "PUT"],
+      ["/v1/admin/groups/g%201/members/u%2F1", "DELETE"],
+    ]);
+  });
+
+  it("surfaces an unknown group as an error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ error: "unknown_group" }), {
+            status: 404,
+          }),
+        ),
+      ),
+    );
+    await expect(addAdminGroupMember("g", "u")).rejects.toThrow(
+      /takiej grupy/i,
+    );
   });
 });
 
