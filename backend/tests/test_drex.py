@@ -83,6 +83,37 @@ def test_openrouter_drex_scores_candidates():
     asyncio.run(run())
 
 
+def test_openrouter_drex_batches_more_than_sixteen_questions():
+    calls = []
+
+    def handle(request):
+        import json
+
+        body = json.loads(request.content)
+        calls.append(body)
+        return httpx.Response(
+            200,
+            json=decisions_response(
+                body,
+                {k: 0.88 for k in body["questions"]},
+            ),
+        )
+
+    async def run():
+        items = [candidate(f"c{i}") for i in range(20)]
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            drex = OpenRouterDrexNoul(client, "fake")
+            scores = await drex.score_candidates("pytanie", items)
+            assert len(scores) == 20
+            assert len(calls) == 2
+            assert len(calls[0]["questions"]) == 16
+            assert len(calls[1]["questions"]) == 4
+
+    import asyncio
+
+    asyncio.run(run())
+
+
 def test_filter_skips_without_api_key():
     async def run():
         drex = OpenRouterDrexNoul(httpx.AsyncClient(), "")
