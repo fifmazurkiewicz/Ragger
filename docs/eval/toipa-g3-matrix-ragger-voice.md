@@ -7,7 +7,7 @@ Osobna tura na każde `id`, bez historii. Korpus PKO BP bez reindeksu i bez onto
 
 **Data:** 2026-12-01 (UTC+1), 3 przebiegi po 10 pytań.
 
-- Kod: `main` po G2 ([#213](https://github.com/fifmazurkiewicz/Ragger/pull/213)) — tytuł dokumentu w
+- Kod: `main` po G2 ([#213](https://github.com/fifmazurkiewicz/Ragger/pull/213), `483f80e`; backend i prompty bez zmian do #217) — tytuł dokumentu w
   kontekście LLM, `clarification_only`, prompt `answer_voice` z G2.
 - Środowisko: obraz zbudowany z gałęzi `feat/g3-answer-voice`, osobny kontener `:8001` w sieci
   `ragger-local` z kopią wolumenu danych (`ragger-g3_data`) i tym samym Qdrantem; działający stack
