@@ -27,6 +27,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const listTargetProps = {
+  listTarget: "all" as const,
+  onListTargetChange: () => {},
+};
+
 describe("DocumentCatalogFeature", () => {
   it("calls trash after confirm", () => {
     const onTrash = vi.fn();
@@ -47,6 +52,7 @@ describe("DocumentCatalogFeature", () => {
         onPurge={() => {}}
         onReplace={() => {}}
         catalogChunkCounts={{}}
+        {...listTargetProps}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /do kosza/i }));
@@ -83,10 +89,11 @@ describe("DocumentCatalogFeature", () => {
         onReplace={() => {}}
         catalogChunkCounts={{}}
         catalogGroupNames={{ "g-hr": "HR" }}
+        {...listTargetProps}
       />,
     );
-    expect(screen.getByText("Mój katalog")).toBeTruthy();
-    expect(screen.getByText("Grupa: HR")).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Mój katalog" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Grupa: HR" })).toBeTruthy();
   });
 
   it("shows chunk count for completed documents", () => {
@@ -106,6 +113,7 @@ describe("DocumentCatalogFeature", () => {
         onPurge={() => {}}
         onReplace={() => {}}
         catalogChunkCounts={{ "doc-1": 42 }}
+        {...listTargetProps}
       />,
     );
     expect(screen.getByRole("columnheader", { name: /chunki/i })).toBeTruthy();
@@ -130,6 +138,7 @@ describe("DocumentCatalogFeature", () => {
         onPurge={() => {}}
         onReplace={() => {}}
         catalogChunkCounts={{}}
+        {...listTargetProps}
       />,
     );
     fireEvent.click(screen.getByRole("tab", { name: /^Kosz$/i }));
@@ -164,6 +173,7 @@ describe("DocumentCatalogFeature", () => {
         onPurge={onPurge}
         onReplace={() => {}}
         catalogChunkCounts={{}}
+        {...listTargetProps}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /usuń na stałe/i }));
@@ -188,6 +198,7 @@ describe("DocumentCatalogFeature", () => {
         onPurge={() => {}}
         onReplace={onReplace}
         catalogChunkCounts={{}}
+        {...listTargetProps}
       />,
     );
     fireEvent.click(
@@ -199,5 +210,31 @@ describe("DocumentCatalogFeature", () => {
     const file = new File(["%PDF"], "next.pdf", { type: "application/pdf" });
     fireEvent.change(input, { target: { files: [file] } });
     expect(onReplace).toHaveBeenCalledWith("doc-1", file);
+  });
+
+  it("changes catalog list target", () => {
+    const onListTargetChange = vi.fn();
+    render(
+      <DocumentCatalogFeature
+        view="active"
+        onViewChange={() => {}}
+        listTarget="all"
+        onListTargetChange={onListTargetChange}
+        items={[]}
+        loading={false}
+        error={null}
+        activeDocId={null}
+        busyDocId={null}
+        onRefresh={() => {}}
+        onSelect={() => {}}
+        onTrash={() => {}}
+        onRestore={() => {}}
+        onPurge={() => {}}
+        onReplace={() => {}}
+        catalogChunkCounts={{}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: /dokumenty grup/i }));
+    expect(onListTargetChange).toHaveBeenCalledWith("group");
   });
 });

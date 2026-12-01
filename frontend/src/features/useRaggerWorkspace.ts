@@ -60,6 +60,11 @@ import {
 } from "./documents/chunkingProfiles";
 import { chunksLoadIssueFromError } from "./documents/chunkLoadMessages";
 import { ingestTraceChunkCount } from "./documents/documentChunkAggregates";
+import type { CatalogListTarget } from "./documents/catalogListTarget";
+import {
+  catalogListTargetAfterUpload,
+  catalogListTargetQuery,
+} from "./documents/catalogListTarget";
 import { prefetchCatalogChunkCounts } from "./documents/prefetchCatalogChunkCounts";
 
 const MOCK_SEARCH_ENABLED = import.meta.env.VITE_MOCK_API === "1";
@@ -98,6 +103,8 @@ export function useRaggerWorkspace() {
     Record<string, number | null | undefined>
   >({});
   const [catalogView, setCatalogView] = useState<CatalogView>("active");
+  const [catalogListTarget, setCatalogListTarget] =
+    useState<CatalogListTarget>("all");
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [catalogBusyDocId, setCatalogBusyDocId] = useState<string | null>(null);
@@ -308,25 +315,34 @@ export function useRaggerWorkspace() {
     }
   }, []);
 
-  const fetchCatalog = useCallback(async () => {
-    setCatalogLoading(true);
-    setCatalogError(null);
-    try {
-      const data = await listDocuments({
-        includeDeleted: catalogView === "trash",
-      });
-      setCatalogItems(data.items);
-      setCatalogChunkCounts({});
-    } catch (error) {
-      setCatalogError(
-        error instanceof Error
-          ? error.message
-          : "Nie udało się załadować katalogu.",
-      );
-    } finally {
-      setCatalogLoading(false);
-    }
-  }, [catalogView]);
+  const loadCatalog = useCallback(
+    async (view: CatalogView, listTarget: CatalogListTarget) => {
+      setCatalogLoading(true);
+      setCatalogError(null);
+      try {
+        const data = await listDocuments({
+          includeDeleted: view === "trash",
+          target: catalogListTargetQuery(listTarget),
+        });
+        setCatalogItems(data.items);
+        setCatalogChunkCounts({});
+      } catch (error) {
+        setCatalogError(
+          error instanceof Error
+            ? error.message
+            : "Nie udało się załadować katalogu.",
+        );
+      } finally {
+        setCatalogLoading(false);
+      }
+    },
+    [],
+  );
+
+  const fetchCatalog = useCallback(
+    () => loadCatalog(catalogView, catalogListTarget),
+    [catalogListTarget, catalogView, loadCatalog],
+  );
 
   useEffect(() => {
     if (catalogView !== "active" || catalogLoading) return;
@@ -361,27 +377,17 @@ export function useRaggerWorkspace() {
   const setCatalogViewAndLoad = useCallback(
     (view: CatalogView) => {
       setCatalogView(view);
-      void (async () => {
-        setCatalogLoading(true);
-        setCatalogError(null);
-        try {
-          const data = await listDocuments({
-            includeDeleted: view === "trash",
-          });
-          setCatalogItems(data.items);
-          setCatalogChunkCounts({});
-        } catch (error) {
-          setCatalogError(
-            error instanceof Error
-              ? error.message
-              : "Nie udało się załadować katalogu.",
-          );
-        } finally {
-          setCatalogLoading(false);
-        }
-      })();
+      void loadCatalog(view, catalogListTarget);
     },
-    [setCatalogView],
+    [catalogListTarget, loadCatalog],
+  );
+
+  const setCatalogListTargetAndLoad = useCallback(
+    (listTarget: CatalogListTarget) => {
+      setCatalogListTarget(listTarget);
+      void loadCatalog(catalogView, listTarget);
+    },
+    [catalogView, loadCatalog],
   );
 
   const fetchConversations = useCallback(async () => {
@@ -815,7 +821,11 @@ export function useRaggerWorkspace() {
         }
         setUploadRows(rows);
         if (activeNav === "documents") {
-          void refreshCatalog();
+          const nextListTarget = catalogListTargetAfterUpload(
+            uploadTarget.kind === "group" ? "group" : "private",
+          );
+          setCatalogListTarget(nextListTarget);
+          void loadCatalog(catalogView, nextListTarget);
         }
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError")
@@ -828,7 +838,7 @@ export function useRaggerWorkspace() {
         uploadAbortRef.current = null;
       }
     },
-    [activeNav, attachJobWatch, refreshCatalog, uploadTarget],
+    [activeNav, attachJobWatch, catalogView, loadCatalog, uploadTarget],
   );
 
   const onCancelIngestJob = useCallback(async (jobId: string) => {
@@ -1076,6 +1086,8 @@ export function useRaggerWorkspace() {
     uploadTarget,
     setUploadTarget,
     catalogView,
+    catalogListTarget,
+    setCatalogListTarget: setCatalogListTargetAndLoad,
     catalogChunkCounts,
     setCatalogView: setCatalogViewAndLoad,
     catalogItems,

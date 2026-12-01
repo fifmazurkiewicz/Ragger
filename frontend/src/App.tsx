@@ -43,13 +43,16 @@ export default function App() {
               Dokumenty · katalog, upload i chunki
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Katalog API, upload z wyborem miejsca (mój katalog / grupa), kosz.
+              Katalog z filtrem miejsca, upload do prywatnego katalogu albo
+              grupy, kosz i wersje dokumentów.
             </p>
           </header>
           <div className="grid gap-6">
             <DocumentCatalogFeature
               view={ws.catalogView}
               onViewChange={ws.setCatalogView}
+              listTarget={ws.catalogListTarget}
+              onListTargetChange={ws.setCatalogListTarget}
               items={ws.catalogItems}
               loading={ws.catalogLoading}
               error={ws.catalogError}

@@ -6,13 +6,17 @@ import {
   formatCatalogDate,
   catalogRowKey,
 } from "./catalogLabels";
+import { CatalogListTargetPicker } from "./CatalogListTargetPicker";
 import { documentPlacementLabel } from "./documentPlacementLabel";
+import type { CatalogListTarget } from "./catalogListTarget";
 
 export type CatalogView = "active" | "trash";
 
 export function DocumentCatalogFeature({
   view,
   onViewChange,
+  listTarget,
+  onListTargetChange,
   items,
   loading,
   error,
@@ -29,6 +33,8 @@ export function DocumentCatalogFeature({
 }: {
   view: CatalogView;
   onViewChange: (view: CatalogView) => void;
+  listTarget: CatalogListTarget;
+  onListTargetChange: (target: CatalogListTarget) => void;
   items: DocumentSummary[];
   loading: boolean;
   error: string | null;
@@ -64,15 +70,9 @@ export function DocumentCatalogFeature({
             Katalog dokumentów
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            <code className="text-xs">GET /v1/documents</code>
-            {tabTrash ? " (include_deleted)" : ""} · widoczny zakres sesji /
-            ACL.
+            Dokumenty prywatne i grupowe, do których masz dostęp.
             {tabTrash ? (
-              <>
-                {" "}
-                Po 30 dniach w koszu dokument jest usuwany automatycznie
-                (ING-10).
-              </>
+              <> Po 30 dniach w koszu dokument jest usuwany automatycznie.</>
             ) : null}
           </p>
         </div>
@@ -100,6 +100,12 @@ export function DocumentCatalogFeature({
           if (file && replaceDocId) onReplace(replaceDocId, file);
           setReplaceDocId(null);
         }}
+      />
+
+      <CatalogListTargetPicker
+        value={listTarget}
+        onChange={onListTargetChange}
+        disabled={loading}
       />
 
       <div
