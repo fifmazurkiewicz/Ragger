@@ -76,3 +76,12 @@ Wszystkie tury w budżecie: `total_ms` 1,2–5,2 s, `degraded: []`, zero `answer
    przed TTS, źródła przypisuje serwer — `docs/api/voice-channel.md`).
 4. **Pozostają te same luki co w tekście:** id 3 (retrieval bez trafień), id 5 i 7 (polityka oczekiwanego
    kierunku — decyzja właściciela).
+
+### G3 nudge (2026-12-02)
+
+- Obs. 1 → `prompts/answer_voice.md`: dopytanie nazywa 2 warianty z fragmentów lub tytułów
+  („Chodzi o kartę debetową czy kredytową?”) i tylko gdy pytanie nie wskazuje wariantu.
+- Obs. 2 → `clarification_only` odrzuca też kwoty słowne (liczebnik + waluta/procent, np. „zero
+  złotych”, „cztery złote i 99 groszy”); „w złotych czy w euro?” bez liczby zostaje. Testy w
+  `backend/tests/test_answer_llm.py`.
+- Macierz powyżej to stan **przed** nudge; ponowny przebieg na żywym modelu nie był robiony w tej zmianie.

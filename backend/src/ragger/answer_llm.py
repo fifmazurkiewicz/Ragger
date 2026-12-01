@@ -193,6 +193,25 @@ _AMOUNT = re.compile(
     r"(?:zł|złotych|pln|eur|euro|usd|chf|gbp|%|proc\.|procent)",
     re.IGNORECASE,
 )
+# G3: the voice prompt spells amounts out ("cztery złote i 99 groszy"); a number
+# word right before a currency/percent is an amount too. "w złotych czy w euro?"
+# (currency without a number) stays a valid question.
+_NUMBER_WORD = (
+    r"(?:zero|jed\w*|dw\w*|trz(?:y|ech|ysta|yna\w*|ydzie\w*)|czter\w*|pię\w*|sześ\w*"
+    r"|siedem\w*|siedm\w*|osiem\w*|osiemn\w*|dziewię\w*|dziesię\w*|sto|stu|tysi\w*"
+    r"|pół\w*|\d+(?:[.,]\d+)?)"
+)
+_SPOKEN_AMOUNT = re.compile(
+    rf"\b{_NUMBER_WORD}(?:\s+(?:i\s+)?{_NUMBER_WORD})*\s+"
+    r"(?:złot\w*|grosz\w*|euro|dolar\w*|frank\w*|funt\w*|procent\w*)",
+    re.IGNORECASE,
+)
+
+
+def _has_amount(text: str) -> bool:
+    return bool(_AMOUNT.search(text) or _SPOKEN_AMOUNT.search(text))
+
+
 # Sentence ends (also before a closing quote/bracket), but not after common Polish
 # abbreviations; newlines and spaced dashes also separate clauses.
 _PART_BREAK = re.compile(
@@ -210,12 +229,12 @@ def clarification_only(text: str) -> str:
     abstaining turn, where the server attaches no sources. Drop every clause with
     an amount or citation; keep the rest only if a question survives, otherwise
     fall back to the safe refusal."""
-    if not _CITATION.search(text) and not _AMOUNT.search(text):
+    if not _CITATION.search(text) and not _has_amount(text):
         return text
     kept = [
         part.strip()
         for part in _PART_BREAK.split(text)
-        if part.strip() and not _CITATION.search(part) and not _AMOUNT.search(part)
+        if part.strip() and not _CITATION.search(part) and not _has_amount(part)
     ]
     if not any("?" in part for part in kept):
         return CANONICAL_REFUSAL

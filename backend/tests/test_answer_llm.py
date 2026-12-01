@@ -456,6 +456,42 @@ def test_clarification_mixed_with_rates_keeps_only_the_question(text, expected):
     assert result.degraded == []
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # G3 obs. 2: voice prompt spells amounts out — still an amount
+        (
+            "Wypłata kosztuje zero złotych. Chodzi o kartę debetową czy kredytową?",
+            "Chodzi o kartę debetową czy kredytową?",
+        ),
+        (
+            "Opłata to cztery złote i dziewięćdziesiąt dziewięć groszy. Które konto?",
+            "Które konto?",
+        ),
+        ("Prowizja to 4 złote i 99 groszy. Którą kartę masz?", "Którą kartę masz?"),
+        ("Czy chodzi o lokatę na pięć procent?", "Nie wiem."),
+    ],
+)
+def test_voice_clarification_drops_spoken_amounts(text, expected):
+    """G3: kwota słowna w dopytaniu jest twierdzeniem bez źródła."""
+    result = generate_with(json.dumps({"text": text, "abstain": True}))
+    assert result.abstain and result.sources == []
+    assert result.text == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Chodzi o konto w złotych czy w euro?",
+        "Chodzi o kartę debetową czy kredytową?",
+        "Pytasz o jedno konto czy o dwa rachunki w euro?",
+    ],
+)
+def test_voice_clarification_with_currency_but_no_amount_is_untouched(text):
+    result = generate_with(json.dumps({"text": text, "abstain": True}))
+    assert result.abstain and result.text == text
+
+
 def test_clarification_without_rates_is_untouched():
     text = "Opłata zależy od karty. O jaką kartę chodzi (np. Visa czy Mastercard)?"
     result = generate_with(json.dumps({"text": text, "abstain": True}))
