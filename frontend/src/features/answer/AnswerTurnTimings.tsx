@@ -2,6 +2,9 @@
 
 const ORDERED_KEYS = [
   "drex",
+  "bm25_knn",
+  "rrf",
+  "rerank",
   "ttft_ms",
   "ttlt_ms",
   "total_ms",
@@ -10,6 +13,9 @@ const ORDERED_KEYS = [
 
 const LABELS: Record<string, string> = {
   drex: "Drex",
+  bm25_knn: "BM25+kNN",
+  rrf: "RRF",
+  rerank: "rerank",
   ttft_ms: "TTFT",
   ttlt_ms: "TTLT",
   total_ms: "total",
