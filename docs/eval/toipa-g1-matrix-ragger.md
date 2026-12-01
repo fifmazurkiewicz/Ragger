@@ -8,7 +8,8 @@ na pytanie — wynik LLM może się różnić między uruchomieniami.
 
 - **1..5** — API: `POST http://127.0.0.1:8000/v1/answer` na żywym `ragger-local-backend` (obraz z
   2026-12-01 11:24 UTC), klucz aplikacji SimplyBot (grupa `simplybot`), `style: text` (Claude, PR #205).
-- **6..10** — Answer UI na `ragger-local` (frontend `:5173` → proxy `POST /v1/answer`) (Cursor, PR #206).
+- **6..10** — Answer UI na `ragger-local` (frontend `:5173` → proxy `POST /v1/answer`)
+  (Cursor, PR #206; **nudge** ponowny przebieg 2026-12-01 ~23:40 UTC+1).
 
 ## Jak odtworzyć (Answer UI)
 
@@ -38,14 +39,15 @@ Odpowiednik API (ten sam proxy co UI): `POST http://127.0.0.1:5173/v1/answer`
 | 3 | częściowo | tak | nie | 4,99 zł iPKO/IKO, 11,99 zł placówka/infolinia, BLIK bez opłaty — kwota zgodna, ale cytuje Tabelę nr 4 (`5e45f73e`) zamiast Konta dla Młodych (`28834b04`, był na #3). |
 | 4 | ok | tak | nie | Dopytuje o rodzaj przelewu i kanał, podaje przykładowe stawki z cytatami (`abstain: true` + pytanie). |
 | 5 | błąd | nie | nie | Fałszywe „Nie wiem.” już na etapie retrievalu (zero fragmentów, bez LLM); oczekiwany `6bbe81c9` (Tabela nr 2). |
-| 6 | błąd | tak | częściowo | Odpowiedź z listą stawek (np. 15 zł, 0 zł) bez dopytania o rodzaj karty; brak osobnej reguły „w miejsce zastrzeżonej”. |
-| 7 | częściowo | tak | nie | „O jakiej karcie…” + konkretne 4% (PKO BP/Visa) i 3,5% (Inteligo) z markerami cytatów — dopytanie zmieszane z odpowiedzią. |
+| 6 | częściowo | tak | częściowo | „O jakiej karcie…” + od razu stawki (0 zł, kontekst zastrzeżenia) — lepsze niż w pierwszym przebiegu, nadal answer+clarify w jednej turze. |
+| 7 | częściowo | tak | nie | Dopytuje o typ karty, równolegle podaje przykładowe stawki przewalutowania (Visa/Inteligo) z markerami [n]. |
 | 8 | ok | tak | nie | 4,99 zł za przelew natychmiastowy w IKO; zgodne z TOiPA, markery [1][5]. |
 | 9 | ok | tak | nie | Prośba o kwotę/datę/transakcję; wylicza przykładowe powody opłat z TOiPA (bez zgadywania jednej przyczyny). |
 | 10 | częściowo | tak | nie | Dopytuje „o jakie konto”, ale od razu podaje taryfy wielu typów kont — kierunek clarify, lekko „przeszczepiona” odpowiedź. |
 
-**Podsumowanie:** 3 ok, 3 częściowo, 4 błąd na 10. Kwoty zmyślonej wprost nie było; w 1, 2 i 5 błędem jest
-fałszywe „nie wiem” (bezpieczne, ale bezużyteczne), w 6 odpowiedź zamiast dopytania.
+**Podsumowanie:** 3 ok, **4** częściowo, **3** błąd na 10 (po nudge 6..10: wszystkie id 6–10 bez `błąd`).
+Kwoty zmyślonej wprost nie było; w 1, 2 i 5 błędem jest fałszywe „nie wiem” (bezpieczne, ale bezużyteczne).
+W 6–10 dominuje clarify zmieszane z odpowiedzią (6, 7, 10).
 Czasy 1..5: 2,7–10,4 s; SSE `fragments → answer → done`, HTTP 200, `degraded: []`.
 
 ## Trace (odtwarzalność)
@@ -57,11 +59,11 @@ Czasy 1..5: 2,7–10,4 s; SSE `fragments → answer → done`, HTTP 200, `degrad
 | 3 | `633aea7f94f7482ca7378dea33504965` |
 | 4 | `dc544c1e7032428fbbe2e56586bc3a02` |
 | 5 | `92706672d7094016836ac66e4cfb7470` |
-| 6 | `e312363ff59c` |
-| 7 | `2f3e4cb2a821` |
-| 8 | `040caf9b76f6` |
-| 9 | `08f52665e5ea` |
-| 10 | `58ce223c72d9` |
+| 6 | `c29746c244dd` |
+| 7 | `cdfa02195bd3` |
+| 8 | `c89b695c980d` |
+| 9 | `ca41193c3216` |
+| 10 | `ea30d9f03eba` |
 
 Pełne `trace_id` w odpowiedzi SSE pola `fragments.trace_id` (Langfuse, gdy włączony).
 
@@ -78,3 +80,12 @@ Pełne `trace_id` w odpowiedzi SSE pola `fragments.trace_id` (Langfuse, gdy wł�
 Wspólny mianownik 1–3 i 5: brak mapowania produkt → dokument po stronie retrievalu. Kierunki poza zakresem
 G1: `doc_ids` z `product_id` po stronie SimplyBota (katalog produktów już mapuje produkt na `doc_id`) albo
 tytuł produktu w kontekście LLM.
+
+## Obserwacje 6..10 (Answer UI)
+
+1. **Clarify + answer w jednej turze** (6, 7, 10): model zadaje pytanie doprecyzowujące i od razu wypisuje
+   stawki — zgodne z priorytetem G2 P2 w [findings](toipa-g1-findings-ragger.md).
+2. **Stabilne trafienia** (8, 9): krótkie pytania o jedną usługę lub ogólne „dlaczego opłata” —
+   cytaty i kierunek OK przy powtórzeniu.
+3. **Nietrwałość LLM** (6): pierwszy przebieg = `błąd`, nudge = `częściowo` przy tym samym prompcie —
+   oceniać regresję na wielu runach lub golden smoke, nie jednym strzale.
