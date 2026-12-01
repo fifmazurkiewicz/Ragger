@@ -21,6 +21,13 @@ uv run ragger-bench run --skip-ingest                      # z corpus/doc_id_map
 uv run ragger-bench run --golden golden/golden-smoke-1pct.yaml  # smoke agenta (~1 case); pełny golden-v1 tylko ręcznie (QA-22)
 ```
 
+Właściciel — smoke 1% + UI **Jakość** (bez rebuildu frontendu):
+
+```bash
+./scripts/run-smoke-1pct.sh          # z root repo; backend :8000, RAGGER_API_KEY z .env
+# potem http://127.0.0.1:5173/quality → Odśwież (GET /v1/admin/quality/smoke-reports)
+```
+
 Stan 2026-11-29: korpus PKO zaimportowany i wyekstrahowany (119 dokumentów, 660 stron);
 `generate` dał 150 kandydatów w 48 wywołaniach za 0,3727 USD (limit 0,99 USD).
 **`golden/golden-v1.yaml` jest ROBOCZY** (`status: draft`, `review_status: pending`, D-118/D-119):
