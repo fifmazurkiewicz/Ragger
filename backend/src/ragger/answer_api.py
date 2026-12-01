@@ -20,7 +20,7 @@ from ragger.contracts.search import (
     SearchResponse,
 )
 from ragger.qdrant import Principal
-from ragger.router import rule_class
+from ragger.router import QueryClass, rule_class
 from ragger.search_api import (
     PrincipalDep,
     SearchRoute,
@@ -96,7 +96,22 @@ async def answer(
     search_body = SearchRequest(
         query=body.query, scope=body.scope, top_k=body.top_k, history=history
     )
-    gated = await _gate(request, body.query, has_history=bool(history))
+    scope = validate_scope(search_body, principal, uuid4().hex)
+    if isinstance(scope, JSONResponse):
+        return scope
+    # Resolve a follow-up once before routing. If rewrite is unavailable, retain
+    # the legacy rule-only gate; never classify a context-free short follow-up.
+    rewritten = None
+    rewriter = getattr(request.app.state, "query_rewriter", None)
+    if history and rewriter is not None:
+        rewritten = await rewriter.standalone(body.query, history)
+        search_body = search_body.model_copy(update={"history": []})
+    if rewritten:
+        search_body = SearchRequest(query=rewritten, scope=body.scope, top_k=body.top_k)
+    label = await _classify(
+        request, rewritten or body.query, has_history=bool(history) and not rewritten
+    )
+    gated = label if label in GATE_MESSAGES else None
     if gated is not None:
         gate_trace_id = uuid4().hex
         # A stopped question must not bypass the scope check (403 forbidden_group).
@@ -106,6 +121,22 @@ async def answer(
         return _gated_response(
             gated, body, store=store, owner_key=owner_key, trace_id=gate_trace_id
         )
+    if label == "decompose":
+        scope = validate_scope(search_body, principal, uuid4().hex)
+        if isinstance(scope, JSONResponse):
+            return scope
+        decomposer = getattr(request.app.state, "question_decomposer", None)
+        parts = (
+            await decomposer.decompose(rewritten or body.query)
+            if decomposer
+            else [body.query]
+        )
+        if len(parts) > 1:
+            from ragger.answer_decomposition import decomposed_response
+
+            return await decomposed_response(
+                body, search_body, request, principal, parts
+            )
     # Reuse the complete authenticated/scoped search path, including safe failures.
     request_started = perf_counter()
     retrieval = await search(
@@ -114,6 +145,8 @@ async def answer(
     if not isinstance(retrieval, JSONResponse) or retrieval.status_code != 200:
         return retrieval
     payload = json.loads(bytes(retrieval.body))
+    if rewritten:
+        payload["rewritten_query"] = rewritten
     trace_id = payload["trace_id"]
     search_timings = payload.get("timings_ms") or {}
 
@@ -181,16 +214,12 @@ async def answer(
     )
 
 
-async def _gate(request: Request, query: str, *, has_history: bool) -> str | None:
-    """RT-02: `clarify` / `refuse` skip retrieval; `retrieve` / `decompose` (MVP: the
-    same) go on. A follow-up has no standalone meaning, so with history only the
-    unmistakable rules apply and the paid classifier is not consulted."""
+async def _classify(request: Request, query: str, *, has_history: bool) -> QueryClass:
+    """Follow-ups retain the rule-only gate; standalone parts get their own class."""
     router = getattr(request.app.state, "query_router", None)
     if has_history or router is None:
-        label = rule_class(query)
-    else:
-        label = (await router.classify(query)).label
-    return label if label in GATE_MESSAGES else None
+        return rule_class(query) or "retrieve"
+    return (await router.classify(query)).label  # type: ignore[no-any-return]
 
 
 def _gated_response(
