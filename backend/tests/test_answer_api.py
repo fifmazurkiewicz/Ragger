@@ -302,9 +302,7 @@ def test_answer_stream_emits_tokens_before_answer(authenticated):
 
     def handle(request):
         assert json.loads(request.content).get("stream") is True
-        return openrouter_sse(
-            ['{"text":"Al', 'fa [1]",', '"abstain":false}']
-        )
+        return openrouter_sse(['{"text":"Al', 'fa [1]",', '"abstain":false}'])
 
     provider = httpx.AsyncClient(transport=httpx.MockTransport(handle))
     client.app.state.search = Pipeline()

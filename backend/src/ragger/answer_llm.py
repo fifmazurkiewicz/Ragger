@@ -325,7 +325,9 @@ class OpenRouterAnswer:
                     async for packet in _iter_sse_data(response):
                         if first_provider_byte is None:
                             first_provider_byte = (perf_counter() - started) * 1000
-                        for choice in packet.get("choices", []):
+                        raw_choices = packet.get("choices")
+                        choices = raw_choices if isinstance(raw_choices, list) else []
+                        for choice in choices:
                             if not isinstance(choice, dict):
                                 continue
                             reason = choice.get("finish_reason")
