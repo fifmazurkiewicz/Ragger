@@ -15,6 +15,7 @@ from ragger.answer_api import router as answer_router
 from ragger.answer_llm import OpenRouterAnswer
 from ragger.api.admin import router as admin_router
 from ragger.api.admin_login import router as admin_login_router
+from ragger.api.admin_quality import router as admin_quality_router
 from ragger.api.admin_users import members_router as admin_members_router
 from ragger.api.admin_users import router as admin_users_router
 from ragger.api.auth import router as auth_router
@@ -164,6 +165,7 @@ def create_app() -> FastAPI:
     application.include_router(auth_router)
     application.include_router(admin_login_router)
     application.include_router(admin_router)
+    application.include_router(admin_quality_router)
     application.include_router(admin_users_router)
     application.include_router(admin_members_router)
     application.add_exception_handler(

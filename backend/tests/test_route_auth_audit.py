@@ -44,6 +44,7 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("GET", "/v1/admin/prompts/{name}"): SESSION,
     ("PUT", "/v1/admin/prompts/{name}"): SESSION,
     ("DELETE", "/v1/admin/prompts/{name}"): SESSION,
+    ("GET", "/v1/admin/quality/smoke-reports"): SESSION,
     ("POST", "/v1/search"): READ,
     ("POST", "/v1/answer"): READ,
     ("GET", "/v1/conversations"): READ,
