@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ChatAnswerFeature } from "./ChatAnswerFeature";
 import type { AnswerPayload } from "../../api/types";
@@ -33,6 +33,26 @@ const base = {
 };
 
 afterEach(() => cleanup());
+
+describe("ChatAnswerFeature stream tokens", () => {
+  it("toggles stream tokens preference via checkbox", () => {
+    let enabled = false;
+    const onChange = (next: boolean) => {
+      enabled = next;
+    };
+    render(
+      <ChatAnswerFeature
+        {...base}
+        answerStreamTokens={enabled}
+        onAnswerStreamTokensChange={onChange}
+      />,
+    );
+    const box = screen.getByRole("checkbox", { name: /Stream tokenów/i });
+    expect(box).toBeTruthy();
+    fireEvent.click(box);
+    expect(enabled).toBe(true);
+  });
+});
 
 describe("ChatAnswerFeature operator panel", () => {
   it("keeps timing line after answer completes", () => {
