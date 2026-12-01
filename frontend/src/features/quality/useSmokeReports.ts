@@ -110,10 +110,13 @@ export function useSmokeReports(): UseSmokeReportsResult {
 
   useEffect(() => {
     aliveRef.current = true;
-    const cancel = load(false);
+    let cancel: (() => void) | undefined;
+    queueMicrotask(() => {
+      cancel = load(false);
+    });
     return () => {
       aliveRef.current = false;
-      cancel();
+      cancel?.();
     };
   }, [load]);
 
