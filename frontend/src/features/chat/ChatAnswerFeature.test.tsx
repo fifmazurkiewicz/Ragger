@@ -55,6 +55,38 @@ describe("ChatAnswerFeature stream tokens", () => {
   });
 });
 
+describe("ChatAnswerFeature voice UX", () => {
+  it("shows read-aloud under stored turn answer without sources", () => {
+    render(
+      <ChatAnswerFeature
+        {...base}
+        conversationDetail={{
+          conversation: {
+            conversation_id: "c1",
+            title: "Test",
+            turns: 1,
+            updated_at: "2026-12-01T10:00:00Z",
+          },
+          items: [
+            {
+              seq: 1,
+              question: "Ile kosztuje konto?",
+              answer: "Nie wiem.",
+              abstain: true,
+              trace_id: null,
+              created_at: "2026-12-01T10:00:01Z",
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText(/Ile kosztuje konto/)).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: /Odczytaj odpowiedź/i }),
+    ).toBeTruthy();
+  });
+});
+
 describe("ChatAnswerFeature operator panel", () => {
   it("keeps timing line after answer completes", () => {
     const answer: AnswerPayload = {

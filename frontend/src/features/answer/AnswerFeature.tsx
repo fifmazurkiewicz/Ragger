@@ -188,15 +188,15 @@ export function AnswerFeature({
                 onCitationClick={onCitationClick}
                 className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
               />
-              {sources.length > 0 ? (
-                <AnswerReadAloudPanel
-                  text={displayText}
-                  sources={sources}
-                  fragments={fragments}
-                  onLocatorClick={onCitationClick}
-                  disabled={answerBusy && answerPhase === "generating"}
-                />
-              ) : null}
+              <AnswerReadAloudPanel
+                text={displayText}
+                sources={sources}
+                fragments={fragments}
+                onLocatorClick={
+                  sources.length > 0 ? onCitationClick : undefined
+                }
+                disabled={answerBusy && answerPhase === "generating"}
+              />
             </>
           ) : (
             <p className="mt-2 text-sm text-slate-500" role="status">
