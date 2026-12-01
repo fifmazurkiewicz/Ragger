@@ -7,14 +7,14 @@ from time import perf_counter
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, Security
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.routing import APIRoute
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
 
-from ragger.auth.deps import require_api_key_if_configured
-from ragger.auth.keys import Principal as KeyPrincipal
+from ragger.auth.deps import bearer, require_api_key_if_configured, session_principal
 from ragger.contracts.chunks import chunk_from_index_payload
 from ragger.contracts.ingest import SecurityLog
 from ragger.contracts.search import (
@@ -55,10 +55,20 @@ class SearchRoute(APIRoute):
 router = APIRouter(prefix="/v1", tags=["search"], route_class=SearchRoute)
 
 
+_read_key = require_api_key_if_configured("read")
+
+
 def get_principal(
-    key: Annotated[KeyPrincipal, Depends(require_api_key_if_configured("read"))],
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)],
 ) -> Principal:
-    """Adapt the authenticated key; local R0 when api_keys is not configured."""
+    """Adapt the authenticated key, or (AUTH-05) a user session without a Bearer.
+
+    A Bearer header always decides: a bad key is 401, it never falls back to the
+    cookie. Local R0 when api_keys is not configured."""
+    key = session_principal(request) if credentials is None else None
+    if key is None:
+        key = _read_key(request, credentials)
     if key.kind == "local":
         return Principal(
             owner_id=LOCAL_OWNER,
