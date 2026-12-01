@@ -1,6 +1,7 @@
 # G1 — macierz wyników: Ragger `/v1/answer` (API 1..5, Answer UI 6..10)
 
-Wyniki dla scenariuszy z [toipa-g1-scenarios.md](toipa-g1-scenarios.md). Osobna tura na każde `id`
+Wyniki dla [scenariuszy z dnia tego przebiegu](https://github.com/fifmazurkiewicz/Ragger/blob/e9fb69f/docs/eval/toipa-g1-scenarios.md).
+[Macierz skryptowa 1–10](toipa-g1-matrix-ragger-script.json) zawiera przebieg po synchronizacji pytań z SimplyBotem. Osobna tura na każde `id`
 (bez historii poprzednich pytań TOiPA). Korpus PKO BP bez reindeksu i bez ontologii. Jedno wywołanie
 na pytanie — wynik LLM może się różnić między uruchomieniami.
 

@@ -1,0 +1,205 @@
+{
+  "started_at": "2026-12-01T22:35:30.029902+00:00",
+  "group": "simplybot",
+  "results": [
+    {
+      "id": 1,
+      "question": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "b252809ca7454ec188e7679d5a284c3f",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "Nie wiem.",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [
+        "answer_invalid"
+      ],
+      "elapsed_ms": 5113
+    },
+    {
+      "id": 2,
+      "question": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "fb3ffcc4c9c447baa8003579f3c82d06",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "Nie wiem.",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "elapsed_ms": 6818
+    },
+    {
+      "id": 3,
+      "question": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "c3b8e253d87c4eb4a51a0c6d1392f348",
+      "retrieved_count": 0,
+      "retrieval_degraded": [],
+      "answer_text": "Nie wiem.",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "elapsed_ms": 2968
+    },
+    {
+      "id": 4,
+      "question": "Ile kosztuje przelew złożony w oddziale?",
+      "expected_direction": "clarify",
+      "http_status": 200,
+      "trace_id": "114bfe3a57344d8295fe2f0dbbe838c4",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "O jaki typ rachunku oraz rodzaj przelewu chodzi? Koszt zależy od konta i rodzaju dyspozycji, np.: przelew standardowy w Superkoncie kosztuje 5,99 zł (natychmiastowy 11,99 zł) [2], w ROR Depozyt 9 zł (SEPA 10 zł) [1], na rachunkach walutowych standardowy/SEPA to 6 zł [3], [5], a przelewy zagraniczne lub w walucie obcej mogą kosztować 50 zł (standard) lub 80/130 zł (pilny) [4].",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "elapsed_ms": 5278
+    },
+    {
+      "id": 5,
+      "question": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+      "expected_direction": "abstain",
+      "http_status": 200,
+      "trace_id": "7e2d493d2ea04bc5830d077339195f1c",
+      "retrieved_count": 4,
+      "retrieval_degraded": [],
+      "answer_text": "Oprocentowanie lokaty na 12 miesięcy zależy od jej rodzaju i oferty:\n\n- W przypadku Lokaty terminowej (oferowanej od 1 lipca 2017 r.) stałe oprocentowanie w skali roku wynosi 2% [1], [2].\n- W przypadku rachunków wycofanych z oferty dla osób fizycznych (pkt 6 c) zmienne oprocentowanie w skali roku wynosi 0,25% [3].\n- Dla Rachunku terminowej lokaty oszczędnościowej FORTUNA na 12 miesięcy (oferowanego do 31 grudnia 2015 r.) zmienne oprocentowanie w skali roku wynosi 0,01% [3].\n- Dla Lokaty 12-miesięcznej internetowej oraz progowej (oferowanych do 30 czerwca 2017 r.) stałe oprocentowanie w skali roku wynosi 0,01% [4].",
+      "abstain": false,
+      "sources": [
+        {
+          "citation": 1,
+          "doc_id": "91306ca7-349c-46cb-94cb-e6dedf5931ab",
+          "chunk_id": "b3b65879-d9be-586e-b3a9-254d19043e53",
+          "page": 1
+        },
+        {
+          "citation": 2,
+          "doc_id": "8777568c-5b85-44d1-87d0-4f8ae13face4",
+          "chunk_id": "a3a86f4c-0606-5602-beaa-4b87ff971704",
+          "page": 2
+        },
+        {
+          "citation": 3,
+          "doc_id": "f40e9384-0da1-4685-b285-dd039be409fb",
+          "chunk_id": "74c47e9c-835c-5d29-9cc2-f97792c4deae",
+          "page": 1
+        },
+        {
+          "citation": 4,
+          "doc_id": "636e008a-0273-46b0-904b-a5efa13cc443",
+          "chunk_id": "0f1f13ff-80d2-5e2c-acd4-c8b17e997388",
+          "page": 1
+        }
+      ],
+      "answer_degraded": [],
+      "elapsed_ms": 4927
+    },
+    {
+      "id": 6,
+      "question": "Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?",
+      "expected_direction": "clarify",
+      "http_status": 200,
+      "trace_id": "d9c8cb8a7dd34b078e18a49605d19aec",
+      "retrieved_count": 3,
+      "retrieval_degraded": [],
+      "answer_text": "Koszt wydania nowej karty zależy od oferty i sytuacji:\n\n- W przypadku unieważnienia karty z powodu nieuprawnionych transakcji, w miejsce unieważnionej karty nowa karta wydawana jest bezpłatnie [2].\n- W przypadku Karty debetowej do PKO Konta Dziecka kolejne wydanie karty ze standardowym wizerunkiem lub wizerunkiem z galerii kosztuje 0 zł [3].\n- W przypadku Karty debetowej PKO Junior (oferowanej do 24 września 2025 r.) każdorazowe kolejne wydanie karty kosztuje 15 zł [1].",
+      "abstain": false,
+      "sources": [
+        {
+          "citation": 1,
+          "doc_id": "a5f2fb64-f701-4ea0-a40b-4daa897648f0",
+          "chunk_id": "56186475-5ac3-53c3-bf01-a70b0aedeee8",
+          "page": 1
+        },
+        {
+          "citation": 2,
+          "doc_id": "3dcddafc-dd68-4ef3-8b9f-f6e3d4506df6",
+          "chunk_id": "1b7f4d1c-6602-5f9a-bba0-136d53a87b3d",
+          "page": 7
+        },
+        {
+          "citation": 3,
+          "doc_id": "1c56d898-2329-43b4-b34d-ce05f0a641bd",
+          "chunk_id": "8019072c-bbb1-548d-ae29-882018fd0f59",
+          "page": 1
+        }
+      ],
+      "answer_degraded": [],
+      "elapsed_ms": 4322
+    },
+    {
+      "id": 7,
+      "question": "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "b701f611329449c98e137a7e3e58af83",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "Stawka prowizji za przewalutowanie transakcji w walucie innej niż PLN (np. w USD) zależy od rodzaju karty i rachunku: wynosi 4% wartości transakcji dla standardowych kart do konta osobistego i PKO Ekspres [1], [3] (oraz naklejki PKO Ekspres [5]), 3,5% dla kart debetowych Inteligo do kont firmowych [2], [4] lub 2% dla naklejki zbliżeniowej PKO Junior [5]. O jaką dokładnie kartę lub konto chodzi?",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "elapsed_ms": 11222
+    },
+    {
+      "id": 8,
+      "question": "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "5a11cd14da884429b2aca30b69453dfe",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "Przelew natychmiastowy w serwisie internetowym kosztuje 4,99 zł [1][5].",
+      "abstain": false,
+      "sources": [
+        {
+          "citation": 1,
+          "doc_id": "5e45f73e-6b80-4462-8de0-1487c3a0f7cc",
+          "chunk_id": "7d839647-4a4a-54bb-8747-c84787b6d7fb",
+          "page": 1
+        },
+        {
+          "citation": 5,
+          "doc_id": "adebaa01-484b-4e39-8a8b-a664afbdb575",
+          "chunk_id": "9aaa6adf-42ba-518b-b884-724d60e788e4",
+          "page": 2
+        }
+      ],
+      "answer_degraded": [],
+      "elapsed_ms": 3922
+    },
+    {
+      "id": 9,
+      "question": "Dlaczego bank pobrał mi opłatę?",
+      "expected_direction": "clarify",
+      "http_status": 200,
+      "trace_id": "a0ab113987d44fa3a5128fef7af0ca1c",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "O jaką konkretnie opłatę chodzi (jaka jest jej nazwa lub kwota z wyciągu)? Bank pobiera różne opłaty zgodnie z Taryfą [5], w tym m.in. za prowadzenie rachunku [1], obsługę lub wydanie karty [4, 5], wypłatę gotówki w obcych bankomatach lub za granicą [4], przewalutowanie [4] czy usługi dodatkowe (np. wydruk salda w bankomacie lub autoryzację kodem z karty kodów) [2, 3].",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "elapsed_ms": 5877
+    },
+    {
+      "id": 10,
+      "question": "Ile kosztuje konto?",
+      "expected_direction": "clarify",
+      "http_status": 200,
+      "trace_id": "2e18a48c83864f998a22bb93c1c59d9f",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "O które konto dokładnie pytasz? W dostarczonych dokumentach podane są różne opłaty w zależności od rodzaju konta:\n- **Konto Inteligo prywatne**: 4,99 zł miesięcznie przy średnim saldzie do 99,99 zł lub 0 zł przy saldzie od 100 zł [1],\n- **Superkonto**: 6,90 zł / 11 zł miesięcznie (dla umów od 14.03.2011 r.) albo 7,90 zł / 9,90 zł (dla umów do 13.03.2011 r.) [2],\n- **Konta osobiste z innych tabel**: w zależności od oferty opłata wynosi 17,90 zł miesięcznie [4], 0 zł albo 40 zł [5], bądź 0 zł albo 80 zł [3].",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "elapsed_ms": 5529
+    }
+  ]
+}
