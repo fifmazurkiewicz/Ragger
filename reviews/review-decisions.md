@@ -147,3 +147,45 @@ Szczegóły historyczne REV-01…08: `.agent/context/changes/r0-ingest-sh11-ing0
 
 - Severity: nit | Decision: Defer (udokumentowane) | Status: open
 - Evidence: `docs/acl.md`; re-ewaluacja, gdy tryb lokalny ma obsługiwać dane z trybu z kluczami
+
+## F3 — tura głosowa `/v1/answer` (niezależny reviewer, 2026-12-01)
+
+## F3-REV-01 — pierwsze pobranie promptu `answer_voice` anulowane przez budżet
+
+- Severity: major | Decision: Fix now | Status: verified
+- Evidence: `asyncio.shield` na `PromptLoader.get` w `answer_llm.py`; `test_stalled_prompt_fetch_is_cached_for_the_next_voice_turn` (pada bez poprawki)
+
+## F3-REV-02 — `request_started` przesunięty na wejście żądania (zmiana metryk TTFT tekstu)
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: przywrócony start przed `search()`; budżet liczony osobno od wejścia
+
+## F3-REV-03 — `except TimeoutError` przy rewrite także w stylu `text`
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: tylko `voice` łapie timeout, `text` propaguje jak dotąd
+
+## F3-REV-04 — gotowa odpowiedź tracona na granicy budżetu
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: `break` po `AnswerComplete` w `answer_api.py`
+
+## F3-REV-05 — `answer_timeout` zapisywany w rozmowie jak abstencja
+
+- Severity: minor | Decision: Defer (udokumentowane, spójne z `answer_unavailable`) | Status: open
+- Evidence: `docs/api/voice-channel.md`; re-ewaluacja, gdy historia rozmowy zacznie rozróżniać tury zdegradowane
+
+## F3-REV-06 — dokument przypisywał budżetowi router i zawyżał edytowalność promptu
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: `docs/api/voice-channel.md` — co obejmuje budżet, budżet zużyty przez retrieval, prompt nie w panelu admina
+
+## F3-REV-07 — testy: rewrite bez asercji jakości, brak ścieżki `text` + stream
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: rewrite ograniczony do ⅓ budżetu, test sprawdza oryginalne pytanie i `degraded == []`; `text` sparametryzowany `stream_tokens`
+
+## F3-REV-08 — `anext()` tworzony przed sprawdzeniem budżetu
+
+- Severity: nit | Decision: Fix now | Status: verified
+- Evidence: `_remaining()` przed `anext()` w `_events_within`

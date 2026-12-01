@@ -152,7 +152,7 @@ export type AnswerPayload = {
   abstain: boolean;
   stub?: boolean;
   sources?: AnswerSource[];
-  degraded?: Array<"answer_unavailable" | "answer_invalid">;
+  degraded?: Array<"answer_unavailable" | "answer_invalid" | "answer_timeout">;
   /** Generation + merged search timings (`drex`, `ttft_ms`, `ttlt_ms`, `total_ms`). */
   timings_ms?: Record<string, number>;
 };
