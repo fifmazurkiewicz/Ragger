@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     # "Nie wiem." Unset = off. The value needs calibration on the must_abstain cases
     # of the golden set (owner-run benchmark); there is no built-in default.
     answer_min_rerank_score: float | None = Field(default=None, ge=0, le=1)
+    # F3: wall-clock budget of one `/v1/answer` voice turn (`style=voice`), counted
+    # from request entry. Past it the answer frame degrades to `answer_timeout`.
+    answer_voice_budget_s: float = Field(default=6.0, gt=0, le=30)
 
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.

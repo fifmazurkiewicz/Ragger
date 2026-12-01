@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from collections.abc import AsyncIterator
@@ -18,6 +19,8 @@ from ragger.prompt_loader import PromptLoader
 MODEL = "google/gemini-3.8-flash"
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 ANSWER_PROMPT_NAME = "answer"
+# F3: short spoken answer (1–2 sentences); same JSON/citation contract.
+VOICE_PROMPT_NAME = "answer_voice"
 # Gemini 3.8 Flash has mandatory reasoning (default medium). Reasoning tokens share
 # max_tokens with the visible answer; medium + 1000 often yields finish_reason=length
 # and empty content → false "Nie wiem." despite retrieval hits.
@@ -161,9 +164,9 @@ class AnswerPayload(BaseModel):
     abstain: bool = True
     stub: bool = False
     sources: list[AnswerSource] = Field(default_factory=list)
-    degraded: list[Literal["answer_unavailable", "answer_invalid"]] = Field(
-        default_factory=list
-    )
+    degraded: list[
+        Literal["answer_unavailable", "answer_invalid", "answer_timeout"]
+    ] = Field(default_factory=list)
     # Generation wall times (ms); API may merge search `drex` and `total_ms`.
     timings_ms: dict[str, float] = Field(default_factory=dict)
 
@@ -295,15 +298,27 @@ class OpenRouterAnswer:
         self._api_key = api_key
         self._prompt_loader = prompt_loader
 
-    async def generate(self, query: str, fragments: list[Fragment]) -> AnswerPayload:
+    async def generate(
+        self,
+        query: str,
+        fragments: list[Fragment],
+        *,
+        prompt_name: str = ANSWER_PROMPT_NAME,
+    ) -> AnswerPayload:
         result = AnswerPayload()
-        async for event in self.generate_stream(query, fragments):
+        async for event in self.generate_stream(
+            query, fragments, prompt_name=prompt_name
+        ):
             if isinstance(event, AnswerComplete):
                 result = event.payload
         return result
 
     async def generate_stream(
-        self, query: str, fragments: list[Fragment]
+        self,
+        query: str,
+        fragments: list[Fragment],
+        *,
+        prompt_name: str = ANSWER_PROMPT_NAME,
     ) -> AsyncIterator[AnswerStreamEvent]:
         if not fragments:
             yield AnswerComplete(AnswerPayload())
@@ -312,7 +327,9 @@ class OpenRouterAnswer:
             yield AnswerComplete(AnswerPayload(degraded=["answer_unavailable"]))
             return
         selected = fragments[:5]
-        system_prompt = await self._prompt_loader.get(ANSWER_PROMPT_NAME)
+        # Shielded: a voice deadline must not cancel the first (Langfuse) fetch
+        # before the loader caches it, or every later voice turn would time out.
+        system_prompt = await asyncio.shield(self._prompt_loader.get(prompt_name))
         started = perf_counter()
         content_buf = ""
         finish_reason: str | None = None

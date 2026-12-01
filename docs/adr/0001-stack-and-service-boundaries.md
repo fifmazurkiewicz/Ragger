@@ -74,6 +74,9 @@ Suma ścieżki krytycznej (router ‖ embedding) ≈ 1,75 s, zapas ok. 0,25 s.
 SimplyBot przy dłuższych zapytaniach gra „chwileczkę” (D-111).
 Router i embedding startują równolegle. Każdy fallback trafia do trace'u i do
 pola `degraded` odpowiedzi. `/v1/answer`: czas do pierwszego tokenu p95 ≤ 2,5 s.
+Tura głosowa `/v1/answer` (`style=voice`, F3) ma twardy budżet całej tury
+`ANSWER_VOICE_BUDGET_S` (domyślnie 6 s) → `degraded: answer_timeout`; kontrakt w
+[`docs/api/voice-channel.md`](../api/voice-channel.md).
 
 ### Kontrakt `/v1/search`
 

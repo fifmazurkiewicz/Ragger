@@ -1,17 +1,23 @@
 """API-02: authorized fragments, grounded answer or explicit abstention."""
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
 from time import perf_counter
-from typing import Any, Self
+from typing import Any, Literal, Self
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import model_validator
 
-from ragger.answer_llm import AnswerComplete, AnswerPayload, AnswerToken
+from ragger.answer_llm import (
+    VOICE_PROMPT_NAME,
+    AnswerComplete,
+    AnswerPayload,
+    AnswerToken,
+)
 from ragger.contracts.search import (
     Error,
     Fragment,
@@ -54,6 +60,9 @@ class AnswerRequest(SearchRequest):
 
     conversation_id: UUID | None = None
     stream_tokens: bool = False
+    # F3: `voice` = short spoken answer within `ANSWER_VOICE_BUDGET_S` per turn,
+    # no multi-part fan-out. `text` keeps the previous behavior.
+    style: Literal["text", "voice"] = "text"
 
     @model_validator(mode="after")
     def history_or_conversation(self) -> Self:
@@ -82,6 +91,13 @@ class AnswerRequest(SearchRequest):
 async def answer(
     body: AnswerRequest, request: Request, principal: PrincipalDep
 ) -> Response:
+    started = perf_counter()
+    voice = body.style == "voice"
+    budget_s = request.app.state.ragger.settings.answer_voice_budget_s
+    deadline = started + budget_s if voice else None
+    # A stalled follow-up rewrite may use at most a third of the turn, so the
+    # original question still gets an answer.
+    rewrite_deadline = started + budget_s / 3 if voice else None
     store = request.app.state.ragger.store
     owner_key = conversation_owner_key(principal)
     history = body.history
@@ -104,7 +120,14 @@ async def answer(
     rewritten = None
     rewriter = getattr(request.app.state, "query_rewriter", None)
     if history and rewriter is not None:
-        rewritten = await rewriter.standalone(body.query, history)
+        try:
+            rewritten = await _within(
+                rewriter.standalone(body.query, history), rewrite_deadline
+            )
+        except TimeoutError:
+            if not voice:
+                raise
+            rewritten = None  # voice budget: keep the legacy rule-only gate
         search_body = search_body.model_copy(update={"history": []})
     if rewritten:
         search_body = SearchRequest(query=rewritten, scope=body.scope, top_k=body.top_k)
@@ -121,7 +144,7 @@ async def answer(
         return _gated_response(
             gated, body, store=store, owner_key=owner_key, trace_id=gate_trace_id
         )
-    if label == "decompose":
+    if label == "decompose" and not voice:  # fan-out does not fit a voice turn
         scope = validate_scope(search_body, principal, uuid4().hex)
         if isinstance(scope, JSONResponse):
             return scope
@@ -160,7 +183,31 @@ async def answer(
         )
         client_ttft_ms: float | None = None
         client_ttlt_ms: float | None = None
-        if fragments and not weak and generator is not None:
+        if fragments and not weak and generator is not None and voice:
+            try:
+                async for event in _events_within(
+                    generator.generate_stream(
+                        body.query, fragments, prompt_name=VOICE_PROMPT_NAME
+                    ),
+                    deadline,
+                ):
+                    if isinstance(event, AnswerToken) and event.text:
+                        if body.stream_tokens:
+                            if client_ttft_ms is None:
+                                client_ttft_ms = (
+                                    perf_counter() - request_started
+                                ) * 1000
+                            token_data = json.dumps(
+                                {"text": event.text}, ensure_ascii=False
+                            )
+                            yield f"event: token\ndata: {token_data}\n\n"
+                    elif isinstance(event, AnswerComplete):
+                        result = event.payload
+                        client_ttlt_ms = (perf_counter() - request_started) * 1000
+                        break  # never discard a finished answer at the deadline
+            except TimeoutError:
+                result = AnswerPayload(degraded=["answer_timeout"])
+        elif fragments and not weak and generator is not None:
             if body.stream_tokens:
                 async for event in generator.generate_stream(body.query, fragments):
                     if isinstance(event, AnswerToken) and event.text:
@@ -212,6 +259,45 @@ async def answer(
             "X-Accel-Buffering": "no",
         },
     )
+
+
+def _remaining(deadline: float | None) -> float | None:
+    if deadline is None:
+        return None
+    left = deadline - perf_counter()
+    if left <= 0:
+        raise TimeoutError
+    return left
+
+
+async def _within(awaitable: Any, deadline: float | None) -> Any:
+    """Await under the voice deadline; `None` deadline = unbounded (text style)."""
+    try:
+        left = _remaining(deadline)
+    except TimeoutError:
+        awaitable.close()  # never-started coroutine: avoid "never awaited"
+        raise
+    return await asyncio.wait_for(awaitable, left)
+
+
+async def _events_within[T](
+    events: AsyncIterator[T], deadline: float | None
+) -> AsyncIterator[T]:
+    """Pull each event under the remaining budget; never yield inside a timeout
+    scope, so cancellation hits the provider call, not the SSE consumer."""
+    iterator = aiter(events)
+    try:
+        while True:
+            try:
+                left = _remaining(deadline)
+                event = await asyncio.wait_for(anext(iterator), left)
+            except StopAsyncIteration:
+                return
+            yield event
+    finally:
+        aclose = getattr(iterator, "aclose", None)
+        if aclose is not None:
+            await aclose()
 
 
 async def _classify(request: Request, query: str, *, has_history: bool) -> QueryClass:

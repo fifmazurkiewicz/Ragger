@@ -120,6 +120,8 @@ H4 (2026-12-01): **ING-09** poza wycinkiem #171 — `GET /v1/documents` i `GET /
 
 F2 (2026-12-01): **jedna reguła ACL** — kanoniczny `docs/acl.md` + moduł `ragger/auth/acl.py` (sesja: katalog prywatny + grupy członkostw; klucz API: tylko grupy klucza). Ta sama odmowa dla sesji i klucza: cudza grupa → 403 (`forbidden_group` w search/answer, `target_forbidden` przy uploadzie) + jeden log `forbidden_group`; cudzy dokument → 404. Domknięta luka: `DELETE`/purge/restore dokumentu i `/v1/jobs/{id}` (status, SSE, cancel) nie sprawdzały ACL. Statusy zadań bez zmian (AUTH-07 nadal czeka na MCP).
 
+F3 (2026-12-01): **tura głosowa `/v1/answer`** — `style: "voice"` (prompt `answer_voice`: 1–2 zdania, bez markdown; krótka odpowiedź OK), twardy budżet tury `ANSWER_VOICE_BUDGET_S` (domyślnie 6 s) → `degraded: answer_timeout` z anulowaniem providera, bez fan-outu RT-04. Cienki kontrakt kanału głosowego (grupa, cytaty, SSE): `docs/api/voice-channel.md`. Bez ElevenLabs w Raggerze; UI-11 bez zmian (Planned).
+
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
 | A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |
