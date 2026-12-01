@@ -1,3 +1,6 @@
+import { AccountFeature } from "./features/auth/AccountFeature";
+import { UserBar } from "./features/auth/UserBar";
+import { useAuthSession } from "./features/auth/useAuthSession";
 import { AdminFeature } from "./features/admin/AdminFeature";
 import { DocumentCatalogFeature } from "./features/documents/DocumentCatalogFeature";
 import { DocumentChunksFeature } from "./features/documents/DocumentChunksFeature";
@@ -26,6 +29,7 @@ const smokeBenchReport = pickLatestSmokeReport(loadBundledBenchReports());
 
 export default function App() {
   const ws = useRaggerWorkspace();
+  const auth = useAuthSession();
   const chunkAggregate = useMemo(
     () => aggregateDocumentChunks(ws.chunks),
     [ws.chunks],
@@ -191,6 +195,23 @@ export default function App() {
         </>
       );
       break;
+    case "account":
+      main = (
+        <>
+          <header className="mb-6 border-b border-slate-200 pb-4">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              Konto · logowanie i hasło
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">
+              UI-01: konto użytkownika (
+              <code className="text-xs">/v1/auth/*</code>, AUTH-02). Logowanie
+              admina z env jest w zakładce Admin.
+            </p>
+          </header>
+          <AccountFeature auth={auth} />
+        </>
+      );
+      break;
     case "search":
     default:
       main = (
@@ -248,6 +269,9 @@ export default function App() {
       searchMockBanner={ws.searchMockBanner}
       envMockEnabled={ws.envMockEnabled}
       mockDataBanner={ws.searchMockBanner}
+      userBar={
+        <UserBar auth={auth} onOpenAccount={() => ws.setActiveNav("account")} />
+      }
     >
       {main}
     </AppShell>

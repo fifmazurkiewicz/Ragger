@@ -12,6 +12,7 @@ export function AppShell({
   searchMockBanner,
   envMockEnabled,
   mockDataBanner,
+  userBar,
 }: {
   activeNav: AppNavId;
   onNavigate: (id: AppNavId) => void;
@@ -21,6 +22,7 @@ export function AppShell({
   searchMockBanner: boolean;
   envMockEnabled: boolean;
   mockDataBanner: boolean;
+  userBar?: ReactNode;
 }) {
   const backendOk = backendHealth === "loading" ? null : backendHealth === "ok";
 
@@ -73,6 +75,7 @@ export function AppShell({
                 );
               })}
             </ul>
+            {userBar}
           </div>
         </nav>
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6">{children}</main>
