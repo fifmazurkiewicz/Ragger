@@ -291,7 +291,9 @@ when `section` is set on a fragment, the same heading path is sent as
 neighbor chunks are not expanded (full D-102 benchmark variants remain future).
 
 No candidates means `Nie wiem.` / abstain=true without calling the answer LLM,
-even when a key exists. Explicit model refusal also abstains. Missing key or HTTP
+even when a key exists. Salient query terms are not matched lexically against
+fragment text before generation (retrieval + optional API-08 rerank score only).
+Explicit model refusal also abstains. Missing key or HTTP
 failure adds `answer_unavailable`; malformed/truncated output or missing/out-of-range
 numbered citations adds `answer_invalid`. Both return safe `Nie wiem.` with no
 sources, without leaking provider bodies or retrying.
