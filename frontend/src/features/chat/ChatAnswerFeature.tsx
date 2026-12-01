@@ -135,9 +135,7 @@ function TurnBlock({
               text={answerText}
               sources={sources}
               fragments={fragments}
-              onLocatorClick={
-                sources.length > 0 ? onCitationClick : undefined
-              }
+              onLocatorClick={sources.length > 0 ? onCitationClick : undefined}
               disabled={Boolean(
                 live && answerBusy && answerPhase === "generating",
               )}
