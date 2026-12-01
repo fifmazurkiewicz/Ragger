@@ -57,6 +57,7 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("GET", "/v1/jobs/{job_id}"): READ,
     ("GET", "/v1/jobs/{job_id}/events"): READ,
     ("POST", "/v1/documents"): WRITE,
+    ("PUT", "/v1/documents/{doc_id}"): WRITE,
     ("DELETE", "/v1/documents/{doc_id}"): WRITE,
     ("POST", "/v1/documents/{doc_id}/restore"): WRITE,
     ("POST", "/v1/jobs/{job_id}/cancel"): WRITE,
