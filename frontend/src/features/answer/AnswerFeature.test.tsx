@@ -34,6 +34,36 @@ describe("AnswerFeature stub UX", () => {
     expect(screen.getByText(/spróbuj ponownie/i)).toBeTruthy();
   });
 
+  it("shows readable Nie wiem instead of abstain badge", () => {
+    render(
+      <AnswerFeature
+        {...base}
+        answerBusy={false}
+        answerPhase="ready"
+        answer={{ text: "Nie wiem.", abstain: true }}
+      />,
+    );
+    expect(screen.getByText("Nie wiem", { selector: "span" })).toBeTruthy();
+    expect(screen.queryByText("abstain")).toBeNull();
+    expect(screen.getByText("Nie wiem.")).toBeTruthy();
+  });
+
+  it("marks clarifying abstain as Dopytanie", () => {
+    render(
+      <AnswerFeature
+        {...base}
+        answerBusy={false}
+        answerPhase="ready"
+        answer={{
+          text: "O którą sytuację chodzi — w kraju czy za granicą?",
+          abstain: true,
+        }}
+      />,
+    );
+    expect(screen.getByRole("heading", { name: "Dopytanie" })).toBeTruthy();
+    expect(screen.getByText("Dopytanie", { selector: "span" })).toBeTruthy();
+  });
+
   it("renders streamed partial text", () => {
     render(
       <AnswerFeature

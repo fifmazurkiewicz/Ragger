@@ -7,6 +7,15 @@ import { AnswerCitedText } from "./AnswerCitedText";
 import { AnswerReadAloudPanel } from "./AnswerReadAloudPanel";
 import { AnswerTurnTimings } from "./AnswerTurnTimings";
 import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
+import {
+  AnswerAbstainBadge,
+  AnswerAbstainCallout,
+} from "./AnswerAbstainCallout";
+import {
+  answerAbstainKind,
+  answerArticleSurfaceClass,
+  answerSectionTitle,
+} from "./answerAbstainPresentation";
 
 export function AnswerFeature({
   query,
@@ -54,6 +63,11 @@ export function AnswerFeature({
     Boolean(displayText) ||
     (answerBusy && answerPhase === "generating") ||
     Boolean(answer);
+  const abstainKind = answerAbstainKind(
+    answer?.abstain ?? false,
+    displayText ?? answer?.text,
+  );
+  const sectionTitle = answerSectionTitle(abstainKind);
 
   return (
     <section aria-labelledby="answer-heading" className="space-y-6">
@@ -128,28 +142,25 @@ export function AnswerFeature({
 
       {showAnswerCard ? (
         <article
-          className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+          className={`rounded-xl border p-4 shadow-sm ${answerArticleSurfaceClass(abstainKind)}`}
           aria-labelledby="answer-text-heading"
           aria-busy={answerBusy && answerPhase === "generating"}
         >
           <div className="flex flex-wrap items-center gap-2">
             <h3 id="answer-text-heading" className="text-sm font-semibold">
-              Odpowiedź
+              {sectionTitle}
             </h3>
             {answer?.stub ? (
               <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
                 stub API-02
               </span>
             ) : null}
-            {answer?.abstain ? (
-              <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
-                abstain
-              </span>
-            ) : null}
+            <AnswerAbstainBadge kind={abstainKind} />
             {answerBusy && answerPhase === "generating" && !displayText ? (
               <span className="text-xs text-slate-500">…</span>
             ) : null}
           </div>
+          <AnswerAbstainCallout kind={abstainKind} />
           {displayText ? (
             <>
               <AnswerCitedText
