@@ -140,6 +140,53 @@ class IngestStore:
 
         self._run_tx(work)
 
+    def completed_job_count(self, doc_id: UUID) -> int:
+        row = self._conn.execute(
+            """
+            SELECT COUNT(*) AS n FROM ingest_jobs
+            WHERE doc_id = ? AND status = 'completed'
+            """,
+            (str(doc_id),),
+        ).fetchone()
+        return 0 if row is None else int(row["n"])
+
+    def queue_document_version(
+        self,
+        *,
+        doc_id: UUID,
+        job_id: UUID,
+        batch_id: UUID,
+        filename: str,
+        title: str,
+        content_hash: str,
+        created_at: datetime,
+    ) -> None:
+        """ING-09 thin: re-ingest job for existing doc_id; metadata updated in place."""
+        now = _iso(created_at)
+
+        def work() -> None:
+            cur = self._conn.execute(
+                """
+                UPDATE documents
+                SET filename = ?, title = ?, content_hash = ?
+                WHERE doc_id = ? AND owner_id = ?
+                """,
+                (filename, title, content_hash, str(doc_id), LOCAL_OWNER),
+            )
+            if cur.rowcount != 1:
+                raise LookupError("document not found")
+            self._conn.execute(
+                """
+                INSERT INTO ingest_jobs
+                (job_id, batch_id, doc_id, status, chunks_count, error_code,
+                 created_at, updated_at)
+                VALUES (?, ?, ?, 'queued', 0, NULL, ?, ?)
+                """,
+                (str(job_id), str(batch_id), str(doc_id), now, now),
+            )
+
+        self._run_tx(work)
+
     def unchanged_document(
         self, owner_id: str, filename: str, content_hash: str
     ) -> UUID | None:
