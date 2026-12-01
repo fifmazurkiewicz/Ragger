@@ -53,6 +53,7 @@ class AnswerRequest(SearchRequest):
     """`/v1/answer` body. With `conversation_id` the server supplies the history."""
 
     conversation_id: UUID | None = None
+    stream_tokens: bool = False
 
     @model_validator(mode="after")
     def history_or_conversation(self) -> Self:
@@ -127,18 +128,25 @@ async def answer(
         client_ttft_ms: float | None = None
         client_ttlt_ms: float | None = None
         if fragments and not weak and generator is not None:
-            async for event in generator.generate_stream(body.query, fragments):
-                if isinstance(event, AnswerToken) and event.text:
-                    if client_ttft_ms is None:
-                        client_ttft_ms = (perf_counter() - request_started) * 1000
-                    token_data = json.dumps({"text": event.text}, ensure_ascii=False)
-                    yield f"event: token\ndata: {token_data}\n\n"
-                elif isinstance(event, AnswerComplete):
-                    result = event.payload
-                    client_ttlt_ms = (perf_counter() - request_started) * 1000
+            if body.stream_tokens:
+                async for event in generator.generate_stream(body.query, fragments):
+                    if isinstance(event, AnswerToken) and event.text:
+                        if client_ttft_ms is None:
+                            client_ttft_ms = (perf_counter() - request_started) * 1000
+                        token_data = json.dumps(
+                            {"text": event.text}, ensure_ascii=False
+                        )
+                        yield f"event: token\ndata: {token_data}\n\n"
+                    elif isinstance(event, AnswerComplete):
+                        result = event.payload
+                        client_ttlt_ms = (perf_counter() - request_started) * 1000
+            else:
+                result = await generator.generate(body.query, fragments)
         elif fragments and not weak:
             result = AnswerPayload(degraded=["answer_unavailable"])
-        if client_ttft_ms is not None or client_ttlt_ms is not None:
+        if body.stream_tokens and (
+            client_ttft_ms is not None or client_ttlt_ms is not None
+        ):
             timings = dict(result.timings_ms)
             if client_ttft_ms is not None:
                 timings["ttft_ms"] = client_ttft_ms

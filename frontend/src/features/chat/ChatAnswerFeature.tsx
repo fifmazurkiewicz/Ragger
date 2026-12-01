@@ -128,6 +128,8 @@ export function ChatAnswerFeature({
   query,
   onQueryChange,
   onAnswer,
+  answerStreamTokens,
+  onAnswerStreamTokensChange,
   answerBusy,
   answerError,
   answerPhase,
@@ -153,6 +155,8 @@ export function ChatAnswerFeature({
   query: string;
   onQueryChange: (value: string) => void;
   onAnswer: () => void;
+  answerStreamTokens: boolean;
+  onAnswerStreamTokensChange: (enabled: boolean) => void;
   answerBusy: boolean;
   answerError: string | null;
   answerPhase: AnswerPhase;
@@ -326,6 +330,17 @@ export function ChatAnswerFeature({
               />
             ) : null}
           </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={answerStreamTokens}
+              disabled={answerBusy}
+              onChange={(event) =>
+                onAnswerStreamTokensChange(event.target.checked)
+              }
+            />
+            Stream tokenów (SSE)
+          </label>
           <form
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
             onSubmit={(event) => {

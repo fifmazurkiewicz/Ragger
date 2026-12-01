@@ -143,6 +143,8 @@ export default function App() {
             query={ws.query}
             onQueryChange={ws.setQuery}
             onAnswer={() => void ws.onAnswer()}
+            answerStreamTokens={ws.answerStreamTokens}
+            onAnswerStreamTokensChange={ws.onAnswerStreamTokensChange}
             answerBusy={ws.answerBusy}
             answerError={ws.answerError}
             answerPhase={ws.answerPhase}
