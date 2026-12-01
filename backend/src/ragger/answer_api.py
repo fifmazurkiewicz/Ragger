@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import model_validator
 
-from ragger.answer_llm import AnswerPayload
+from ragger.answer_llm import AnswerComplete, AnswerPayload, AnswerToken
 from ragger.contracts.search import (
     Error,
     Fragment,
@@ -124,12 +124,27 @@ async def answer(
         weak = _below_abstain_threshold(
             fragments, request.app.state.ragger.settings.answer_min_rerank_score
         )
-        if fragments and not weak:
-            result = (
-                await generator.generate(body.query, fragments)
-                if generator is not None
-                else AnswerPayload(degraded=["answer_unavailable"])
-            )
+        client_ttft_ms: float | None = None
+        client_ttlt_ms: float | None = None
+        if fragments and not weak and generator is not None:
+            async for event in generator.generate_stream(body.query, fragments):
+                if isinstance(event, AnswerToken) and event.text:
+                    if client_ttft_ms is None:
+                        client_ttft_ms = (perf_counter() - request_started) * 1000
+                    token_data = json.dumps({"text": event.text}, ensure_ascii=False)
+                    yield f"event: token\ndata: {token_data}\n\n"
+                elif isinstance(event, AnswerComplete):
+                    result = event.payload
+                    client_ttlt_ms = (perf_counter() - request_started) * 1000
+        elif fragments and not weak:
+            result = AnswerPayload(degraded=["answer_unavailable"])
+        if client_ttft_ms is not None or client_ttlt_ms is not None:
+            timings = dict(result.timings_ms)
+            if client_ttft_ms is not None:
+                timings["ttft_ms"] = client_ttft_ms
+            if client_ttlt_ms is not None:
+                timings["ttlt_ms"] = client_ttlt_ms
+            result = result.model_copy(update={"timings_ms": timings})
         result = _with_answer_timings(result, search_timings, request_started)
         if body.conversation_id is not None:
             try:

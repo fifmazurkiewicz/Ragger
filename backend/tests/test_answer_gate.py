@@ -34,6 +34,9 @@ class ForbiddenGenerator:
     async def generate(self, *args):
         raise AssertionError("the answer LLM must not run for a gated question")
 
+    async def generate_stream(self, *args):
+        raise AssertionError("the answer LLM must not run for a gated question")
+
 
 def ask(client, key, **body):
     return client.post(

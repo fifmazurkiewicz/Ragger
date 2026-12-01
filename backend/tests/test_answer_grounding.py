@@ -4,7 +4,7 @@ from test_drex import candidate
 from test_search_api import frames
 from test_search_auth import authenticated  # noqa: F401
 
-from ragger.answer_llm import AnswerPayload
+from ragger.answer_llm import AnswerComplete, AnswerPayload
 from ragger.search import Retrieval
 
 
@@ -15,6 +15,10 @@ class Generator:
     async def generate(self, query, fragments):
         self.calls += 1
         return AnswerPayload(text="Wymyślona opłata [1]", abstain=False)
+
+    async def generate_stream(self, query, fragments):
+        self.calls += 1
+        yield AnswerComplete(AnswerPayload(text="Wymyślona opłata [1]", abstain=False))
 
 
 def test_answer_calls_llm_when_salient_term_missing_from_fragments(authenticated):  # noqa: F811
