@@ -19,8 +19,8 @@ describe("AnswerTurnTimings", () => {
     render(
       <AnswerTurnTimings timings={{}} degraded={["answer_unavailable"]} />,
     );
-    expect(screen.getByText(/degraded: answer_unavailable/).textContent).toMatch(
-      /answer_unavailable/,
-    );
+    expect(
+      screen.getByText(/degraded: answer_unavailable/).textContent,
+    ).toMatch(/answer_unavailable/);
   });
 });

@@ -15,6 +15,7 @@ from ragger.answer_api import router as answer_router
 from ragger.answer_llm import OpenRouterAnswer
 from ragger.api.admin import router as admin_router
 from ragger.api.admin_login import router as admin_login_router
+from ragger.api.auth import router as auth_router
 from ragger.api.conversations import router as conversations_router
 from ragger.api.ingest import router as ingest_router
 from ragger.api.ingest import (
@@ -23,11 +24,12 @@ from ragger.api.ingest import (
 )
 from ragger.api.records import router as records_router
 from ragger.app_state import build_state
-from ragger.auth.bootstrap import ensure_env_api_key
+from ragger.auth.bootstrap import ensure_admin_user, ensure_env_api_key
 from ragger.auth.keys import ApiKeyService
 from ragger.bm25 import PolishBM25
 from ragger.config import Settings
 from ragger.db.prompts import PromptOverrideStore
+from ragger.db.users import UserStore
 from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
@@ -116,6 +118,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 app.state.api_keys,
                 settings.ragger_api_key.get_secret_value(),
             )
+        user_store = UserStore(settings.sqlite_path())
+        app.state.user_store = user_store
+        ensure_admin_user(
+            user_store,
+            settings.admin_login,
+            settings.admin_password.get_secret_value(),
+        )
         app.state.settings = settings
         app.state.admin_login = settings.admin_login.strip()
         app.state.admin_password = settings.admin_password.get_secret_value()
@@ -132,6 +141,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await state.worker.stop()
             state.store.close()
             prompt_overrides.close()
+            user_store.close()
             if app.state.api_keys is not None:
                 app.state.api_keys.close()
     finally:
@@ -148,6 +158,7 @@ def create_app() -> FastAPI:
     application.include_router(conversations_router)
     application.include_router(search_router)
     application.include_router(answer_router)
+    application.include_router(auth_router)
     application.include_router(admin_login_router)
     application.include_router(admin_router)
     application.add_exception_handler(

@@ -52,6 +52,7 @@ export function AdminPromptsPanel({ enabled }: Props) {
   }, [enabled]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data fetch
     void refresh();
   }, [refresh]);
 
