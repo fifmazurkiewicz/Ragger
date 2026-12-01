@@ -14,9 +14,9 @@ from fastapi.routing import APIRoute
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
 
+from ragger.auth.acl import foreign_groups, log_forbidden_group
 from ragger.auth.deps import bearer, require_api_key_if_configured, session_principal
 from ragger.contracts.chunks import chunk_from_index_payload
-from ragger.contracts.ingest import SecurityLog
 from ragger.contracts.search import (
     DrexStage,
     Error,
@@ -135,19 +135,15 @@ def validate_scope(
     if body.scope is None:
         return None
     groups = body.scope.group_ids
-    for group in groups or []:
-        if group not in principal.group_ids:
-            record = SecurityLog(
-                event="forbidden_group",
-                principal_kind=principal.kind
-                if principal.kind == "api_key"
-                else ("local" if principal.owner_id == "local" else "user"),
-                principal_id=principal.id or principal.owner_id or "unknown",
-                requested_group_id=group,
-                trace_id=trace_id,
-            )
-            logging.getLogger("ragger.security").warning(record.model_dump_json())
-            return failure("forbidden_group", trace_id, 403)
+    foreign = foreign_groups(principal.group_ids, groups or [])
+    if foreign:
+        log_forbidden_group(
+            principal.kind,
+            principal.id or principal.owner_id or "unknown",
+            foreign[0],
+            trace_id,
+        )
+        return failure("forbidden_group", trace_id, 403)
     try:
         return Scope(
             group_ids=tuple(groups) if groups is not None else None,

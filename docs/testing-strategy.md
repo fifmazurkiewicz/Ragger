@@ -14,6 +14,8 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 |---|---|---|---|---|
 | Użytkownik widzi fragmenty dokumentów innego użytkownika lub grupy (filtr ACL w Qdrant pominięty) | wysoki | średnie | **obowiązkowe od R0**: integracyjne na prawdziwym Qdrant, w tym próba z cudzym `owner_id`/`group_id` (abuse) | D-02, D-116 |
 | Aplikacja z kluczem API pyta o grupy spoza przypisania | wysoki | średnie | **obowiązkowe od R3**: integracyjne API (abuse) — oczekiwane 403 + log bezpieczeństwa bez treści zapytania (D-115) | D-12, D-115, D-116 |
+| Klucz lub sesja spoza grupy kasuje, przywraca, purguje dokument albo czyta/anuluje jego job (trasy bez sprawdzenia ACL; wykryte w F2) | wysoki | średnie | behawioralne API (abuse): cudzy dokument i job → 404 `not_found`, własny działa; sprawdzone mutacją — `test_auth07_catalog_acl.py::test_foreign_writer_cannot_touch_document_or_its_jobs` | F2, `docs/acl.md` |
+| Sesja i klucz dostają różną odmowę/log dla tej samej cudzej grupy (search, answer, upload) | średni | średnie | behawioralne: 403 + jeden rekord `forbidden_group` dla obu rodzajów principala — `test_acl_rule.py` | F2, `docs/acl.md` |
 | Klucz (OpenRouter, Langfuse, Sentry, API) poza `.env`: w logach, eventach Sentry, odpowiedziach API albo raportach bench | wysoki | niskie | behawioralne na wychodzących logach, eventach i raportach z syntetycznym sekretem (QA-24) | AGENTS.md, D-116 |
 | Odpowiedź bez pokrycia w dokumentach zamiast „nie wiem” | średni | wysokie | benchmark `must_abstain` + testy behawioralne bramki (R2) | D-80, quality-vision §4 |
 | Golden case wskazuje cytat, którego nie ma na stronie | **wysoki** („nie może tak być”) | wysokie | behawioralne + brzegowe (walidator, generate, review, promote) | golden-set-v1 G1, D-116 |

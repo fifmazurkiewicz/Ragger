@@ -119,3 +119,31 @@ Szczegóły historyczne REV-01…08: `.agent/context/changes/r0-ingest-sh11-ing0
 
 - Severity: nit | Decision: Fix now | Status: verified
 - Evidence: `validate_pdf_upload` odrzuca `.` i `..`
+
+## F2-REV-01 — job `/v1/records` → 404 po dodaniu ACL jobów (PR #197)
+
+- Finding: niezależny review PR #197, pkt 1 (`api/ingest.py` `_get_visible_job`, `api/records.py`)
+- Severity: important (regresja w PR)
+- Decision: Fix now
+- Owner: claude
+- Status: verified
+- Evidence: job dokumentu bez grup widoczny jak przed F2; `test_auth07_catalog_acl.py::test_records_caller_still_reads_its_own_job` (mutacja: bez poprawki FAIL); 2026-12-01
+
+## F2-REV-02 — `/v1/records` bez ACL, globalny `external_id`
+
+- Finding: niezależny review PR #197, pkt 2 (`api/records.py:94-96`)
+- Severity: pre_existing
+- Decision: Defer (R5, z dedupem `external_id` ING-09)
+- Owner: właściciel (Filip) do potwierdzenia
+- Status: open
+- Evidence: opisane w `docs/acl.md` („Poza regułą”); re-ewaluacja przy pracy nad `external_id`/records albo pierwszym kliencie `/v1/records` z więcej niż jedną aplikacją
+
+## F2-REV-03 — `docs/acl.md` nie wspominał `/v1/records`
+
+- Severity: nit | Decision: Fix now | Status: verified
+- Evidence: sekcja „Poza regułą” w `docs/acl.md`
+
+## F2-REV-04 — dokumenty `user:<id>` niewidoczne w trybie lokalnym
+
+- Severity: nit | Decision: Defer (udokumentowane) | Status: open
+- Evidence: `docs/acl.md`; re-ewaluacja, gdy tryb lokalny ma obsługiwać dane z trybu z kluczami

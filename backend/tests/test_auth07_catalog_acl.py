@@ -84,12 +84,17 @@ def two_group_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         assert state.store.set_document_groups(UUID(doc_a), [group_a])
         assert state.store.set_document_groups(UUID(doc_b), [group_b])
 
-        yield client, (key_a, doc_a, group_a), (key_b, doc_b, group_b)
+        yield (
+            client,
+            (key_a, doc_a, group_a),
+            (key_b, doc_b, group_b),
+            (write_a, write_b),
+        )
     service.close()
 
 
 def test_catalog_list_hides_foreign_group_documents(two_group_catalog):
-    client, (key_a, doc_a, _), (key_b, doc_b, _) = two_group_catalog
+    client, (key_a, doc_a, _), (key_b, doc_b, _), _ = two_group_catalog
 
     list_a = client.get("/v1/documents", headers=_bearer(key_a.key))
     assert list_a.status_code == 200
@@ -103,7 +108,7 @@ def test_catalog_list_hides_foreign_group_documents(two_group_catalog):
 
 
 def test_catalog_detail_and_chunks_are_404_for_foreign_group(two_group_catalog):
-    client, (key_a, doc_a, _), (key_b, doc_b, _) = two_group_catalog
+    client, (key_a, doc_a, _), (key_b, doc_b, _), _ = two_group_catalog
 
     for foreign_id in (doc_b,):
         detail = client.get(f"/v1/documents/{foreign_id}", headers=_bearer(key_a.key))
@@ -132,7 +137,7 @@ def test_catalog_detail_and_chunks_are_404_for_foreign_group(two_group_catalog):
 
 
 def test_catalog_key_has_only_its_group_target(two_group_catalog):
-    client, (key, shared, _), _ = two_group_catalog
+    client, (key, shared, _), *_ = two_group_catalog
     headers = _bearer(key.key)
     private = client.get("/v1/documents", params={"target": "my"}, headers=headers)
     assert private.status_code == 200
@@ -140,3 +145,46 @@ def test_catalog_key_has_only_its_group_target(two_group_catalog):
     group = client.get("/v1/documents", params={"target": "group"}, headers=headers)
     assert group.status_code == 200
     assert [i["document"]["doc_id"] for i in group.json()["items"]] == [shared]
+
+
+def test_foreign_writer_cannot_touch_document_or_its_jobs(two_group_catalog):
+    """F2: trash, restore, purge and job routes follow the same rule as the catalog —
+    a foreign group's document and its ingest jobs are 404, never acted upon."""
+    client, (key_a, doc_a, _), _, (write_a, write_b) = two_group_catalog
+    detail = client.get(f"/v1/documents/{doc_a}", headers=_bearer(key_a.key))
+    job_id = detail.json()["version_history"][-1]["job_id"]
+    foreign = _bearer(write_b.key)
+
+    for method, path in (
+        ("GET", f"/v1/jobs/{job_id}"),
+        ("GET", f"/v1/jobs/{job_id}/events"),
+        ("POST", f"/v1/jobs/{job_id}/cancel"),
+        ("DELETE", f"/v1/documents/{doc_a}"),
+        ("DELETE", f"/v1/documents/{doc_a}?purge=true"),
+        ("POST", f"/v1/documents/{doc_a}/restore"),
+    ):
+        response = client.request(method, path, headers=foreign)
+        assert response.status_code == 404, (method, path, response.text)
+        assert response.json()["error"] == "not_found"
+
+    own = _bearer(write_a.key)
+    assert client.get(f"/v1/jobs/{job_id}", headers=own).status_code == 200
+    assert client.get(f"/v1/documents/{doc_a}", headers=own).status_code == 200
+    assert client.delete(f"/v1/documents/{doc_a}", headers=own).status_code == 200
+    assert client.post(f"/v1/documents/{doc_a}/restore", headers=own).status_code == 200
+
+
+def test_records_caller_still_reads_its_own_job(two_group_catalog):
+    """Review regression: /v1/records documents have no groups (outside the ACL rule,
+    docs/acl.md); the job ACL must not turn the caller's own record job into a 404."""
+    client, _, _, (write_a, _) = two_group_catalog
+    own = _bearer(write_a.key)
+    posted = client.post(
+        "/v1/records",
+        json={"records": [{"external_id": "faq-1", "title": "T", "text": "Body."}]},
+        headers=own,
+    )
+    assert posted.status_code == 200, posted.text
+    job_id = posted.json()["items"][0]["job_id"]
+    job = client.get(f"/v1/jobs/{job_id}", headers=own)
+    assert job.status_code == 200 and job.json()["status"] == "completed"

@@ -7,8 +7,12 @@ FastAPI. Ten dokument opisuje zachowanie.
 
 ## Zasady
 
-- **Uwierzytelnienie:** sesja (UI) albo `X-API-Key` (aplikacje). Klucz ma
-  zakres `read` / `write` i listę grup, do których może pisać (AUTH-06, R3).
+- **Uwierzytelnienie:** sesja (UI) albo `Authorization: Bearer <klucz>`
+  (aplikacje). Klucz ma zakres `read` / `write` i listę grup (AUTH-06, R3).
+- **Dostęp (ACL):** sesja widzi swój katalog prywatny + grupy członkostw, klucz API
+  tylko grupy klucza; cudzy dokument i jego joby → 404 `not_found`, zapis do cudzej
+  grupy → 403 `target_forbidden` + log `forbidden_group`. Kanonicznie:
+  `docs/acl.md`.
 - **Miejsce dokumentu (`target`, zaimplementowane w F1 na `POST /v1/documents`):**
   pole formularza `target` albo skrót `group_id` (nie oba naraz → 422):
   - `owner` (alias `private`, JSON `{"kind": "private"}`) — prywatny katalog

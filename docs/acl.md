@@ -1,0 +1,70 @@
+# Ragger — reguła ACL (kanoniczna)
+
+Status: obowiązuje od F2 (2026-12-01). Jedno źródło reguły dostępu dla
+`/v1/search`, `/v1/answer`, katalogu `/v1/documents` (lista, szczegóły, chunki,
+ślad ingestu, kosz) i uploadu. Kod: `backend/src/ragger/auth/acl.py` (+ filtr
+Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać regułę.
+
+## Kto co widzi
+
+| Wywołujący | Jak rozpoznany | Widzi |
+|---|---|---|
+| Sesja użytkownika | cookie `ragger_session`, **bez** nagłówka `Authorization` | swój katalog prywatny (zakres `user:<user_id>`) **+** grupy swoich członkostw |
+| Klucz API | `Authorization: Bearer <klucz>` | **tylko** grupy klucza; brak katalogu prywatnego, brak `owner_id` |
+| Lokalne R0 | brak `api_keys` (bez pieprzu) — tryb jednego właściciela | dokumenty właściciela `local` |
+
+- Nagłówek Bearer zawsze decyduje: zły klucz → 401, bez powrotu do cookie.
+- Rola `admin` nie daje dodatkowych grup — admin widzi to, co jego członkostwa.
+- Grupy sesji liczone są przy każdym żądaniu (zmiana członkostwa działa od razu).
+- Dokument jest widoczny, gdy jego `group_ids` przecinają grupy wywołującego
+  (albo `owner_id` = `local` w trybie lokalnym). Dokument z zakresem `user:<id>`
+  widzi wyłącznie sesja tego użytkownika.
+- `scope.group_ids` / `scope.doc_ids` w search/answer i filtr `target` w katalogu
+  tylko **zawężają** ten zbiór, nigdy go nie rozszerzają. `owner_id` z body → 400.
+
+## Odmowa — tak samo dla sesji i klucza
+
+| Sytuacja | Odpowiedź | Log `ragger.security` |
+|---|---|---|
+| `scope.group_ids` w `/v1/search` lub `/v1/answer` zawiera grupę spoza wywołującego (także cudzy `user:<id>`) | 403 `forbidden_group`, przed retrievalem, LLM i startem SSE | `forbidden_group` |
+| Upload (`POST /v1/documents`) do grupy spoza wywołującego (`target=group:…`, `group_id`) | 403 `target_forbidden`, przed zapisem pliku | `forbidden_group` |
+| Upload `target=owner` kluczem API | 403 `target_forbidden` (klucz nie ma katalogu prywatnego) | — (to nie grupa) |
+| Cudzy dokument w katalogu (`GET/PUT/DELETE /v1/documents/{doc_id}` także `?purge=true`, `/chunks`, `/ingest`, `/restore`) | 404 `not_found` — istnienie dokumentu nie jest ujawniane | — |
+| Job cudzego dokumentu (`GET /v1/jobs/{job_id}`, `/events`, `/cancel`) | 404 `not_found` — job jest widoczny, gdy jego dokument (wyjątek: dokument bez grup, niżej) | — |
+| Cudzy `doc_id` w `scope.doc_ids` search/answer | odfiltrowany: pusty wynik / abstain | — |
+| Lista katalogu | pokazuje tylko widoczne dokumenty; klucz z `target=my` → pusta lista | — |
+
+Rekord logu ma wyłącznie pola z allowlisty (`SecurityLog`): `event`,
+`principal_kind` (`user` / `api_key` / `local`), `principal_id` (id użytkownika lub
+klucza), `requested_group_id`, `trace_id` — bez zapytania, treści dokumentów,
+sekretów i nagłówków. Przy uploadzie `trace_id` jest generowany tylko do korelacji
+logów (odpowiedź `target_forbidden` go nie zwraca). Kody 403 różnią się celowo:
+`forbidden_group` dotyczy odczytu (zakres zapytania), `target_forbidden` — miejsca
+zapisu (obejmuje też `owner` dla klucza).
+
+Tryb lokalny R0 jest otwarty (jeden właściciel, bez kont): upload do dowolnej grupy
+nie jest tam sprawdzany, a `scope.group_ids` w search/answer daje 403, bo właściciel
+`local` nie trzyma grup.
+
+**Poza regułą (znana luka, poza F2):** `POST /v1/records` zapisuje dokumenty bez
+grup pod właścicielem `local`, a `external_id` jest globalny — każdy klucz z `write`
+może nadpisać rekord innej aplikacji, a w trybie z kluczami rekordy nie trafiają do
+katalogu ani wyszukiwania żadnego principala. Job dokumentu bez grup (rekordy, stare
+uploady R0) pozostaje czytelny dla każdego uwierzytelnionego wywołującego, jak przed
+F2 — status joba nie zawiera treści. Domknięcie: rekordy w grupach wywołującego i
+`external_id` per miejsce (R5, razem z dedupem `external_id` z ING-09). Po powrocie z
+trybu z kluczami do lokalnego dokumenty `user:<id>` są dla `local` niewidoczne (także
+DELETE/purge/restore → 404) — sprzątanie przez CLI/bazę.
+
+## Dowody (testy)
+
+- `tests/test_acl_rule.py` — ta sama odmowa i ten sam log dla sesji i klucza w
+  search, answer i uploadzie; katalog prywatny tylko dla swojej sesji; macierz
+  widoczności katalogu.
+- `tests/test_auth07_acl_isolation.py`, `tests/test_session_acl.py` — izolacja
+  kluczy i sesji w search/answer.
+- `tests/test_auth07_catalog_acl.py`, `tests/test_session_catalog_acl.py` — katalog
+  i upload (404 dla cudzych dokumentów i ich jobów, także kosz/restore/purge;
+  `target_forbidden`); job rekordu nadal czytelny dla wywołującego.
+- `tests/test_qdrant.py::test_acl_real_qdrant`, `tests/test_auth07_answer_qdrant.py` —
+  filtr na prawdziwym Qdrant (`QDRANT_TEST_URL`).

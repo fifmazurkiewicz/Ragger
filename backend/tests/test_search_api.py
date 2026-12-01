@@ -231,7 +231,7 @@ def test_search_error_and_forbidden_log_never_leak_secrets(
     app = FastAPI()
     app.include_router(router)
     app.dependency_overrides[get_principal] = lambda: Principal(
-        owner_id="local", group_ids=()
+        owner_id="local", group_ids=(), kind="local", id="local"
     )
     app.state.search = BrokenPipeline()
     headers = {"Accept": "text/event-stream"} if sse else {}

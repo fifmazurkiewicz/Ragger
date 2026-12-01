@@ -48,7 +48,8 @@ Dostęp do punktu: owner_id=principal.owner_id LUB przecięcie group_ids i grup
 principala jest niepuste. Brak principala lub pól ACL oznacza brak dostępu.
 scope.group_ids/doc_ids wyłącznie zawężają ten warunek, nigdy go nie zastępują.
 W R0 principal jest serwerowy (`local`, []); klient nie ustawia owner_id.
-Żądana obca grupa daje 403 przed uruchomieniem streamu.
+Żądana obca grupa daje 403 przed uruchomieniem streamu. Od R3/R4 principalem jest
+też sesja użytkownika i klucz API — pełna reguła i macierz odmów: `docs/acl.md`.
 
 ## Qdrant
 
