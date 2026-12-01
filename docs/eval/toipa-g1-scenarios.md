@@ -10,6 +10,7 @@ Macierze wyników per system (ta sama numeracja `id`):
 
 - Ragger, skrypt API 1..10: [macierz JSON](toipa-g1-matrix-ragger-script.json)
 - Ragger, wcześniejszy przebieg (API 1..5 według poprzedniej listy, Answer UI 6..10): [toipa-g1-matrix-ragger.md](toipa-g1-matrix-ragger.md)
+- Ragger, tura głosowa `style: voice` (G3): [toipa-g3-matrix-ragger-voice.md](toipa-g3-matrix-ragger-voice.md)
 - SimplyBot czat (Track A): macierz w repo SimplyBot (`toipa-g1-matrix-simplybot.md`)
 
 **Oczekiwany kierunek** — jak powinien zachować się asystent:

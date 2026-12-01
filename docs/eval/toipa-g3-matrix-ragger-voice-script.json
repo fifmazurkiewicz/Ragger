@@ -1,0 +1,226 @@
+{
+  "started_at": "2026-12-01T22:58:51.714785+00:00",
+  "group": "simplybot",
+  "style": "voice",
+  "results": [
+    {
+      "id": 1,
+      "question": "Ile płacę miesięcznie za prowadzenie Konta za Zero?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "9dda9d5bb6244f89b529df60dc62f353",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "Miesięczna opłata za prowadzenie Konta za Zero wynosi zero złotych [4].",
+      "abstain": false,
+      "sources": [
+        {
+          "citation": 4,
+          "doc_id": "adebaa01-484b-4e39-8a8b-a664afbdb575",
+          "chunk_id": "8d7ef4fd-1b5c-5670-8e01-341b451d5803",
+          "page": 1
+        }
+      ],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "ttlt_ms": 1312.329973996384,
+        "ttft_ms": 1090.7073379930807,
+        "drex": 1219.8188110050978,
+        "total_ms": 3546.032762998948
+      },
+      "elapsed_ms": 4475
+    },
+    {
+      "id": 2,
+      "question": "Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "59444c66abd349bb85184a9f713b3676",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "Wypłata kartą za granicą w bankomatach innych niż własne, w tym w krajach Europejskiego Obszaru Gospodarczego, wynosi zero złotych [1].",
+      "abstain": false,
+      "sources": [
+        {
+          "citation": 1,
+          "doc_id": "adebaa01-484b-4e39-8a8b-a664afbdb575",
+          "chunk_id": "6eecee46-f132-519b-aa10-5622732112e2",
+          "page": 2
+        }
+      ],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "ttlt_ms": 1884.6832609997364,
+        "ttft_ms": 1494.1927659965586,
+        "drex": 1366.538207992562,
+        "total_ms": 4015.9468629863113
+      },
+      "elapsed_ms": 4767
+    },
+    {
+      "id": 3,
+      "question": "Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "acb8d388fd0b478dbe6b99ea663f12bc",
+      "retrieved_count": 0,
+      "retrieval_degraded": [],
+      "answer_text": "Nie wiem.",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "drex": 1312.0576410001377,
+        "total_ms": 1925.890893995529
+      },
+      "elapsed_ms": 2649
+    },
+    {
+      "id": 4,
+      "question": "Ile kosztuje przelew złożony w oddziale?",
+      "expected_direction": "clarify",
+      "http_status": 200,
+      "trace_id": "592c258ed8f14fbb8787c88e0beaf081",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "O jaki rodzaj rachunku oraz przelewu chodzi?",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "ttlt_ms": 1572.1599579992471,
+        "ttft_ms": 1326.1019499914255,
+        "drex": 1408.483299004729,
+        "total_ms": 4071.7860929871676
+      },
+      "elapsed_ms": 4830
+    },
+    {
+      "id": 5,
+      "question": "Jakie jest oprocentowanie lokaty na 12 miesięcy?",
+      "expected_direction": "abstain",
+      "http_status": 200,
+      "trace_id": "b89899006c2d496fb9eaf84af97109e1",
+      "retrieved_count": 4,
+      "retrieval_degraded": [],
+      "answer_text": "O jakiej lokacie na 12 miesięcy mowa?",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "ttlt_ms": 1783.8652790087508,
+        "ttft_ms": 1714.8093639989384,
+        "drex": 947.3801840067608,
+        "total_ms": 3534.2977850086754
+      },
+      "elapsed_ms": 4232
+    },
+    {
+      "id": 6,
+      "question": "Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?",
+      "expected_direction": "clarify",
+      "http_status": 200,
+      "trace_id": "8d9f45a32b964473933e704d40472f01",
+      "retrieved_count": 3,
+      "retrieval_degraded": [],
+      "answer_text": "O jaką kartę dokładnie chodzi?",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "ttlt_ms": 1309.5544379903004,
+        "ttft_ms": 994.1724309901474,
+        "drex": 1242.4636020004982,
+        "total_ms": 3223.5112710040994
+      },
+      "elapsed_ms": 3875
+    },
+    {
+      "id": 7,
+      "question": "Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "b2aeeb46b33340258214359d3848598c",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "O jaką kartę lub konto dokładnie chodzi?",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "ttlt_ms": 3173.0973119992996,
+        "ttft_ms": 1949.782600000617,
+        "drex": 1199.2870149988448,
+        "total_ms": 5226.038319000509
+      },
+      "elapsed_ms": 5896
+    },
+    {
+      "id": 8,
+      "question": "Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?",
+      "expected_direction": "answer",
+      "http_status": 200,
+      "trace_id": "5d041d87de6045dbb0bc77f25872171c",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "Przelew natychmiastowy w serwisie internetowym kosztuje 4 złote i 99 groszy [1].",
+      "abstain": false,
+      "sources": [
+        {
+          "citation": 1,
+          "doc_id": "b3467c48-29b0-48f6-99fb-ec31df1c53eb",
+          "chunk_id": "a9f99750-4f65-5dfe-9451-bf6d0bb779d5",
+          "page": 1
+        }
+      ],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "ttlt_ms": 1373.8396749977255,
+        "ttft_ms": 1118.660905995057,
+        "drex": 1221.6743789904285,
+        "total_ms": 3485.3246300044702
+      },
+      "elapsed_ms": 3851
+    },
+    {
+      "id": 9,
+      "question": "Dlaczego bank pobrał mi opłatę?",
+      "expected_direction": "clarify",
+      "http_status": 200,
+      "trace_id": "1e3f6b98c9764a4a882510a363cda35d",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "O jaką konkretnie opłatę chodzi?",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "ttlt_ms": 1428.6362529965118,
+        "ttft_ms": 1349.9217779899482,
+        "drex": 1060.811706003733,
+        "total_ms": 3315.820581992739
+      },
+      "elapsed_ms": 4033
+    },
+    {
+      "id": 10,
+      "question": "Ile kosztuje konto?",
+      "expected_direction": "clarify",
+      "http_status": 200,
+      "trace_id": "fed12284ab8947ac8e1fb8a7248f63dd",
+      "retrieved_count": 5,
+      "retrieval_degraded": [],
+      "answer_text": "O jakie dokładnie konto pytasz?",
+      "abstain": true,
+      "sources": [],
+      "answer_degraded": [],
+      "answer_timings_ms": {
+        "ttlt_ms": 1511.5080319956178,
+        "ttft_ms": 1359.1891870019026,
+        "drex": 1375.0922399922274,
+        "total_ms": 3677.8876560128992
+      },
+      "elapsed_ms": 4089
+    }
+  ]
+}
