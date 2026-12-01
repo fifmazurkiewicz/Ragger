@@ -5,6 +5,9 @@
         [--rate-limit N]
     ragger-admin key list | rotate KEY_ID | revoke KEY_ID
 
+    ragger-admin user create LOGIN [--role admin|user] [--password-stdin]
+    ragger-admin user set-password LOGIN [--password-stdin] | list
+
     ragger-admin seed simplybot            (idempotent: group + app + first key)
     ragger-admin corpus grant --group NAME [--doc DOC_ID]...
 
@@ -15,12 +18,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import getpass
 import sqlite3
 import sys
 from uuid import UUID
 
 from ragger.auth.keys import DEFAULT_RATE_LIMIT, SCOPES, ApiKeyService, ConfigError
 from ragger.config import Settings, ensure_data_dirs
+from ragger.db.users import ROLES, LoginTaken, UserStore
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -55,6 +60,19 @@ def _parser() -> argparse.ArgumentParser:
     key.add_parser("revoke").add_argument("key_id")
     seed = top.add_parser("seed").add_subparsers(dest="cmd", required=True)
     seed.add_parser("simplybot")
+    user = top.add_parser("user").add_subparsers(dest="cmd", required=True)
+    user_create = user.add_parser("create")
+    user_create.add_argument("login")
+    user_create.add_argument("--role", choices=ROLES, default="user")
+    user_set = user.add_parser("set-password")
+    user_set.add_argument("login")
+    for command in (user_create, user_set):
+        command.add_argument(
+            "--password-stdin",
+            action="store_true",
+            help="read the password from stdin (default: prompt; never an argument)",
+        )
+    user.add_parser("list")
     corpus = top.add_parser("corpus").add_subparsers(dest="cmd", required=True)
     grant = corpus.add_parser("grant")
     grant.add_argument("--group", action="append", required=True, dest="groups")
@@ -199,10 +217,49 @@ def run(
     return 0
 
 
+def _read_password(from_stdin: bool) -> str:
+    if from_stdin:
+        return sys.stdin.readline().rstrip("\r\n")
+    first = getpass.getpass("Password: ")
+    if getpass.getpass("Repeat password: ") != first:
+        raise ValueError("passwords differ")
+    return first
+
+
+def run_user(args: argparse.Namespace, store: UserStore) -> int:
+    if args.cmd == "list":
+        for u in store.list_users():
+            print(f"{u.id}\t{u.login}\t{u.role}")
+        return 0
+    try:
+        password = _read_password(args.password_stdin)
+        if args.cmd == "create":
+            created = store.create_user(args.login, password, args.role)
+            print(f"created {created.login} ({created.role})")
+            return 0
+        if not store.set_password(args.login, password):
+            print("unknown user", file=sys.stderr)
+            return 1
+    except LoginTaken:
+        print("login already exists", file=sys.stderr)
+        return 1
+    except ValueError as exc:
+        print(f"rejected: {exc}", file=sys.stderr)
+        return 2
+    print("password updated; all sessions revoked")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     settings = Settings()
     ensure_data_dirs(settings)
+    if args.area == "user":
+        users = UserStore(settings.sqlite_path())
+        try:
+            return run_user(args, users)
+        finally:
+            users.close()
     try:
         service = ApiKeyService(
             settings.sqlite_path(), settings.ragger_api_key_pepper.get_secret_value()

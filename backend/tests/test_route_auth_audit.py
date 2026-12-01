@@ -22,6 +22,10 @@ READ, WRITE, SESSION, PUBLIC = "read", "write", "session", "public"
 CLASSIFICATION: dict[tuple[str, str], str] = {
     ("POST", "/v1/admin/login"): PUBLIC,  # it is how a session is obtained
     ("POST", "/v1/admin/logout"): PUBLIC,
+    ("POST", "/v1/auth/login"): PUBLIC,
+    ("POST", "/v1/auth/logout"): PUBLIC,
+    ("GET", "/v1/auth/me"): SESSION,
+    ("POST", "/v1/auth/change-password"): SESSION,
     ("GET", "/v1/admin/applications"): SESSION,
     ("GET", "/v1/admin/groups"): SESSION,
     ("POST", "/v1/admin/groups"): SESSION,
