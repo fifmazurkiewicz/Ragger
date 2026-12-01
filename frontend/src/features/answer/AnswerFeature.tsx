@@ -10,6 +10,7 @@ import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
 import {
   AnswerAbstainBadge,
   AnswerAbstainCallout,
+  AnswerDisambiguationMixedHint,
 } from "./AnswerAbstainCallout";
 import {
   answerAbstainKind,
@@ -160,7 +161,11 @@ export function AnswerFeature({
               <span className="text-xs text-slate-500">…</span>
             ) : null}
           </div>
-          <AnswerAbstainCallout kind={abstainKind} />
+          <AnswerAbstainCallout
+            kind={abstainKind}
+            fragmentCount={fragments.length}
+          />
+          <AnswerDisambiguationMixedHint answerText={displayText} />
           {displayText ? (
             <>
               <AnswerCitedText
