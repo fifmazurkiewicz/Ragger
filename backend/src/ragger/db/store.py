@@ -187,6 +187,30 @@ class IngestStore:
 
         self._run_tx(work)
 
+    def active_document_by_filename(self, owner_id: str, filename: str) -> UUID | None:
+        """Active (not in trash) document with this basename, most recently created."""
+        row = self._conn.execute(
+            """
+            SELECT doc_id FROM documents
+            WHERE owner_id = ? AND filename = ? AND deleted_at IS NULL
+            ORDER BY created_at DESC, rowid DESC
+            LIMIT 1
+            """,
+            (owner_id, filename),
+        ).fetchone()
+        return None if row is None else UUID(row["doc_id"])
+
+    def list_completed_version_jobs(self, doc_id: UUID) -> list[JobStatus]:
+        rows = self._conn.execute(
+            """
+            SELECT * FROM ingest_jobs
+            WHERE doc_id = ? AND status = 'completed'
+            ORDER BY created_at ASC, rowid ASC
+            """,
+            (str(doc_id),),
+        ).fetchall()
+        return [_row_to_status(row) for row in rows]
+
     def unchanged_document(
         self, owner_id: str, filename: str, content_hash: str
     ) -> UUID | None:

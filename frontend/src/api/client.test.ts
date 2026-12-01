@@ -13,6 +13,7 @@ import {
   answerQuestion,
   streamAnswerQuestion,
   searchDocuments,
+  replaceDocumentVersion,
   uploadDocuments,
   watchJobEvents,
 } from "./client";
@@ -65,6 +66,34 @@ describe("purgeDocument", () => {
       }),
     );
     await expect(purgeDocument("doc-x")).resolves.toBeUndefined();
+  });
+});
+
+describe("replaceDocumentVersion", () => {
+  it("accepts 202 queued with version", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_input: RequestInfo, init?: RequestInit) => {
+        expect(init?.method).toBe("PUT");
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              doc_id: "d1",
+              status: "queued",
+              job_id: "j2",
+              version: 2,
+              replaces_version: 1,
+            }),
+            { status: 202 },
+          ),
+        );
+      }),
+    );
+    const data = await replaceDocumentVersion(
+      "d1",
+      new File(["x"], "a.pdf", { type: "application/pdf" }),
+    );
+    expect(data).toMatchObject({ status: "queued", version: 2 });
   });
 });
 

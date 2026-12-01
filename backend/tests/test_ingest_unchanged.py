@@ -78,17 +78,22 @@ def test_same_file_again_is_unchanged_and_creates_nothing(client):
     assert len(state.indexer.chunks) == 1  # not re-indexed
 
 
-@pytest.mark.parametrize(
-    "name,body",
-    [("other.pdf", PDF_A), ("a.pdf", PDF_B)],
-    ids=["same content, other name", "same name, other content"],
-)
-def test_other_name_or_content_is_a_new_document(client, name, body):
+def test_other_name_same_content_is_a_new_document(client):
     test_client, _ = client
     first = upload(test_client, ("a.pdf", PDF_A))[0]
     wait_completed(test_client, first["job_id"])
-    second = upload(test_client, (name, body))[0]
+    second = upload(test_client, ("other.pdf", PDF_A))[0]
     assert second["status"] == "queued" and second["doc_id"] != first["doc_id"]
+
+
+def test_same_name_other_content_reuses_doc_id(client):
+    test_client, _ = client
+    first = upload(test_client, ("a.pdf", PDF_A))[0]
+    wait_completed(test_client, first["job_id"])
+    second = upload(test_client, ("a.pdf", PDF_B))[0]
+    assert second["status"] == "queued"
+    assert second["doc_id"] == first["doc_id"]
+    assert second["version"] == 2
 
 
 def test_trashed_document_does_not_count(client):
@@ -109,7 +114,8 @@ def test_failed_ingest_is_retried_not_skipped(client):
     wait_completed(test_client, first["job_id"])
     assert test_client.get(f"/v1/jobs/{first['job_id']}").json()["status"] == "failed"
     again = upload(test_client, ("a.pdf", PDF_A))[0]
-    assert again["status"] == "queued" and again["doc_id"] != first["doc_id"]
+    assert again["status"] == "queued"
+    assert again["doc_id"] == first["doc_id"]
 
 
 def test_mixed_batch_keeps_order_and_each_status(client):

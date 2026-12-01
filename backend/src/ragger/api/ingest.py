@@ -8,11 +8,12 @@ import json
 import logging
 import re
 from collections.abc import AsyncIterator
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Header, Query, Request, UploadFile
-from fastapi.exceptions import RequestValidationError
+from fastapi.exceptions import HTTPException, RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse, Response, StreamingResponse
@@ -65,6 +66,8 @@ class QueuedItem(BaseModel):
     status: Literal["queued"] = "queued"
     doc_id: UUID
     job_id: UUID
+    version: int = Field(ge=1, default=1)
+    replaces_version: int | None = Field(default=None, ge=1)
 
 
 class RejectedItem(BaseModel):
@@ -122,11 +125,23 @@ class TrashDocumentResponse(BaseModel):
     deleted_at: str
 
 
+class DocumentVersionRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: int = Field(ge=1)
+    job_id: UUID
+    ingested_at: datetime
+
+
 class DocumentSummary(BaseModel):
     model_config = ConfigDict(extra="forbid")
     document: Document
     ingest_status: str | None
     job_id: UUID | None
+    version: int = Field(ge=1)
+
+
+class DocumentDetailResponse(DocumentSummary):
+    version_history: list[DocumentVersionRecord] = Field(default_factory=list)
 
 
 class DocumentListResponse(BaseModel):
@@ -142,12 +157,30 @@ class DocumentIngestResponse(BaseModel):
     trace: IngestJobTrace | None
 
 
+def _document_version(state: AppState, doc_id: UUID) -> int:
+    completed = state.store.completed_job_count(doc_id)
+    return max(1, completed)
+
+
+def _version_history(state: AppState, doc_id: UUID) -> list[DocumentVersionRecord]:
+    jobs = state.store.list_completed_version_jobs(doc_id)
+    return [
+        DocumentVersionRecord(
+            version=index,
+            job_id=job.job_id,
+            ingested_at=job.updated_at,
+        )
+        for index, job in enumerate(jobs, start=1)
+    ]
+
+
 def _document_summary(state: AppState, doc: Document) -> DocumentSummary:
     job = state.store.latest_job_for_doc(doc.doc_id)
     return DocumentSummary(
         document=doc,
         ingest_status=None if job is None else job.status,
         job_id=None if job is None else job.job_id,
+        version=_document_version(state, doc.doc_id),
     )
 
 
@@ -207,12 +240,65 @@ def get_document(
     principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
-) -> DocumentSummary:
+) -> DocumentDetailResponse:
     doc = _get_visible_document(state, principal, doc_id)
-    return _document_summary(state, doc)
+    summary = _document_summary(state, doc)
+    return DocumentDetailResponse(
+        **summary.model_dump(),
+        version_history=_version_history(state, doc_id),
+    )
 
 
 _INGEST_BUSY = frozenset({"queued", "parsing", "chunking", "indexing"})
+
+
+async def _enqueue_document_version(
+    state: AppState,
+    *,
+    doc_id: UUID,
+    filename: str,
+    body: bytes,
+    content_hash: str,
+    batch_id: UUID | None = None,
+) -> tuple[UUID, int, int | None] | Literal["unchanged"]:
+    """Queue ingest for an existing doc_id; returns job_id, version, replaces."""
+    job = state.store.latest_job_for_doc(doc_id)
+    if job is not None and job.status in _INGEST_BUSY:
+        raise api_error(409, "document_not_ready", "ingest already in progress")
+    doc = state.store.get_document(doc_id, LOCAL_OWNER)
+    if (
+        job is not None
+        and job.status == "completed"
+        and doc is not None
+        and doc.content_hash == content_hash
+    ):
+        return "unchanged"
+    completed = state.store.completed_job_count(doc_id)
+    version = completed + 1
+    replaces_version = completed if completed > 0 else None
+    job_id = uuid4()
+    batch = batch_id or uuid4()
+    title = filename.removesuffix(".pdf") or filename
+    try:
+        write_pdf(state.settings, doc_id, body)
+        state.store.queue_document_version(
+            doc_id=doc_id,
+            job_id=job_id,
+            batch_id=batch,
+            filename=filename,
+            title=title,
+            content_hash=content_hash,
+            created_at=utc_now(),
+        )
+        await state.worker.enqueue(job_id)
+    except LookupError:
+        remove_pdf(state.settings, doc_id)
+        raise api_error(404, "not_found", "document not found") from None
+    except Exception:
+        LOGGER.exception("Failed to queue new version for %s", doc_id)
+        remove_pdf(state.settings, doc_id)
+        raise api_error(503, "storage_error", "could not persist document") from None
+    return job_id, version, replaces_version
 
 
 @router.put(
@@ -232,9 +318,6 @@ async def replace_document_version(
     doc = _get_visible_document(state, principal, doc_id)
     if doc.deleted_at is not None:
         raise api_error(409, "document_in_trash", "document is in trash")
-    job = state.store.latest_job_for_doc(doc_id)
-    if job is not None and job.status in _INGEST_BUSY:
-        raise api_error(409, "document_not_ready", "ingest already in progress")
     filename, body = await _read_upload(file)
     rejection = validate_pdf_upload(
         filename=filename,
@@ -244,37 +327,16 @@ async def replace_document_version(
     if rejection:
         raise api_error(422, "validation_error", "file is not a valid PDF")
     content_hash = sha256_bytes(body)
-    if (
-        job is not None
-        and job.status == "completed"
-        and doc.content_hash == content_hash
-    ):
+    result = await _enqueue_document_version(
+        state,
+        doc_id=doc_id,
+        filename=filename,
+        body=body,
+        content_hash=content_hash,
+    )
+    if result == "unchanged":
         return ReplaceVersionUnchanged(doc_id=doc_id, status="unchanged")
-    completed = state.store.completed_job_count(doc_id)
-    version = completed + 1
-    replaces_version = completed if completed > 0 else None
-    batch_id = uuid4()
-    job_id = uuid4()
-    title = filename.removesuffix(".pdf") or filename
-    try:
-        write_pdf(state.settings, doc_id, body)
-        state.store.queue_document_version(
-            doc_id=doc_id,
-            job_id=job_id,
-            batch_id=batch_id,
-            filename=filename,
-            title=title,
-            content_hash=content_hash,
-            created_at=utc_now(),
-        )
-        await state.worker.enqueue(job_id)
-    except LookupError:
-        remove_pdf(state.settings, doc_id)
-        raise api_error(404, "not_found", "document not found") from None
-    except Exception:
-        LOGGER.exception("Failed to queue new version for %s", doc_id)
-        remove_pdf(state.settings, doc_id)
-        raise api_error(503, "storage_error", "could not persist document") from None
+    job_id, version, replaces_version = result
     return ReplaceVersionQueued(
         doc_id=doc_id,
         job_id=job_id,
@@ -383,6 +445,50 @@ async def _process_upload(
         if existing is not None:
             items.append(UnchangedItem(filename=filename, doc_id=existing))
             continue
+        same_name = state.store.active_document_by_filename(LOCAL_OWNER, filename)
+        if same_name is not None:
+            try:
+                result = await _enqueue_document_version(
+                    state,
+                    doc_id=same_name,
+                    filename=filename,
+                    body=body,
+                    content_hash=content_hash,
+                    batch_id=batch_id,
+                )
+            except HTTPException as exc:
+                detail = exc.detail
+                code = (
+                    detail.get("error", "error")
+                    if isinstance(detail, dict)
+                    else "error"
+                )
+                msg = (
+                    detail.get("detail", str(detail))
+                    if isinstance(detail, dict)
+                    else str(detail)
+                )
+                items.append(
+                    RejectedItem(
+                        filename=filename,
+                        error=UploadError(error=code, detail=msg),
+                    )
+                )
+                continue
+            if result == "unchanged":
+                items.append(UnchangedItem(filename=filename, doc_id=same_name))
+                continue
+            job_id, version, replaces_version = result
+            items.append(
+                QueuedItem(
+                    filename=filename,
+                    doc_id=same_name,
+                    job_id=job_id,
+                    version=version,
+                    replaces_version=replaces_version,
+                )
+            )
+            continue
         doc_id = uuid4()
         job_id = uuid4()
         title = filename.removesuffix(".pdf") or filename
@@ -418,7 +524,14 @@ async def _process_upload(
                 )
             )
             continue
-        items.append(QueuedItem(filename=filename, doc_id=doc_id, job_id=job_id))
+        items.append(
+            QueuedItem(
+                filename=filename,
+                doc_id=doc_id,
+                job_id=job_id,
+                version=1,
+            )
+        )
     return UploadResponse(batch_id=batch_id, items=items)
 
 

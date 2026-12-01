@@ -11,6 +11,7 @@ import {
   listConversations,
   listDocuments,
   purgeDocument,
+  replaceDocumentVersion,
   restoreDocument,
   searchDocuments,
   trashDocument,
@@ -644,6 +645,7 @@ export function useRaggerWorkspace() {
               [status.doc_id]: traceChunks,
             }));
           }
+          void refreshCatalog();
         }
         if (TERMINAL_JOB.has(status.status)) {
           clearSub();
@@ -670,7 +672,54 @@ export function useRaggerWorkspace() {
       },
     );
     jobUnsubRef.current.set(item.job_id, stop);
-  }, []);
+  }, [refreshCatalog]);
+
+  const replaceCatalogDocument = useCallback(
+    async (docId: string, file: File) => {
+      setCatalogBusyDocId(docId);
+      setCatalogError(null);
+      try {
+        const result = await replaceDocumentVersion(docId, file);
+        if (result.status === "unchanged") {
+          setCatalogError(
+            "Bez zmian — ten sam hash treści co bieżąca wersja dokumentu.",
+          );
+          return;
+        }
+        const watchItem: QueuedUploadItem = {
+          filename: file.name,
+          status: "queued",
+          doc_id: result.doc_id,
+          job_id: result.job_id,
+          version: result.version,
+          replaces_version: result.replaces_version,
+        };
+        setUploadRows((rows) => [
+          ...rows,
+          {
+            filename: file.name,
+            kind: "job",
+            doc_id: result.doc_id,
+            job_id: result.job_id,
+            job: null,
+            connectingHint: "Otwieranie strumienia SSE…",
+          },
+        ]);
+        attachJobWatch(watchItem);
+        selectDocument(docId);
+        await refreshCatalog();
+      } catch (error) {
+        setCatalogError(
+          error instanceof Error
+            ? error.message
+            : "Zastąpienie wersji nie powiodło się.",
+        );
+      } finally {
+        setCatalogBusyDocId(null);
+      }
+    },
+    [attachJobWatch, refreshCatalog, selectDocument],
+  );
 
   useEffect(() => {
     const docId = pendingAutoLoadDocIdRef.current;
@@ -1023,6 +1072,7 @@ export function useRaggerWorkspace() {
     trashCatalogDocument,
     restoreCatalogDocument,
     purgeCatalogDocument,
+    replaceCatalogDocument,
     activeDocId,
     activeDocCompleted,
     activeDocRow,

@@ -18,6 +18,7 @@ const sample: DocumentSummary[] = [
     },
     ingest_status: "completed",
     job_id: "job-1",
+    version: 1,
   },
 ];
 
@@ -44,6 +45,7 @@ describe("DocumentCatalogFeature", () => {
         onTrash={onTrash}
         onRestore={() => {}}
         onPurge={() => {}}
+        onReplace={() => {}}
         catalogChunkCounts={{}}
       />,
     );
@@ -67,6 +69,7 @@ describe("DocumentCatalogFeature", () => {
         onTrash={() => {}}
         onRestore={() => {}}
         onPurge={() => {}}
+        onReplace={() => {}}
         catalogChunkCounts={{ "doc-1": 42 }}
       />,
     );
@@ -90,6 +93,7 @@ describe("DocumentCatalogFeature", () => {
         onTrash={() => {}}
         onRestore={() => {}}
         onPurge={() => {}}
+        onReplace={() => {}}
         catalogChunkCounts={{}}
       />,
     );
@@ -123,10 +127,42 @@ describe("DocumentCatalogFeature", () => {
         onTrash={() => {}}
         onRestore={() => {}}
         onPurge={onPurge}
+        onReplace={() => {}}
         catalogChunkCounts={{}}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: /usuń na stałe/i }));
     expect(onPurge).toHaveBeenCalledWith("doc-1", "Regulamin");
+  });
+
+  it("calls onReplace when a file is chosen", () => {
+    const onReplace = vi.fn();
+    render(
+      <DocumentCatalogFeature
+        view="active"
+        onViewChange={() => {}}
+        items={sample}
+        loading={false}
+        error={null}
+        activeDocId={null}
+        busyDocId={null}
+        onRefresh={() => {}}
+        onSelect={() => {}}
+        onTrash={() => {}}
+        onRestore={() => {}}
+        onPurge={() => {}}
+        onReplace={onReplace}
+        catalogChunkCounts={{}}
+      />,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: /zastąp nową wersją/i }),
+    );
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const file = new File(["%PDF"], "next.pdf", { type: "application/pdf" });
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(onReplace).toHaveBeenCalledWith("doc-1", file);
   });
 });
