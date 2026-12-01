@@ -135,6 +135,19 @@ def _basename(name: str) -> str:
     return name.replace("\\", "/").split("/")[-1]
 
 
+def _document_visible(principal: Principal, doc: Document) -> bool:
+    return principal.can_access(doc.owner_id, doc.group_ids)
+
+
+def _get_visible_document(
+    state: AppState, principal: Principal, doc_id: UUID
+) -> Document:
+    doc = state.store.get_document(doc_id, LOCAL_OWNER)
+    if doc is None or not _document_visible(principal, doc):
+        raise api_error(404, "not_found", "document not found")
+    return doc
+
+
 def _sse_frame(event: str, payload: BaseModel | ErrorBody) -> str:
     data = payload.model_dump_json()
     return f"event: {event}\ndata: {data}\n\n"
@@ -148,7 +161,7 @@ async def _read_upload(file: UploadFile) -> tuple[str, bytes]:
 
 @router.get("/documents")
 def list_documents(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     state: Annotated[AppState, Depends(app_state)],
     include_deleted: Annotated[bool, Query()] = False,
     status: Annotated[IngestStatus | None, Query()] = None,
@@ -156,6 +169,7 @@ def list_documents(
 ) -> DocumentListResponse:
     needle = q.strip().casefold() if q else ""
     docs = state.store.list_documents(LOCAL_OWNER, include_deleted=include_deleted)
+    docs = [d for d in docs if _document_visible(principal, d)]
     if needle:
         docs = [
             d
@@ -170,24 +184,21 @@ def list_documents(
 
 @router.get("/documents/{doc_id}")
 def get_document(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> DocumentSummary:
-    doc = state.store.get_document(doc_id, LOCAL_OWNER)
-    if doc is None:
-        raise api_error(404, "not_found", "document not found")
+    doc = _get_visible_document(state, principal, doc_id)
     return _document_summary(state, doc)
 
 
 @router.get("/documents/{doc_id}/ingest")
 def get_document_ingest(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> DocumentIngestResponse:
-    if not state.store.document_owned_by(doc_id, LOCAL_OWNER):
-        raise api_error(404, "not_found", "document not found")
+    _get_visible_document(state, principal, doc_id)
     job = state.store.latest_job_for_doc(doc_id)
     if job is None:
         raise api_error(404, "not_found", "ingest job not found")
@@ -210,7 +221,7 @@ async def upload_documents(
     if not files:
         raise api_error(422, "validation_error", "files[] is required")
     if idempotency_key is None:
-        return await _process_upload(state, files)
+        return await _process_upload(state, files, principal=principal)
     if not _IDEMPOTENCY_KEY.fullmatch(idempotency_key):
         raise api_error(
             422, "validation_error", "Idempotency-Key must be 1-255 printable ASCII"
@@ -233,7 +244,7 @@ async def upload_documents(
                 media_type="application/json",
                 headers={"Idempotency-Replayed": "true"},
             )
-        result = await _process_upload(state, files)
+        result = await _process_upload(state, files, principal=principal)
         state.store.save_idempotent(
             owner_key, idempotency_key, fingerprint, result.model_dump_json()
         )
@@ -253,7 +264,9 @@ async def _fingerprint(files: list[UploadFile]) -> str:
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
 
-async def _process_upload(state: AppState, files: list[UploadFile]) -> UploadResponse:
+async def _process_upload(
+    state: AppState, files: list[UploadFile], *, principal: Principal | None = None
+) -> UploadResponse:
     batch_id = uuid4()
     items: list[QueuedItem | RejectedItem | UnchangedItem] = []
     for upload in files:
@@ -294,6 +307,12 @@ async def _process_upload(state: AppState, files: list[UploadFile]) -> UploadRes
                 storage_key=storage_key_for(doc_id),
                 created_at=utc_now(),
             )
+            if (
+                principal is not None
+                and principal.kind == "api_key"
+                and principal.group_ids
+            ):
+                state.store.set_document_groups(doc_id, sorted(principal.group_ids))
             await state.worker.enqueue(job_id)
         except Exception:
             LOGGER.exception("Failed to queue %s", filename)
@@ -447,14 +466,13 @@ async def restore_trashed_document(
 
 @router.get("/documents/{doc_id}/chunks")
 def list_document_chunks(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
 ) -> ChunkListResponse:
-    if not state.store.document_owned_by(doc_id, LOCAL_OWNER):
-        raise api_error(404, "not_found", "document not found")
+    _get_visible_document(state, principal, doc_id)
     if state.store.document_deleted_at(doc_id, LOCAL_OWNER) is not None:
         raise api_error(409, "document_in_trash", "document is in trash")
     job = state.store.latest_job_for_doc(doc_id)
