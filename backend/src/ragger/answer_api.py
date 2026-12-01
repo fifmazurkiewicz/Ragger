@@ -21,7 +21,13 @@ from ragger.contracts.search import (
 )
 from ragger.qdrant import Principal
 from ragger.router import rule_class
-from ragger.search_api import PrincipalDep, SearchRoute, failure, search
+from ragger.search_api import (
+    PrincipalDep,
+    SearchRoute,
+    failure,
+    search,
+    validate_scope,
+)
 
 router = APIRouter(prefix="/v1", tags=["answer"], route_class=SearchRoute)
 LOGGER = logging.getLogger(__name__)
@@ -91,8 +97,13 @@ async def answer(
     )
     gated = await _gate(request, body.query, has_history=bool(history))
     if gated is not None:
+        gate_trace_id = uuid4().hex
+        # A stopped question must not bypass the scope check (403 forbidden_group).
+        scope = validate_scope(search_body, principal, gate_trace_id)
+        if isinstance(scope, JSONResponse):
+            return scope
         return _gated_response(
-            gated, body, store=store, owner_key=owner_key, trace_id=uuid4().hex
+            gated, body, store=store, owner_key=owner_key, trace_id=gate_trace_id
         )
     # Reuse the complete authenticated/scoped search path, including safe failures.
     request_started = perf_counter()

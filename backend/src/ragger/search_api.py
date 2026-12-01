@@ -116,6 +116,39 @@ def failure(code: str, trace_id: str, status: int) -> JSONResponse:
     )
 
 
+def validate_scope(
+    body: SearchRequest, principal: Principal, trace_id: str
+) -> Scope | JSONResponse | None:
+    """Request scope -> `Scope`, or the failure response (403 `forbidden_group` for a
+    group the caller does not hold, 400 `invalid_scope`). Shared by /v1/search and
+    /v1/answer so that a gated (clarify/refuse) question is validated like any other."""
+    if body.scope is None:
+        return None
+    groups = body.scope.group_ids
+    for group in groups or []:
+        if group not in principal.group_ids:
+            record = SecurityLog(
+                event="forbidden_group",
+                principal_kind=principal.kind
+                if principal.kind == "api_key"
+                else ("local" if principal.owner_id == "local" else "user"),
+                principal_id=principal.id or principal.owner_id or "unknown",
+                requested_group_id=group,
+                trace_id=trace_id,
+            )
+            logging.getLogger("ragger.security").warning(record.model_dump_json())
+            return failure("forbidden_group", trace_id, 403)
+    try:
+        return Scope(
+            group_ids=tuple(groups) if groups is not None else None,
+            doc_ids=tuple(UUID(v) for v in body.scope.doc_ids)
+            if body.scope.doc_ids is not None
+            else None,
+        )
+    except ValueError:
+        return failure("invalid_scope", trace_id, 400)
+
+
 async def search_events(
     pipeline: SearchPipeline | None,
     body: SearchRequest,
@@ -295,31 +328,9 @@ async def search(
     if media is None:
         return failure("not_acceptable", trace_id, 406)
     await emit_search_trace_input(request, trace_id=trace_id, query=body.query)
-    scope = None
-    if body.scope is not None:
-        groups = body.scope.group_ids
-        for group in groups or []:
-            if group not in principal.group_ids:
-                record = SecurityLog(
-                    event="forbidden_group",
-                    principal_kind=principal.kind
-                    if principal.kind == "api_key"
-                    else ("local" if principal.owner_id == "local" else "user"),
-                    principal_id=principal.id or principal.owner_id or "unknown",
-                    requested_group_id=group,
-                    trace_id=trace_id,
-                )
-                logging.getLogger("ragger.security").warning(record.model_dump_json())
-                return failure("forbidden_group", trace_id, 403)
-        try:
-            scope = Scope(
-                group_ids=tuple(groups) if groups is not None else None,
-                doc_ids=tuple(UUID(v) for v in body.scope.doc_ids)
-                if body.scope.doc_ids is not None
-                else None,
-            )
-        except ValueError:
-            return failure("invalid_scope", trace_id, 400)
+    scope = validate_scope(body, principal, trace_id)
+    if isinstance(scope, Response):
+        return scope
     pipeline = getattr(request.app.state, "search", None)
     rewriter = getattr(request.app.state, "query_rewriter", None)
     events = search_events(pipeline, body, principal, scope, trace_id, debug, rewriter)
