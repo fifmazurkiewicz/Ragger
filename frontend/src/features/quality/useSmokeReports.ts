@@ -60,7 +60,9 @@ export function useSmokeReports(): UseSmokeReportsResult {
       setSource(nextSource);
       setReport(
         picked.report ??
-          (nextSource === "bundle" ? pickLatestSmokeReport(bundledBench) : null),
+          (nextSource === "bundle"
+            ? pickLatestSmokeReport(bundledBench)
+            : null),
       );
       setBaseline(picked.baseline);
       setCurrentSmoke(picked.currentSmoke);

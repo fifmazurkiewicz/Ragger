@@ -209,10 +209,10 @@ export function QualityFeature({
         Źródło: <code>bench/reports/{report.run_id}.json</code>
         {reportSource === "api"
           ? " (live z API — po ./scripts/run-smoke-1pct.sh kliknij Odśwież)."
-          : " (fallback: bundel przy buildzie UI)."}
-        {" "}
-        Uruchom lokalnie: <code className="text-[11px]">./scripts/run-smoke-1pct.sh</code>
-        . Pełny golden v1 — zakładka docelowa UI-06.
+          : " (fallback: bundel przy buildzie UI)."}{" "}
+        Uruchom lokalnie:{" "}
+        <code className="text-[11px]">./scripts/run-smoke-1pct.sh</code>. Pełny
+        golden v1 — zakładka docelowa UI-06.
       </p>
     </section>
   );
