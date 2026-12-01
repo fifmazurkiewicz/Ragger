@@ -32,7 +32,7 @@ function fromReports(reports: SmokeReport[]): {
   currentSmoke: SmokeReport | null;
 } {
   return {
-    report: pickLatestSmokeReport(reports as BenchReport[]),
+    report: pickLatestSmokeReport(reports as unknown as BenchReport[]),
     baseline: pickQa08BaselineReport(reports),
     currentSmoke: pickLatestSmokeReportFull(reports),
   };
