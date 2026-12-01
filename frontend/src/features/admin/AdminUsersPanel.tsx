@@ -7,6 +7,11 @@ import {
 } from "../../api/adminClient";
 import type { AdminUser, AdminUserRole } from "../../api/adminTypes";
 import { HttpError } from "../../api/http";
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  passwordLengthProblem,
+} from "../auth/passwordPolicy";
 
 type Props = {
   enabled: boolean;
@@ -17,6 +22,21 @@ function errorText(err: unknown, fallback: string): string {
     return describeAdminHttpError(err.status, err.body);
   }
   return err instanceof Error ? err.message : fallback;
+}
+
+function PasswordLengthHint({
+  problem,
+}: {
+  problem: ReturnType<typeof passwordLengthProblem>;
+}) {
+  if (!problem) return null;
+  return (
+    <p className="text-sm text-amber-800" role="status">
+      {problem === "short"
+        ? `Hasło musi mieć co najmniej ${PASSWORD_MIN_LENGTH} znaków.`
+        : `Hasło może mieć najwyżej ${PASSWORD_MAX_LENGTH} znaków.`}
+    </p>
+  );
 }
 
 export function AdminUsersPanel({ enabled }: Props) {
@@ -107,11 +127,17 @@ export function AdminUsersPanel({ enabled }: Props) {
     }
   };
 
-  const canCreate = !busy && !!newLogin.trim() && newPassword.length >= 12;
+  const newPasswordProblem = passwordLengthProblem(newPassword);
+  const resetPasswordProblem = passwordLengthProblem(resetPassword);
+  const canCreate =
+    !busy && !!newLogin.trim() && !!newPassword && newPasswordProblem === null;
   const resetMismatch =
     resetConfirm.length > 0 && resetPassword !== resetConfirm;
   const canReset =
-    !busy && resetPassword.length >= 12 && resetPassword === resetConfirm;
+    !busy &&
+    !!resetPassword &&
+    resetPasswordProblem === null &&
+    resetPassword === resetConfirm;
 
   return (
     <section
@@ -126,8 +152,8 @@ export function AdminUsersPanel({ enabled }: Props) {
         <code className="text-xs">
           POST /v1/admin/users/&#123;id&#125;/password
         </code>{" "}
-        (AUTH-03). Hasło: min. 12 znaków. Reset kończy wszystkie sesje
-        użytkownika.
+        (AUTH-03). Hasło: {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} znaków.
+        Reset kończy wszystkie sesje użytkownika.
       </p>
 
       {loading ? (
@@ -220,6 +246,7 @@ export function AdminUsersPanel({ enabled }: Props) {
               onChange={(e) => setResetConfirm(e.target.value)}
             />
           </div>
+          <PasswordLengthHint problem={resetPasswordProblem} />
           {resetMismatch ? (
             <p className="text-sm text-amber-800" role="status">
               Hasła nie są identyczne.
@@ -284,6 +311,7 @@ export function AdminUsersPanel({ enabled }: Props) {
             onChange={(e) => setNewPassword(e.target.value)}
           />
         </div>
+        <PasswordLengthHint problem={newPasswordProblem} />
         <div className="flex flex-col gap-1">
           <label htmlFor={roleId} className="text-sm font-medium">
             Rola

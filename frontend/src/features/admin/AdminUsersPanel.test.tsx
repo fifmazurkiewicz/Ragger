@@ -137,6 +137,116 @@ describe("AdminUsersPanel", () => {
     expect(screen.queryByRole("form", { name: /reset hasła/i })).toBeNull();
   });
 
+  describe("password length 12–256 (counted in characters)", () => {
+    async function openCreateForm() {
+      render(<AdminUsersPanel enabled />);
+      await screen.findByText("alice");
+      fireEvent.change(screen.getByLabelText("Login"), {
+        target: { value: "bob" },
+      });
+      return {
+        submit: screen.getByRole("button", {
+          name: /utwórz użytkownika/i,
+        }) as HTMLButtonElement,
+        setPassword: (value: string) =>
+          fireEvent.change(screen.getByLabelText(/hasło początkowe/i), {
+            target: { value },
+          }),
+      };
+    }
+
+    async function openResetForm() {
+      render(<AdminUsersPanel enabled />);
+      await screen.findByText("alice");
+      fireEvent.click(
+        screen.getByRole("button", { name: "Resetuj hasło: alice" }),
+      );
+      return {
+        submit: screen.getByRole("button", {
+          name: /ustaw hasło/i,
+        }) as HTMLButtonElement,
+        setPassword: (value: string) => {
+          fireEvent.change(screen.getAllByLabelText(/nowe hasło/i)[0], {
+            target: { value },
+          });
+          fireEvent.change(screen.getByLabelText(/powtórz nowe hasło/i), {
+            target: { value },
+          });
+        },
+      };
+    }
+
+    it("create: blocks 11 chars with a message and no request, allows 12", async () => {
+      const { submit, setPassword } = await openCreateForm();
+      setPassword("a".repeat(11));
+      expect(screen.getByText(/co najmniej 12 znaków/)).toBeTruthy();
+      expect(submit.disabled).toBe(true);
+      fireEvent.submit(submit.closest("form")!);
+      expect(mocks.createAdminUser).not.toHaveBeenCalled();
+
+      setPassword("a".repeat(12));
+      expect(screen.queryByText(/co najmniej 12 znaków/)).toBeNull();
+      expect(submit.disabled).toBe(false);
+    });
+
+    it("create: blocks 257 chars with a message, allows 256", async () => {
+      const { submit, setPassword } = await openCreateForm();
+      setPassword("a".repeat(257));
+      expect(screen.getByText(/najwyżej 256 znaków/)).toBeTruthy();
+      expect(submit.disabled).toBe(true);
+      fireEvent.submit(submit.closest("form")!);
+      expect(mocks.createAdminUser).not.toHaveBeenCalled();
+
+      setPassword("a".repeat(256));
+      expect(screen.queryByText(/najwyżej 256 znaków/)).toBeNull();
+      expect(submit.disabled).toBe(false);
+    });
+
+    it("create: counts code points, not UTF-16 units", async () => {
+      const { submit, setPassword } = await openCreateForm();
+      setPassword("😀".repeat(6));
+      expect(screen.getByText(/co najmniej 12 znaków/)).toBeTruthy();
+      expect(submit.disabled).toBe(true);
+      setPassword("😀".repeat(12));
+      expect(submit.disabled).toBe(false);
+    });
+
+    it("reset: blocks 11 chars with a message and no request, allows 12", async () => {
+      const { submit, setPassword } = await openResetForm();
+      setPassword("a".repeat(11));
+      expect(screen.getByText(/co najmniej 12 znaków/)).toBeTruthy();
+      expect(submit.disabled).toBe(true);
+      fireEvent.submit(submit.closest("form")!);
+      expect(mocks.resetAdminUserPassword).not.toHaveBeenCalled();
+
+      setPassword("a".repeat(12));
+      expect(screen.queryByText(/co najmniej 12 znaków/)).toBeNull();
+      expect(submit.disabled).toBe(false);
+    });
+
+    it("reset: blocks 257 chars with a message, allows 256", async () => {
+      const { submit, setPassword } = await openResetForm();
+      setPassword("a".repeat(257));
+      expect(screen.getByText(/najwyżej 256 znaków/)).toBeTruthy();
+      expect(submit.disabled).toBe(true);
+      fireEvent.submit(submit.closest("form")!);
+      expect(mocks.resetAdminUserPassword).not.toHaveBeenCalled();
+
+      setPassword("a".repeat(256));
+      expect(screen.queryByText(/najwyżej 256 znaków/)).toBeNull();
+      expect(submit.disabled).toBe(false);
+    });
+
+    it("reset: counts code points, not UTF-16 units", async () => {
+      const { submit, setPassword } = await openResetForm();
+      setPassword("😀".repeat(6));
+      expect(screen.getByText(/co najmniej 12 znaków/)).toBeTruthy();
+      expect(submit.disabled).toBe(true);
+      setPassword("😀".repeat(12));
+      expect(submit.disabled).toBe(false);
+    });
+  });
+
   it("shows list error (e.g. 403)", async () => {
     mocks.listAdminUsers.mockRejectedValue(new HttpError("x", 403));
     render(<AdminUsersPanel enabled />);
