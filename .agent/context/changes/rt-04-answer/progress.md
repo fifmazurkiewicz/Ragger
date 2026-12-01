@@ -16,3 +16,7 @@
 - Pełny backend offline: 610 passed / 4 skipped / 29 integration deselected.
   Lint, format, mypy i build pass; patrz evidence.md.
 - W toku: diagram danych, commit/push/PR i kontrola CI; bez merge.
+
+- Commity a760b5b i 7fd19d1 wypchnięte bez force na feat/rt-04-answer.
+- PR: https://github.com/fifmazurkiewicz/Ragger/pull/191 (otwarty, bez merge).
+- Diagram: validate/deliver/check/browser-check pass. W toku: wynik CI PR #191.

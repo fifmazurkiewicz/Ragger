@@ -36,10 +36,10 @@ Oceny nie obniżają ustalonej głębokości. Brak live OpenRouter, sieć blokow
 
 ## Wykonanie
 
-- [ ] Dodać testy API offline w backend/tests/test_answer_decomposition.py; uruchomić red.
-- [ ] Wpiąć komponent w main.py; zachować klasę routingu w answer_api.py;
+- [x] Dodać testy API offline w backend/tests/test_answer_decomposition.py; uruchomić red.
+- [x] Wpiąć komponent w main.py; zachować klasę routingu w answer_api.py;
       obsłużyć złożoną odpowiedź w answer_decomposition.py.
-- [ ] Green: testy answer/decompose/conversations; ruff, mypy, build, backend suite.
-- [ ] Zaktualizować RT-04 i po nim roadmap-kanban; diagram Archify source + HTML.
-- [ ] Przegląd implementacji z niezależnym reviewerem; zapisać evidence i dispositions.
-- [ ] Commit, push bez force, PR, sprawdzić wynik CI. Bez merge.
+- [x] Green: testy answer/decompose/conversations; ruff, mypy, build, backend suite.
+- [x] Zaktualizować RT-04 i po nim roadmap-kanban; diagram Archify source + HTML.
+- [x] Przegląd implementacji z niezależnym reviewerem; zapisać evidence i dispositions.
+- [ ] Sprawdzić wynik CI PR #191. Commit i push bez force wykonane; bez merge.
