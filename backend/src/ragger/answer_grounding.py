@@ -180,9 +180,7 @@ def missing_grounding_terms(query: str, fragments: list[Fragment]) -> frozenset[
     raw = evidence_text(fragments)
     haystack = normalize_term(raw)
     tokens = _evidence_tokens(raw)
-    return frozenset(
-        t for t in required if not _term_grounded(t, haystack, tokens)
-    )
+    return frozenset(t for t in required if not _term_grounded(t, haystack, tokens))
 
 
 def grounding_requires_abstention(query: str, fragments: list[Fragment]) -> bool:
