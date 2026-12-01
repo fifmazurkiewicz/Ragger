@@ -28,9 +28,7 @@ describe("AnswerTurnTimings", () => {
       />,
     );
     expect(
-      screen.getByText(
-        "BM25+kNN 22ms · RRF 5ms · rerank 30ms · TTFT 100ms",
-      ),
+      screen.getByText("BM25+kNN 22ms · RRF 5ms · rerank 30ms · TTFT 100ms"),
     ).toBeTruthy();
   });
 

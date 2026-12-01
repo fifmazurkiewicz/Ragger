@@ -187,9 +187,7 @@ export function ChatAnswerFeature({
   const hasOperatorTimings =
     Object.keys(resolvedTimings).length > 0 || resolvedDegraded.length > 0;
   const showCitationCard =
-    !answerBusy &&
-    (answer?.sources?.length ?? 0) > 0 &&
-    fragments.length > 0;
+    !answerBusy && (answer?.sources?.length ?? 0) > 0 && fragments.length > 0;
   const showOperatorPanel =
     !answerBusy &&
     (showCitationCard ||
