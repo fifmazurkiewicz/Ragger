@@ -224,8 +224,7 @@ z zaufanego nagłówka (uvicorn `--proxy-headers`), inaczej wszyscy klienci dzie
 
 ### Korpus i ACL SimplyBota (Faza C)
 
-Dokument widoczny dla klucza ma w Qdrant `group_ids` zawierające grupę aplikacji; ingest przez API nadaje `[]`,
-więc klucz go nie widzi, dopóki owner nie nada grupy (bez ponownego embeddingu — tylko payload + SQLite):
+Dokument widoczny dla klucza ma w Qdrant `group_ids` zawierające grupę aplikacji. Upload kluczem API przypisanym do grupy nadaje dokumentowi te grupy automatycznie. Dla istniejącego korpusu polecenie `corpus grant` nadaje ACL bez ponownego embeddingu:
 
 ```
 cd backend
@@ -234,9 +233,19 @@ uv run ragger-admin corpus grant --group simplybot       # wszystkie dokumenty; 
 SIMPLYBOT_API_KEY=… uv run python scripts/smoke_simplybot_search.py   # 1 search, top_k=3, exit 0 gdy ≥1 trafienie
 ```
 
-Nowe uploady po `grant` nie dziedziczą grupy automatycznie z requestu (ingest nie przyjmuje tożsamości z ciała);
-nadaj grupę poleceniem `corpus grant --doc` przed/po indeksowaniu — worker używa grup zapisanych w SQLite.
-Smoke na prawdziwym korpusie wymaga klucza SimplyBot ustawionego lokalnie przez Filipa; agenci nie uruchamiają pełnego benchmarku.
+Powtórny batch PKO BP z ACL `simplybot` (uruchom z `backend/`; katalog `dane/PKOBP/` jest lokalny i nie trafia do Git):
+
+```sh
+uv run ragger-admin seed simplybot
+uv run ragger-admin key create --app simplybot --group simplybot --scope write  # pokaż raz; zachowaj lokalnie
+SIMPLYBOT_INGEST_API_KEY=… uv run python scripts/ingest_pkobp_simplybot.py ../dane/PKOBP  # dry-run
+SIMPLYBOT_INGEST_API_KEY=… uv run python scripts/ingest_pkobp_simplybot.py ../dane/PKOBP --execute
+SIMPLYBOT_API_KEY=… uv run python scripts/smoke_simplybot_search.py
+```
+
+Użyj klucza `write` ograniczonego do grupy `simplybot`; skrypt domyślnie tylko sprawdza i wylicza lokalne PDF-y. `--execute` wysyła paczki po 20 plików do `/v1/documents`, używa klucza idempotencji zależnego od nazw i zawartości plików, wypisuje statusy/ID i zwraca błąd dla odrzuconych plików lub nieudanego żądania. Powtórzenie niezmienionej paczki nie tworzy duplikatów. Nie loguj ani nie commituj klucza.
+
+Smoke na prawdziwym korpusie wymaga lokalnego klucza SimplyBot; agenci nie uruchamiają pełnego benchmarku ani rzeczywistego ingestu.
 
 ### Admin UI (Faza B)
 
