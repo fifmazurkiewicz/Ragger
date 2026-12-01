@@ -122,6 +122,8 @@ F2 (2026-12-01): **jedna reguła ACL** — kanoniczny `docs/acl.md` + moduł `ra
 
 F3 (2026-12-01): **tura głosowa `/v1/answer`** — `style: "voice"` (prompt `answer_voice`: 1–2 zdania, bez markdown; krótka odpowiedź OK), twardy budżet tury `ANSWER_VOICE_BUDGET_S` (domyślnie 6 s) → `degraded: answer_timeout` z anulowaniem providera, bez fan-outu RT-04. Cienki kontrakt kanału głosowego (grupa, cytaty, SSE): `docs/api/voice-channel.md`. Bez ElevenLabs w Raggerze; UI-11 bez zmian (Planned).
 
+F4 (2026-12-01): **prompt `answer` — sprzeczne fragmenty → dopytanie** — gdy fragmenty dają wykluczające się odpowiedzi, a pytanie nie wskazuje wariantu, model zwraca `abstain: true` z jednym pytaniem doprecyzowującym (2–3 warianty), bez wybierania/uśredniania i bez „Nie wiem.”; gdy pytanie wskazuje wariant — odpowiada normalnie. Pytanie doprecyzowujące bez kwot i cytatów `[n]`, bo przy `abstain` serwer nie zwraca `sources` (#185). Pipeline: przy ustawionym `ANSWER_MIN_RERANK_SCORE` (API-08) odpowiedź, której **wszystkie cytowane** fragmenty są poniżej progu, zamienia się w „Nie wiem.” bez źródeł (bramka przed LLM sprawdza tylko najlepszy fragment) — ścieżka zwykła, głosowa i dekompozycja. Brak dowodów (0 fragmentów po Drex) już wcześniej dawał „Nie wiem.” bez LLM. Próg nadal bez domyślnej wartości — kalibracja na `must_abstain` u właściciela. Nadpisanie promptu w DB/Langfuse wymaga ręcznej aktualizacji; `answer_voice` bez zmian.
+
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
 | A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |

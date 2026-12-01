@@ -224,6 +224,9 @@ async def answer(
                 result = await generator.generate(body.query, fragments)
         elif fragments and not weak:
             result = AnswerPayload(degraded=["answer_unavailable"])
+        result = enforce_cited_evidence(
+            result, fragments, request.app.state.ragger.settings.answer_min_rerank_score
+        )
         if body.stream_tokens and (
             client_ttft_ms is not None or client_ttlt_ms is not None
         ):
@@ -378,11 +381,34 @@ def _below_abstain_threshold(fragments: list[Fragment], minimum: float | None) -
     (RRF scores) or any fragment lacks a rerank stage, the check does not apply."""
     if minimum is None:
         return False
+    scores = _rerank_scores(fragments)
+    return scores is not None and bool(scores) and max(scores) < minimum
+
+
+def _rerank_scores(fragments: list[Fragment]) -> list[float] | None:
+    """Cohere scores aligned with `fragments`, or None when any fragment lacks a
+    rerank score (rerank skipped: RRF scores are not comparable)."""
     scores = [
         f.stages.rerank.score
         for f in fragments
         if f.stages.rerank is not None and f.stages.rerank.score is not None
     ]
-    if len(scores) != len(fragments):
-        return False
-    return max(scores) < minimum
+    return scores if len(scores) == len(fragments) else None
+
+
+def enforce_cited_evidence(
+    result: AnswerPayload, fragments: list[Fragment], minimum: float | None
+) -> AnswerPayload:
+    """F4: an answer must rest on at least one fragment at or above the API-08
+    threshold. When every cited fragment is weak, return the safe "Nie wiem."
+    (the pre-LLM gate only checks the best fragment, not what the model cited)."""
+    if minimum is None or result.abstain or not result.sources:
+        return result
+    scores = _rerank_scores(fragments)
+    if scores is None:
+        return result
+    # Match by chunk_id, not position: the generator may cite a subset/prefix.
+    by_chunk = {f.chunk_id: score for f, score in zip(fragments, scores, strict=True)}
+    if any(by_chunk.get(s.chunk_id, minimum) >= minimum for s in result.sources):
+        return result
+    return AnswerPayload(timings_ms=result.timings_ms)

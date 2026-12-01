@@ -189,3 +189,18 @@ Szczegóły historyczne REV-01…08: `.agent/context/changes/r0-ingest-sh11-ing0
 
 - Severity: nit | Decision: Fix now | Status: verified
 - Evidence: `_remaining()` przed `anext()` w `_events_within`
+
+## F4-REV-01 — sprawdzenie cytatów po pozycji zamiast `chunk_id`
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: `enforce_cited_evidence` mapuje źródła po `chunk_id` (generator cytuje prefiks `fragments[:5]`); `test_answer_abstain_threshold.py` — review własny (drugi przebieg, nie niezależny agent)
+
+## F4-REV-02 — przy `stream_tokens` tokeny słabej odpowiedzi idą przed ramką „Nie wiem.”
+
+- Severity: minor | Decision: Defer (zgodne z kontraktem: `token` to podgląd, `answer` rozstrzyga — `docs/api/voice-channel.md`; tak samo dziś przy `answer_invalid`) | Status: open
+- Evidence: UI zastępuje tekst payloadem `answer`; re-ewaluacja, gdy kanał głosowy zacznie czytać tokeny bez przerywania na `answer`
+
+## F4-REV-03 — prompt kazał cytować `[n]` w pytaniu doprecyzowującym, a abstain nie ma `sources`
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: `prompts/answer.md` — pytanie bez kwot i `[n]`; kontrakt serwera `test_answer_llm.py::test_conflicting_fragments_clarification_abstain_preserves_question`

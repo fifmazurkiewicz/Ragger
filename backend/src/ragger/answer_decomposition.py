@@ -17,6 +17,7 @@ from ragger.answer_api import (
     _classify,
     _with_answer_timings,
     conversation_owner_key,
+    enforce_cited_evidence,
 )
 from ragger.answer_llm import (
     AnswerComplete,
@@ -133,6 +134,11 @@ async def decomposed_response(
                             result = event.payload
                 else:
                     result = await generator.generate(query, payload.results)
+            result = enforce_cited_evidence(
+                result,
+                payload.results,
+                request.app.state.ragger.settings.answer_min_rerank_score,
+            )
             result = _with_answer_timings(result, payload.timings_ms, started)
             sections.append(
                 AnswerSection(

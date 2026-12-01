@@ -70,9 +70,9 @@ def test_llm_context_includes_parent_section_when_present():
 def test_conflicting_fragments_clarification_abstain_preserves_question():
     """Sprzeczne fragmenty: abstain + pytanie doprecyzowujące zamiast „Nie wiem.”."""
 
+    # Kształt z prompts/answer.md (F4): bez kwot i [n] — abstain nie ma sources.
     clarification = (
-        "Fragmenty podają różne opłaty: w EOG 0 zł [1], a poza EOG 3% min. 10 zł [2]. "
-        "O którą sytuację chodzi?"
+        "Opłata zależy od miejsca wypłaty. Chodzi o wypłatę w EOG czy poza EOG?"
     )
 
     async def run():
