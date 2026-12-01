@@ -61,7 +61,10 @@ Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credent
 Ustaw raz w `.env` klucz w formacie `rgr_<16hex>.<secret>` oraz `RAGGER_API_KEY_PEPPER` (≥32 znaki).
 Przy starcie backendu (gdy pieprz jest ustawiony) ten sam klucz jest upsertowany dla aplikacji
 `local` (grupa `local`, scope `read`+`write`) — **bez rotacji** przy każdym restarcie.
-Drugi start z tym samym `.env` to no-op. Dokumenty ACL: `ragger-admin corpus grant --group local`.
+Drugi start z tym samym `.env` to no-op.
+Opcjonalne `RAGGER_API_KEY_GROUPS=simplybot` (slugi po przecinku) dopisuje kluczowi dodatkowe grupy przy starcie
+(addytywnie, bez rotacji i bez usuwania członkostw) — tak klucz z `.env` obsłuży `scope.group_ids=["simplybot"]`.
+Compose przekazuje `RAGGER_API_KEY_PEPPER`, `RAGGER_API_KEY` i `RAGGER_API_KEY_GROUPS` do backendu. Dokumenty ACL: `ragger-admin corpus grant --group local`.
 CLI `ragger-admin seed simplybot` nadal działa, ale happy path lokalny = tylko env.
 Optional `ANSWER_MIN_RERANK_SCORE` (API-08, 0..1): when set and the best Cohere score of all returned fragments is below it, `/v1/answer` replies "Nie wiem." without calling the answer LLM (fragments are still shown). Unset = off; it never applies when rerank was skipped (RRF scores are not comparable). The value must be calibrated on the golden `must_abstain` cases by the owner's benchmark run; leave it unset until then.
 Drex Max `noul` (IDX-05, rerank po RRF) uses the same `OPENROUTER_API_KEY`; model `nace-ai/drex-max` and threshold P(yes) = 0.75 are code constants, not env variables. Without the key or on a Drex error search degrades to RRF order and reports `drex_skipped` (no automatic retries of paid calls).
@@ -253,19 +256,19 @@ po `POST /v1/admin/login` (albo równe `RAGGER_DEV_ADMIN_SESSION`).
 - Smoke jakości: tylko `ragger-bench run --golden golden/golden-smoke-1pct.yaml` (1 case, `docs/faza-a-smoke.md`).
   Agenci nie robią pełnego benchmarku — robi go właściciel ręcznie.
 
-## IDX-06 — Cohere rerank
+## IDX-06 — OpenRouter rerank
 
-Optional `COHERE_API_KEY` (set locally, never commit it) enables a single POST to
-`https://api.cohere.com/v2/rerank`, model `rerank-v5.0-fast`, after Drex. Only
+`OPENROUTER_API_KEY` (same key as embeddings/Drex/answer) enables a single POST to
+`https://openrouter.ai/api/v1/rerank`, model `cohere/rerank-5-pro`, after Drex. Only
 ACL-scoped survivors' text and the query are sent; no history or document metadata.
 The call has a 15 s timeout, no retries or redirects. No key, HTTP/timeout or malformed
 response preserves Drex/RRF order, caps output at five and reports `rerank_skipped`
-in `degraded` and the opt-in trace. Empty survivors make no Cohere request.
+in `degraded` and the opt-in trace. Empty survivors make no rerank request.
 `top_k` remains accepted up to 30 for compatibility, but output is capped at five.
-Successful fragment scores come from Cohere; `stages.rrf` retains original scores.
+Successful fragment scores come from the rerank provider; `stages.rrf` retains original scores.
 Both transports expose `rerank` timing; SSE emits a `rerank` stage.
 Provider tests use MockTransport only; no paid smoke is required.
-Reference: https://docs.cohere.com/docs/models and https://docs.cohere.com/v2/reference/rerank
+Reference: https://openrouter.ai/docs/api-reference/rerank
 
 ## API-02 / API-08 — Gemini answer and abstention
 
@@ -288,7 +291,9 @@ when `section` is set on a fragment, the same heading path is sent as
 neighbor chunks are not expanded (full D-102 benchmark variants remain future).
 
 No candidates means `Nie wiem.` / abstain=true without calling the answer LLM,
-even when a key exists. Explicit model refusal also abstains. Missing key or HTTP
+even when a key exists. Salient query terms are not matched lexically against
+fragment text before generation (retrieval + optional API-08 rerank score only).
+Explicit model refusal also abstains. Missing key or HTTP
 failure adds `answer_unavailable`; malformed/truncated output or missing/out-of-range
 numbered citations adds `answer_invalid`. Both return safe `Nie wiem.` with no
 sources, without leaking provider bodies or retrying.

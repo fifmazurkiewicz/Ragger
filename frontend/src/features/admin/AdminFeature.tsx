@@ -1,8 +1,9 @@
 import { useId } from "react";
+import { AdminGroupMembersPanel } from "./AdminGroupMembersPanel";
 import { AdminKeysPanel } from "./AdminKeysPanel";
 import { AdminLoginPanel } from "./AdminLoginPanel";
 import { AdminPromptsPanel } from "./AdminPromptsPanel";
-import { AdminUsersPlaceholder } from "./AdminUsersPlaceholder";
+import { AdminUsersPanel } from "./AdminUsersPanel";
 import { useAdminWorkspace } from "./useAdminWorkspace";
 
 export function AdminFeature() {
@@ -204,7 +205,12 @@ export function AdminFeature() {
 
       <AdminPromptsPanel enabled={ws.sessionState === "authenticated"} />
 
-      <AdminUsersPlaceholder />
+      <AdminUsersPanel enabled={ws.sessionState === "authenticated"} />
+
+      <AdminGroupMembersPanel
+        enabled={ws.sessionState === "authenticated"}
+        groups={ws.groups}
+      />
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-medium">Nowa grupa</h2>

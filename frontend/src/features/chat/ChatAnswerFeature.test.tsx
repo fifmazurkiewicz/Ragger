@@ -1,0 +1,99 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { ChatAnswerFeature } from "./ChatAnswerFeature";
+import type { AnswerPayload } from "../../api/types";
+
+const base = {
+  conversations: [],
+  conversationsLoading: false,
+  conversationsError: null,
+  activeConversationId: null,
+  conversationDetail: null,
+  conversationDetailLoading: false,
+  onNewConversation: () => {},
+  onSelectConversation: () => {},
+  onDeleteConversation: () => {},
+  query: "",
+  onQueryChange: () => {},
+  onAnswer: () => {},
+  answerStreamTokens: false,
+  onAnswerStreamTokensChange: () => {},
+  answerBusy: false,
+  answerError: null,
+  answerPhase: "idle" as const,
+  fragments: [],
+  answer: null,
+  answerStreamText: "",
+  traceId: null,
+  answerQueryClass: "retrieve",
+  answerRewrittenQuery: null,
+  answerTimingsMs: {},
+  answerDegraded: [],
+  pendingQuestion: null,
+};
+
+afterEach(() => cleanup());
+
+describe("ChatAnswerFeature stream tokens", () => {
+  it("toggles stream tokens preference via checkbox", () => {
+    let enabled = false;
+    const onChange = (next: boolean) => {
+      enabled = next;
+    };
+    render(
+      <ChatAnswerFeature
+        {...base}
+        answerStreamTokens={enabled}
+        onAnswerStreamTokensChange={onChange}
+      />,
+    );
+    const box = screen.getByRole("checkbox", { name: /Stream tokenów/i });
+    expect(box).toBeTruthy();
+    fireEvent.click(box);
+    expect(enabled).toBe(true);
+  });
+});
+
+describe("ChatAnswerFeature operator panel", () => {
+  it("keeps timing line after answer completes", () => {
+    const answer: AnswerPayload = {
+      text: "Odpowiedź testowa",
+      abstain: false,
+      timings_ms: { drex: 8, ttft_ms: 120, total_ms: 500 },
+    };
+    render(
+      <ChatAnswerFeature
+        {...base}
+        answer={answer}
+        answerTimingsMs={{ bm25_knn: 40, rrf: 12 }}
+        traceId="trace-1"
+      />,
+    );
+    const line = screen.getByText(/Drex 8ms/);
+    expect(line.textContent).toMatch(/TTFT 120ms/);
+    expect(line.textContent).toMatch(/BM25\+kNN 40ms/);
+  });
+
+  it("exposes debug tury when operator panel is visible", () => {
+    render(
+      <ChatAnswerFeature
+        {...base}
+        answer={{ text: "x", abstain: false }}
+        traceId="t-2"
+        fragments={[
+          {
+            rank: 1,
+            chunk_id: "c1",
+            doc_id: "d1",
+            title: "T",
+            page: 1,
+            text: "frag",
+            score: 1,
+            source: { label: "L" },
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("Debug tury")).toBeTruthy();
+  });
+});

@@ -228,6 +228,8 @@ class IngestWorker:
 
         index_started = time.perf_counter()
         try:
+            if hasattr(self._indexer, "delete_document_chunks"):
+                await self._indexer.delete_document_chunks(job.doc_id)
             await self._indexer.index_chunks(chunks)
         except IndexingError as exc:
             status = self._fail(job_id, exc.code, trace=trace)

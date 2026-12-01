@@ -15,6 +15,7 @@ from pydantic import SecretStr
 from ragger.config import Settings
 
 REDACTED = "[REDACTED]"
+ACCESS_LOGGER = "uvicorn.access"
 MIN_SECRET_LEN = 8  # shorter values would also mangle unrelated text
 
 
@@ -46,8 +47,15 @@ def install_log_redaction(settings: Settings) -> Callable[[], None]:
 
     def factory(*args: object, **kwargs: object) -> logging.LogRecord:
         record = previous(*args, **kwargs)
-        record.msg = redact(record.getMessage(), secrets)
-        record.args = None
+        if record.name == ACCESS_LOGGER and isinstance(record.args, tuple):
+            # uvicorn's AccessFormatter unpacks record.args (client, method, path, ...)
+            # itself, so keep their shape and redact the string parts in place.
+            record.args = tuple(
+                redact(a, secrets) if isinstance(a, str) else a for a in record.args
+            )
+        else:
+            record.msg = redact(record.getMessage(), secrets)
+            record.args = None
         if record.exc_info and record.exc_info[0] is not None:
             record.exc_text = redact(plain.formatException(record.exc_info), secrets)
             record.exc_info = None

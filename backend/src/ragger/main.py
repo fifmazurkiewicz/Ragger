@@ -15,6 +15,9 @@ from ragger.answer_api import router as answer_router
 from ragger.answer_llm import OpenRouterAnswer
 from ragger.api.admin import router as admin_router
 from ragger.api.admin_login import router as admin_login_router
+from ragger.api.admin_quality import router as admin_quality_router
+from ragger.api.admin_users import members_router as admin_members_router
+from ragger.api.admin_users import router as admin_users_router
 from ragger.api.auth import router as auth_router
 from ragger.api.conversations import router as conversations_router
 from ragger.api.ingest import router as ingest_router
@@ -38,7 +41,7 @@ from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
 from ragger.prompt_loader import PromptLoader
 from ragger.query_rewrite import OpenRouterQueryRewriter
-from ragger.rerank import CohereRerank
+from ragger.rerank import OpenRouterRerank
 from ragger.router import DrexRouter
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
@@ -65,7 +68,7 @@ async def _build_chunk_indexer(
             indexer.bm25,
             embeddings,
             drex,
-            CohereRerank(http, settings.cohere_api_key.get_secret_value()),
+            OpenRouterRerank(http, api_key),
         )
         return indexer, True, search
     except Exception:
@@ -117,6 +120,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             ensure_env_api_key(
                 app.state.api_keys,
                 settings.ragger_api_key.get_secret_value(),
+                extra_groups=settings.ragger_api_key_groups.split(","),
             )
         user_store = UserStore(settings.sqlite_path())
         app.state.user_store = user_store
@@ -161,6 +165,9 @@ def create_app() -> FastAPI:
     application.include_router(auth_router)
     application.include_router(admin_login_router)
     application.include_router(admin_router)
+    application.include_router(admin_quality_router)
+    application.include_router(admin_users_router)
+    application.include_router(admin_members_router)
     application.add_exception_handler(
         RequestValidationError,
         validation_exception_handler,  # type: ignore[arg-type]

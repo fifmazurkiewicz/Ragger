@@ -21,7 +21,10 @@ MODEL = "nace-ai/drex-max"
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 P_YES_THRESHOLD = 0.75
 MAX_CANDIDATES = 30
-DREX_BUDGET_MS = 900.0
+# OpenRouter Decisions API allows at most 16 questions per request.
+DECISIONS_MAX_QUESTIONS = 16
+# OpenRouter Decisions on up to 30 chunks often needs >1 s; owner budget = 5 s.
+DREX_BUDGET_MS = 5000.0
 
 _NOUL_CRITERIA = {
     "true": "Fragment zawiera treść potrzebną do odpowiedzi na pytanie.",
@@ -56,15 +59,11 @@ class OpenRouterDrexNoul:
         self._api_key = api_key
         self.timeout = timeout
 
-    async def score_candidates(
-        self, query: str, candidates: Sequence[FusedCandidate]
-    ) -> dict[str, float]:
-        if not self._api_key:
-            raise DrexUnavailable("drex_skipped")
-        if not candidates:
-            return {}
+    def _questions_payload(
+        self, query: str, batch: Sequence[FusedCandidate]
+    ) -> dict[str, dict[str, object]]:
         questions: dict[str, dict[str, object]] = {}
-        for candidate in candidates[:MAX_CANDIDATES]:
+        for candidate in batch:
             chunk = chunk_from_index_payload(candidate.point.payload)
             questions[candidate.chunk_id] = {
                 "type": "noul",
@@ -75,6 +74,13 @@ class OpenRouterDrexNoul:
                 ),
                 "criteria": _NOUL_CRITERIA,
             }
+        return questions
+
+    async def _score_batch(
+        self, query: str, batch: Sequence[FusedCandidate]
+    ) -> dict[str, float]:
+        if not batch:
+            return {}
         try:
             response = await self._client.post(
                 ENDPOINT,
@@ -82,7 +88,7 @@ class OpenRouterDrexNoul:
                 json={
                     "model": MODEL,
                     "state": {"query": query},
-                    "questions": questions,
+                    "questions": self._questions_payload(query, batch),
                 },
                 timeout=self.timeout,
                 follow_redirects=False,
@@ -92,7 +98,7 @@ class OpenRouterDrexNoul:
         except Exception:
             raise DrexUnavailable("drex_skipped") from None
         scores: dict[str, float] = {}
-        for candidate in candidates[:MAX_CANDIDATES]:
+        for candidate in batch:
             key = candidate.chunk_id
             entry = answers.get(key)
             if not isinstance(entry, dict):
@@ -104,6 +110,26 @@ class OpenRouterDrexNoul:
             if not math.isfinite(p_yes):
                 raise DrexUnavailable("drex_skipped")
             scores[key] = p_yes
+        return scores
+
+    async def score_candidates(
+        self, query: str, candidates: Sequence[FusedCandidate]
+    ) -> dict[str, float]:
+        if not self._api_key:
+            raise DrexUnavailable("drex_skipped")
+        if not candidates:
+            return {}
+        limited = list(candidates[:MAX_CANDIDATES])
+        batches = [
+            limited[i : i + DECISIONS_MAX_QUESTIONS]
+            for i in range(0, len(limited), DECISIONS_MAX_QUESTIONS)
+        ]
+        batch_scores = await asyncio.gather(
+            *(self._score_batch(query, batch) for batch in batches)
+        )
+        scores: dict[str, float] = {}
+        for part in batch_scores:
+            scores.update(part)
         return scores
 
 

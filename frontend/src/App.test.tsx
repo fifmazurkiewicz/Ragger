@@ -505,7 +505,7 @@ it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
   );
 
   expect(await screen.findByText("Nie wiem.")).toBeTruthy();
-  expect(screen.getByText(/tr_ans/)).toBeTruthy();
+  expect(screen.getAllByText(/tr_ans/).length).toBeGreaterThan(0);
 });
 
 it("links answer citations [n] to source fragments", async () => {
@@ -581,8 +581,8 @@ it("links answer citations [n] to source fragments", async () => {
       name: /Odpowiedz/i,
     }),
   );
-  await screen.findByText(/dokumentu/);
-  const cite = screen.getByRole("button", { name: /Źródło \[1\]/ });
+  expect((await screen.findAllByText(/dokumentu/)).length).toBeGreaterThan(0);
+  const cite = screen.getAllByRole("button", { name: /Źródło \[1\]/ })[0]!;
   fireEvent.click(cite);
   expect(document.getElementById("answer-source-1")).toBeTruthy();
   expect(screen.getByText("Fragment do cytatu.")).toBeTruthy();

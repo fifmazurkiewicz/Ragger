@@ -52,3 +52,65 @@ def test_ensure_env_api_key_reactivates_revoked(tmp_path: Path) -> None:
         assert hash_key(SAMPLE_KEY, PEPPER)
     finally:
         service.close()
+
+
+def test_extra_groups_grant_search_group_idempotently(tmp_path: Path) -> None:
+    service = ApiKeyService(tmp_path / "ragger.db", PEPPER)
+    try:
+        for expected in ("created", "exists", "exists"):
+            assert (
+                ensure_env_api_key(service, SAMPLE_KEY, extra_groups=["simplybot", " "])
+                == expected
+            )
+        principal = service.authenticate(SAMPLE_KEY, "read")
+        assert principal.group_ids == {"local", "simplybot"}
+        assert len([k for k in service.list_keys() if k.revoked_at is None]) == 1
+    finally:
+        service.close()
+
+
+def test_extra_groups_added_to_existing_key_without_rotation(tmp_path: Path) -> None:
+    service = ApiKeyService(tmp_path / "ragger.db", PEPPER)
+    try:
+        assert ensure_env_api_key(service, SAMPLE_KEY) == "created"
+        assert service.authenticate(SAMPLE_KEY, "read").group_ids == {"local"}
+        assert (
+            ensure_env_api_key(service, SAMPLE_KEY, extra_groups=["simplybot"])
+            == "exists"
+        )
+        assert service.authenticate(SAMPLE_KEY, "read").group_ids == {
+            "local",
+            "simplybot",
+        }
+    finally:
+        service.close()
+
+
+def test_extra_groups_keep_key_in_foreign_app(tmp_path: Path) -> None:
+    service = ApiKeyService(tmp_path / "ragger.db", PEPPER)
+    try:
+        gid = service.create_group("simplybot", slug="simplybot")
+        issued = service.create_key(
+            app_name="simplybot", group_ids=[gid], scopes=["read"]
+        )
+        assert (
+            ensure_env_api_key(service, issued.key, extra_groups=["simplybot", "docs"])
+            == "exists"
+        )
+        info = service.get_key(issued.key.split(".")[0][4:])
+        assert info is not None and info.app_name == "simplybot"
+        assert set(info.group_ids) == {"simplybot", "docs"}
+    finally:
+        service.close()
+
+
+def test_invalid_extra_group_slug_does_not_break_startup(tmp_path: Path) -> None:
+    service = ApiKeyService(tmp_path / "ragger.db", PEPPER)
+    try:
+        assert (
+            ensure_env_api_key(service, SAMPLE_KEY, extra_groups=["Bad Slug!"])
+            == "created"
+        )
+        assert service.authenticate(SAMPLE_KEY, "read").group_ids == {"local"}
+    finally:
+        service.close()

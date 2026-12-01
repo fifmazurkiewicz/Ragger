@@ -17,6 +17,18 @@ paths:
         schema:
           type: boolean
           default: false
+      - name: status
+        in: query
+        description: Filtr po statusie ostatniego ingestu.
+        schema:
+          type: string
+          enum: [queued, parsing, chunking, indexing, completed, failed]
+      - name: q
+        in: query
+        description: Podciąg nazwy pliku lub tytułu (bez rozróżniania wielkości liter).
+        schema:
+          type: string
+          maxLength: 200
       responses:
         '200':
           description: OK
@@ -346,6 +358,70 @@ paths:
                     - 'null'
                     format: uuid
         '404': *id002
+    put:
+      operationId: replaceDocumentVersion
+      description: 'ING-09 (wycinek): nowa wersja PDF dla istniejącego doc_id (multipart
+        pole file). Ten sam hash co bieżąca ukończona wersja -> unchanged bez joba.
+        Ingest w toku -> 409 document_not_ready. Po zakończeniu ingestu chunki są atomowo
+        podmienione (stare usunięte przed indeksem).'
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema: *id001
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - type: object
+                  additionalProperties: false
+                  required:
+                  - doc_id
+                  - status
+                  - job_id
+                  - version
+                  properties:
+                    doc_id: *id001
+                    status:
+                      const: queued
+                    job_id: *id001
+                    version:
+                      type: integer
+                      minimum: 1
+                    replaces_version:
+                      type:
+                      - integer
+                      - 'null'
+                      minimum: 1
+                - type: object
+                  additionalProperties: false
+                  required:
+                  - doc_id
+                  - status
+                  properties:
+                    doc_id: *id001
+                    status:
+                      const: unchanged
+        '404': *id002
+        '409': *id002
+        '422': *id002
+        '503': *id002
   /v1/documents/{doc_id}/ingest:
     get:
       operationId: getDocumentIngest

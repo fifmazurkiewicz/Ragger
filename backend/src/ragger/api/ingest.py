@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, File, Header, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
@@ -43,6 +43,10 @@ IngestReadPrincipal = Annotated[
 ]
 IngestWritePrincipal = Annotated[
     Principal, Depends(require_api_key_if_configured("write"))
+]
+
+IngestStatus = Literal[
+    "queued", "parsing", "chunking", "indexing", "completed", "failed"
 ]
 
 HEARTBEAT_SECONDS = 15.0
@@ -77,6 +81,26 @@ class UnchangedItem(BaseModel):
     filename: str
     status: Literal["unchanged"] = "unchanged"
     doc_id: UUID
+
+
+class ReplaceVersionQueued(BaseModel):
+    """ING-09 thin: new version queued for an existing doc_id (PUT)."""
+
+    model_config = ConfigDict(extra="forbid")
+    doc_id: UUID
+    status: Literal["queued"] = "queued"
+    job_id: UUID
+    version: int = Field(ge=1)
+    replaces_version: int | None = Field(default=None, ge=1)
+
+
+class ReplaceVersionUnchanged(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doc_id: UUID
+    status: Literal["unchanged"] = "unchanged"
+
+
+ReplaceVersionResponse = ReplaceVersionQueued | ReplaceVersionUnchanged
 
 
 class UploadResponse(BaseModel):
@@ -131,6 +155,19 @@ def _basename(name: str) -> str:
     return name.replace("\\", "/").split("/")[-1]
 
 
+def _document_visible(principal: Principal, doc: Document) -> bool:
+    return principal.can_access(doc.owner_id, doc.group_ids)
+
+
+def _get_visible_document(
+    state: AppState, principal: Principal, doc_id: UUID
+) -> Document:
+    doc = state.store.get_document(doc_id, LOCAL_OWNER)
+    if doc is None or not _document_visible(principal, doc):
+        raise api_error(404, "not_found", "document not found")
+    return doc
+
+
 def _sse_frame(event: str, payload: BaseModel | ErrorBody) -> str:
     data = payload.model_dump_json()
     return f"event: {event}\ndata: {data}\n\n"
@@ -144,34 +181,115 @@ async def _read_upload(file: UploadFile) -> tuple[str, bytes]:
 
 @router.get("/documents")
 def list_documents(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     state: Annotated[AppState, Depends(app_state)],
     include_deleted: Annotated[bool, Query()] = False,
+    status: Annotated[IngestStatus | None, Query()] = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
 ) -> DocumentListResponse:
+    needle = q.strip().casefold() if q else ""
     docs = state.store.list_documents(LOCAL_OWNER, include_deleted=include_deleted)
-    return DocumentListResponse(items=[_document_summary(state, doc) for doc in docs])
+    docs = [d for d in docs if _document_visible(principal, d)]
+    if needle:
+        docs = [
+            d
+            for d in docs
+            if needle in d.filename.casefold() or needle in d.title.casefold()
+        ]
+    items = [_document_summary(state, doc) for doc in docs]
+    if status is not None:
+        items = [i for i in items if i.ingest_status == status]
+    return DocumentListResponse(items=items)
 
 
 @router.get("/documents/{doc_id}")
 def get_document(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> DocumentSummary:
-    doc = state.store.get_document(doc_id, LOCAL_OWNER)
-    if doc is None:
-        raise api_error(404, "not_found", "document not found")
+    doc = _get_visible_document(state, principal, doc_id)
     return _document_summary(state, doc)
+
+
+_INGEST_BUSY = frozenset({"queued", "parsing", "chunking", "indexing"})
+
+
+@router.put(
+    "/documents/{doc_id}",
+    status_code=202,
+    response_model=ReplaceVersionResponse,
+)
+async def replace_document_version(
+    principal: IngestWritePrincipal,
+    doc_id: UUID,
+    state: Annotated[AppState, Depends(app_state)],
+    file: Annotated[UploadFile | None, File()] = None,
+) -> ReplaceVersionResponse:
+    """ING-09 thin: new PDF for an existing doc_id; chunks swapped after ingest."""
+    if file is None:
+        raise api_error(422, "validation_error", "file is required")
+    doc = _get_visible_document(state, principal, doc_id)
+    if doc.deleted_at is not None:
+        raise api_error(409, "document_in_trash", "document is in trash")
+    job = state.store.latest_job_for_doc(doc_id)
+    if job is not None and job.status in _INGEST_BUSY:
+        raise api_error(409, "document_not_ready", "ingest already in progress")
+    filename, body = await _read_upload(file)
+    rejection = validate_pdf_upload(
+        filename=filename,
+        content_type=file.content_type,
+        body=body,
+    )
+    if rejection:
+        raise api_error(422, "validation_error", "file is not a valid PDF")
+    content_hash = sha256_bytes(body)
+    if (
+        job is not None
+        and job.status == "completed"
+        and doc.content_hash == content_hash
+    ):
+        return ReplaceVersionUnchanged(doc_id=doc_id, status="unchanged")
+    completed = state.store.completed_job_count(doc_id)
+    version = completed + 1
+    replaces_version = completed if completed > 0 else None
+    batch_id = uuid4()
+    job_id = uuid4()
+    title = filename.removesuffix(".pdf") or filename
+    try:
+        write_pdf(state.settings, doc_id, body)
+        state.store.queue_document_version(
+            doc_id=doc_id,
+            job_id=job_id,
+            batch_id=batch_id,
+            filename=filename,
+            title=title,
+            content_hash=content_hash,
+            created_at=utc_now(),
+        )
+        await state.worker.enqueue(job_id)
+    except LookupError:
+        remove_pdf(state.settings, doc_id)
+        raise api_error(404, "not_found", "document not found") from None
+    except Exception:
+        LOGGER.exception("Failed to queue new version for %s", doc_id)
+        remove_pdf(state.settings, doc_id)
+        raise api_error(503, "storage_error", "could not persist document") from None
+    return ReplaceVersionQueued(
+        doc_id=doc_id,
+        job_id=job_id,
+        version=version,
+        replaces_version=replaces_version,
+    )
 
 
 @router.get("/documents/{doc_id}/ingest")
 def get_document_ingest(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> DocumentIngestResponse:
-    if not state.store.document_owned_by(doc_id, LOCAL_OWNER):
-        raise api_error(404, "not_found", "document not found")
+    _get_visible_document(state, principal, doc_id)
     job = state.store.latest_job_for_doc(doc_id)
     if job is None:
         raise api_error(404, "not_found", "ingest job not found")
@@ -194,7 +312,7 @@ async def upload_documents(
     if not files:
         raise api_error(422, "validation_error", "files[] is required")
     if idempotency_key is None:
-        return await _process_upload(state, files)
+        return await _process_upload(state, files, principal=principal)
     if not _IDEMPOTENCY_KEY.fullmatch(idempotency_key):
         raise api_error(
             422, "validation_error", "Idempotency-Key must be 1-255 printable ASCII"
@@ -217,7 +335,7 @@ async def upload_documents(
                 media_type="application/json",
                 headers={"Idempotency-Replayed": "true"},
             )
-        result = await _process_upload(state, files)
+        result = await _process_upload(state, files, principal=principal)
         state.store.save_idempotent(
             owner_key, idempotency_key, fingerprint, result.model_dump_json()
         )
@@ -237,7 +355,9 @@ async def _fingerprint(files: list[UploadFile]) -> str:
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
 
-async def _process_upload(state: AppState, files: list[UploadFile]) -> UploadResponse:
+async def _process_upload(
+    state: AppState, files: list[UploadFile], *, principal: Principal | None = None
+) -> UploadResponse:
     batch_id = uuid4()
     items: list[QueuedItem | RejectedItem | UnchangedItem] = []
     for upload in files:
@@ -278,6 +398,12 @@ async def _process_upload(state: AppState, files: list[UploadFile]) -> UploadRes
                 storage_key=storage_key_for(doc_id),
                 created_at=utc_now(),
             )
+            if (
+                principal is not None
+                and principal.kind in ("api_key", "user")
+                and principal.group_ids
+            ):
+                state.store.set_document_groups(doc_id, sorted(principal.group_ids))
             await state.worker.enqueue(job_id)
         except Exception:
             LOGGER.exception("Failed to queue %s", filename)
@@ -431,14 +557,13 @@ async def restore_trashed_document(
 
 @router.get("/documents/{doc_id}/chunks")
 def list_document_chunks(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
     offset: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
 ) -> ChunkListResponse:
-    if not state.store.document_owned_by(doc_id, LOCAL_OWNER):
-        raise api_error(404, "not_found", "document not found")
+    _get_visible_document(state, principal, doc_id)
     if state.store.document_deleted_at(doc_id, LOCAL_OWNER) is not None:
         raise api_error(409, "document_in_trash", "document is in trash")
     job = state.store.latest_job_for_doc(doc_id)

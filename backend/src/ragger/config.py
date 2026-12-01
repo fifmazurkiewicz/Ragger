@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     ragger_api_key_rotation_grace_seconds: int = Field(default=300, ge=0)
     # Service API key (R3 AUTH); declared now so it is redacted.
     ragger_api_key: SecretStr = SecretStr("")
+    # Comma-separated extra group slugs the env key is granted at startup (additive).
+    ragger_api_key_groups: str = ""
     # Interim admin UI session (AUTH-02): cookie `ragger_session` must match exactly.
     # When empty, /v1/admin/* always returns 401 until login is implemented.
     # ADMIN_PASSWORD wypełnia session, jeśli RAGGER_DEV_ADMIN_SESSION jest puste.
@@ -68,6 +70,38 @@ class Settings(BaseSettings):
         if self.bm25_dictionary_path is not None:
             return self.bm25_dictionary_path
         return self.ragger_data_dir / "sqlite" / "bm25.sqlite3"
+
+    ragger_bench_reports_dir: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "RAGGER_BENCH_REPORTS_DIR",
+            "ragger_bench_reports_dir",
+        ),
+    )
+    ragger_bench_root: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("RAGGER_BENCH_ROOT", "ragger_bench_root"),
+    )
+    ragger_smoke_backend_url: str = Field(
+        default="http://127.0.0.1:8000",
+        validation_alias=AliasChoices(
+            "RAGGER_SMOKE_BACKEND_URL",
+            "ragger_smoke_backend_url",
+        ),
+    )
+
+    def resolved_bench_root(self) -> Path:
+        if self.ragger_bench_root is not None:
+            return self.ragger_bench_root
+        return Path(__file__).resolve().parents[3] / "bench"
+
+    def resolved_bench_reports_dir(self) -> Path:
+        if self.ragger_bench_reports_dir is not None:
+            return self.ragger_bench_reports_dir
+        return self.resolved_bench_root() / "reports"
+
+    def resolved_smoke_backend_url(self) -> str:
+        return self.ragger_smoke_backend_url.strip() or "http://127.0.0.1:8000"
 
 
 def ensure_data_dirs(settings: Settings) -> None:

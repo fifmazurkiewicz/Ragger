@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import model_validator
 
-from ragger.answer_llm import AnswerPayload
+from ragger.answer_llm import AnswerComplete, AnswerPayload, AnswerToken
 from ragger.contracts.search import (
     Error,
     Fragment,
@@ -21,7 +21,13 @@ from ragger.contracts.search import (
 )
 from ragger.qdrant import Principal
 from ragger.router import rule_class
-from ragger.search_api import PrincipalDep, SearchRoute, failure, search
+from ragger.search_api import (
+    PrincipalDep,
+    SearchRoute,
+    failure,
+    search,
+    validate_scope,
+)
 
 router = APIRouter(prefix="/v1", tags=["answer"], route_class=SearchRoute)
 LOGGER = logging.getLogger(__name__)
@@ -47,6 +53,7 @@ class AnswerRequest(SearchRequest):
     """`/v1/answer` body. With `conversation_id` the server supplies the history."""
 
     conversation_id: UUID | None = None
+    stream_tokens: bool = False
 
     @model_validator(mode="after")
     def history_or_conversation(self) -> Self:
@@ -91,8 +98,13 @@ async def answer(
     )
     gated = await _gate(request, body.query, has_history=bool(history))
     if gated is not None:
+        gate_trace_id = uuid4().hex
+        # A stopped question must not bypass the scope check (403 forbidden_group).
+        scope = validate_scope(search_body, principal, gate_trace_id)
+        if isinstance(scope, JSONResponse):
+            return scope
         return _gated_response(
-            gated, body, store=store, owner_key=owner_key, trace_id=uuid4().hex
+            gated, body, store=store, owner_key=owner_key, trace_id=gate_trace_id
         )
     # Reuse the complete authenticated/scoped search path, including safe failures.
     request_started = perf_counter()
@@ -110,14 +122,37 @@ async def answer(
         generator = getattr(request.app.state, "answer_generator", None)
         fragments = [Fragment.model_validate(f) for f in payload["results"]]
         result = AnswerPayload()
-        if fragments and not _below_abstain_threshold(
+        weak = _below_abstain_threshold(
             fragments, request.app.state.ragger.settings.answer_min_rerank_score
+        )
+        client_ttft_ms: float | None = None
+        client_ttlt_ms: float | None = None
+        if fragments and not weak and generator is not None:
+            if body.stream_tokens:
+                async for event in generator.generate_stream(body.query, fragments):
+                    if isinstance(event, AnswerToken) and event.text:
+                        if client_ttft_ms is None:
+                            client_ttft_ms = (perf_counter() - request_started) * 1000
+                        token_data = json.dumps(
+                            {"text": event.text}, ensure_ascii=False
+                        )
+                        yield f"event: token\ndata: {token_data}\n\n"
+                    elif isinstance(event, AnswerComplete):
+                        result = event.payload
+                        client_ttlt_ms = (perf_counter() - request_started) * 1000
+            else:
+                result = await generator.generate(body.query, fragments)
+        elif fragments and not weak:
+            result = AnswerPayload(degraded=["answer_unavailable"])
+        if body.stream_tokens and (
+            client_ttft_ms is not None or client_ttlt_ms is not None
         ):
-            result = (
-                await generator.generate(body.query, fragments)
-                if generator is not None
-                else AnswerPayload(degraded=["answer_unavailable"])
-            )
+            timings = dict(result.timings_ms)
+            if client_ttft_ms is not None:
+                timings["ttft_ms"] = client_ttft_ms
+            if client_ttlt_ms is not None:
+                timings["ttlt_ms"] = client_ttlt_ms
+            result = result.model_copy(update={"timings_ms": timings})
         result = _with_answer_timings(result, search_timings, request_started)
         if body.conversation_id is not None:
             try:

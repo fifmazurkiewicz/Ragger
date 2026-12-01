@@ -11,7 +11,16 @@
 **/.ruff_cache
 dane
 bench
+!bench/pyproject.toml
+!bench/uv.lock
+!bench/src/
+!bench/golden/
+!bench/corpus/
+!bench/reports/
+!bench/reports/**
 frontend
+!frontend/
+!frontend/**
 .env*
 *.md
 !backend/README.md

@@ -10,8 +10,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from ragger.auth.keys import ApiKeyService, AuthError, Principal, Scope
 from ragger.db.store import LOCAL_OWNER
+from ragger.db.users import UserStore
 
 bearer = HTTPBearer(auto_error=False, scheme_name="ApiKeyBearer")
+# Same cookie as ragger.auth.session (not imported from there: it would be circular).
+SESSION_COOKIE = "ragger_session"
 
 _STATUS = {
     "invalid_key": 401,
@@ -19,6 +22,28 @@ _STATUS = {
     "insufficient_scope": 403,
     "rate_limited": 429,
 }
+
+
+def session_principal(request: Request) -> Principal | None:
+    """AUTH-05: ACL principal of a logged-in user, groups from their memberships.
+
+    Only for a real user session (cookie `ragger_session`); the dev admin secret is not
+    an account and has no memberships. Without api_keys the app is in open local mode,
+    where there is no per-user ACL to apply."""
+    if getattr(request.app.state, "api_keys", None) is None:
+        return None
+    store: UserStore | None = getattr(request.app.state, "user_store", None)
+    token = request.cookies.get(SESSION_COOKIE)
+    user = store.user_for_session(token) if store is not None and token else None
+    if store is None or user is None:
+        return None
+    return Principal(
+        kind="user",
+        id=user.id,
+        owner_id=None,
+        group_ids=frozenset(store.user_group_ids(user.id)),
+        scopes=frozenset({"read", "write"}),
+    )
 
 
 def require_api_key(scope: Scope) -> Callable[..., Principal]:
@@ -67,6 +92,18 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
                 owner_id=LOCAL_OWNER,
                 group_ids=frozenset(),
             )
+        if credentials is None:
+            session = session_principal(request)
+            if session is not None:
+                if scope not in session.scopes:
+                    raise HTTPException(
+                        status_code=403,
+                        detail={
+                            "error": "insufficient_scope",
+                            "detail": "insufficient_scope",
+                        },
+                    )
+                return session
         key = credentials.credentials if credentials is not None else ""
         try:
             client = request.client.host if request.client else "unknown"

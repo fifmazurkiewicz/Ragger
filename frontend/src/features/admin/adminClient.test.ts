@@ -1,8 +1,14 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
+  addAdminGroupMember,
   adminLogin,
   adminLogout,
+  createAdminUser,
   describeAdminHttpError,
+  listAdminGroupMembers,
+  listAdminUsers,
+  removeAdminGroupMember,
+  resetAdminUserPassword,
 } from "../../api/adminClient";
 
 afterEach(() => {
@@ -20,6 +26,102 @@ describe("describeAdminHttpError", () => {
     expect(
       describeAdminHttpError(503, { error: "admin_not_configured" }),
     ).toMatch(/ADMIN_LOGIN/i);
+  });
+
+  it("explains user admin errors", () => {
+    expect(describeAdminHttpError(404, { error: "unknown_user" })).toMatch(
+      /nie ma takiego/i,
+    );
+    expect(describeAdminHttpError(409, { error: "login_taken" })).toMatch(
+      /zajęty/i,
+    );
+    expect(describeAdminHttpError(403)).toMatch(/rol/i);
+    expect(describeAdminHttpError(404, { error: "unknown_group" })).toMatch(
+      /takiej grupy/i,
+    );
+  });
+});
+
+describe("admin group members client", () => {
+  it("lists, adds and removes via /v1/admin/groups/{id}/members", async () => {
+    const calls: Array<[string, string | undefined]> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo, init?: RequestInit) => {
+        calls.push([String(input), init?.method]);
+        return Promise.resolve(
+          init?.method
+            ? new Response(null, { status: 204 })
+            : new Response(
+                JSON.stringify({
+                  items: [{ id: "u1", login: "bob", role: "user" }],
+                }),
+                { status: 200 },
+              ),
+        );
+      }),
+    );
+    expect(await listAdminGroupMembers("g 1")).toEqual([
+      { id: "u1", login: "bob", role: "user" },
+    ]);
+    await addAdminGroupMember("g 1", "u/1");
+    await removeAdminGroupMember("g 1", "u/1");
+    expect(calls.map(([url, method]) => [url, method ?? "GET"])).toEqual([
+      ["/v1/admin/groups/g%201/members", "GET"],
+      ["/v1/admin/groups/g%201/members/u%2F1", "PUT"],
+      ["/v1/admin/groups/g%201/members/u%2F1", "DELETE"],
+    ]);
+  });
+
+  it("surfaces an unknown group as an error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          new Response(JSON.stringify({ error: "unknown_group" }), {
+            status: 404,
+          }),
+        ),
+      ),
+    );
+    await expect(addAdminGroupMember("g", "u")).rejects.toThrow(
+      /takiej grupy/i,
+    );
+  });
+});
+
+describe("admin users client", () => {
+  it("lists, creates and resets via /v1/admin/users", async () => {
+    const calls: Array<[string, RequestInit | undefined]> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo, init?: RequestInit) => {
+        calls.push([String(input), init]);
+        const body = String(input).endsWith("/password")
+          ? { status: "ok" }
+          : init?.method === "POST"
+            ? { id: "u1", login: "bob", role: "user" }
+            : { items: [{ id: "u1", login: "bob", role: "user" }] };
+        return Promise.resolve(
+          new Response(JSON.stringify(body), { status: 200 }),
+        );
+      }),
+    );
+    expect(await listAdminUsers()).toEqual([
+      { id: "u1", login: "bob", role: "user" },
+    ]);
+    await createAdminUser({ login: "bob", password: "pw", role: "user" });
+    await resetAdminUserPassword("u 1", "new");
+    expect(calls[0][0]).toBe("/v1/admin/users");
+    expect(JSON.parse(String(calls[1][1]?.body))).toEqual({
+      login: "bob",
+      password: "pw",
+      role: "user",
+    });
+    expect(calls[2][0]).toBe("/v1/admin/users/u%201/password");
+    expect(JSON.parse(String(calls[2][1]?.body))).toEqual({
+      new_password: "new",
+    });
   });
 });
 

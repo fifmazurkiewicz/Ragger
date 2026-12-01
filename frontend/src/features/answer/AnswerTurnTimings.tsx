@@ -2,6 +2,9 @@
 
 const ORDERED_KEYS = [
   "drex",
+  "bm25_knn",
+  "rrf",
+  "rerank",
   "ttft_ms",
   "ttlt_ms",
   "total_ms",
@@ -10,6 +13,9 @@ const ORDERED_KEYS = [
 
 const LABELS: Record<string, string> = {
   drex: "Drex",
+  bm25_knn: "BM25+kNN",
+  rrf: "RRF",
+  rerank: "rerank",
   ttft_ms: "TTFT",
   ttlt_ms: "TTLT",
   total_ms: "total",
@@ -49,6 +55,16 @@ function orderedEntries(
   return ordered;
 }
 
+function timingLabel(key: string, degraded: string[]): string {
+  if (key === "drex" && degraded.includes("drex_skipped")) {
+    return "Drex skip/timeout";
+  }
+  if (key === "rerank" && degraded.includes("rerank_skipped")) {
+    return "rerank skip";
+  }
+  return LABELS[key] ?? key;
+}
+
 export function AnswerTurnTimings({
   timings,
   degraded,
@@ -59,7 +75,7 @@ export function AnswerTurnTimings({
   const entries = orderedEntries(timings);
   if (entries.length === 0 && degraded.length === 0) return null;
   const line = entries
-    .map(([key, ms]) => `${LABELS[key] ?? key} ${formatMs(ms)}`)
+    .map(([key, ms]) => `${timingLabel(key, degraded)} ${formatMs(ms)}`)
     .join(" · ");
   return (
     <div className="mt-2 space-y-1 text-xs text-slate-600">

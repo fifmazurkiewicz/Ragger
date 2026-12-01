@@ -1,6 +1,7 @@
 """RT-02: the gate in /v1/answer — clarify/refuse skip retrieval and the LLM."""
 
 import json
+import logging
 
 import pytest
 from test_search_api import frames
@@ -31,6 +32,9 @@ class ForbiddenPipeline:
 
 class ForbiddenGenerator:
     async def generate(self, *args):
+        raise AssertionError("the answer LLM must not run for a gated question")
+
+    async def generate_stream(self, *args):
         raise AssertionError("the answer LLM must not run for a gated question")
 
 
@@ -110,6 +114,62 @@ def test_gated_turn_is_stored_in_the_conversation(authenticated):  # noqa: F811
     turn = detail.json()["items"][0]
     assert turn["question"] == "Opowiedz dowcip"
     assert turn["answer"] == GATE_MESSAGES["refuse"] and turn["abstain"] is True
+
+
+@pytest.mark.parametrize("label", ["clarify", "refuse"])
+def test_gated_question_still_gets_403_for_a_foreign_group(
+    authenticated,  # noqa: F811
+    label,
+    caplog,
+):
+    client, _, key, _ = authenticated
+    client.app.state.query_router = FixedRouter(label)
+    client.app.state.search = ForbiddenPipeline()
+    client.app.state.answer_generator = ForbiddenGenerator()
+    with caplog.at_level(logging.WARNING):
+        response = ask(client, key, scope={"group_ids": ["foreign"]})
+    assert response.status_code == 403
+    assert response.json()["error"] == "forbidden_group"
+    assert response.json()["trace_id"] == response.headers["x-trace-id"]
+    record = next(r for r in caplog.records if r.name == "ragger.security")
+    assert json.loads(record.getMessage())["requested_group_id"] == "foreign"
+    assert key.key not in caplog.text + response.text
+
+
+def test_gated_question_with_own_group_is_answered_by_the_gate(
+    authenticated,  # noqa: F811
+):
+    client, _, key, gid = authenticated
+    client.app.state.query_router = FixedRouter("refuse")
+    response = ask(client, key, scope={"group_ids": [gid]})
+    assert response.status_code == 200
+    assert frames(response.text)[0][1]["query_class"] == "refuse"
+
+
+def test_gated_question_with_invalid_scope_is_400(authenticated):  # noqa: F811
+    client, _, key, _ = authenticated
+    client.app.state.query_router = FixedRouter("clarify")
+    response = ask(client, key, scope={"doc_ids": ["not-a-uuid"]})
+    assert response.status_code == 400
+    assert response.json()["error"] == "invalid_scope"
+
+
+def test_forbidden_group_does_not_store_a_gated_turn(authenticated):  # noqa: F811
+    client, _, key, _ = authenticated
+    client.app.state.query_router = FixedRouter("refuse")
+    conversation_id = client.post("/v1/conversations", headers=auth(key)).json()[
+        "conversation_id"
+    ]
+    response = ask(
+        client,
+        key,
+        query="Opowiedz dowcip",
+        conversation_id=conversation_id,
+        scope={"group_ids": ["foreign"]},
+    )
+    assert response.status_code == 403
+    detail = client.get(f"/v1/conversations/{conversation_id}", headers=auth(key))
+    assert detail.json()["items"] == []
 
 
 def test_search_endpoint_is_not_gated(authenticated):  # noqa: F811

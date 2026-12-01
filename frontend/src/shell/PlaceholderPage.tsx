@@ -1,7 +1,7 @@
 import type { AppNavId } from "./nav";
 
 const COPY: Record<
-  Exclude<AppNavId, "search" | "documents" | "answer" | "quality">,
+  Exclude<AppNavId, "search" | "documents" | "answer" | "quality" | "account">,
   { title: string; body: string }
 > = {
   admin: {

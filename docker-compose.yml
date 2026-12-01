@@ -16,11 +16,20 @@ services:
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      RAGGER_API_KEY_PEPPER: ${RAGGER_API_KEY_PEPPER:-}
+      RAGGER_API_KEY: ${RAGGER_API_KEY:-}
+      RAGGER_API_KEY_GROUPS: ${RAGGER_API_KEY_GROUPS:-}
+      ADMIN_LOGIN: ${ADMIN_LOGIN:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      RAGGER_DEV_ADMIN_SESSION: ${RAGGER_DEV_ADMIN_SESSION:-}
       QDRANT_URL: http://qdrant:6333
       RAGGER_DATA_DIR: /data
+      RAGGER_BENCH_ROOT: /bench
+      RAGGER_BENCH_REPORTS_DIR: /bench/reports
       HF_HOME: /data/huggingface
     volumes:
       - ragger_data:/data
+      - ./bench:/bench:rw
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:
@@ -29,9 +38,13 @@ services:
       timeout: 3s
       retries: 5
   frontend:
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     environment:
       BACKEND_URL: http://backend:8000
+      QDRANT_URL: http://qdrant:6333
+      RAGGER_API_KEY: ${RAGGER_API_KEY:-}
       VITE_MOCK_API: "0"
       VITE_LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       VITE_LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}

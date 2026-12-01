@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from typing import Literal
 
 from ragger.auth.keys import (
@@ -27,11 +28,14 @@ def ensure_env_api_key(
     app_name: str = LOCAL_APP,
     group_slug: str = LOCAL_GROUP,
     scopes: list[str] | None = None,
+    extra_groups: Sequence[str] = (),
 ) -> Result:
     """Register the exact env key for the local/UI app if missing; never rotate.
 
     Same plaintext key twice → one active row (idempotent). Empty key → skipped.
     Malformed key → invalid (logged; startup continues).
+    `extra_groups` (slugs, e.g. `simplybot`) are created if absent and granted to
+    the key additively on every start; memberships are never removed.
     """
     key = raw_key.strip()
     if not key:
@@ -56,6 +60,20 @@ def ensure_env_api_key(
         scopes=resolved_scopes,
         rate_limit_per_minute=DEFAULT_RATE_LIMIT,
     )
+    extra = sorted({g.strip() for g in extra_groups if g.strip()} - {group_id})
+    if extra:
+        known = {gid for gid, _ in service.list_groups()}
+        usable: list[str] = []
+        for slug in extra:
+            try:
+                if slug not in known:
+                    service.create_group(slug, slug=slug)
+            except ValueError:
+                log.warning("env_api_key_group_invalid")
+                continue
+            usable.append(slug)
+        if usable:
+            service.ensure_key_groups(parse_key_id(key) or "", usable)
     log.info("env_api_key_bootstrap status=%s app=%s", status, app_name)
     return status
 

@@ -13,6 +13,7 @@ import { ANSWER_PHASE_STATUS, type AnswerPhase } from "../answer/answerLabels";
 import { answerSourceAnchorId } from "../answer/answerCitations";
 import { AnswerTurnTimings } from "../answer/AnswerTurnTimings";
 import { GoldenPlaygroundDraftPanel } from "../golden/GoldenPlaygroundDraftPanel";
+import { buildChatTurnDebugJson } from "./chatTurnDebug";
 
 function formatUpdatedAt(iso: string): string {
   try {
@@ -97,9 +98,9 @@ function TurnBlock({
           stub API-02
         </span>
       ) : null}
-      {live && liveTimings ? (
+      {live ? (
         <AnswerTurnTimings
-          timings={liveTimings}
+          timings={liveTimings ?? {}}
           degraded={liveDegraded ?? []}
         />
       ) : null}
@@ -127,6 +128,8 @@ export function ChatAnswerFeature({
   query,
   onQueryChange,
   onAnswer,
+  answerStreamTokens,
+  onAnswerStreamTokensChange,
   answerBusy,
   answerError,
   answerPhase,
@@ -152,6 +155,8 @@ export function ChatAnswerFeature({
   query: string;
   onQueryChange: (value: string) => void;
   onAnswer: () => void;
+  answerStreamTokens: boolean;
+  onAnswerStreamTokensChange: (enabled: boolean) => void;
   answerBusy: boolean;
   answerError: string | null;
   answerPhase: AnswerPhase;
@@ -178,6 +183,21 @@ export function ChatAnswerFeature({
     answerStreamText || answer?.text || (answerBusy ? "" : null);
   const goldenDraftQuery =
     pendingQuestion ?? conversationDetail?.items.at(-1)?.question ?? "";
+  const resolvedTimings = {
+    ...answerTimingsMs,
+    ...(answer?.timings_ms ?? {}),
+  };
+  const resolvedDegraded = [...answerDegraded, ...(answer?.degraded ?? [])];
+  const hasOperatorTimings =
+    Object.keys(resolvedTimings).length > 0 || resolvedDegraded.length > 0;
+  const showCitationCard =
+    !answerBusy && (answer?.sources?.length ?? 0) > 0 && fragments.length > 0;
+  const showOperatorPanel =
+    !answerBusy &&
+    (showCitationCard ||
+      hasOperatorTimings ||
+      fragments.length > 0 ||
+      Boolean(traceId && (answer || answerStreamText)));
 
   return (
     <section aria-labelledby="chat-heading" className="space-y-4">
@@ -310,6 +330,17 @@ export function ChatAnswerFeature({
               />
             ) : null}
           </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={answerStreamTokens}
+              disabled={answerBusy}
+              onChange={(event) =>
+                onAnswerStreamTokensChange(event.target.checked)
+              }
+            />
+            Stream tokenów (SSE)
+          </label>
           <form
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
             onSubmit={(event) => {
@@ -341,19 +372,58 @@ export function ChatAnswerFeature({
               {answerBusy ? "Odpowiadam…" : "Odpowiedz"}
             </button>
           </form>
-          {!answerBusy && answer && fragments.length > 0 ? (
+          {showCitationCard ? (
             <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
               <h3 className="text-sm font-semibold text-slate-900">
                 Ostatnia odpowiedź (cytaty)
               </h3>
               <AnswerCitedText
-                text={answerStreamText || answer.text}
-                sources={answer.sources ?? []}
+                text={streamingText ?? ""}
+                sources={answer?.sources ?? []}
                 fragments={fragments}
                 activeCitation={activeCitation}
                 onCitationClick={onCitationClick}
                 className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
               />
+            </article>
+          ) : null}
+          {showOperatorPanel ? (
+            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Operator · ostatnia tura
+              </h3>
+              <AnswerTurnTimings
+                timings={resolvedTimings}
+                degraded={resolvedDegraded}
+              />
+              {traceId ? (
+                <TraceIdLine
+                  traceId={traceId}
+                  wrapCode
+                  className="mt-2 text-xs text-slate-500"
+                />
+              ) : null}
+              <details className="mt-3 text-xs text-slate-600">
+                <summary className="cursor-pointer select-none font-medium text-slate-700">
+                  Debug tury
+                </summary>
+                <pre className="mt-2 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] leading-snug text-slate-800">
+                  {JSON.stringify(
+                    buildChatTurnDebugJson({
+                      fragments,
+                      answer,
+                      answerStreamText,
+                      answerTimingsMs,
+                      answerDegraded,
+                      traceId,
+                      answerRewrittenQuery,
+                      answerQueryClass,
+                    }),
+                    null,
+                    2,
+                  )}
+                </pre>
+              </details>
             </article>
           ) : null}
           {answerError ? (

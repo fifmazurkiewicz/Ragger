@@ -34,4 +34,12 @@ export type AdminPrompt = {
   updated_at: string | null;
 };
 
+export type AdminUserRole = "admin" | "user";
+
+export type AdminUser = {
+  id: string;
+  login: string;
+  role: AdminUserRole;
+};
+
 export type AdminListResponse<T> = { items: T[] };

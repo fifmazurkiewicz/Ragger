@@ -32,6 +32,14 @@ class LoginTaken(Exception):
     pass
 
 
+class UnknownGroup(Exception):
+    pass
+
+
+class UnknownUser(Exception):
+    pass
+
+
 @dataclass(frozen=True)
 class User:
     id: str
@@ -123,11 +131,20 @@ class UserStore:
 
     def set_password(self, login: str, new_password: str) -> bool:
         """Admin/CLI reset: no current password needed; revokes every session."""
+        return self._reset_password(
+            "SELECT id FROM users WHERE login = ?", login.strip(), new_password
+        )
+
+    def set_password_by_id(self, user_id: str, new_password: str) -> bool:
+        """Same as `set_password`, addressed by user id (admin API)."""
+        return self._reset_password(
+            "SELECT id FROM users WHERE id = ?", user_id, new_password
+        )
+
+    def _reset_password(self, select_sql: str, value: str, new_password: str) -> bool:
         check_password_policy(new_password)
         with self._lock:
-            row = self._conn.execute(
-                "SELECT id FROM users WHERE login = ?", (login.strip(),)
-            ).fetchone()
+            row = self._conn.execute(select_sql, (value,)).fetchone()
         if row is None:
             return False
         self._store_hash(row["id"], new_password)
@@ -206,3 +223,57 @@ class UserStore:
                 "SELECT id, login, role FROM users ORDER BY login"
             ).fetchall()
         return [User(r["id"], r["login"], r["role"]) for r in rows]
+
+    def _group_exists(self, group_id: str) -> bool:
+        return (
+            self._conn.execute(
+                "SELECT 1 FROM groups WHERE group_id = ?", (group_id,)
+            ).fetchone()
+            is not None
+        )
+
+    def add_member(self, group_id: str, user_id: str) -> None:
+        """Idempotent. Raises `UnknownGroup` / `UnknownUser`."""
+        with self._lock, self._conn:
+            if not self._group_exists(group_id):
+                raise UnknownGroup(group_id)
+            if not self._conn.execute(
+                "SELECT 1 FROM users WHERE id = ?", (user_id,)
+            ).fetchone():
+                raise UnknownUser(user_id)
+            self._conn.execute(
+                "INSERT OR IGNORE INTO memberships (user_id, group_id, created_at) "
+                "VALUES (?,?,?)",
+                (user_id, group_id, _iso(utc_now())),
+            )
+
+    def remove_member(self, group_id: str, user_id: str) -> None:
+        """Idempotent for a user that is not a member. Raises `UnknownGroup`."""
+        with self._lock, self._conn:
+            if not self._group_exists(group_id):
+                raise UnknownGroup(group_id)
+            self._conn.execute(
+                "DELETE FROM memberships WHERE group_id = ? AND user_id = ?",
+                (group_id, user_id),
+            )
+
+    def list_members(self, group_id: str) -> list[User]:
+        """Raises `UnknownGroup`."""
+        with self._lock:
+            if not self._group_exists(group_id):
+                raise UnknownGroup(group_id)
+            rows = self._conn.execute(
+                "SELECT u.id, u.login, u.role FROM memberships m "
+                "JOIN users u ON u.id = m.user_id WHERE m.group_id = ? "
+                "ORDER BY u.login",
+                (group_id,),
+            ).fetchall()
+        return [User(r["id"], r["login"], r["role"]) for r in rows]
+
+    def user_group_ids(self, user_id: str) -> list[str]:
+        with self._lock:
+            rows = self._conn.execute(
+                "SELECT group_id FROM memberships WHERE user_id = ? ORDER BY group_id",
+                (user_id,),
+            ).fetchall()
+        return [r["group_id"] for r in rows]

@@ -6,7 +6,7 @@ from test_search_api import frames
 from test_search_auth import authenticated  # noqa: F401  (fixture)
 
 from ragger.answer_api import _below_abstain_threshold
-from ragger.answer_llm import AnswerPayload
+from ragger.answer_llm import AnswerComplete, AnswerPayload
 from ragger.config import Settings
 from ragger.contracts.search import Fragment
 
@@ -50,6 +50,10 @@ class Generator:
     async def generate(self, query, fragments):
         self.calls += 1
         return AnswerPayload(text="Odpowiedź [1]", abstain=False)
+
+    async def generate_stream(self, query, fragments):
+        self.calls += 1
+        yield AnswerComplete(AnswerPayload(text="Odpowiedź [1]", abstain=False))
 
 
 class Reranker:

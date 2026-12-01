@@ -42,6 +42,10 @@ import {
   type SearchFeedbackVote,
 } from "./search/searchFeedbackStorage";
 import type { AnswerPhase } from "./answer/answerLabels";
+import {
+  readAnswerStreamTokensPref,
+  saveAnswerStreamTokensPref,
+} from "./answer/answerStreamTokensPref";
 import type { AppNavId } from "../shell/nav";
 import {
   readActiveChunkProfile,
@@ -124,6 +128,9 @@ export function useRaggerWorkspace() {
   const [searchTrace, setSearchTrace] = useState<SearchTrace | null>(null);
   const [searchFunnelExpanded, setSearchFunnelExpanded] = useState(false);
   const [diagnosticMode, setDiagnosticMode] = useState(readDiagnosticPref);
+  const [answerStreamTokens, setAnswerStreamTokens] = useState(
+    readAnswerStreamTokensPref,
+  );
   const [searchMockBanner, setSearchMockBanner] = useState(MOCK_SEARCH_ENABLED);
   const [searchScopeDocOnly, setSearchScopeDocOnly] = useState(false);
   const [searchResultsAnnounced, setSearchResultsAnnounced] = useState("");
@@ -901,7 +908,11 @@ export function useRaggerWorkspace() {
     setQuery("");
     try {
       await streamAnswerQuestion(
-        { query: trimmed, conversation_id: conversationId },
+        {
+          query: trimmed,
+          conversation_id: conversationId,
+          stream_tokens: answerStreamTokens,
+        },
         {
           onFragments: (payload) => {
             setAnswerFragments(payload.results);
@@ -944,7 +955,13 @@ export function useRaggerWorkspace() {
     } finally {
       setAnswerBusy(false);
     }
-  }, [ensureConversationId, fetchConversations, loadConversationDetail, query]);
+  }, [
+    answerStreamTokens,
+    ensureConversationId,
+    fetchConversations,
+    loadConversationDetail,
+    query,
+  ]);
 
   const onSearchFeedback = useCallback(
     (vote: SearchFeedbackVote) => {
@@ -962,6 +979,11 @@ export function useRaggerWorkspace() {
   const onChunkProfileChange = useCallback((id: ChunkProfileId) => {
     setChunkProfile(id);
     saveActiveChunkProfile(id);
+  }, []);
+
+  const onAnswerStreamTokensChange = useCallback((enabled: boolean) => {
+    setAnswerStreamTokens(enabled);
+    saveAnswerStreamTokensPref(enabled);
   }, []);
 
   const onDiagnosticModeChange = useCallback((enabled: boolean) => {
@@ -1044,6 +1066,8 @@ export function useRaggerWorkspace() {
     cancelBusyJobId,
     onSearch,
     onAnswer,
+    answerStreamTokens,
+    onAnswerStreamTokensChange,
     onDiagnosticModeChange,
     selectDocument,
     loadChunks,
