@@ -123,7 +123,9 @@ def _incremental_json_string_value(raw: str, field: str) -> str | None:
 _ABSTAIN_TRUE = re.compile(r'"abstain"\s*:\s*true', re.IGNORECASE)
 
 
-def _token_delta_from_json_content(content_buf: str, emitted_len: int) -> tuple[str, int]:
+def _token_delta_from_json_content(
+    content_buf: str, emitted_len: int
+) -> tuple[str, int]:
     """Prefer visible answer `text`; fall back to raw JSON content delta."""
     if _ABSTAIN_TRUE.search(content_buf):
         return "", emitted_len
@@ -196,7 +198,10 @@ def build_llm_context(query: str, fragments: list[Fragment]) -> dict[str, object
 
 
 def _payload_from_content(
-    content: str, finish_reason: str | None, selected: list[Fragment], timings: dict[str, float]
+    content: str,
+    finish_reason: str | None,
+    selected: list[Fragment],
+    timings: dict[str, float],
 ) -> AnswerPayload:
     if not content.strip():
         return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
@@ -231,16 +236,19 @@ def _payload_from_content(
     )
 
 
-def _request_body(system_prompt: str, query: str, selected: list[Fragment]) -> dict[str, object]:
+def _request_body(
+    system_prompt: str, query: str, selected: list[Fragment]
+) -> dict[str, object]:
+    user_context = json.dumps(
+        build_llm_context(query, selected),
+        ensure_ascii=False,
+    )
     return {
         "model": MODEL,
         "stream": True,
         "messages": [
             {"role": "system", "content": system_prompt},
-            {
-                "role": "user",
-                "content": json.dumps(build_llm_context(query, selected), ensure_ascii=False),
-            },
+            {"role": "user", "content": user_context},
         ],
         "response_format": {"type": "json_object"},
         "max_tokens": MAX_TOKENS,
@@ -370,4 +378,6 @@ class OpenRouterAnswer:
         ttlt_ms = (perf_counter() - started) * 1000
         ttft_ms = first_provider_byte if first_provider_byte is not None else ttlt_ms
         timings = {"ttlt_ms": ttlt_ms, "ttft_ms": ttft_ms}
-        yield AnswerComplete(_payload_from_content(content_buf, finish_reason, selected, timings))
+        yield AnswerComplete(
+            _payload_from_content(content_buf, finish_reason, selected, timings)
+        )
