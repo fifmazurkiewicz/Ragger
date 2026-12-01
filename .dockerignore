@@ -11,7 +11,11 @@
 **/.ruff_cache
 dane
 bench
+!bench/reports/
+!bench/reports/**
 frontend
+!frontend/
+!frontend/**
 .env*
 *.md
 !backend/README.md
