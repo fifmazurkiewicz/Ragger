@@ -78,11 +78,30 @@ class Settings(BaseSettings):
             "ragger_bench_reports_dir",
         ),
     )
+    ragger_bench_root: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("RAGGER_BENCH_ROOT", "ragger_bench_root"),
+    )
+    ragger_smoke_backend_url: str = Field(
+        default="http://127.0.0.1:8000",
+        validation_alias=AliasChoices(
+            "RAGGER_SMOKE_BACKEND_URL",
+            "ragger_smoke_backend_url",
+        ),
+    )
+
+    def resolved_bench_root(self) -> Path:
+        if self.ragger_bench_root is not None:
+            return self.ragger_bench_root
+        return Path(__file__).resolve().parents[3] / "bench"
 
     def resolved_bench_reports_dir(self) -> Path:
         if self.ragger_bench_reports_dir is not None:
             return self.ragger_bench_reports_dir
-        return Path(__file__).resolve().parents[3] / "bench" / "reports"
+        return self.resolved_bench_root() / "reports"
+
+    def resolved_smoke_backend_url(self) -> str:
+        return self.ragger_smoke_backend_url.strip() or "http://127.0.0.1:8000"
 
 
 def ensure_data_dirs(settings: Settings) -> None:

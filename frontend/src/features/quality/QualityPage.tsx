@@ -23,6 +23,10 @@ export function QualityPage() {
         refreshBusy={smoke.loading}
         refreshError={smoke.refreshError}
         reportSource={smoke.source}
+        onRunSmoke={smoke.runSmoke}
+        runSmokeBusy={smoke.runBusy}
+        runSmokeError={smoke.runError}
+        runSmokeSuccess={smoke.runSuccess}
       />
     </>
   );

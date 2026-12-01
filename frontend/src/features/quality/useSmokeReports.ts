@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HttpError } from "../../api/http";
-import { fetchSmokeReports } from "../../api/qualityClient";
+import { fetchSmokeReports, runSmoke1Pct } from "../../api/qualityClient";
 import type { BenchReport } from "./benchReportTypes";
 import {
   loadBundledBenchReports,
@@ -21,6 +21,10 @@ export type UseSmokeReportsResult = {
   loading: boolean;
   refreshError: string | null;
   refresh: () => void;
+  runBusy: boolean;
+  runError: string | null;
+  runSuccess: string | null;
+  runSmoke: () => void;
 };
 
 const bundledBench = loadBundledBenchReports();
@@ -52,6 +56,9 @@ export function useSmokeReports(): UseSmokeReportsResult {
   );
   const [loading, setLoading] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [runBusy, setRunBusy] = useState(false);
+  const [runError, setRunError] = useState<string | null>(null);
+  const [runSuccess, setRunSuccess] = useState<string | null>(null);
   const aliveRef = useRef(true);
 
   const apply = useCallback(
@@ -119,6 +126,42 @@ export function useSmokeReports(): UseSmokeReportsResult {
     load(true);
   }, [load]);
 
+  const runSmoke = useCallback(() => {
+    const controller = new AbortController();
+    setRunBusy(true);
+    setRunError(null);
+    setRunSuccess(null);
+    runSmoke1Pct(controller.signal)
+      .then((body) => {
+        if (controller.signal.aborted || !aliveRef.current) return;
+        apply([body.report], "api");
+        setRunSuccess(`Run ${body.run_id} zapisany.`);
+        setRefreshError(null);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted || !aliveRef.current) return;
+        if (error instanceof HttpError && error.status === 401) {
+          setRunError(
+            "Zaloguj się jako admin (zakładka Admin), aby uruchomić smoke.",
+          );
+        } else if (error instanceof HttpError && error.status === 502) {
+          const detail =
+            typeof error.body?.detail === "string"
+              ? error.body.detail
+              : null;
+          setRunError(detail ?? "Smoke nie powiódł się (502).");
+        } else {
+          setRunError(
+            error instanceof Error ? error.message : "Smoke nie powiódł się.",
+          );
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted && aliveRef.current) setRunBusy(false);
+      });
+    return () => controller.abort();
+  }, [apply]);
+
   return {
     source,
     report,
@@ -127,5 +170,9 @@ export function useSmokeReports(): UseSmokeReportsResult {
     loading,
     refreshError,
     refresh,
+    runBusy,
+    runError,
+    runSuccess,
+    runSmoke,
   };
 }

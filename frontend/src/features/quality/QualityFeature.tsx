@@ -29,6 +29,10 @@ export function QualityFeature({
   refreshBusy,
   refreshError,
   reportSource,
+  onRunSmoke,
+  runSmokeBusy,
+  runSmokeError,
+  runSmokeSuccess,
 }: {
   report: BenchReport | null;
   baseline: SmokeReport | null;
@@ -37,6 +41,10 @@ export function QualityFeature({
   refreshBusy?: boolean;
   refreshError?: string | null;
   reportSource?: "api" | "bundle";
+  onRunSmoke?: () => void;
+  runSmokeBusy?: boolean;
+  runSmokeError?: string | null;
+  runSmokeSuccess?: string | null;
 }) {
   const [compareResult, setCompareResult] = useState<SmokeCompareResult | null>(
     null,
@@ -76,21 +84,43 @@ export function QualityFeature({
           z <code className="text-xs">golden_version: golden-smoke-1pct</code>.
         </p>
         <p className="mt-2 text-xs text-slate-500">
-          Uruchom lokalnie z katalogu repo:{" "}
-          <code className="text-[11px]">./scripts/run-smoke-1pct.sh</code>{" "}
-          (backend na <code className="text-[11px]">:8000</code>, klucz z{" "}
-          <code className="text-[11px]">.env</code>). Po runie kliknij{" "}
-          <strong>Odśwież</strong> — UI czyta raporty z API, bez rebuildu image.
+          <strong>Uruchom smoke 1%</strong> odpala{" "}
+          <code className="text-[11px]">golden-smoke-1pct</code> przeciw
+          lokalnemu backendowi (<code className="text-[11px]">127.0.0.1:8000</code>
+          ). Wymaga sesji admina. Alternatywa CLI:{" "}
+          <code className="text-[11px]">./scripts/run-smoke-1pct.sh</code>.
         </p>
-        {onRefresh ? (
-          <button
-            type="button"
-            disabled={refreshBusy}
-            onClick={onRefresh}
-            className="mt-4 min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-          >
-            {refreshBusy ? "Odświeżam…" : "Odśwież"}
-          </button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {onRunSmoke ? (
+            <button
+              type="button"
+              disabled={runSmokeBusy || refreshBusy}
+              onClick={onRunSmoke}
+              className="min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              {runSmokeBusy ? "Uruchamiam smoke…" : "Uruchom smoke 1%"}
+            </button>
+          ) : null}
+          {onRefresh ? (
+            <button
+              type="button"
+              disabled={refreshBusy || runSmokeBusy}
+              onClick={onRefresh}
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {refreshBusy ? "Odświeżam…" : "Odśwież"}
+            </button>
+          ) : null}
+        </div>
+        {runSmokeSuccess ? (
+          <p role="status" className="mt-2 text-xs text-emerald-800">
+            {runSmokeSuccess}
+          </p>
+        ) : null}
+        {runSmokeError ? (
+          <p role="alert" className="mt-2 text-xs text-red-800">
+            {runSmokeError}
+          </p>
         ) : null}
         {refreshError ? (
           <p role="alert" className="mt-2 text-xs text-amber-800">
@@ -105,21 +135,50 @@ export function QualityFeature({
 
   return (
     <section aria-labelledby="quality-smoke-heading" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="quality-smoke-heading" className="text-lg font-medium">
-          Smoke 1% · hit@k
-        </h2>
-        {onRefresh ? (
-          <button
-            type="button"
-            disabled={refreshBusy}
-            onClick={onRefresh}
-            className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
-          >
-            {refreshBusy ? "Odświeżam…" : "Odśwież"}
-          </button>
-        ) : null}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="quality-smoke-heading" className="text-lg font-medium">
+            Smoke 1% · hit@k
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
+            Uruchom smoke 1% wywołuje{" "}
+            <code className="text-[11px]">golden-smoke-1pct</code> na backendzie
+            w kontenerze (<code className="text-[11px]">127.0.0.1:8000</code>).
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {onRunSmoke ? (
+            <button
+              type="button"
+              disabled={runSmokeBusy || refreshBusy}
+              onClick={onRunSmoke}
+              className="min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+            >
+              {runSmokeBusy ? "Uruchamiam smoke…" : "Uruchom smoke 1%"}
+            </button>
+          ) : null}
+          {onRefresh ? (
+            <button
+              type="button"
+              disabled={refreshBusy || runSmokeBusy}
+              onClick={onRefresh}
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+            >
+              {refreshBusy ? "Odświeżam…" : "Odśwież"}
+            </button>
+          ) : null}
+        </div>
       </div>
+      {runSmokeSuccess ? (
+        <p role="status" className="text-xs text-emerald-800">
+          {runSmokeSuccess}
+        </p>
+      ) : null}
+      {runSmokeError ? (
+        <p role="alert" className="text-xs text-red-800">
+          {runSmokeError}
+        </p>
+      ) : null}
       {refreshError ? (
         <p role="alert" className="text-xs text-amber-800">
           {refreshError}
@@ -208,11 +267,10 @@ export function QualityFeature({
       <p className="text-xs text-slate-500">
         Źródło: <code>bench/reports/{report.run_id}.json</code>
         {reportSource === "api"
-          ? " (live z API — po ./scripts/run-smoke-1pct.sh kliknij Odśwież)."
+          ? " (live z API admina)."
           : " (fallback: bundel przy buildzie UI)."}
         {" "}
-        Uruchom lokalnie: <code className="text-[11px]">./scripts/run-smoke-1pct.sh</code>
-        . Pełny golden v1 — zakładka docelowa UI-06.
+        Pełny golden v1 — zakładka docelowa UI-06.
       </p>
     </section>
   );
