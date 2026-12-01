@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from time import perf_counter
 from typing import Literal
 
@@ -58,6 +60,83 @@ def _message_content(message: dict[str, object]) -> str:
     return ""
 
 
+def _delta_content(choice: dict[str, object]) -> str:
+    delta = choice.get("delta")
+    if isinstance(delta, dict):
+        piece = delta.get("content")
+        if isinstance(piece, str):
+            return piece
+    message = choice.get("message")
+    if isinstance(message, dict):
+        return _message_content(message)
+    return ""
+
+
+def _incremental_json_string_value(raw: str, field: str) -> str | None:
+    """Best-effort decode of a JSON object's string field from partial content."""
+    marker = f'"{field}"'
+    start = raw.find(marker)
+    if start < 0:
+        return None
+    i = start + len(marker)
+    while i < len(raw) and raw[i] in " \t\n\r:":
+        i += 1
+    if i >= len(raw) or raw[i] != '"':
+        return None
+    i += 1
+    chars: list[str] = []
+    while i < len(raw):
+        ch = raw[i]
+        if ch == '"':
+            return "".join(chars)
+        if ch == "\\":
+            if i + 1 >= len(raw):
+                return "".join(chars)
+            nxt = raw[i + 1]
+            if nxt == "n":
+                chars.append("\n")
+            elif nxt == "r":
+                chars.append("\r")
+            elif nxt == "t":
+                chars.append("\t")
+            elif nxt == '"':
+                chars.append('"')
+            elif nxt == "\\":
+                chars.append("\\")
+            elif nxt == "/":
+                chars.append("/")
+            elif nxt == "u" and i + 5 < len(raw):
+                try:
+                    chars.append(chr(int(raw[i + 2 : i + 6], 16)))
+                    i += 4
+                except ValueError:
+                    chars.append(nxt)
+            else:
+                chars.append(nxt)
+            i += 2
+            continue
+        chars.append(ch)
+        i += 1
+    return "".join(chars)
+
+
+_ABSTAIN_TRUE = re.compile(r'"abstain"\s*:\s*true', re.IGNORECASE)
+
+
+def _token_delta_from_json_content(
+    content_buf: str, emitted_len: int
+) -> tuple[str, int]:
+    """Prefer visible answer `text`; fall back to raw JSON content delta."""
+    if _ABSTAIN_TRUE.search(content_buf):
+        return "", emitted_len
+    visible = _incremental_json_string_value(content_buf, "text")
+    if visible is not None and len(visible) > emitted_len:
+        return visible[emitted_len:], len(visible)
+    if emitted_len == 0 and content_buf and not _ABSTAIN_TRUE.search(content_buf):
+        return content_buf, len(content_buf)
+    return "", emitted_len
+
+
 class GeneratedAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     text: str = Field(min_length=1, max_length=8000)
@@ -84,6 +163,19 @@ class AnswerPayload(BaseModel):
     timings_ms: dict[str, float] = Field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class AnswerToken:
+    text: str
+
+
+@dataclass(frozen=True)
+class AnswerComplete:
+    payload: AnswerPayload
+
+
+AnswerStreamEvent = AnswerToken | AnswerComplete
+
+
 def llm_fragment_entry(index: int, fragment: Fragment) -> dict[str, object]:
     """API-10: chunk text plus optional parent section metadata; no neighbor chunks."""
     entry: dict[str, object] = {
@@ -105,6 +197,84 @@ def build_llm_context(query: str, fragments: list[Fragment]) -> dict[str, object
     }
 
 
+def _payload_from_content(
+    content: str,
+    finish_reason: str | None,
+    selected: list[Fragment],
+    timings: dict[str, float],
+) -> AnswerPayload:
+    if not content.strip():
+        return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
+    if finish_reason is not None and finish_reason not in ("stop", "length"):
+        return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
+    try:
+        answer = GeneratedAnswer.model_validate_json(content)
+        if answer.abstain:
+            return AnswerPayload(timings_ms=timings)
+        citations = sorted({int(n) for n in re.findall(r"\[(\d+)\]", answer.text)})
+        if not citations or any(n < 1 or n > len(selected) for n in citations):
+            raise ValueError("invalid citations")
+    except (ValueError, json.JSONDecodeError):
+        return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
+    text = neutralize_links(answer.text)
+    if not text:
+        return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
+    return AnswerPayload(
+        text=text,
+        abstain=False,
+        sources=[
+            AnswerSource(
+                citation=n,
+                chunk_id=selected[n - 1].chunk_id,
+                doc_id=selected[n - 1].doc_id,
+                title=selected[n - 1].title,
+                page=selected[n - 1].page,
+            )
+            for n in citations
+        ],
+        timings_ms=timings,
+    )
+
+
+def _request_body(
+    system_prompt: str, query: str, selected: list[Fragment]
+) -> dict[str, object]:
+    user_context = json.dumps(
+        build_llm_context(query, selected),
+        ensure_ascii=False,
+    )
+    return {
+        "model": MODEL,
+        "stream": True,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_context},
+        ],
+        "response_format": {"type": "json_object"},
+        "max_tokens": MAX_TOKENS,
+        "temperature": 0,
+        "reasoning": REASONING,
+        "provider": {"allow_fallbacks": False},
+    }
+
+
+async def _iter_sse_data(response: httpx.Response) -> AsyncIterator[dict[str, object]]:
+    async for line in response.aiter_lines():
+        if not line.startswith("data:"):
+            continue
+        payload = line.removeprefix("data:").strip()
+        if payload == "[DONE]":
+            break
+        if not payload:
+            continue
+        try:
+            parsed = json.loads(payload)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict):
+            yield parsed
+
+
 class OpenRouterAnswer:
     def __init__(
         self,
@@ -118,90 +288,98 @@ class OpenRouterAnswer:
         self._prompt_loader = prompt_loader
 
     async def generate(self, query: str, fragments: list[Fragment]) -> AnswerPayload:
+        result = AnswerPayload()
+        async for event in self.generate_stream(query, fragments):
+            if isinstance(event, AnswerComplete):
+                result = event.payload
+        return result
+
+    async def generate_stream(
+        self, query: str, fragments: list[Fragment]
+    ) -> AsyncIterator[AnswerStreamEvent]:
         if not fragments:
-            return AnswerPayload()
+            yield AnswerComplete(AnswerPayload())
+            return
         if not self._api_key:
-            return AnswerPayload(degraded=["answer_unavailable"])
+            yield AnswerComplete(AnswerPayload(degraded=["answer_unavailable"]))
+            return
         selected = fragments[:5]
         system_prompt = await self._prompt_loader.get(ANSWER_PROMPT_NAME)
         started = perf_counter()
+        content_buf = ""
+        finish_reason: str | None = None
+        first_provider_byte: float | None = None
+        text_emitted_len = 0
         try:
             async with self._client.stream(
                 "POST",
                 ENDPOINT,
                 headers={"Authorization": f"Bearer {self._api_key}"},
-                json={
-                    "model": MODEL,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {
-                            "role": "user",
-                            "content": json.dumps(
-                                build_llm_context(query, selected),
-                                ensure_ascii=False,
-                            ),
-                        },
-                    ],
-                    "response_format": {"type": "json_object"},
-                    "max_tokens": MAX_TOKENS,
-                    "temperature": 0,
-                    "reasoning": REASONING,
-                    "provider": {"allow_fallbacks": False},
-                },
+                json=_request_body(system_prompt, query, selected),
                 timeout=15,
                 follow_redirects=False,
             ) as response:
                 response.raise_for_status()
-                chunks: list[bytes] = []
-                ttft_ms: float | None = None
-                async for chunk in response.aiter_bytes():
-                    if chunk and ttft_ms is None:
-                        ttft_ms = (perf_counter() - started) * 1000
-                    chunks.append(chunk)
-                ttlt_ms = (perf_counter() - started) * 1000
-                if ttft_ms is None:
-                    ttft_ms = ttlt_ms
-                body = b"".join(chunks)
+                media = (response.headers.get("content-type") or "").lower()
+                if "text/event-stream" in media:
+                    async for packet in _iter_sse_data(response):
+                        if first_provider_byte is None:
+                            first_provider_byte = (perf_counter() - started) * 1000
+                        raw_choices = packet.get("choices")
+                        choices = raw_choices if isinstance(raw_choices, list) else []
+                        for choice in choices:
+                            if not isinstance(choice, dict):
+                                continue
+                            reason = choice.get("finish_reason")
+                            if isinstance(reason, str):
+                                finish_reason = reason
+                            piece = _delta_content(choice)
+                            if not piece:
+                                continue
+                            content_buf += piece
+                            delta, text_emitted_len = _token_delta_from_json_content(
+                                content_buf, text_emitted_len
+                            )
+                            if delta:
+                                yield AnswerToken(delta)
+                else:
+                    body = await response.aread()
+                    if body and first_provider_byte is None:
+                        first_provider_byte = (perf_counter() - started) * 1000
+                    payload = json.loads(body)
+                    choices = payload.get("choices", [])
+                    if not choices:
+                        raise ValueError("missing choices")
+                    choice = choices[0]
+                    content_buf = _message_content(choice["message"])
+                    finish_reason = choice.get("finish_reason")
+                    if isinstance(finish_reason, str) and content_buf:
+                        delta, text_emitted_len = _token_delta_from_json_content(
+                            content_buf, text_emitted_len
+                        )
+                        if delta:
+                            yield AnswerToken(delta)
         except httpx.HTTPError:
             elapsed = (perf_counter() - started) * 1000
-            return AnswerPayload(
-                degraded=["answer_unavailable"],
-                timings_ms={"ttft_ms": elapsed, "ttlt_ms": elapsed},
-            )
-        timings = {"ttft_ms": ttft_ms, "ttlt_ms": ttlt_ms}
-        try:
-            payload = json.loads(body)
-            choice = payload["choices"][0]
-            content = _message_content(choice["message"])
-            if not content.strip():
-                raise ValueError("empty answer")
-            # Accept "length" when the JSON body is still complete — mandatory
-            # Gemini reasoning can exhaust a tight budget after a valid object.
-            if choice.get("finish_reason") not in ("stop", "length"):
-                raise ValueError("incomplete answer")
-            answer = GeneratedAnswer.model_validate_json(content)
-            if answer.abstain:
-                return AnswerPayload(timings_ms=timings)
-            citations = sorted({int(n) for n in re.findall(r"\[(\d+)\]", answer.text)})
-            if not citations or any(n < 1 or n > len(selected) for n in citations):
-                raise ValueError("invalid citations")
-        except (ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError):
-            return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
-        text = neutralize_links(answer.text)
-        if not text:
-            return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
-        return AnswerPayload(
-            text=text,
-            abstain=False,
-            sources=[
-                AnswerSource(
-                    citation=n,
-                    chunk_id=selected[n - 1].chunk_id,
-                    doc_id=selected[n - 1].doc_id,
-                    title=selected[n - 1].title,
-                    page=selected[n - 1].page,
+            yield AnswerComplete(
+                AnswerPayload(
+                    degraded=["answer_unavailable"],
+                    timings_ms={"ttft_ms": elapsed, "ttlt_ms": elapsed},
                 )
-                for n in citations
-            ],
-            timings_ms=timings,
+            )
+            return
+        except (ValueError, KeyError, IndexError, TypeError, json.JSONDecodeError):
+            elapsed = (perf_counter() - started) * 1000
+            yield AnswerComplete(
+                AnswerPayload(
+                    degraded=["answer_invalid"],
+                    timings_ms={"ttft_ms": elapsed, "ttlt_ms": elapsed},
+                )
+            )
+            return
+        ttlt_ms = (perf_counter() - started) * 1000
+        ttft_ms = first_provider_byte if first_provider_byte is not None else ttlt_ms
+        timings = {"ttlt_ms": ttlt_ms, "ttft_ms": ttft_ms}
+        yield AnswerComplete(
+            _payload_from_content(content_buf, finish_reason, selected, timings)
         )
