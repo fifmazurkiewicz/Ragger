@@ -1,4 +1,4 @@
-"""Bounded Cohere reranking of ACL-scoped Drex survivors (IDX-06)."""
+"""Bounded OpenRouter reranking of ACL-scoped Drex survivors (IDX-06)."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ from ragger.contracts.chunks import chunk_from_index_payload
 if TYPE_CHECKING:
     from ragger.search import FusedCandidate
 
-MODEL = "rerank-v5.0-fast"
-ENDPOINT = "https://api.cohere.com/v2/rerank"
+MODEL = "cohere/rerank-5-pro"
+ENDPOINT = "https://openrouter.ai/api/v1/rerank"
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,7 @@ class RerankResult:
     elapsed_ms: float
 
 
-class CohereRerank:
+class OpenRouterRerank:
     def __init__(self, client: httpx.AsyncClient, api_key: str) -> None:
         self._client = client
         self._api_key = api_key
@@ -72,7 +72,7 @@ class CohereRerank:
 
 
 async def rerank_candidates(
-    reranker: CohereRerank | None,
+    reranker: OpenRouterRerank | None,
     query: str,
     candidates: Sequence[FusedCandidate],
 ) -> RerankResult:
