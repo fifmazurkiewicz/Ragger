@@ -11,6 +11,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import model_validator
 
+from ragger.answer_grounding import grounding_requires_abstention
 from ragger.answer_llm import AnswerPayload
 from ragger.contracts.search import (
     Error,
@@ -121,9 +122,11 @@ async def answer(
         generator = getattr(request.app.state, "answer_generator", None)
         fragments = [Fragment.model_validate(f) for f in payload["results"]]
         result = AnswerPayload()
-        if fragments and not _below_abstain_threshold(
+        weak = _below_abstain_threshold(
             fragments, request.app.state.ragger.settings.answer_min_rerank_score
-        ):
+        )
+        ungrounded = fragments and grounding_requires_abstention(body.query, fragments)
+        if fragments and not weak and not ungrounded:
             result = (
                 await generator.generate(body.query, fragments)
                 if generator is not None
