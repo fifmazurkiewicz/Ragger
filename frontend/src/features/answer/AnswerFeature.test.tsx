@@ -153,4 +153,18 @@ describe("AnswerFeature stub UX", () => {
     );
     expect(screen.getByText(/^Część/)).toBeTruthy();
   });
+
+  it("shows read-aloud under abstain answers without citation sources (G1)", () => {
+    render(
+      <AnswerFeature
+        {...base}
+        answerBusy={false}
+        answerPhase="ready"
+        answer={{ text: "Nie wiem.", abstain: true }}
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: /Odczytaj odpowiedź/i }),
+    ).toBeTruthy();
+  });
 });

@@ -114,27 +114,39 @@ function TurnBlock({
         answerText={answerText}
         fragmentCount={fragments.length}
       />
-      {live && sources.length > 0 ? (
+      {answerText || (live && answerBusy) ? (
         <>
-          <AnswerCitedText
-            text={answerText ?? ""}
-            sources={sources}
-            fragments={fragments}
-            activeCitation={activeCitation}
-            onCitationClick={onCitationClick}
-            className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
-          />
-          <AnswerReadAloudPanel
-            text={answerText ?? ""}
-            sources={sources}
-            fragments={fragments}
-            onLocatorClick={onCitationClick}
-            disabled={Boolean(answerBusy && answerPhase === "generating")}
-          />
+          {live && sources.length > 0 ? (
+            <AnswerCitedText
+              text={answerText ?? ""}
+              sources={sources}
+              fragments={fragments}
+              activeCitation={activeCitation}
+              onCitationClick={onCitationClick}
+              className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
+            />
+          ) : (
+            <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900">
+              {answerText || (live && answerBusy ? "…" : "—")}
+            </p>
+          )}
+          {answerText ? (
+            <AnswerReadAloudPanel
+              text={answerText}
+              sources={sources}
+              fragments={fragments}
+              onLocatorClick={
+                sources.length > 0 ? onCitationClick : undefined
+              }
+              disabled={Boolean(
+                live && answerBusy && answerPhase === "generating",
+              )}
+            />
+          ) : null}
         </>
       ) : (
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900">
-          {answerText || (live && answerBusy ? "…" : "—")}
+          —
         </p>
       )}
       {live && liveAnswer?.stub ? (
