@@ -123,11 +123,20 @@ class UserStore:
 
     def set_password(self, login: str, new_password: str) -> bool:
         """Admin/CLI reset: no current password needed; revokes every session."""
+        return self._reset_password(
+            "SELECT id FROM users WHERE login = ?", login.strip(), new_password
+        )
+
+    def set_password_by_id(self, user_id: str, new_password: str) -> bool:
+        """Same as `set_password`, addressed by user id (admin API)."""
+        return self._reset_password(
+            "SELECT id FROM users WHERE id = ?", user_id, new_password
+        )
+
+    def _reset_password(self, select_sql: str, value: str, new_password: str) -> bool:
         check_password_policy(new_password)
         with self._lock:
-            row = self._conn.execute(
-                "SELECT id FROM users WHERE login = ?", (login.strip(),)
-            ).fetchone()
+            row = self._conn.execute(select_sql, (value,)).fetchone()
         if row is None:
             return False
         self._store_hash(row["id"], new_password)
