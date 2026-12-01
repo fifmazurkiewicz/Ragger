@@ -1,6 +1,12 @@
 /** Operator timings from search `fragments` + answer generation (`timings_ms`). */
 
-const ORDERED_KEYS = ["drex", "ttft_ms", "ttlt_ms", "total_ms", "total"] as const;
+const ORDERED_KEYS = [
+  "drex",
+  "ttft_ms",
+  "ttlt_ms",
+  "total_ms",
+  "total",
+] as const;
 
 const LABELS: Record<string, string> = {
   drex: "Drex",
@@ -20,7 +26,9 @@ function formatMs(ms: number): string {
   return `${Math.round(ms)}ms`;
 }
 
-function orderedEntries(timings: Record<string, number>): Array<[string, number]> {
+function orderedEntries(
+  timings: Record<string, number>,
+): Array<[string, number]> {
   const used = new Set<string>();
   const ordered: Array<[string, number]> = [];
   for (const key of ORDERED_KEYS) {
