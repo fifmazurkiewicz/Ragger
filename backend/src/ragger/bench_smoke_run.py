@@ -19,7 +19,8 @@ class SmokeRunError(RuntimeError):
 
 
 def _bench_available(bench_root: Path) -> bool:
-    return (bench_root / "pyproject.toml").is_file() and (bench_root / GOLDEN_REL).is_file()
+    golden = bench_root / GOLDEN_REL
+    return (bench_root / "pyproject.toml").is_file() and golden.is_file()
 
 
 def run_smoke_1pct(settings: Settings) -> dict[str, Any]:
@@ -29,7 +30,9 @@ def run_smoke_1pct(settings: Settings) -> dict[str, Any]:
     reports_dir.mkdir(parents=True, exist_ok=True)
 
     if not _bench_available(bench_root):
-        raise SmokeRunError("bench niedostępny w obrazie (brak /bench lub golden-smoke-1pct.yaml)")
+        raise SmokeRunError(
+            "bench niedostępny w obrazie (brak /bench lub golden-smoke-1pct.yaml)"
+        )
 
     api_key = settings.ragger_api_key.get_secret_value().strip()
     if not api_key:
@@ -74,7 +77,10 @@ def run_smoke_1pct(settings: Settings) -> dict[str, Any]:
         tail = (proc.stderr or proc.stdout or "").strip()[-500:]
         raise SmokeRunError(tail or f"ragger-bench exit {proc.returncode}")
 
-    candidates = sorted(reports_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    def _mtime(path: Path) -> float:
+        return path.stat().st_mtime
+
+    candidates = sorted(reports_dir.glob("*.json"), key=_mtime, reverse=True)
     for path in candidates:
         try:
             raw = json.loads(path.read_text(encoding="utf-8"))

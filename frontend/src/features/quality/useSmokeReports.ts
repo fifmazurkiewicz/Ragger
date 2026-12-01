@@ -115,6 +115,7 @@ export function useSmokeReports(): UseSmokeReportsResult {
 
   useEffect(() => {
     aliveRef.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data fetch
     const cancel = load(false);
     return () => {
       aliveRef.current = false;
