@@ -49,8 +49,8 @@ describe("isDisambiguationMixedWithRates", () => {
   });
 
   it("ignores rates without product disambiguation", () => {
-    expect(
-      isDisambiguationMixedWithRates("Przelew kosztuje 4,99 zł."),
-    ).toBe(false);
+    expect(isDisambiguationMixedWithRates("Przelew kosztuje 4,99 zł.")).toBe(
+      false,
+    );
   });
 });
