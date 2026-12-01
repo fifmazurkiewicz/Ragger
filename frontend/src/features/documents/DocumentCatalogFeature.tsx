@@ -84,6 +84,7 @@ export function DocumentCatalogFeature({
 
       <input
         ref={replaceInputRef}
+        data-testid="catalog-replace-file"
         type="file"
         accept="application/pdf,.pdf"
         className="sr-only"

@@ -158,8 +158,8 @@ describe("DocumentCatalogFeature", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /zastąp nową wersją/i }),
     );
-    const input = document.querySelector(
-      'input[type="file"]',
+    const input = screen.getByTestId(
+      "catalog-replace-file",
     ) as HTMLInputElement;
     const file = new File(["%PDF"], "next.pdf", { type: "application/pdf" });
     fireEvent.change(input, { target: { files: [file] } });
