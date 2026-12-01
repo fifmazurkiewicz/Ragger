@@ -55,6 +55,19 @@ describe("ChatAnswerFeature stream tokens", () => {
   });
 });
 
+describe("ChatAnswerFeature G2 abstain UX", () => {
+  it("shows empty-retrieval hint under fragment list", () => {
+    render(
+      <ChatAnswerFeature
+        {...base}
+        answer={{ text: "Nie wiem.", abstain: true }}
+        traceId="trace-empty"
+      />,
+    );
+    expect(screen.getByText(/etapie wyszukiwania/i)).toBeTruthy();
+  });
+});
+
 describe("ChatAnswerFeature voice UX", () => {
   it("shows read-aloud under stored turn answer without sources", () => {
     render(
