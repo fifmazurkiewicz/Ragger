@@ -1,8 +1,10 @@
 import { useId, useState } from "react";
 
-/** Zakres długości hasła wymagany przez backend (AUTH-02/03), liczony w znakach. */
-const PASSWORD_MIN_LENGTH = 12;
-const PASSWORD_MAX_LENGTH = 256;
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  passwordLengthProblem,
+} from "./passwordPolicy";
 
 export function ChangePasswordPanel({
   onChangePassword,
@@ -22,10 +24,9 @@ export function ChangePasswordPanel({
 
   const mismatch = confirm.length > 0 && next !== confirm;
   const same = next.length > 0 && next === current;
-  // Backend liczy znaki (code points), nie jednostki UTF-16.
-  const nextLength = [...next].length;
-  const tooShort = nextLength > 0 && nextLength < PASSWORD_MIN_LENGTH;
-  const tooLong = nextLength > PASSWORD_MAX_LENGTH;
+  const lengthProblem = passwordLengthProblem(next);
+  const tooShort = lengthProblem === "short";
+  const tooLong = lengthProblem === "long";
   const canSubmit =
     !busy &&
     !!current &&
