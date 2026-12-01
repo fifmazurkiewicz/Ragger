@@ -45,7 +45,7 @@ def test_get_uses_repo_when_langfuse_errors():
             text = await loader.get("answer")
         assert calls
         assert "api/public/v2/prompts/answer" in calls[0]
-        assert "Nie używaj wiedzy zewnętrznej" in text
+        assert "wyszukiwarką dokumentów" in text
 
     asyncio.run(run())
 
