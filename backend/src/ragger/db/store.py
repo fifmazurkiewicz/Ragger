@@ -161,7 +161,7 @@ class IngestStore:
         content_hash: str,
         created_at: datetime,
     ) -> None:
-        """ING-09 thin: new ingest job for an existing doc_id; metadata updated in place."""
+        """ING-09 thin: re-ingest job for existing doc_id; metadata updated in place."""
         now = _iso(created_at)
 
         def work() -> None:

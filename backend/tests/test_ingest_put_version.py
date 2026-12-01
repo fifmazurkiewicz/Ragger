@@ -71,7 +71,8 @@ def test_put_keeps_doc_id_and_swaps_chunks(client):
     first = upload(test_client, ("doc.pdf", PDF_A))
     wait_completed(test_client, first["job_id"])
     doc_id = first["doc_id"]
-    assert len([c for c in state.indexer.chunks.values() if c.doc_id == UUID(doc_id)]) == 1
+    uid = UUID(doc_id)
+    assert len([c for c in state.indexer.chunks.values() if c.doc_id == uid]) == 1
 
     state.worker._ingest = lambda pdf, *, ocr=False: IngestPdfResult(  # type: ignore[method-assign]
         markdown="# Title\n\nParagraph B.",
