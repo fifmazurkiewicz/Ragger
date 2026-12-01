@@ -48,9 +48,7 @@ describe("AnswerTurnTimings", () => {
         degraded={["drex_skipped"]}
       />,
     );
-    expect(
-      screen.getByText("Drex skip/timeout 1.20s · RRF 4ms"),
-    ).toBeTruthy();
+    expect(screen.getByText("Drex skip/timeout 1.20s · RRF 4ms")).toBeTruthy();
     expect(screen.getByText(/degraded: drex_skipped/)).toBeTruthy();
   });
 

@@ -71,6 +71,19 @@ class Settings(BaseSettings):
             return self.bm25_dictionary_path
         return self.ragger_data_dir / "sqlite" / "bm25.sqlite3"
 
+    ragger_bench_reports_dir: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices(
+            "RAGGER_BENCH_REPORTS_DIR",
+            "ragger_bench_reports_dir",
+        ),
+    )
+
+    def resolved_bench_reports_dir(self) -> Path:
+        if self.ragger_bench_reports_dir is not None:
+            return self.ragger_bench_reports_dir
+        return Path(__file__).resolve().parents[3] / "bench" / "reports"
+
 
 def ensure_data_dirs(settings: Settings) -> None:
     from ragger.storage import ensure_data_dirs as _ensure

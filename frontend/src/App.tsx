@@ -16,16 +16,7 @@ import { ChatAnswerFeature } from "./features/chat/ChatAnswerFeature";
 import { SearchFeature } from "./features/search/SearchFeature";
 import { useRaggerWorkspace } from "./features/useRaggerWorkspace";
 import { AppShell } from "./shell/AppShell";
-import {
-  loadBundledBenchReports,
-  loadBundledSmokeReports,
-  pickLatestSmokeReport,
-  pickLatestSmokeReportFull,
-  pickQa08BaselineReport,
-} from "./features/quality/selectSmokeReport";
-import { QualityFeature } from "./features/quality/QualityFeature";
-const bundledSmokeReports = loadBundledSmokeReports();
-const smokeBenchReport = pickLatestSmokeReport(loadBundledBenchReports());
+import { QualityPage } from "./features/quality/QualityPage";
 
 export default function App() {
   const ws = useRaggerWorkspace();
@@ -162,24 +153,7 @@ export default function App() {
       );
       break;
     case "quality":
-      main = (
-        <>
-          <header className="mb-6 border-b border-slate-200 pb-4">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Jakość · smoke bench
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              UI-06 (cienki): hit@k i QA-08 compare vs baseline lokalnie w
-              przeglądarce.
-            </p>
-          </header>
-          <QualityFeature
-            report={smokeBenchReport}
-            baseline={pickQa08BaselineReport(bundledSmokeReports)}
-            currentSmoke={pickLatestSmokeReportFull(bundledSmokeReports)}
-          />
-        </>
-      );
+      main = <QualityPage />;
       break;
     case "admin":
       main = (

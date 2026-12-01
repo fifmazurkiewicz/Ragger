@@ -25,10 +25,18 @@ export function QualityFeature({
   report,
   baseline,
   currentSmoke,
+  onRefresh,
+  refreshBusy,
+  refreshError,
+  reportSource,
 }: {
   report: BenchReport | null;
   baseline: SmokeReport | null;
   currentSmoke: SmokeReport | null;
+  onRefresh?: () => void;
+  refreshBusy?: boolean;
+  refreshError?: string | null;
+  reportSource?: "api" | "bundle";
 }) {
   const [compareResult, setCompareResult] = useState<SmokeCompareResult | null>(
     null,
@@ -68,11 +76,27 @@ export function QualityFeature({
           z <code className="text-xs">golden_version: golden-smoke-1pct</code>.
         </p>
         <p className="mt-2 text-xs text-slate-500">
-          Uruchom:{" "}
-          <code className="text-[11px]">
-            uv run ragger-bench run --golden golden/golden-smoke-1pct.yaml
-          </code>
+          Uruchom lokalnie z katalogu repo:{" "}
+          <code className="text-[11px]">./scripts/run-smoke-1pct.sh</code>{" "}
+          (backend na <code className="text-[11px]">:8000</code>, klucz z{" "}
+          <code className="text-[11px]">.env</code>). Po runie kliknij{" "}
+          <strong>Odśwież</strong> — UI czyta raporty z API, bez rebuildu image.
         </p>
+        {onRefresh ? (
+          <button
+            type="button"
+            disabled={refreshBusy}
+            onClick={onRefresh}
+            className="mt-4 min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+          >
+            {refreshBusy ? "Odświeżam…" : "Odśwież"}
+          </button>
+        ) : null}
+        {refreshError ? (
+          <p role="alert" className="mt-2 text-xs text-amber-800">
+            {refreshError}
+          </p>
+        ) : null}
       </section>
     );
   }
@@ -81,9 +105,26 @@ export function QualityFeature({
 
   return (
     <section aria-labelledby="quality-smoke-heading" className="space-y-4">
-      <h2 id="quality-smoke-heading" className="text-lg font-medium">
-        Smoke 1% · hit@k
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="quality-smoke-heading" className="text-lg font-medium">
+          Smoke 1% · hit@k
+        </h2>
+        {onRefresh ? (
+          <button
+            type="button"
+            disabled={refreshBusy}
+            onClick={onRefresh}
+            className="min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+          >
+            {refreshBusy ? "Odświeżam…" : "Odśwież"}
+          </button>
+        ) : null}
+      </div>
+      {refreshError ? (
+        <p role="alert" className="text-xs text-amber-800">
+          {refreshError}
+        </p>
+      ) : null}
       <dl className="grid gap-1 text-sm text-slate-600 sm:grid-cols-2">
         <div>
           <dt className="text-xs uppercase tracking-wide text-slate-500">
@@ -165,8 +206,13 @@ export function QualityFeature({
       {compareResult ? <Qa08ComparePanel result={compareResult} /> : null}
 
       <p className="text-xs text-slate-500">
-        Źródło: <code>bench/reports/{report.run_id}.json</code> (zbundlowane
-        przy buildzie UI). Pełny golden v1 — zakładka docelowa UI-06.
+        Źródło: <code>bench/reports/{report.run_id}.json</code>
+        {reportSource === "api"
+          ? " (live z API — po ./scripts/run-smoke-1pct.sh kliknij Odśwież)."
+          : " (fallback: bundel przy buildzie UI)."}{" "}
+        Uruchom lokalnie:{" "}
+        <code className="text-[11px]">./scripts/run-smoke-1pct.sh</code>. Pełny
+        golden v1 — zakładka docelowa UI-06.
       </p>
     </section>
   );
