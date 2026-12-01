@@ -33,6 +33,7 @@ from ragger.bm25 import PolishBM25
 from ragger.config import Settings
 from ragger.db.prompts import PromptOverrideStore
 from ragger.db.users import UserStore
+from ragger.decompose import QuestionDecomposer
 from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
@@ -101,6 +102,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             http, api_key, prompt_loader=prompt_loader
         )
         app.state.query_router = DrexRouter(http, api_key)
+        app.state.question_decomposer = QuestionDecomposer(
+            http, api_key, prompt_loader=prompt_loader
+        )
         app.state.embeddings = search.embeddings if search else None
         app.state.index = indexer
         app.state.index_ready = index_ready

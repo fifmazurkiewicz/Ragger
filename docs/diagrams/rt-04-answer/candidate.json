@@ -1,0 +1,212 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "RT-04 — odpowiedź złożona",
+    "output": "docs/diagrams/rt-04-answer/rt-04-answer.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/Ragger.git",
+      "revision": "a760b5b6cf12976d2406bb2d84ab62f0d62f940a",
+      "link_mode": "local-only"
+    }
+  },
+  "components": [
+    {
+      "id": "api",
+      "type": "security",
+      "label": "/v1/answer",
+      "sublabel": "Auth, scope, rewrite i routing",
+      "pos": [
+        40,
+        240
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/answer_api.py",
+          "line": 99,
+          "end_line": 113
+        }
+      ]
+    },
+    {
+      "id": "decomp",
+      "type": "backend",
+      "label": "Dekompozycja",
+      "sublabel": "Jedno wywołanie, maks. 3 części",
+      "pos": [
+        340,
+        240
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/answer_api.py",
+          "line": 124,
+          "end_line": 139
+        }
+      ]
+    },
+    {
+      "id": "legacy",
+      "type": "backend",
+      "label": "Dotychczasowa ścieżka",
+      "sublabel": "1 część lub błąd: oryginalne pytanie",
+      "pos": [
+        340,
+        40
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/answer_api.py",
+          "line": 128,
+          "end_line": 149
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "type": "backend",
+      "label": "Pipeline per część",
+      "sublabel": "Klasa, ACL, retrieval, Drex, rerank",
+      "pos": [
+        640,
+        240
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/answer_decomposition.py",
+          "line": 55,
+          "end_line": 80
+        }
+      ]
+    },
+    {
+      "id": "generate",
+      "type": "backend",
+      "label": "Odpowiedź per część",
+      "sublabel": "Próg dowodów, generator lub odmowa",
+      "pos": [
+        640,
+        440
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/answer_decomposition.py",
+          "line": 117,
+          "end_line": 144
+        }
+      ]
+    },
+    {
+      "id": "combine",
+      "type": "messagebus",
+      "label": "Scalenie i SSE",
+      "sublabel": "Cytaty, sekcje, tokeny po walidacji",
+      "pos": [
+        340,
+        440
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/answer_decomposition.py",
+          "line": 144,
+          "end_line": 184
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "Jedna tura",
+      "sublabel": "Zapis całej odpowiedzi w rozmowie",
+      "pos": [
+        40,
+        440
+      ],
+      "size": [
+        210,
+        76
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/answer_decomposition.py",
+          "line": 171,
+          "end_line": 182
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "api",
+      "to": "decomp",
+      "label": "decompose"
+    },
+    {
+      "from": "decomp",
+      "to": "legacy",
+      "label": "1 / fallback"
+    },
+    {
+      "from": "decomp",
+      "to": "search",
+      "label": "2–3 części"
+    },
+    {
+      "from": "search",
+      "to": "generate"
+    },
+    {
+      "from": "generate",
+      "to": "combine"
+    },
+    {
+      "from": "combine",
+      "to": "store"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Granice wykonania",
+      "items": [
+        "Brak rekurencji i retry; ten sam principal i scope w każdym search.",
+        "clarify / refuse kończy wyłącznie swoją część.",
+        "Błąd retrievalu: HTTP 503 przed SSE, bez zapisu niepełnej tury."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Kontrakt SSE",
+      "items": [
+        "fragments → token* → answer → done",
+        "answer.sections: lokalne cytaty i abstencja.",
+        "Scalony tekst: cytaty globalne dla obecnego klienta."
+      ]
+    }
+  ]
+}

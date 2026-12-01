@@ -1,8 +1,7 @@
-"""RT-04 (building block): split a compound question into up to 3 standalone ones.
+"""RT-04: bounded decomposition, wired into /v1/answer for class decompose.
 
-Not wired into /v1/answer yet (running each part through the pipeline and answering in
-sections is the next step). Safe by construction: any failure or invalid output means
-"do not decompose" -> the original question as the only part; no retries."""
+Invalid output or provider failure falls back to the original question; no retries.
+"""
 
 from __future__ import annotations
 
