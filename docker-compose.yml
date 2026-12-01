@@ -35,7 +35,9 @@ services:
       timeout: 3s
       retries: 5
   frontend:
-    build: ./frontend
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
     environment:
       BACKEND_URL: http://backend:8000
       QDRANT_URL: http://qdrant:6333

@@ -15,6 +15,23 @@ describe("AnswerTurnTimings", () => {
     );
   });
 
+  it("orders search funnel keys before generation timings", () => {
+    render(
+      <AnswerTurnTimings
+        timings={{
+          bm25_knn: 22,
+          rrf: 5,
+          rerank: 30,
+          ttft_ms: 100,
+        }}
+        degraded={[]}
+      />,
+    );
+    expect(
+      screen.getByText("BM25+kNN 22ms · RRF 5ms · rerank 30ms · TTFT 100ms"),
+    ).toBeTruthy();
+  });
+
   it("renders degraded note", () => {
     render(
       <AnswerTurnTimings timings={{}} degraded={["answer_unavailable"]} />,

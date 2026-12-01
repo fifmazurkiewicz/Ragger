@@ -14,7 +14,7 @@ export function pickLatestSmokeReport(
 }
 
 export function loadBundledBenchReports(): BenchReport[] {
-  const modules = import.meta.glob("../../../../bench/reports/*.json", {
+  const modules = import.meta.glob("../../../bench/reports/*.json", {
     eager: true,
     import: "default",
   }) as Record<string, BenchReport>;
@@ -27,7 +27,7 @@ export function loadBundledBenchReports(): BenchReport[] {
 }
 
 export function loadBundledSmokeReports(): SmokeReport[] {
-  const modules = import.meta.glob("../../../../bench/reports/*.json", {
+  const modules = import.meta.glob("../../../bench/reports/*.json", {
     eager: true,
     import: "default",
   }) as Record<string, SmokeReport>;
