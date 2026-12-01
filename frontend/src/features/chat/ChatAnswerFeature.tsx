@@ -14,6 +14,8 @@ import { answerSourceAnchorId } from "../answer/answerCitations";
 import { AnswerTurnTimings } from "../answer/AnswerTurnTimings";
 import { GoldenPlaygroundDraftPanel } from "../golden/GoldenPlaygroundDraftPanel";
 import { buildChatTurnDebugJson } from "./chatTurnDebug";
+import type { AuthSession } from "../auth/useAuthSession";
+import { RetrievalAclContext } from "../auth/RetrievalAclContext";
 
 function formatUpdatedAt(iso: string): string {
   try {
@@ -142,7 +144,9 @@ export function ChatAnswerFeature({
   answerTimingsMs,
   answerDegraded,
   pendingQuestion,
+  auth,
 }: {
+  auth: Pick<AuthSession, "status" | "user">;
   conversations: ConversationSummary[];
   conversationsLoading: boolean;
   conversationsError: string | null;
@@ -210,6 +214,7 @@ export function ChatAnswerFeature({
         na żywo w bieżącej turze; lejek ={" "}
         <code className="text-xs">timings_ms</code>.
       </p>
+      <RetrievalAclContext auth={auth} />
       <div className="grid gap-4 lg:grid-cols-[minmax(12rem,16rem)_1fr]">
         <aside
           className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"

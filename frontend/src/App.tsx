@@ -137,6 +137,7 @@ export default function App() {
             </p>
           </header>
           <ChatAnswerFeature
+            auth={auth}
             conversations={ws.conversations}
             conversationsLoading={ws.conversationsLoading}
             conversationsError={ws.conversationsError}
@@ -218,6 +219,7 @@ export default function App() {
             </p>
           </header>
           <SearchFeature
+            auth={auth}
             query={ws.query}
             onQueryChange={ws.setQuery}
             onSearch={() => void ws.onSearch()}

@@ -13,6 +13,8 @@ import { SearchFeedback } from "./SearchFeedback";
 import type { SearchFeedbackVote } from "./searchFeedbackStorage";
 import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
 import { GoldenPlaygroundDraftPanel } from "../golden/GoldenPlaygroundDraftPanel";
+import type { AuthSession } from "../auth/useAuthSession";
+import { RetrievalAclContext } from "../auth/RetrievalAclContext";
 
 export function SearchFeature({
   query,
@@ -43,7 +45,9 @@ export function SearchFeature({
   fragments,
   searchFeedbackVote,
   onSearchFeedback,
+  auth,
 }: {
+  auth: Pick<AuthSession, "status" | "user">;
   query: string;
   onQueryChange: (value: string) => void;
   onSearch: () => void;
@@ -87,6 +91,7 @@ export function SearchFeature({
         <code className="text-xs">POST /v1/search</code> ({searchTitleSuffix}
         {searchMockBanner ? ", mock włączony" : ""})
       </p>
+      <RetrievalAclContext auth={auth} />
       <div className="mt-4 flex flex-col gap-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex flex-1 flex-col gap-1">
