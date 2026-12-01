@@ -4,6 +4,7 @@ import { ResultsList } from "../search/ResultsList";
 import { ANSWER_PHASE_STATUS, type AnswerPhase } from "./answerLabels";
 import { answerSourceAnchorId } from "./answerCitations";
 import { AnswerCitedText } from "./AnswerCitedText";
+import { AnswerReadAloudPanel } from "./AnswerReadAloudPanel";
 import { AnswerTurnTimings } from "./AnswerTurnTimings";
 import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
 
@@ -150,14 +151,25 @@ export function AnswerFeature({
             ) : null}
           </div>
           {displayText ? (
-            <AnswerCitedText
-              text={displayText}
-              sources={sources}
-              fragments={fragments}
-              activeCitation={activeCitation}
-              onCitationClick={onCitationClick}
-              className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
-            />
+            <>
+              <AnswerCitedText
+                text={displayText}
+                sources={sources}
+                fragments={fragments}
+                activeCitation={activeCitation}
+                onCitationClick={onCitationClick}
+                className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
+              />
+              {sources.length > 0 ? (
+                <AnswerReadAloudPanel
+                  text={displayText}
+                  sources={sources}
+                  fragments={fragments}
+                  onLocatorClick={onCitationClick}
+                  disabled={answerBusy && answerPhase === "generating"}
+                />
+              ) : null}
+            </>
           ) : (
             <p className="mt-2 text-sm text-slate-500" role="status">
               Oczekiwanie na treść odpowiedzi…

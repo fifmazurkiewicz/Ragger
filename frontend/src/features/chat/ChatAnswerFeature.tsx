@@ -9,6 +9,7 @@ import type {
 import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
 import { ResultsList } from "../search/ResultsList";
 import { AnswerCitedText } from "../answer/AnswerCitedText";
+import { AnswerReadAloudPanel } from "../answer/AnswerReadAloudPanel";
 import { ANSWER_PHASE_STATUS, type AnswerPhase } from "../answer/answerLabels";
 import { answerSourceAnchorId } from "../answer/answerCitations";
 import { AnswerTurnTimings } from "../answer/AnswerTurnTimings";
@@ -82,14 +83,23 @@ function TurnBlock({
         </p>
       ) : null}
       {live && sources.length > 0 ? (
-        <AnswerCitedText
-          text={answerText ?? ""}
-          sources={sources}
-          fragments={fragments}
-          activeCitation={activeCitation}
-          onCitationClick={onCitationClick}
-          className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
-        />
+        <>
+          <AnswerCitedText
+            text={answerText ?? ""}
+            sources={sources}
+            fragments={fragments}
+            activeCitation={activeCitation}
+            onCitationClick={onCitationClick}
+            className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
+          />
+          <AnswerReadAloudPanel
+            text={answerText ?? ""}
+            sources={sources}
+            fragments={fragments}
+            onLocatorClick={onCitationClick}
+            disabled={Boolean(answerBusy && answerPhase === "generating")}
+          />
+        </>
       ) : (
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-900">
           {answerText || (live && answerBusy ? "…" : "—")}
@@ -389,6 +399,12 @@ export function ChatAnswerFeature({
                 activeCitation={activeCitation}
                 onCitationClick={onCitationClick}
                 className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
+              />
+              <AnswerReadAloudPanel
+                text={streamingText ?? ""}
+                sources={answer?.sources ?? []}
+                fragments={fragments}
+                onLocatorClick={onCitationClick}
               />
             </article>
           ) : null}
