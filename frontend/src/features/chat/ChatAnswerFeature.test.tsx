@@ -65,6 +65,7 @@ describe("ChatAnswerFeature voice UX", () => {
             conversation_id: "c1",
             title: "Test",
             turns: 1,
+            created_at: "2026-12-01T09:59:00Z",
             updated_at: "2026-12-01T10:00:00Z",
           },
           items: [
