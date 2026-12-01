@@ -9,18 +9,38 @@ FastAPI. Ten dokument opisuje zachowanie.
 
 - **Uwierzytelnienie:** sesja (UI) albo `X-API-Key` (aplikacje). Klucz ma
   zakres `read` / `write` i listę grup, do których może pisać (AUTH-06, R3).
-- **Miejsce dokumentu (`target`):** `{"kind": "private"}` (katalog właściciela)
-  albo `{"kind": "group", "group_ids": ["..."]}` (jedna lub kilka grup, do których
-  wywołujący należy). Klucz API nie ma katalogu prywatnego, więc pisze tylko do
-  grup.
+- **Miejsce dokumentu (`target`, zaimplementowane w F1 na `POST /v1/documents`):**
+  pole formularza `target` albo skrót `group_id` (nie oba naraz → 422):
+  - `owner` (alias `private`, JSON `{"kind": "private"}`) — prywatny katalog
+    wywołującego. Sesja użytkownika zapisuje dokument w zakresie `user:<user_id>`,
+    który ma tylko jej principal (sesja tego użytkownika); lokalne R0 bez
+    uwierzytelnienia — właściciel `local`. **Klucz API nie ma katalogu
+    prywatnego:** `target=owner` → 403 `target_forbidden`.
+  - `group:<group_id>`, `group_id=<group_id>` albo JSON
+    `{"kind": "group", "group_ids": ["..."]}` — jedna lub kilka grup, do których
+    wywołujący należy; grupa spoza członkostwa → 403 `target_forbidden`.
+  - Brak `target` — zachowanie sprzed F1 (kompatybilność wsteczna): sesja i klucz
+    API zapisują do **wszystkich** swoich grup, lokalne R0 do `local` bez grup.
+  - Wybrane grupy trafiają do `documents.group_ids` i do payloadu `group_ids`
+    każdego punktu Qdrant; wyszukiwanie, odpowiedź i katalog filtrują po nich
+    (owner **lub** przecięcie grup). `owner_id` w payloadzie pozostaje
+    serwerowym `local` (R0, jeden najemca) — prywatność użytkownika daje zakres
+    `user:<user_id>`, a nie `owner_id`. Decyzja: mniejsza zmiana niż przepięcie
+    wszystkich zapytań katalogu/kosza z `owner_id = local` na per-user; ID grup to
+    UUID albo slug `[a-z0-9-]`, więc prefiks `user:` nie koliduje z grupą.
+  - Przykład SimplyBot (klucz `write` z grupą `simplybot`):
+    `group_id=simplybot` albo `target=group:simplybot`.
 - **Brak duplikatów:** dokument identyfikuje `doc_id`. Nowy plik o tej samej
   nazwie w tym samym `target` albo z tym samym `external_id` to **nowa wersja**
   istniejącego dokumentu (D-56). Identyczny hash treści oznacza brak zmian
-  (`status: unchanged`).
+  (`status: unchanged`). „Ten sam `target`” = ten sam zbiór grup dokumentu (F1);
+  ta sama nazwa w innym miejscu tworzy osobny dokument. `external_id` — R5.
 - **Asynchronicznie:** każde wgranie tworzy job ingestu. Odpowiedź wraca od razu
   z `job_id`, a postęp jest dostępny przez polling albo SSE.
 - **Idempotencja:** opcjonalny nagłówek `Idempotency-Key`. Powtórzone żądanie z
-  tym samym kluczem zwraca ten sam wynik zamiast tworzyć nowe joby.
+  tym samym kluczem zwraca ten sam wynik zamiast tworzyć nowe joby. Jawny
+  `target`/`group_id` wchodzi do odcisku żądania: te same pliki do innego miejsca
+  z tym samym kluczem → 422 `idempotency_key_reuse`.
 
 ## Endpointy
 
@@ -47,8 +67,10 @@ X-API-Key: rgr_…
 
 files[]=@pko-toip-konto-za-zero.pdf
 files[]=@pko-regulamin-kart.pdf
-target={"kind":"group","group_ids":["pko-bp"]}
+target=group:pko-bp
 ```
+
+Równoważnie: `group_id=pko-bp` albo `target={"kind":"group","group_ids":["pko-bp"]}`.
 
 ```json
 {

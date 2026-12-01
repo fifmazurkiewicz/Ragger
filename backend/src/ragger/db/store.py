@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -18,6 +18,11 @@ LOCAL_OWNER = "local"
 TRASH_RETENTION_DAYS = 30
 NEW_CONVERSATION_TITLE = "Nowa rozmowa"
 IDEMPOTENCY_TTL = timedelta(hours=24)
+
+
+def _groups_json(group_ids: Sequence[str]) -> str:
+    """Canonical stored form of documents.group_ids (sorted, unique)."""
+    return json.dumps(sorted(set(group_ids)))
 
 
 def utc_now() -> datetime:
@@ -106,6 +111,7 @@ class IngestStore:
         content_hash: str,
         storage_key: str,
         created_at: datetime,
+        group_ids: Sequence[str] = (),
     ) -> None:
         now = _iso(created_at)
 
@@ -123,7 +129,7 @@ class IngestStore:
                     title,
                     content_hash,
                     LOCAL_OWNER,
-                    json.dumps([]),
+                    _groups_json(group_ids),
                     storage_key,
                     now,
                 ),
@@ -187,16 +193,20 @@ class IngestStore:
 
         self._run_tx(work)
 
-    def active_document_by_filename(self, owner_id: str, filename: str) -> UUID | None:
-        """Active (not in trash) document with this basename, most recently created."""
+    def active_document_by_filename(
+        self, owner_id: str, filename: str, group_ids: Sequence[str] = ()
+    ) -> UUID | None:
+        """Active (not in trash) document with this basename in the same target
+        (exact group set), most recently created."""
         row = self._conn.execute(
             """
             SELECT doc_id FROM documents
-            WHERE owner_id = ? AND filename = ? AND deleted_at IS NULL
+            WHERE owner_id = ? AND filename = ? AND group_ids = ?
+              AND deleted_at IS NULL
             ORDER BY created_at DESC, rowid DESC
             LIMIT 1
             """,
-            (owner_id, filename),
+            (owner_id, filename, _groups_json(group_ids)),
         ).fetchone()
         return None if row is None else UUID(row["doc_id"])
 
@@ -212,7 +222,11 @@ class IngestStore:
         return [_row_to_status(row) for row in rows]
 
     def unchanged_document(
-        self, owner_id: str, filename: str, content_hash: str
+        self,
+        owner_id: str,
+        filename: str,
+        content_hash: str,
+        group_ids: Sequence[str] = (),
     ) -> UUID | None:
         """ING-09: active document with this name and content whose ingest completed.
 
@@ -221,12 +235,12 @@ class IngestStore:
             """
             SELECT d.doc_id FROM documents d
             WHERE d.owner_id = ? AND d.filename = ? AND d.content_hash = ?
-              AND d.deleted_at IS NULL
+              AND d.group_ids = ? AND d.deleted_at IS NULL
               AND (SELECT j.status FROM ingest_jobs j WHERE j.doc_id = d.doc_id
                    ORDER BY j.created_at DESC, j.rowid DESC LIMIT 1) = 'completed'
             ORDER BY d.created_at DESC, d.rowid DESC LIMIT 1
             """,
-            (owner_id, filename, content_hash),
+            (owner_id, filename, content_hash, _groups_json(group_ids)),
         ).fetchone()
         return None if row is None else UUID(row["doc_id"])
 
@@ -621,7 +635,7 @@ class IngestStore:
             nonlocal found
             cur = self._conn.execute(
                 "UPDATE documents SET group_ids = ? WHERE doc_id = ?",
-                (json.dumps(sorted(set(group_ids))), str(doc_id)),
+                (_groups_json(group_ids), str(doc_id)),
             )
             found = cur.rowcount == 1
 
