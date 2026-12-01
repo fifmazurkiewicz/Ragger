@@ -33,9 +33,7 @@ def test_rerank_http_order_and_top_five():
             )
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
-            result = await rerank_candidates(
-                Rerank(client, "synthetic"), "q", items
-            )
+            result = await rerank_candidates(Rerank(client, "synthetic"), "q", items)
         assert not result.skipped
         assert [c.chunk_id for c in result.ranked] == [
             items[i].chunk_id for i in [7, 2, 4, 0, 1]
