@@ -219,10 +219,16 @@ def _get_visible_document(
 
 
 def _get_visible_job(state: AppState, principal: Principal, job_id: UUID) -> JobStatus:
-    """A job is visible exactly when its document is (404 otherwise, docs/acl.md)."""
+    """A job is visible when its document is (404 otherwise, docs/acl.md).
+
+    A document without groups (`/v1/records`, legacy R0 uploads) is outside the rule:
+    its job status stays readable to any authenticated caller, as before F2, so the
+    records caller can still poll its own job. The status carries no content."""
     job = state.store.get_job(job_id)
     doc = state.store.get_document(job.doc_id, LOCAL_OWNER) if job else None
-    if job is None or doc is None or not _document_visible(principal, doc):
+    if job is None or doc is None:
+        raise api_error(404, "not_found", "job not found")
+    if doc.group_ids and not _document_visible(principal, doc):
         raise api_error(404, "not_found", "job not found")
     return job
 

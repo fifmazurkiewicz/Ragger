@@ -172,3 +172,19 @@ def test_foreign_writer_cannot_touch_document_or_its_jobs(two_group_catalog):
     assert client.get(f"/v1/documents/{doc_a}", headers=own).status_code == 200
     assert client.delete(f"/v1/documents/{doc_a}", headers=own).status_code == 200
     assert client.post(f"/v1/documents/{doc_a}/restore", headers=own).status_code == 200
+
+
+def test_records_caller_still_reads_its_own_job(two_group_catalog):
+    """Review regression: /v1/records documents have no groups (outside the ACL rule,
+    docs/acl.md); the job ACL must not turn the caller's own record job into a 404."""
+    client, _, _, (write_a, _) = two_group_catalog
+    own = _bearer(write_a.key)
+    posted = client.post(
+        "/v1/records",
+        json={"records": [{"external_id": "faq-1", "title": "T", "text": "Body."}]},
+        headers=own,
+    )
+    assert posted.status_code == 200, posted.text
+    job_id = posted.json()["items"][0]["job_id"]
+    job = client.get(f"/v1/jobs/{job_id}", headers=own)
+    assert job.status_code == 200 and job.json()["status"] == "completed"
