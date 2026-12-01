@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     ragger_api_key_rotation_grace_seconds: int = Field(default=300, ge=0)
     # Service API key (R3 AUTH); declared now so it is redacted.
     ragger_api_key: SecretStr = SecretStr("")
+    # Comma-separated extra group slugs the env key is granted at startup (additive).
+    ragger_api_key_groups: str = ""
     # Interim admin UI session (AUTH-02): cookie `ragger_session` must match exactly.
     # When empty, /v1/admin/* always returns 401 until login is implemented.
     # ADMIN_PASSWORD wypełnia session, jeśli RAGGER_DEV_ADMIN_SESSION jest puste.

@@ -16,6 +16,9 @@ services:
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      RAGGER_API_KEY_PEPPER: ${RAGGER_API_KEY_PEPPER:-}
+      RAGGER_API_KEY: ${RAGGER_API_KEY:-}
+      RAGGER_API_KEY_GROUPS: ${RAGGER_API_KEY_GROUPS:-}
       QDRANT_URL: http://qdrant:6333
       RAGGER_DATA_DIR: /data
       HF_HOME: /data/huggingface

@@ -447,6 +447,36 @@ class ApiKeyService:
         log.info("api_key_ensured key_id=%s app=%s", key_id, app_name)
         return "created"
 
+    def ensure_key_groups(self, key_id: str, group_ids: list[str]) -> bool:
+        """Idempotently add groups to a live key (and its application); never removes.
+
+        True when something was added. Groups must already exist.
+        """
+        unknown = self.unknown_group_ids(group_ids)
+        if unknown:
+            raise LookupError(f"unknown group: {unknown[0]}")
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT app_name FROM api_keys WHERE key_id = ?", (key_id,)
+            ).fetchone()
+            if row is None:
+                raise LookupError("unknown key")
+            app_name = str(row["app_name"])
+            changed = 0
+            for group_id in sorted(set(group_ids)):
+                changed += self._conn.execute(
+                    "INSERT OR IGNORE INTO application_groups VALUES (?, ?)",
+                    (app_name, group_id),
+                ).rowcount
+                changed += self._conn.execute(
+                    "INSERT OR IGNORE INTO api_key_groups (key_id, group_id) "
+                    "VALUES (?, ?)",
+                    (key_id, group_id),
+                ).rowcount
+        if changed:
+            log.info("api_key_groups_added key_id=%s groups=%s", key_id, group_ids)
+        return bool(changed)
+
     def _insert_key(
         self,
         key_id: str,
