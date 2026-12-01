@@ -46,10 +46,10 @@ Kolejność wskazana przez właściciela; stan na 2026-11-30 po merge #106–#10
 |---|---|---|
 | Ingest | ING-08 (Done, #74; ostrzeżenia w UI #122), ING-11 (Done, #77; UI #118, #123), ING-10 (Done, #79; purge UI #124, test Qdrant #129), ING-06 (Done thin, #81; anty-wyciek LLM #125), ING-09 (Done **thin**: tylko `unchanged`, #119) | Done (wycinki); ING-09 bez wersjonowania |
 | API | API-03 (Done, MVP thin: katalog #84, ślad #87, Idempotency-Key #127, UI #128), API-07 (Done, R0: #85, kosz → wyszukiwanie #129), API-04 (Done: Bearer #89/#90; audyt tras #131), API-06 (Done, wycinek: #91), API-09 (Done, wycinek: #94; rozmowy #100) | Done (wycinki) |
-| Frontend | UI-02 Done #96 (+ nie-PDF #126, idempotency replay #130), UI-05 Done #112, UI-07 #98 (+ chunki w tabeli #130), UI-08 #101, UI-09 #103, UI-10 #105, UI-01 Done #140 | Done (wycinki); poza kolejką Planned: UI-04, UI-11 |
+| Frontend | UI-02 Done #96 (+ nie-PDF #126, idempotency replay #130), UI-05 Done #112, UI-07 #98 (+ chunki w tabeli #130), UI-08 #101, UI-09 #103, UI-10 #105, UI-01 Done #140, UI-04 Done (MVP: użytkownicy i reset haseł) #150 | Done (wycinki); poza kolejką Planned: UI-11 |
 | Router (RT) | RT-01…03 Done (#106–#109); RT-04 Done **thin** (#114: sam dekomponer, bez wpięcia w `/v1/answer`); RT-07 pomysł P2 | Pełne RT-04 (wykonanie podpytań i odpowiedź w sekcjach) — nie |
 
-Następne (stan 2026-12-01, po G1–G3): **UI-04** i AUTH-03 (panel admina: użytkownicy i reset haseł, R4; AUTH-02 i UI-01 już Done); **pełne RT-04** — wpięcie dekomponera w `/v1/answer` (każde podpytanie przez pipeline, sekcje, numeracja cytatów; do 3× płatnych wywołań, wymaga decyzji o koszcie i UX); **ING-09 dalej** — wersjonowanie dokumentu (nowa wersja, stały `doc_id`, atomowa podmiana chunków, `PUT`); **QA-22** — pełny benchmark uruchamia wyłącznie właściciel. Wiersze oznaczone „Done” przy wycinkach nie znaczą pełnego zakresu zadania — patrz nota w wierszu.
+Następne (stan 2026-12-01, po H1): **AUTH-05** (grupy: admin przypisuje członków; R4) i **AUTH-07** (testy ACL sesji); AUTH-02, AUTH-03, UI-01 i UI-04 (MVP) już Done; **pełne RT-04** — wpięcie dekomponera w `/v1/answer` (każde podpytanie przez pipeline, sekcje, numeracja cytatów; do 3× płatnych wywołań, wymaga decyzji o koszcie i UX); **ING-09 dalej** — wersjonowanie dokumentu (nowa wersja, stały `doc_id`, atomowa podmiana chunków, `PUT`); **QA-22** — pełny benchmark uruchamia wyłącznie właściciel. Wiersze oznaczone „Done” przy wycinkach nie znaczą pełnego zakresu zadania — patrz nota w wierszu.
 
 **Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
 i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
@@ -76,7 +76,7 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 | R1 | Rerank: Drex Max + Cohere z fallbackami; ślad dowodu per etap (lejek) i werdykt vs baseline w bench | Done | R0 · 2026-11-30: IDX-05…08 i QA-06…08 na `main` w zakresie smoke 1pct; PR #8/#11 (pełny lejek i werdykt) zamknięte bez merge — poza kolejką; pełny bench i werdykt na golden v1 robi właściciel |
 | R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry poza zakresem, OPS-01) | In progress | R1 |
 | R3 | Kontrakt `/v1/search` dla SimplyBota: stabilne OpenAPI + SSE + klucz API przypisany do grupy (SimplyBot S4 zależy od R3) | Done | R1 · 2026-11-30: API-11, API-01, AUTH-01, AUTH-06 na `main`; users/memberships → R4 |
-| R4 | Konta i grupy: logowanie, admin, grupy i członkostwo w UI | In progress | R3 · 2026-12-01: AUTH-02 (#141) i UI-01 (#140) na `main` — konta, logowanie, zmiana własnego hasła; zostają AUTH-03 (admin: użytkownicy, reset haseł), AUTH-05 (grupy i członkowie), UI-04 (panel admina) |
+| R4 | Konta i grupy: logowanie, admin, grupy i członkostwo w UI | In progress | R3 · 2026-12-01: AUTH-02 (#141), UI-01 (#140), AUTH-03 (#146) i UI-04 (#150) na `main` — konta, logowanie, zmiana własnego hasła, admin zakłada użytkowników i resetuje hasła; zostają AUTH-05 (grupy i członkowie), AUTH-07 (testy ACL sesji) |
 | R5 | Dokumenty jako produkt: API indeksowania, katalog, wersje, kosz, ślad ingestu, profile chunkowania | Planned | R4 |
 | R6 | Czat, router, agentic, MCP, głos | Planned | R2, R4 |
 | R7 | Jakość pogłębiona i kolejne banki: RAGAS/DeepEval, Langfuse datasets, Promptfoo, bramka CI, porównania między bankami | Planned | R2 |
@@ -103,6 +103,8 @@ F22 (2026-11-30, ~21:25): scalone #118/#123 (ING-11 UI), #119 (ING-09 `unchanged
 F23 (2026-11-30): **ewaluacja = właściciel.** Pełne runy golden/bench/router-eval i przegląd etykiet wykonuje Filip; agenci nie oznaczają ich jako In progress. QA-04 i QA-22 → Blocked (👤 Filip), obszar G → „Właściciel / Blocked”, R0 → Blocked z blokadą „weryfikacja właściciela”; pomiar routera na żywym Drex (RT-03) i przegląd `router-v1` po stronie właściciela. PR #8 i #11 (bench) zamknięte bez merge — poza kolejką. Agenci: tylko `golden-smoke-1pct`.
 
 G4 (2026-12-01): sync po G1–G3 — scalone #141 (AUTH-02 Done) i #140 (UI-01 Done); R4 → In progress. Zostają AUTH-03, AUTH-05, UI-04 (panel admina), AUTH-07 (testy ACL sesji). Pełne RT-04, ING-09 (wersjonowanie) i QA-22 (właściciel) bez zmian.
+
+H1 (2026-12-01): scalone #146 (AUTH-03 Done — API admina: użytkownicy i reset haseł) i #150 (UI-04 Done — panel w `AdminFeature`; MVP). R4 nadal In progress: zostają AUTH-05 (członkowie grup) i AUTH-07 (testy ACL sesji). Pełne RT-04, ING-09 (wersjonowanie) i QA-22 (właściciel) bez zmian.
 
 H2 (2026-12-01): API-03 thin — przegląd `docs/ingest-api.md` vs kod; scalony #144 (filtry katalogu `status` i `q`). Status API-03 bez zmian (Done, MVP thin); poza przyrostem zostają `PUT /v1/documents/{doc_id}`, `target` (+ filtr), `external_id` przy uploadzie, historia wersji i widok grup/admina (R5, ING-09).
 
@@ -242,10 +244,10 @@ Gotowe, gdy: Dwóch użytkowników widzi tylko swoje dokumenty i dokumenty swoic
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | AUTH-02 | Logowanie login + hasło (argon2, sesja w cookie); pierwszy admin z CLI; zmiana własnego hasła | Done | MVP · AUTH-01 (D-01) · 2026-12-01: PR #141 scalony (`a499aa5`) — tabele `users` + `user_sessions` (migracja 11), argon2id, w sesji tylko SHA-256 tokenu; `POST /v1/auth/login`, `/logout`, `GET /v1/auth/me`, `POST /v1/auth/change-password` (cookie `ragger_session`, HttpOnly, SameSite=Lax; limit 10 błędów/min/IP); bootstrap pierwszego admina z `ADMIN_LOGIN`/`ADMIN_PASSWORD` (≥12 znaków, tylko gdy brak userów); CLI `ragger-admin user create\|set-password\|list`; `require_admin_session` akceptuje sesję usera z rolą admin (zwykły user → 403) |
-| AUTH-03 | Admin: zakładanie użytkowników i reset haseł | Planned | MVP · AUTH-02 (D-18) |
+| AUTH-03 | Admin: zakładanie użytkowników i reset haseł | Done | MVP · AUTH-02 (D-18) · 2026-12-01: PR #146 scalony (`5dc682f`) — `GET`/`POST /v1/admin/users` (login, hasło ≥12 znaków, rola `admin`\|`user`; 409 `login_taken`), `POST /v1/admin/users/{id}/password` (reset bez obecnego hasła, kończy wszystkie sesje użytkownika; 404 `unknown_user`); gate `require_admin_session` (zwykły user → 403); `UserStore.set_password_by_id`; kontrakt w `docs/api/admin.openapi.yaml`, trasy w audycie API-04. Poza zakresem: zmiana roli i usuwanie kont |
 | AUTH-05 | Grupy: admin zakłada i przypisuje członków; członek wrzuca dokumenty do swoich grup | Planned | P1 · AUTH-03 (D-03, D-29) |
 | UI-01 | Logowanie i zmiana własnego hasła | Done | MVP · AUTH-02 (D-11) · 2026-12-01: PR #140 scalony (`57bcaa3`) — sekcja nav **Konto**, `LoginPanel`, `ChangePasswordPanel`, `UserBar` (login + Wyloguj), klient `authClient.ts` na `/v1/auth/*` (`credentials: include`), testy Vitest; poprawka mapowania 403 `invalid_current_password` (`d5d1381`). Login admina z env (`/v1/admin/login`) bez zmian |
-| UI-04 | Panel admina: użytkownicy i reset haseł (MVP); grupy i klucze API (P1) | Planned | MVP/P1 · AUTH-03, AUTH-05 |
+| UI-04 | Panel admina: użytkownicy i reset haseł (MVP); grupy i klucze API (P1) | Done | MVP/P1 · AUTH-03, AUTH-05 · 2026-12-01: PR #150 scalony (`60f4e74`) — MVP: panel „Użytkownicy i hasła” w `AdminFeature` (lista kont, nowy użytkownik, reset hasła z potwierdzeniem; komunikaty PL dla 403/409/404/503), klient `adminClient.ts`, testy Vitest. Grupy, aplikacje, klucze i prompty w panelu już istniały (Faza B); przypisywanie członków do grup → AUTH-05 |
 
 ### R5 — przyrost / R5
 
