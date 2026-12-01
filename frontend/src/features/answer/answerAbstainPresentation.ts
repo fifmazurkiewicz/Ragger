@@ -7,6 +7,13 @@ export function isCanonicalRefusal(text: string): boolean {
   return text.trim().toLowerCase() === CANONICAL_REFUSAL.toLowerCase();
 }
 
+/** G1 id 2: treść z fragmentów, ale końcówka kanonicznego „Nie wiem.” */
+export function hasTrailingCanonicalRefusal(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || isCanonicalRefusal(trimmed)) return false;
+  return /\bNie wiem\.?\s*$/i.test(trimmed);
+}
+
 export function answerAbstainKind(
   abstain: boolean,
   text: string | null | undefined,
@@ -57,6 +64,20 @@ export function isDisambiguationMixedWithRates(text: string): boolean {
 
 export const ANSWER_DISAMBIGUATION_MIXED_CALLOUT =
   "Ta tura łączy dopytanie o produkt z konkretnymi stawkami. Najpierw wskaż produkt lub kartę w kolejnej wiadomości — wtedy stawki będą na właściwy wariant.";
+
+export const ANSWER_TRAILING_REFUSAL_CALLOUT =
+  "Odpowiedź kończy się „Nie wiem”, choć retrieval zwrócił fragmenty — często brakuje nazwy produktu w samym chunku.";
+
+export function answerFragmentsEmptyHint(
+  abstainKind: AnswerAbstainKind,
+  fragmentCount: number,
+  answerReady: boolean,
+): string | undefined {
+  if (!answerReady || fragmentCount > 0 || abstainKind !== "refusal") {
+    return undefined;
+  }
+  return "Brak fragmentów w tej turze — odpowiedź zatrzymano na etapie wyszukiwania.";
+}
 
 export function answerSectionTitle(kind: AnswerAbstainKind): string {
   return kind === "clarify" ? "Dopytanie" : "Odpowiedź";

@@ -44,3 +44,10 @@ Brak jawnych zmyślonych kwot; główne problemy to **fałszywe „nie wiem”**
 
 Po zmianach uruchomić ponownie **id 1, 2, 5, 6** (P1) oraz **3, 7, 10** (P2); **4, 8, 9** jako smoke „bez regresji”.
 Bez reindeksu PKOBP w G2, chyba że decyzja właściciela — macierz G1 zakładała ten sam korpus.
+
+## G2 — ścieżka UX Answer (Done)
+
+Scalone [#210](https://github.com/fifmazurkiewicz/Ragger/pull/210), [#211](https://github.com/fifmazurkiewicz/Ragger/pull/211) (Prettier):
+kontekstowe „Nie wiem” (0 vs N fragmentów), ostrzeżenie clarify+stawki (6/7/10),
+wzorzec końcówki „Nie wiem” przy fragmentach (2), podpis pustego panelu fragmentów (5).
+Nie zastępuje toru backend `feat/g2-toipa-fixes`.
