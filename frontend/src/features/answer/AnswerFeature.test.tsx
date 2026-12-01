@@ -48,6 +48,45 @@ describe("AnswerFeature stub UX", () => {
     expect(screen.getByText("Nie wiem.")).toBeTruthy();
   });
 
+  it("explains refusal when fragments were retrieved", () => {
+    render(
+      <AnswerFeature
+        {...base}
+        answerBusy={false}
+        answerPhase="ready"
+        fragments={[
+          {
+            chunk_id: "a",
+            rank: 1,
+            doc_id: "d",
+            title: "Doc",
+            page: 1,
+            text: "x",
+            score: 0.9,
+            source: { label: "test" },
+          },
+        ]}
+        answer={{ text: "Nie wiem.", abstain: true }}
+      />,
+    );
+    expect(screen.getByText(/Znaleziono fragmenty/i)).toBeTruthy();
+  });
+
+  it("warns when clarify mixes product question with rates", () => {
+    render(
+      <AnswerFeature
+        {...base}
+        answerBusy={false}
+        answerPhase="ready"
+        answer={{
+          text: "O jakiej karcie chodzi? Przykład: 4% i 3,5%.",
+          abstain: true,
+        }}
+      />,
+    );
+    expect(screen.getByText(/łączy dopytanie o produkt/i)).toBeTruthy();
+  });
+
   it("marks clarifying abstain as Dopytanie", () => {
     render(
       <AnswerFeature

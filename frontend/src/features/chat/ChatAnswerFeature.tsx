@@ -20,6 +20,7 @@ import { RetrievalAclContext } from "../auth/RetrievalAclContext";
 import {
   AnswerAbstainBadge,
   AnswerAbstainCallout,
+  AnswerDisambiguationMixedHint,
 } from "../answer/AnswerAbstainCallout";
 import {
   answerAbstainKind,
@@ -102,7 +103,11 @@ function TurnBlock({
           <AnswerAbstainBadge kind={abstainKind} />
         </div>
       ) : null}
-      <AnswerAbstainCallout kind={abstainKind} />
+      <AnswerAbstainCallout
+        kind={abstainKind}
+        fragmentCount={fragments.length}
+      />
+      <AnswerDisambiguationMixedHint answerText={answerText} />
       {live && sources.length > 0 ? (
         <>
           <AnswerCitedText

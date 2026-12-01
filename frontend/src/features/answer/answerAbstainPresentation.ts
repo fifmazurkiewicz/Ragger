@@ -35,6 +35,30 @@ export const ANSWER_ABSTAIN_CALLOUT: Record<
     "System potrzebuje doprecyzowania — odpowiedz na pytanie poniżej (kolejna wiadomość w rozmowie lub ponowne „Odpowiedz”).",
 };
 
+/** Kontekst „Nie wiem” zależny od liczby fragmentów (G1: id 1–2 vs 5). */
+export function answerRefusalCallout(fragmentCount: number): string {
+  if (fragmentCount <= 0) {
+    return "W indeksie nie ma pasujących fragmentów — odpowiedź zatrzymano przed modelem.";
+  }
+  return "Znaleziono fragmenty źródeł, ale nie wystarczyły do jednoznacznej odpowiedzi na to pytanie.";
+}
+
+const RATE_IN_ANSWER =
+  /\d+([.,]\d+)?\s*(?:%|zł|pln)|\d+([.,]\d+)?%/i;
+
+const PRODUCT_DISAMBIGUATION =
+  /\b(o\s+)?jak\w*\s+kar\w*|\b(o\s+)?jak\w*\s+kont\w*|któr\w*\s+kar\w*|któr\w*\s+kont\w*/i;
+
+/** Wzorzec z G1 (6, 7, 10): dopytanie o produkt + stawki w tej samej turze. */
+export function isDisambiguationMixedWithRates(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed.includes("?") || !RATE_IN_ANSWER.test(trimmed)) return false;
+  return PRODUCT_DISAMBIGUATION.test(trimmed);
+}
+
+export const ANSWER_DISAMBIGUATION_MIXED_CALLOUT =
+  "Ta tura łączy dopytanie o produkt z konkretnymi stawkami. Najpierw wskaż produkt lub kartę w kolejnej wiadomości — wtedy stawki będą na właściwy wariant.";
+
 export function answerSectionTitle(kind: AnswerAbstainKind): string {
   return kind === "clarify" ? "Dopytanie" : "Odpowiedź";
 }

@@ -1,6 +1,9 @@
 import {
   ANSWER_ABSTAIN_BADGE,
   ANSWER_ABSTAIN_CALLOUT,
+  ANSWER_DISAMBIGUATION_MIXED_CALLOUT,
+  answerRefusalCallout,
+  isDisambiguationMixedWithRates,
   type AnswerAbstainKind,
 } from "./answerAbstainPresentation";
 
@@ -21,9 +24,18 @@ export function AnswerAbstainBadge({ kind }: { kind: AnswerAbstainKind }) {
   );
 }
 
-export function AnswerAbstainCallout({ kind }: { kind: AnswerAbstainKind }) {
+export function AnswerAbstainCallout({
+  kind,
+  fragmentCount = 0,
+}: {
+  kind: AnswerAbstainKind;
+  fragmentCount?: number;
+}) {
   if (kind === "none") return null;
-  const callout = ANSWER_ABSTAIN_CALLOUT[kind];
+  const callout =
+    kind === "refusal"
+      ? answerRefusalCallout(fragmentCount)
+      : ANSWER_ABSTAIN_CALLOUT[kind];
   const tone =
     kind === "clarify"
       ? "border-sky-200 bg-sky-50 text-sky-950"
@@ -34,6 +46,23 @@ export function AnswerAbstainCallout({ kind }: { kind: AnswerAbstainKind }) {
       role="status"
     >
       {callout}
+    </p>
+  );
+}
+
+export function AnswerDisambiguationMixedHint({
+  answerText,
+}: {
+  answerText: string | null | undefined;
+}) {
+  const text = answerText?.trim() ?? "";
+  if (!text || !isDisambiguationMixedWithRates(text)) return null;
+  return (
+    <p
+      className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm leading-snug text-amber-950"
+      role="status"
+    >
+      {ANSWER_DISAMBIGUATION_MIXED_CALLOUT}
     </p>
   );
 }
