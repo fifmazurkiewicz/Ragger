@@ -50,9 +50,7 @@ describe("prefetchCatalogChunkCounts", () => {
       return {
         doc_id: docId,
         trace: {
-          steps: [
-            { stage: "chunking", metrics: { chunks: 1 } },
-          ],
+          steps: [{ stage: "chunking", metrics: { chunks: 1 } }],
         },
       };
     });

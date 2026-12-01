@@ -1,6 +1,8 @@
 export const RAGGER_SESSION_COOKIE = "ragger_session";
 
-export function hasRaggerSessionCookie(cookieHeader: string | undefined): boolean {
+export function hasRaggerSessionCookie(
+  cookieHeader: string | undefined,
+): boolean {
   if (!cookieHeader?.trim()) return false;
   return cookieHeader.split(";").some((part) => {
     const trimmed = part.trim();
