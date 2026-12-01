@@ -74,7 +74,8 @@ def test_member_session_searches_with_membership_groups(env) -> None:
     principal = recorder.principals[-1]
     assert principal.kind == "user" and principal.id == user_id
     assert principal.owner_id is None  # groups only, nothing implicitly owned
-    assert principal.group_ids == ("other", "simplybot")
+    # memberships + the user's own private catalog scope (target=owner uploads)
+    assert principal.group_ids == ("other", "simplybot", f"user:{user_id}")
 
 
 def test_session_scope_is_limited_to_held_groups(env, caplog) -> None:
@@ -89,9 +90,9 @@ def test_session_scope_is_limited_to_held_groups(env, caplog) -> None:
 
 def test_user_without_memberships_sees_no_groups(env) -> None:
     client, store, recorder, *_ = env
-    _, token = session_for(store, "alice")
+    user_id, token = session_for(store, "alice")
     assert search(client, token).status_code == 200
-    assert recorder.principals[-1].group_ids == ()
+    assert recorder.principals[-1].group_ids == (f"user:{user_id}",)
     assert search(client, token, scope={"group_ids": ["simplybot"]}).status_code == 403
 
 
@@ -99,10 +100,10 @@ def test_admin_role_gets_no_extra_groups(env) -> None:
     client, store, recorder, _, simplybot, _ = env
     admin_id, token = session_for(store, "root", role="admin")
     assert search(client, token).status_code == 200
-    assert recorder.principals[-1].group_ids == ()
+    assert recorder.principals[-1].group_ids == (f"user:{admin_id}",)
     store.add_member(simplybot, admin_id)
     assert search(client, token).status_code == 200
-    assert recorder.principals[-1].group_ids == ("simplybot",)
+    assert recorder.principals[-1].group_ids == ("simplybot", f"user:{admin_id}")
 
 
 def test_membership_changes_apply_on_the_next_request(env) -> None:
@@ -168,7 +169,7 @@ def test_answer_uses_the_same_session_acl(env) -> None:
         headers=cookie(token),
     )
     assert ok.status_code == 200
-    assert recorder.principals[-1].group_ids == ("simplybot",)
+    assert recorder.principals[-1].group_ids == ("simplybot", f"user:{user_id}")
     denied = client.post(
         "/v1/answer",
         json={"query": "q", "scope": {"group_ids": ["other"]}},

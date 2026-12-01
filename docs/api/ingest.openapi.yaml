@@ -3,7 +3,7 @@ info:
   title: Ragger R0 Ingest API
   version: 1.0.0
   description: Kontrakty SH-13; brak implementacji. R0 local owner, group_ids=[],
-    bez target, wersji i dedup R5. Każdy upload tworzy nowe ID. ACL fail-closed jak
+    target na POST /v1/documents od F1 (owner | group), wersje i dedup ING-09. Każdy upload tworzy nowe ID. ACL fail-closed jak
     spec.md; niedostępne zasoby 404.
 security: []
 paths:
@@ -64,7 +64,12 @@ paths:
       description: 202 również gdy wszystkie rejected. Jeden job na przyjęty PDF;
         kolejność items jak files[]. MIME application/pdf i sygnatura PDF; błąd pliku
         nie odrzuca reszty. Uszkodzenie wykryte później daje failed. Bez limitu rozmiaru;
-        filename tylko basename.
+        filename tylko basename. Miejsce dokumentu wybiera target albo group_id (nie
+        oba; 422). Bez nich zachowanie sprzed F1 - sesja i klucz API zapisują do
+        wszystkich swoich grup, lokalne R0 do właściciela local. Dedup po nazwie i
+        hash (unchanged / nowa wersja) działa tylko w tym samym miejscu (ten sam zbiór
+        grup). 403 target_forbidden - grupa spoza członkostwa wywołującego albo
+        target=owner dla klucza API (klucz nie ma katalogu prywatnego).
       parameters:
       - name: Idempotency-Key
         in: header
@@ -93,6 +98,21 @@ paths:
                   items:
                     type: string
                     format: binary
+                target:
+                  type: string
+                  maxLength: 2000
+                  description: 'owner (alias private) - prywatny katalog wywołującego
+                    (sesja: zakres user:<user_id>; lokalne R0: owner local);
+                    group:<group_id> - jedna grupa wywołującego; albo JSON
+                    {"kind":"private"} / {"kind":"group","group_ids":["..."]}.
+                    Wpływa na group_ids dokumentu i punktów Qdrant.'
+                  examples:
+                  - owner
+                  - group:simplybot
+                group_id:
+                  type: string
+                  maxLength: 200
+                  description: Skrót dla target=group:<group_id>.
       responses:
         '202':
           description: OK

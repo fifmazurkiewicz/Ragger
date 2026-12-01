@@ -154,3 +154,56 @@ def test_session_catalog_detail_chunks_ingest_404_for_foreign(
         client.get(f"/v1/documents/{doc_a}", headers=_cookie(token_b)).status_code
         == 404
     )
+
+
+def _upload_to(client: TestClient, token: str, name: str, **form: str):
+    return client.post(
+        "/v1/documents",
+        files=[("files[]", (name, MINIMAL_PDF, "application/pdf"))],
+        data=form,
+        headers=_cookie(token),
+    )
+
+
+def test_upload_target_owner_is_private_to_the_uploader(two_bank_sessions) -> None:
+    client, store, (token_a, _, bank_a), _ = two_bank_sessions
+    users = client.app.state.user_store
+    mate = users.create_user("carol", PASSWORD, "user")
+    users.add_member(bank_a, mate.id)
+    token_mate = users.create_session(mate.id)
+
+    response = _upload_to(client, token_a, "mine.pdf", target="owner")
+    assert response.status_code == 202, response.text
+    item = response.json()["items"][0]
+    _wait_job(client, UUID(item["job_id"]), _cookie(token_a))
+    doc = store.get_document(UUID(item["doc_id"]), "local")
+    assert doc is not None and len(doc.group_ids) == 1
+    assert doc.group_ids[0].startswith("user:")
+    indexed = client.app.state.ragger.indexer.chunks.values()
+    assert {tuple(c.group_ids) for c in indexed if str(c.doc_id) == item["doc_id"]} == {
+        tuple(doc.group_ids)
+    }
+    assert (
+        client.get(
+            f"/v1/documents/{item['doc_id']}", headers=_cookie(token_a)
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(
+            f"/v1/documents/{item['doc_id']}", headers=_cookie(token_mate)
+        ).status_code
+        == 404
+    )
+
+
+def test_upload_target_group_requires_membership(two_bank_sessions) -> None:
+    client, store, (token_a, _, bank_a), (_, _, bank_b) = two_bank_sessions
+    ok = _upload_to(client, token_a, "g.pdf", group_id=bank_a)
+    assert ok.status_code == 202, ok.text
+    doc = store.get_document(UUID(ok.json()["items"][0]["doc_id"]), "local")
+    assert doc is not None and doc.group_ids == [bank_a]
+    denied = _upload_to(client, token_a, "g.pdf", target=f"group:{bank_b}")
+    assert denied.status_code == 403
+    assert denied.json()["error"] == "target_forbidden"
+    assert _upload_to(client, token_a, "g.pdf", target="nowhere").status_code == 422

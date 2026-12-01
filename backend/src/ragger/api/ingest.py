@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Header, Query, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, Query, Request, UploadFile
 from fastapi.exceptions import HTTPException, RequestValidationError
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -22,7 +22,11 @@ from ragger.api.deps import app_state
 from ragger.api.errors import ErrorBody, api_error
 from ragger.api.job_view import job_status_for_api
 from ragger.app_state import AppState
-from ragger.auth.deps import require_api_key_if_configured
+from ragger.auth.deps import (
+    PERSONAL_GROUP_PREFIX,
+    personal_group,
+    require_api_key_if_configured,
+)
 from ragger.auth.keys import Principal
 from ragger.contracts.chunks import Chunk
 from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
@@ -363,24 +367,105 @@ def get_document_ingest(
     )
 
 
+def _parse_target(raw: str) -> tuple[Literal["owner", "group"], list[str]]:
+    """`owner` | `group:<id>` | JSON `{"kind": "private"|"owner"}` /
+    `{"kind": "group", "group_ids": [...]}` (docs/ingest-api.md)."""
+    text = raw.strip()
+    if text in ("owner", "private"):
+        return "owner", []
+    if text.startswith("group:"):
+        gid = text.removeprefix("group:").strip()
+        if gid:
+            return "group", [gid]
+    elif text.startswith("{"):
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+        if isinstance(data, dict):
+            kind = data.get("kind")
+            if kind in ("owner", "private") and set(data) == {"kind"}:
+                return "owner", []
+            groups = data.get("group_ids")
+            if (
+                kind == "group"
+                and set(data) == {"kind", "group_ids"}
+                and isinstance(groups, list)
+                and groups
+                and all(isinstance(g, str) and g.strip() for g in groups)
+            ):
+                return "group", [g.strip() for g in groups]
+    raise api_error(
+        422,
+        "validation_error",
+        "target must be owner, group:<id> or a target JSON object",
+    )
+
+
+def _upload_groups(
+    principal: Principal, target: str | None, group_id: str | None
+) -> list[str]:
+    """ACL group_ids for new documents of this upload (stored and sent to Qdrant).
+
+    No target keeps the pre-target behaviour: every membership group of the caller
+    (local R0: none, owner `local`)."""
+    if target is not None and group_id is not None:
+        raise api_error(422, "validation_error", "send either target or group_id")
+    if group_id is not None:
+        target = f"group:{group_id}"
+    if target is None:
+        if principal.kind == "local":
+            return []
+        return sorted(
+            g for g in principal.group_ids if not g.startswith(PERSONAL_GROUP_PREFIX)
+        )
+    kind, groups = _parse_target(target)
+    if kind == "owner":
+        if principal.kind == "api_key":
+            raise api_error(
+                403, "target_forbidden", "an API key has no private catalog"
+            )
+        return [] if principal.kind == "local" else [personal_group(principal.id)]
+    if principal.kind != "local":
+        foreign = [
+            g
+            for g in groups
+            if g not in principal.group_ids or g.startswith(PERSONAL_GROUP_PREFIX)
+        ]
+        if foreign:
+            raise api_error(
+                403, "target_forbidden", "caller is not a member of the target group"
+            )
+    return sorted(set(groups))
+
+
 @router.post("/documents", status_code=202, response_model=UploadResponse)
 async def upload_documents(
     principal: IngestWritePrincipal,
     request: Request,
     state: Annotated[AppState, Depends(app_state)],
     files: Annotated[list[UploadFile] | None, File(alias="files[]")] = None,
+    target: Annotated[str | None, Form(max_length=2000)] = None,
+    group_id: Annotated[str | None, Form(max_length=200)] = None,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> UploadResponse | Response:
     if not files:
         raise api_error(422, "validation_error", "files[] is required")
+    groups = _upload_groups(principal, target, group_id)
     if idempotency_key is None:
-        return await _process_upload(state, files, principal=principal)
+        return await _process_upload(state, files, groups=groups)
     if not _IDEMPOTENCY_KEY.fullmatch(idempotency_key):
         raise api_error(
             422, "validation_error", "Idempotency-Key must be 1-255 printable ASCII"
         )
     owner_key = f"{principal.kind}:{principal.id}"
     fingerprint = await _fingerprint(files)
+    if target is not None or group_id is not None:
+        # Same files to another place is a different request; untargeted keys keep
+        # their pre-target fingerprint.
+        fingerprint = hashlib.sha256(
+            f"{fingerprint}|{json.dumps(groups)}".encode()
+        ).hexdigest()
     lock = request.app.state.__dict__.setdefault("idempotency_lock", asyncio.Lock())
     async with lock:  # two concurrent requests with one key must not both ingest
         stored = state.store.get_idempotent(owner_key, idempotency_key)
@@ -397,7 +482,7 @@ async def upload_documents(
                 media_type="application/json",
                 headers={"Idempotency-Replayed": "true"},
             )
-        result = await _process_upload(state, files, principal=principal)
+        result = await _process_upload(state, files, groups=groups)
         state.store.save_idempotent(
             owner_key, idempotency_key, fingerprint, result.model_dump_json()
         )
@@ -418,7 +503,7 @@ async def _fingerprint(files: list[UploadFile]) -> str:
 
 
 async def _process_upload(
-    state: AppState, files: list[UploadFile], *, principal: Principal | None = None
+    state: AppState, files: list[UploadFile], *, groups: list[str]
 ) -> UploadResponse:
     batch_id = uuid4()
     items: list[QueuedItem | RejectedItem | UnchangedItem] = []
@@ -441,11 +526,15 @@ async def _process_upload(
             )
             continue
         content_hash = sha256_bytes(body)
-        existing = state.store.unchanged_document(LOCAL_OWNER, filename, content_hash)
+        existing = state.store.unchanged_document(
+            LOCAL_OWNER, filename, content_hash, groups
+        )
         if existing is not None:
             items.append(UnchangedItem(filename=filename, doc_id=existing))
             continue
-        same_name = state.store.active_document_by_filename(LOCAL_OWNER, filename)
+        same_name = state.store.active_document_by_filename(
+            LOCAL_OWNER, filename, groups
+        )
         if same_name is not None:
             try:
                 result = await _enqueue_document_version(
@@ -503,13 +592,8 @@ async def _process_upload(
                 content_hash=content_hash,
                 storage_key=storage_key_for(doc_id),
                 created_at=utc_now(),
+                group_ids=groups,
             )
-            if (
-                principal is not None
-                and principal.kind in ("api_key", "user")
-                and principal.group_ids
-            ):
-                state.store.set_document_groups(doc_id, sorted(principal.group_ids))
             await state.worker.enqueue(job_id)
         except Exception:
             LOGGER.exception("Failed to queue %s", filename)
