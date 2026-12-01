@@ -63,6 +63,7 @@ def test_login_sets_httponly_session_cookie_and_me_works(env) -> None:
             "id": body["user"]["id"],
             "login": "alice",
             "role": "user",
+            "groups": [],
         }
 
     run(app, scenario)

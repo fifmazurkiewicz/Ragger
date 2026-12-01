@@ -34,10 +34,18 @@ class ChangePasswordBody(BaseModel):
     new_password: str = Field(min_length=MIN_PASSWORD_LEN, max_length=MAX_PASSWORD_LEN)
 
 
+class GroupBrief(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    group_id: str
+    name: str
+
+
 class UserOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     id: str
     login: str
     role: str
+    groups: list[GroupBrief] = Field(default_factory=list)
 
 
 class LoginOut(BaseModel):
@@ -45,8 +53,22 @@ class LoginOut(BaseModel):
     user: UserOut
 
 
-def _out(user: User) -> UserOut:
-    return UserOut(id=user.id, login=user.login, role=user.role)
+def _api_keys(request: Request):
+    return getattr(request.app.state, "api_keys", None)
+
+
+def _out(user: User, request: Request) -> UserOut:
+    groups: list[GroupBrief] = []
+    store = user_store(request)
+    service = _api_keys(request)
+    if store is not None and service is not None:
+        by_id = {g: n for g, n, _ in service.list_group_rows()}
+        if user.role == "admin":
+            ids = sorted(by_id)
+        else:
+            ids = store.user_group_ids(user.id)
+        groups = [GroupBrief(group_id=g, name=by_id.get(g, g)) for g in ids]
+    return UserOut(id=user.id, login=user.login, role=user.role, groups=groups)
 
 
 def _limiter(request: Request) -> FailureLimiter:
@@ -86,7 +108,7 @@ def login(body: LoginBody, request: Request, response: Response) -> LoginOut:
         samesite="lax",
         path="/",
     )
-    return LoginOut(user=_out(user))
+    return LoginOut(user=_out(user, request))
 
 
 @router.post("/logout")
@@ -104,8 +126,11 @@ def logout(
 
 
 @router.get("/me")
-def me(current: Annotated[SessionUser, Depends(require_user_session)]) -> UserOut:
-    return _out(current.user)
+def me(
+    request: Request,
+    current: Annotated[SessionUser, Depends(require_user_session)],
+) -> UserOut:
+    return _out(current.user, request)
 
 
 @router.post("/change-password")

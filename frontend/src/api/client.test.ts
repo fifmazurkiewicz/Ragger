@@ -129,6 +129,26 @@ describe("uploadDocuments", () => {
     expect(data.items).toHaveLength(2);
   });
 
+  it("sends multipart target when provided (ingest-api R5)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo, init?: RequestInit) => {
+        const body = init?.body;
+        expect(body).toBeInstanceOf(FormData);
+        const form = body as FormData;
+        expect(form.get("target")).toBe(
+          '{"kind":"group","group_ids":["pko-bp"]}',
+        );
+        return new Response(JSON.stringify({ batch_id: "b1", items: [] }), {
+          status: 202,
+        });
+      }),
+    );
+    await uploadDocuments([new File(["x"], "a.pdf")], {
+      target: '{"kind":"group","group_ids":["pko-bp"]}',
+    });
+  });
+
   it("sends Idempotency-Key when provided (API-03 prep)", async () => {
     vi.stubGlobal(
       "fetch",

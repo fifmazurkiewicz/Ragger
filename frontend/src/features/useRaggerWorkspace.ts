@@ -36,6 +36,8 @@ import type { CatalogView } from "./documents/DocumentCatalogFeature";
 import { TERMINAL_JOB } from "./ingest/ingestLabels";
 import type { UploadRow } from "./ingest/types";
 import { newUploadIdempotencyKey } from "./ingest/uploadIdempotencyKey";
+import type { UploadTarget } from "./ingest/uploadTarget";
+import { privateUploadTarget, serializeUploadTarget } from "./ingest/uploadTarget";
 import { DIAGNOSTIC_PREF_KEY, readDiagnosticPref } from "./search/searchLabels";
 import {
   readSearchFeedback,
@@ -85,6 +87,9 @@ export function useRaggerWorkspace() {
   const [uploadBatchId, setUploadBatchId] = useState<string | null>(null);
   const [uploadIdempotencyReplayed, setUploadIdempotencyReplayed] =
     useState(false);
+  const [uploadTarget, setUploadTarget] = useState<UploadTarget>(
+    privateUploadTarget(),
+  );
   const [catalogItems, setCatalogItems] = useState<DocumentSummary[]>([]);
   const [catalogChunkCounts, setCatalogChunkCounts] = useState<
     Record<string, number | null | undefined>
@@ -773,6 +778,7 @@ export function useRaggerWorkspace() {
         const response = await uploadDocuments(Array.from(fileList), {
           signal: controller.signal,
           idempotencyKey: newUploadIdempotencyKey(),
+          target: serializeUploadTarget(uploadTarget),
         });
         setUploadBatchId(response.batch_id);
         setUploadIdempotencyReplayed(response.idempotencyReplayed);
@@ -819,7 +825,7 @@ export function useRaggerWorkspace() {
         uploadAbortRef.current = null;
       }
     },
-    [activeNav, attachJobWatch, refreshCatalog],
+    [activeNav, attachJobWatch, refreshCatalog, uploadTarget],
   );
 
   const onCancelIngestJob = useCallback(async (jobId: string) => {
@@ -1064,6 +1070,8 @@ export function useRaggerWorkspace() {
     uploadRows,
     uploadBatchId,
     uploadIdempotencyReplayed,
+    uploadTarget,
+    setUploadTarget,
     catalogView,
     catalogChunkCounts,
     setCatalogView: setCatalogViewAndLoad,

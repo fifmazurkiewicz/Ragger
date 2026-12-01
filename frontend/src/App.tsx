@@ -12,6 +12,7 @@ import {
 } from "./features/documents/documentChunkAggregates";
 import { useMemo } from "react";
 import { IngestFeature } from "./features/ingest/IngestFeature";
+import { useUploadGroupOptions } from "./features/ingest/useUploadGroupOptions";
 import { ChatAnswerFeature } from "./features/chat/ChatAnswerFeature";
 import { SearchFeature } from "./features/search/SearchFeature";
 import { useRaggerWorkspace } from "./features/useRaggerWorkspace";
@@ -21,6 +22,14 @@ import { QualityPage } from "./features/quality/QualityPage";
 export default function App() {
   const ws = useRaggerWorkspace();
   const auth = useAuthSession();
+  const uploadGroups = useUploadGroupOptions(auth);
+  const catalogGroupNames = useMemo(
+    () =>
+      Object.fromEntries(
+        uploadGroups.groups.map((g) => [g.group_id, g.name]),
+      ),
+    [uploadGroups.groups],
+  );
   const chunkAggregate = useMemo(
     () => aggregateDocumentChunks(ws.chunks),
     [ws.chunks],
@@ -36,7 +45,7 @@ export default function App() {
               Dokumenty · katalog, upload i chunki
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Katalog API, upload SSE, kosz — bez grup admina (R0).
+              Katalog API, upload z wyborem miejsca (mój katalog / grupa), kosz.
             </p>
           </header>
           <div className="grid gap-6">
@@ -61,6 +70,7 @@ export default function App() {
                 void ws.replaceCatalogDocument(docId, file)
               }
               catalogChunkCounts={ws.catalogChunkCounts}
+              catalogGroupNames={catalogGroupNames}
             />
             <IngestFeature
               uploadBusy={ws.uploadBusy}
@@ -73,6 +83,10 @@ export default function App() {
               onSelectDocument={ws.selectDocument}
               onCancelJob={(jobId) => void ws.onCancelIngestJob(jobId)}
               cancelBusyJobId={ws.cancelBusyJobId}
+              uploadTarget={ws.uploadTarget}
+              onUploadTargetChange={ws.setUploadTarget}
+              uploadGroupOptions={uploadGroups.groups}
+              uploadGroupsLoading={uploadGroups.loading}
             />
             <DocumentIngestTracePanel
               ingest={ws.documentIngest}

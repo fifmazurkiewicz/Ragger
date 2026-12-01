@@ -131,6 +131,8 @@ export type UploadDocumentsOptions = {
   signal?: AbortSignal;
   /** API-03 (R5): backend zwróci ten sam wynik przy powtórzeniu; R0 ignoruje nagłówek. */
   idempotencyKey?: string;
+  /** R5: JSON w polu multipart `target` (`docs/ingest-api.md`); R0 może ignorować. */
+  target?: string;
 };
 
 export type UploadDocumentsResult = DocumentUploadResponse & {
@@ -144,6 +146,10 @@ export async function uploadDocuments(
   const form = new FormData();
   for (const file of files) {
     form.append("files[]", file);
+  }
+  const target = options?.target?.trim();
+  if (target) {
+    form.append("target", target);
   }
   const headers: HeadersInit = {};
   const key = options?.idempotencyKey?.trim();
