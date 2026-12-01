@@ -49,8 +49,17 @@ describe("prefetchCatalogChunkCounts", () => {
       inFlight -= 1;
       return {
         doc_id: docId,
+        job_id: "j",
+        status: "completed",
         trace: {
-          steps: [{ stage: "chunking", metrics: { chunks: 1 } }],
+          steps: [
+            {
+              stage: "chunking",
+              duration_ms: 1,
+              metrics: { chunks: 1 },
+              warnings: [],
+            },
+          ],
         },
       };
     });

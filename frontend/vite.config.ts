@@ -26,10 +26,15 @@ export default defineConfig({
         target: backend,
         configure: (proxy) => {
           proxy.on("proxyReq", (proxyReq, req) => {
+            const authorization = proxyReq.getHeader("authorization");
+            const authorizationHeader =
+              authorization === undefined || typeof authorization === "number"
+                ? undefined
+                : authorization;
             if (
               shouldAttachDevApiKeyBearer({
                 apiKey,
-                authorizationHeader: proxyReq.getHeader("authorization"),
+                authorizationHeader,
                 cookieHeader: req.headers.cookie,
               })
             ) {
