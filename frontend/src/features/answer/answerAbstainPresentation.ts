@@ -43,8 +43,7 @@ export function answerRefusalCallout(fragmentCount: number): string {
   return "Znaleziono fragmenty źródeł, ale nie wystarczyły do jednoznacznej odpowiedzi na to pytanie.";
 }
 
-const RATE_IN_ANSWER =
-  /\d+([.,]\d+)?\s*(?:%|zł|pln)|\d+([.,]\d+)?%/i;
+const RATE_IN_ANSWER = /\d+([.,]\d+)?\s*(?:%|zł|pln)|\d+([.,]\d+)?%/i;
 
 const PRODUCT_DISAMBIGUATION =
   /\b(o\s+)?jak\w*\s+kar\w*|\b(o\s+)?jak\w*\s+kont\w*|któr\w*\s+kar\w*|któr\w*\s+kont\w*/i;
