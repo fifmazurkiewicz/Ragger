@@ -45,6 +45,10 @@ IngestWritePrincipal = Annotated[
     Principal, Depends(require_api_key_if_configured("write"))
 ]
 
+IngestStatus = Literal[
+    "queued", "parsing", "chunking", "indexing", "completed", "failed"
+]
+
 HEARTBEAT_SECONDS = 15.0
 _IDEMPOTENCY_KEY = re.compile(r"[\x21-\x7e]{1,255}")
 
@@ -147,9 +151,21 @@ def list_documents(
     _principal: IngestReadPrincipal,
     state: Annotated[AppState, Depends(app_state)],
     include_deleted: Annotated[bool, Query()] = False,
+    status: Annotated[IngestStatus | None, Query()] = None,
+    q: Annotated[str | None, Query(max_length=200)] = None,
 ) -> DocumentListResponse:
+    needle = q.strip().casefold() if q else ""
     docs = state.store.list_documents(LOCAL_OWNER, include_deleted=include_deleted)
-    return DocumentListResponse(items=[_document_summary(state, doc) for doc in docs])
+    if needle:
+        docs = [
+            d
+            for d in docs
+            if needle in d.filename.casefold() or needle in d.title.casefold()
+        ]
+    items = [_document_summary(state, doc) for doc in docs]
+    if status is not None:
+        items = [i for i in items if i.ingest_status == status]
+    return DocumentListResponse(items=items)
 
 
 @router.get("/documents/{doc_id}")
