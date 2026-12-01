@@ -16,6 +16,8 @@ const base = {
   query: "",
   onQueryChange: () => {},
   onAnswer: () => {},
+  answerStreamTokens: false,
+  onAnswerStreamTokensChange: () => {},
   answerBusy: false,
   answerError: null,
   answerPhase: "idle" as const,

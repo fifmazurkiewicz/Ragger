@@ -21,6 +21,7 @@ export type SearchRequest = {
 /** API-09: `/v1/answer` — `conversation_id` zamiast `history`. */
 export type AnswerRequest = SearchRequest & {
   conversation_id?: string | null;
+  stream_tokens?: boolean;
 };
 
 export type ConversationSummary = {
