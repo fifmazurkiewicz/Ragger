@@ -12,6 +12,7 @@ from test_api_keys import PEPPER
 from test_ingest_api import MINIMAL_PDF
 
 from ragger.auth.keys import ApiKeyService
+from ragger.db.store import utc_now
 from ragger.db.users import UserStore
 from ragger.index.memory import MemoryChunkIndexer
 from ragger.ingest.docling import IngestPdfResult
@@ -91,6 +92,53 @@ def two_bank_sessions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
         yield client, state.store, (token_a, doc_a, bank_a), (token_b, doc_b, bank_b)
     store.close()
     service.close()
+
+
+def test_catalog_targets_isolate_personal_and_group_documents(
+    two_bank_sessions,
+) -> None:
+    client, store, (token, shared, group), (other_token, foreign_group, _) = (
+        two_bank_sessions
+    )
+    users = client.app.state.user_store
+    user = users.user_for_session(token)
+    other_user = users.user_for_session(other_token)
+    assert user is not None and other_user is not None
+    users.add_member(group, other_user.id)
+
+    def private_document(name: str, owner: str, session: str) -> str:
+        headers = _cookie(session)
+        upload = client.post(
+            "/v1/documents",
+            files=[("files[]", (name, MINIMAL_PDF, "application/pdf"))],
+            headers=headers,
+        )
+        assert upload.status_code == 202
+        item = upload.json()["items"][0]
+        _wait_job(client, UUID(item["job_id"]), headers)
+        assert store.set_document_groups(UUID(item["doc_id"]), [f"user:{owner}"])
+        return item["doc_id"]
+
+    mine = private_document("notes.pdf", user.id, token)
+    theirs = private_document("other-notes.pdf", other_user.id, other_token)
+
+    def listed(session: str, **params: str) -> set[str]:
+        response = client.get("/v1/documents", params=params, headers=_cookie(session))
+        assert response.status_code == 200
+        return {item["document"]["doc_id"] for item in response.json()["items"]}
+
+    assert listed(token, target="my") == {mine}
+    assert listed(other_token, target="my") == {theirs}
+    assert listed(token, target="group") == {shared}
+    assert listed(other_token, target="group") == {shared, foreign_group}
+    assert listed(token) == {mine, shared}
+
+    assert store.soft_delete_document(UUID(mine), "local", deleted_at=utc_now())
+    assert listed(token, target="my") == set()
+    assert listed(
+        token, target="my", include_deleted="true", q="NOTES", status="completed"
+    ) == {mine}
+    assert listed(other_token, target="my", include_deleted="true") == {theirs}
 
 
 def test_session_upload_persists_membership_group_ids(two_bank_sessions) -> None:

@@ -24,6 +24,17 @@ _STATUS = {
 }
 
 
+PERSONAL_GROUP_PREFIX = "user:"
+
+
+def personal_group(user_id: str) -> str:
+    """ACL scope of a user's private catalog (POST /v1/documents target=owner).
+
+    Group ids are UUIDs or [a-z0-9-] slugs, so the colon prefix cannot collide with a
+    real group; only that user's session principal carries it."""
+    return f"{PERSONAL_GROUP_PREFIX}{user_id}"
+
+
 def session_principal(request: Request) -> Principal | None:
     """AUTH-05: ACL principal of a logged-in user, groups from their memberships.
 

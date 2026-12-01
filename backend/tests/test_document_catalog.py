@@ -148,3 +148,21 @@ def test_catalog_filters_combine_with_trash(client):
         params={"q": "gamma", "status": "completed", "include_deleted": "true"},
     )
     assert [i["document"]["doc_id"] for i in trash.json()["items"]] == [doc_id]
+
+
+def test_local_catalog_targets_distinguish_private_and_group(client):
+    test_client, state = client
+    mine = _upload_and_wait(test_client, "personal.pdf")
+    shared = _upload_and_wait(test_client, "group.pdf")
+    assert state.store.set_document_groups(UUID(shared), ["bank-a"])
+    for target, expected in (("my", mine), ("group", shared)):
+        response = test_client.get("/v1/documents", params={"target": target})
+        assert response.status_code == 200
+        assert [i["document"]["doc_id"] for i in response.json()["items"]] == [expected]
+
+
+def test_catalog_rejects_unknown_target(client):
+    test_client, _ = client
+    response = test_client.get("/v1/documents", params={"target": "unknown"})
+    assert response.status_code == 422
+    assert response.json()["error"] == "validation_error"

@@ -10,8 +10,22 @@ paths:
   /v1/documents:
     get:
       operationId: listDocuments
-      description: Katalog lokalnego właściciela; bez domyślnie pozycji w koszu.
+      description: Katalog dokumentów dostępnych dla wywołującego. Domyślnie zwraca
+        wszystkie aktywne dokumenty w jego zakresie ACL. Filtry można łączyć.
+        Przy włączonym uwierzytelnianiu wymaga sesji użytkownika lub klucza Bearer
+        z uprawnieniem read. Tryb lokalny działa bez uwierzytelnienia.
+      security:
+      - ApiKeyBearer: []
+      - UserSession: []
+      - {}
       parameters:
+      - name: target
+        in: query
+        description: Prywatny katalog wywołującego (my) lub widoczne dokumenty grupowe
+          (group). Klucz API ma pusty katalog prywatny.
+        schema:
+          type: string
+          enum: [my, group]
       - name: include_deleted
         in: query
         schema:
@@ -59,6 +73,12 @@ paths:
                           - string
                           - 'null'
                           format: uuid
+        '422':
+          description: Nieprawidłowa wartość filtra.
+          content:
+            application/json:
+              schema:
+                $ref: search.openapi.yaml#/components/schemas/Error
     post:
       operationId: uploadDocuments
       description: 202 również gdy wszystkie rejected. Jeden job na przyjęty PDF;
@@ -596,3 +616,12 @@ paths:
         '404': *id002
         '409': *id002
         '422': *id002
+components:
+  securitySchemes:
+    ApiKeyBearer:
+      type: http
+      scheme: bearer
+    UserSession:
+      type: apiKey
+      in: cookie
+      name: ragger_session
