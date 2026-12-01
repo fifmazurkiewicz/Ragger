@@ -6,6 +6,7 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { mockApiPlugin } from "./vite/mockApiPlugin";
+import { shouldAttachDevApiKeyBearer } from "./vite/proxyBearer";
 
 const backend = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 const qdrant = process.env.QDRANT_URL ?? "http://127.0.0.1:6333";
@@ -24,8 +25,19 @@ export default defineConfig({
       "/v1": {
         target: backend,
         configure: (proxy) => {
-          proxy.on("proxyReq", (proxyReq) => {
-            if (apiKey && !proxyReq.getHeader("authorization")) {
+          proxy.on("proxyReq", (proxyReq, req) => {
+            const authorization = proxyReq.getHeader("authorization");
+            const authorizationHeader =
+              authorization === undefined || typeof authorization === "number"
+                ? undefined
+                : authorization;
+            if (
+              shouldAttachDevApiKeyBearer({
+                apiKey,
+                authorizationHeader,
+                cookieHeader: req.headers.cookie,
+              })
+            ) {
               proxyReq.setHeader("authorization", `Bearer ${apiKey}`);
             }
           });
