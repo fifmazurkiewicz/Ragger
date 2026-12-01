@@ -23,8 +23,8 @@ P_YES_THRESHOLD = 0.75
 MAX_CANDIDATES = 30
 # OpenRouter Decisions API allows at most 16 questions per request.
 DECISIONS_MAX_QUESTIONS = 16
-# Single batched call can exceed 900 ms on real chunk text; parallel batches need ~1 s.
-DREX_BUDGET_MS = 1200.0
+# OpenRouter Decisions on up to 30 chunks often needs >1 s; owner budget = 5 s.
+DREX_BUDGET_MS = 5000.0
 
 _NOUL_CRITERIA = {
     "true": "Fragment zawiera treść potrzebną do odpowiedzi na pytanie.",
