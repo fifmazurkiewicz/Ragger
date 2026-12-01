@@ -6,6 +6,7 @@ import {
   formatCatalogDate,
   catalogRowKey,
 } from "./catalogLabels";
+import { documentPlacementLabel } from "./documentPlacementLabel";
 
 export type CatalogView = "active" | "trash";
 
@@ -24,6 +25,7 @@ export function DocumentCatalogFeature({
   onPurge,
   onReplace,
   catalogChunkCounts,
+  catalogGroupNames,
 }: {
   view: CatalogView;
   onViewChange: (view: CatalogView) => void;
@@ -33,6 +35,7 @@ export function DocumentCatalogFeature({
   activeDocId: string | null;
   busyDocId: string | null;
   catalogChunkCounts: Record<string, number | null | undefined>;
+  catalogGroupNames?: Record<string, string>;
   onRefresh: () => void;
   onSelect: (docId: string) => void;
   onTrash: (docId: string, title: string) => void;
@@ -62,7 +65,8 @@ export function DocumentCatalogFeature({
           </h2>
           <p className="mt-1 text-sm text-slate-600">
             <code className="text-xs">GET /v1/documents</code>
-            {tabTrash ? " (include_deleted)" : ""} · lokalny owner (R0).
+            {tabTrash ? " (include_deleted)" : ""} · widoczny zakres sesji /
+            ACL.
             {tabTrash ? (
               <>
                 {" "}
@@ -159,6 +163,9 @@ export function DocumentCatalogFeature({
                   Tytuł
                 </th>
                 <th scope="col" className="py-2 pr-4 font-medium">
+                  Miejsce
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
                   Wersja
                 </th>
                 <th scope="col" className="py-2 pr-4 font-medium">
@@ -192,6 +199,9 @@ export function DocumentCatalogFeature({
                     <td className="py-3 pr-4">
                       <p className="font-medium text-slate-900">{doc.title}</p>
                       <p className="text-xs text-slate-500">{doc.filename}</p>
+                    </td>
+                    <td className="py-3 pr-4 text-slate-700">
+                      {documentPlacementLabel(doc, catalogGroupNames)}
                     </td>
                     <td className="py-3 pr-4 tabular-nums text-slate-700">
                       {row.version ?? "—"}

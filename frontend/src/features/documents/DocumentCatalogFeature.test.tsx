@@ -54,6 +54,41 @@ describe("DocumentCatalogFeature", () => {
     vi.restoreAllMocks();
   });
 
+  it("shows placement column for private and group documents", () => {
+    const items: DocumentSummary[] = [
+      sample[0],
+      {
+        ...sample[0],
+        document: {
+          ...sample[0].document,
+          doc_id: "doc-2",
+          group_ids: ["g-hr"],
+        },
+      },
+    ];
+    render(
+      <DocumentCatalogFeature
+        view="active"
+        onViewChange={() => {}}
+        items={items}
+        loading={false}
+        error={null}
+        activeDocId={null}
+        busyDocId={null}
+        onRefresh={() => {}}
+        onSelect={() => {}}
+        onTrash={() => {}}
+        onRestore={() => {}}
+        onPurge={() => {}}
+        onReplace={() => {}}
+        catalogChunkCounts={{}}
+        catalogGroupNames={{ "g-hr": "HR" }}
+      />,
+    );
+    expect(screen.getByText("Mój katalog")).toBeTruthy();
+    expect(screen.getByText("Grupa: HR")).toBeTruthy();
+  });
+
   it("shows chunk count for completed documents", () => {
     render(
       <DocumentCatalogFeature

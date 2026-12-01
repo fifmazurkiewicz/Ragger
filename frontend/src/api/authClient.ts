@@ -7,11 +7,17 @@ import {
 import type { ApiError } from "./types";
 
 /** Kontrakt AUTH-02: sesja w cookie (`ragger_session`), konta użytkowników. */
+export type AuthGroupBrief = {
+  group_id: string;
+  name: string;
+};
+
 export type AuthUser = {
   login: string;
   user_id?: string;
   role?: string;
   display_name?: string;
+  groups?: AuthGroupBrief[];
 };
 
 export type AuthErrorContext = "login" | "me" | "logout" | "change_password";
@@ -61,11 +67,26 @@ function toAuthUser(data: unknown): AuthUser {
     throw new Error("Nieprawidłowa odpowiedź /v1/auth: brak loginu.");
   }
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+  const groupsRaw = raw.groups;
+  const groups: AuthGroupBrief[] | undefined = Array.isArray(groupsRaw)
+    ? groupsRaw
+        .map((item) => {
+          if (!item || typeof item !== "object") return null;
+          const row = item as Record<string, unknown>;
+          const group_id = str(row.group_id);
+          const name = str(row.name);
+          if (!group_id || !name) return null;
+          return { group_id, name };
+        })
+        .filter((g): g is AuthGroupBrief => g !== null)
+    : undefined;
+
   return {
     login,
     user_id: str(raw.user_id) ?? str(raw.id),
     role: str(raw.role),
     display_name: str(raw.display_name),
+    groups,
   };
 }
 

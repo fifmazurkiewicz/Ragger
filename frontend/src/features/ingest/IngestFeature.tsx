@@ -1,5 +1,7 @@
 import { IngestStatusPanel } from "./IngestStatusPanel";
 import { PdfUploadDropzone } from "./PdfUploadDropzone";
+import { UploadTargetPicker } from "./UploadTargetPicker";
+import type { UploadGroupOption, UploadTarget } from "./uploadTarget";
 import type { UploadRow } from "./types";
 
 export function IngestFeature({
@@ -13,6 +15,10 @@ export function IngestFeature({
   onSelectDocument,
   onCancelJob,
   cancelBusyJobId,
+  uploadTarget,
+  onUploadTargetChange,
+  uploadGroupOptions,
+  uploadGroupsLoading,
 }: {
   uploadBusy: boolean;
   uploadError: string | null;
@@ -24,6 +30,10 @@ export function IngestFeature({
   onSelectDocument: (docId: string) => void;
   onCancelJob: (jobId: string) => void;
   cancelBusyJobId: string | null;
+  uploadTarget: UploadTarget;
+  onUploadTargetChange: (target: UploadTarget) => void;
+  uploadGroupOptions: UploadGroupOption[];
+  uploadGroupsLoading: boolean;
 }) {
   const allRejected =
     uploadRows.length > 0 && uploadRows.every((r) => r.kind === "rejected");
@@ -42,8 +52,16 @@ export function IngestFeature({
         <code className="text-xs">GET /v1/jobs/&#123;id&#125;/events</code>{" "}
         (SSE). Paczka ma <code className="text-xs">batch_id</code>; klient
         wysyła <code className="text-xs">Idempotency-Key</code> (R5, R0
-        ignoruje).
+        ignoruje). Pole <code className="text-xs">target</code> w multipart
+        (R5).
       </p>
+      <UploadTargetPicker
+        value={uploadTarget}
+        onChange={onUploadTargetChange}
+        groups={uploadGroupOptions}
+        groupsLoading={uploadGroupsLoading}
+        disabled={uploadBusy}
+      />
       <PdfUploadDropzone
         disabled={uploadBusy}
         onFiles={(files) => onUpload(files)}

@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IngestFeature } from "./IngestFeature";
+import { ingestFeatureTestExtras } from "./ingestFeatureTestProps";
 
 afterEach(() => cleanup());
 
@@ -18,6 +19,7 @@ describe("IngestFeature · batch_id (API-03)", () => {
         onSelectDocument={vi.fn()}
         onCancelJob={vi.fn()}
         cancelBusyJobId={null}
+        {...ingestFeatureTestExtras}
       />,
     );
     expect(screen.getByText("bat_01TEST")).toBeTruthy();
@@ -36,6 +38,7 @@ describe("IngestFeature · batch_id (API-03)", () => {
         onSelectDocument={vi.fn()}
         onCancelJob={vi.fn()}
         cancelBusyJobId={null}
+        {...ingestFeatureTestExtras}
       />,
     );
     expect(screen.getByText(/Idempotency-Replayed/)).toBeTruthy();

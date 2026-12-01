@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { IngestFeature } from "./IngestFeature";
+import { ingestFeatureTestExtras } from "./ingestFeatureTestProps";
 
 afterEach(() => cleanup());
 
@@ -20,6 +21,7 @@ function renderFeature(onSelectDocument = vi.fn()) {
       onSelectDocument={onSelectDocument}
       onCancelJob={vi.fn()}
       cancelBusyJobId={null}
+      {...ingestFeatureTestExtras}
     />,
   );
   return onSelectDocument;
