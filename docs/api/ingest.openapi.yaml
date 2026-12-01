@@ -88,8 +88,9 @@ paths:
         oba; 422). Bez nich zachowanie sprzed F1 - sesja i klucz API zapisują do
         wszystkich swoich grup, lokalne R0 do właściciela local. Dedup po nazwie i
         hash (unchanged / nowa wersja) działa tylko w tym samym miejscu (ten sam zbiór
-        grup). 403 target_forbidden - grupa spoza członkostwa wywołującego albo
-        target=owner dla klucza API (klucz nie ma katalogu prywatnego).
+        grup). 403 target_forbidden - grupa spoza członkostwa wywołującego (plus log
+        bezpieczeństwa forbidden_group) albo target=owner dla klucza API (klucz nie ma
+        katalogu prywatnego). Reguła ACL - docs/acl.md.
       parameters:
       - name: Idempotency-Key
         in: header

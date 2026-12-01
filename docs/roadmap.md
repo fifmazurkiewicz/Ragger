@@ -118,6 +118,8 @@ H3b (2026-12-01): scalone #161 (ACL sesji w `/v1/search` i `/v1/answer`) i #170 
 
 H4 (2026-12-01): **ING-09** poza wycinkiem #171 — `GET /v1/documents` i `GET /v1/documents/{doc_id}` z `version` i `version_history`; dedup `POST` po nazwie (ta sama nazwa → ta sama `doc_id`, nowy job wersji); UI katalogu: kolumna wersji, akcja „Zastąp nową wersją” (`PUT`); testy `test_ingest_post_dedup.py`, Vitest katalogu i klienta PUT. Poza zakresem: `target`/`external_id`, przywrócenie z kosza przez POST, lista historii w UI-08.
 
+F2 (2026-12-01): **jedna reguła ACL** — kanoniczny `docs/acl.md` + moduł `ragger/auth/acl.py` (sesja: katalog prywatny + grupy członkostw; klucz API: tylko grupy klucza). Ta sama odmowa dla sesji i klucza: cudza grupa → 403 (`forbidden_group` w search/answer, `target_forbidden` przy uploadzie) + jeden log `forbidden_group`; cudzy dokument → 404. Domknięta luka: `DELETE`/purge/restore dokumentu i `/v1/jobs/{id}` (status, SSE, cancel) nie sprawdzały ACL. Statusy zadań bez zmian (AUTH-07 nadal czeka na MCP).
+
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
 | A | `/v1/search` (JSON + SSE) + smoke 1 case golden | Done | PR #19, `docs/faza-a-smoke.md` |

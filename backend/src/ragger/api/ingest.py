@@ -22,11 +22,14 @@ from ragger.api.deps import app_state
 from ragger.api.errors import ErrorBody, api_error
 from ragger.api.job_view import job_status_for_api
 from ragger.app_state import AppState
-from ragger.auth.deps import (
+from ragger.auth.acl import (
     PERSONAL_GROUP_PREFIX,
+    document_visible,
+    foreign_groups,
+    log_forbidden_group,
     personal_group,
-    require_api_key_if_configured,
 )
+from ragger.auth.deps import require_api_key_if_configured
 from ragger.auth.keys import Principal
 from ragger.contracts.chunks import Chunk
 from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
@@ -196,15 +199,13 @@ def _basename(name: str) -> str:
 def _document_visible(
     principal: Principal, doc: Document, target: CatalogTarget | None = None
 ) -> bool:
-    if any(group.startswith(PERSONAL_GROUP_PREFIX) for group in doc.group_ids):
-        return (
-            target != "group"
-            and principal.kind == "user"
-            and doc.group_ids == [personal_group(principal.id)]
-        )
-    placement = "group" if doc.group_ids else "my"
-    return (target is None or target == placement) and principal.can_access(
-        doc.owner_id, doc.group_ids
+    """Catalog `target` filter on top of the ACL rule (ragger.auth.acl)."""
+    private = not doc.group_ids or any(
+        group.startswith(PERSONAL_GROUP_PREFIX) for group in doc.group_ids
+    )
+    placement = "my" if private else "group"
+    return (target is None or target == placement) and document_visible(
+        principal, doc.owner_id, doc.group_ids
     )
 
 
@@ -215,6 +216,15 @@ def _get_visible_document(
     if doc is None or not _document_visible(principal, doc):
         raise api_error(404, "not_found", "document not found")
     return doc
+
+
+def _get_visible_job(state: AppState, principal: Principal, job_id: UUID) -> JobStatus:
+    """A job is visible exactly when its document is (404 otherwise, docs/acl.md)."""
+    job = state.store.get_job(job_id)
+    doc = state.store.get_document(job.doc_id, LOCAL_OWNER) if job else None
+    if job is None or doc is None or not _document_visible(principal, doc):
+        raise api_error(404, "not_found", "job not found")
+    return job
 
 
 def _sse_frame(event: str, payload: BaseModel | ErrorBody) -> str:
@@ -453,12 +463,13 @@ def _upload_groups(
             )
         return [] if principal.kind == "local" else [personal_group(principal.id)]
     if principal.kind != "local":
-        foreign = [
-            g
-            for g in groups
-            if g not in principal.group_ids or g.startswith(PERSONAL_GROUP_PREFIX)
-        ]
+        # A private catalog is targeted with `owner`, never as a group.
+        shared = (
+            g for g in principal.group_ids if not g.startswith(PERSONAL_GROUP_PREFIX)
+        )
+        foreign = foreign_groups(shared, groups)
         if foreign:
+            log_forbidden_group(principal.kind, principal.id, foreign[0], uuid4().hex)
             raise api_error(
                 403, "target_forbidden", "caller is not a member of the target group"
             )
@@ -647,25 +658,21 @@ async def _process_upload(
 
 @router.get("/jobs/{job_id}")
 def get_job(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     job_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> JobStatus:
-    job = state.store.get_job(job_id)
-    if job is None:
-        raise api_error(404, "not_found", "job not found")
+    job = _get_visible_job(state, principal, job_id)
     return job_status_for_api(state, job)
 
 
 @router.post("/jobs/{job_id}/cancel")
 async def cancel_job(
-    _principal: IngestWritePrincipal,
+    principal: IngestWritePrincipal,
     job_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> JobStatus:
-    job = state.store.get_job(job_id)
-    if job is None:
-        raise api_error(404, "not_found", "job not found")
+    job = _get_visible_job(state, principal, job_id)
     if job.status in ("completed", "failed"):
         raise api_error(409, "job_not_cancellable", "job already finished")
     updated = state.store.request_job_cancel(job_id)
@@ -678,12 +685,11 @@ async def cancel_job(
 
 @router.get("/jobs/{job_id}/events")
 async def job_events(
-    _principal: IngestReadPrincipal,
+    principal: IngestReadPrincipal,
     job_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> StreamingResponse:
-    if state.store.get_job(job_id) is None:
-        raise api_error(404, "not_found", "job not found")
+    _get_visible_job(state, principal, job_id)
 
     async def event_stream() -> AsyncIterator[str]:
         queue = await state.hub.subscribe(job_id)
@@ -735,11 +741,12 @@ async def job_events(
     },
 )
 async def delete_document(
-    _principal: IngestWritePrincipal,
+    principal: IngestWritePrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
     purge: Annotated[bool, Query()] = False,
 ) -> TrashDocumentResponse | Response:
+    _get_visible_document(state, principal, doc_id)
     if purge:
         try:
             await purge_document(state, doc_id)
@@ -761,10 +768,11 @@ async def delete_document(
 
 @router.post("/documents/{doc_id}/restore")
 async def restore_trashed_document(
-    _principal: IngestWritePrincipal,
+    principal: IngestWritePrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> JSONResponse:
+    _get_visible_document(state, principal, doc_id)
     try:
         await restore_document(state, doc_id)
     except LookupError:

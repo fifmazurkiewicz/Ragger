@@ -8,6 +8,7 @@ from typing import Annotated
 from fastapi import HTTPException, Request, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from ragger.auth.acl import session_groups
 from ragger.auth.keys import ApiKeyService, AuthError, Principal, Scope
 from ragger.db.store import LOCAL_OWNER
 from ragger.db.users import UserStore
@@ -22,17 +23,6 @@ _STATUS = {
     "insufficient_scope": 403,
     "rate_limited": 429,
 }
-
-
-PERSONAL_GROUP_PREFIX = "user:"
-
-
-def personal_group(user_id: str) -> str:
-    """ACL scope of a user's private catalog (POST /v1/documents target=owner).
-
-    Group ids are UUIDs or [a-z0-9-] slugs, so the colon prefix cannot collide with a
-    real group; only that user's session principal carries it."""
-    return f"{PERSONAL_GROUP_PREFIX}{user_id}"
 
 
 def session_principal(request: Request) -> Principal | None:
@@ -52,7 +42,7 @@ def session_principal(request: Request) -> Principal | None:
         kind="user",
         id=user.id,
         owner_id=None,
-        group_ids=frozenset(store.user_group_ids(user.id)) | {personal_group(user.id)},
+        group_ids=session_groups(user.id, store.user_group_ids(user.id)),
         scopes=frozenset({"read", "write"}),
     )
 
