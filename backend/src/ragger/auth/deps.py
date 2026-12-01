@@ -42,7 +42,7 @@ def session_principal(request: Request) -> Principal | None:
         id=user.id,
         owner_id=None,
         group_ids=frozenset(store.user_group_ids(user.id)),
-        scopes=frozenset({"read"}),
+        scopes=frozenset({"read", "write"}),
     )
 
 
@@ -92,6 +92,18 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
                 owner_id=LOCAL_OWNER,
                 group_ids=frozenset(),
             )
+        if credentials is None:
+            session = session_principal(request)
+            if session is not None:
+                if scope not in session.scopes:
+                    raise HTTPException(
+                        status_code=403,
+                        detail={
+                            "error": "insufficient_scope",
+                            "detail": "insufficient_scope",
+                        },
+                    )
+                return session
         key = credentials.credentials if credentials is not None else ""
         try:
             client = request.client.host if request.client else "unknown"
