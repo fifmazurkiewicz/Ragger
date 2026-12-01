@@ -4,6 +4,7 @@ import { ChatAnswerFeature } from "./ChatAnswerFeature";
 import type { AnswerPayload } from "../../api/types";
 
 const base = {
+  auth: { status: "anonymous" as const, user: null },
   conversations: [],
   conversationsLoading: false,
   conversationsError: null,
