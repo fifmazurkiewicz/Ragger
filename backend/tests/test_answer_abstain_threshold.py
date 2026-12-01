@@ -1,4 +1,5 @@
-"""API-08: weak evidence skips the answer LLM (opt-in, Cohere scores only)."""
+"""API-08: weak evidence skips the answer LLM (opt-in, Cohere scores only).
+F4: an answer citing only weak evidence is replaced with "Nie wiem."."""
 
 import pytest
 from test_answer_llm import fragments
@@ -6,7 +7,7 @@ from test_search_api import frames
 from test_search_auth import authenticated  # noqa: F401  (fixture)
 
 from ragger.answer_api import _below_abstain_threshold
-from ragger.answer_llm import AnswerComplete, AnswerPayload
+from ragger.answer_llm import AnswerComplete, AnswerPayload, AnswerSource
 from ragger.config import Settings
 from ragger.contracts.search import Fragment
 
@@ -113,3 +114,99 @@ def test_strong_evidence_or_no_threshold_calls_the_llm(authenticated, minimum, s
     events, generator = run(authenticated, minimum, score)
     assert generator.calls == 1
     assert events[1][1]["text"] == "Odpowiedź [1]"
+
+
+# F4: the pre-LLM gate passes on the best fragment, but the answer must also rest on
+# at least one cited fragment at or above the threshold.
+STRONG, WEAK = 0.8, 0.2
+
+
+class CitingGenerator:
+    """Synthetic model output that cites the given fragment numbers."""
+
+    def __init__(self, cited):
+        self.cited = cited
+
+    def _payload(self, fragments):
+        refs = " ".join(f"[{n}]" for n in self.cited)
+        return AnswerPayload(
+            text=f"Opłata wynosi 5 zł {refs}",
+            abstain=False,
+            sources=[
+                AnswerSource(
+                    citation=n,
+                    chunk_id=fragments[n - 1].chunk_id,
+                    doc_id=fragments[n - 1].doc_id,
+                    title=fragments[n - 1].title,
+                    page=fragments[n - 1].page,
+                )
+                for n in self.cited
+            ],
+            timings_ms={"llm_ms": 1.0},
+        )
+
+    async def generate(self, query, fragments):
+        return self._payload(fragments)
+
+    async def generate_stream(self, query, fragments):
+        yield AnswerComplete(self._payload(fragments))
+
+
+def run_cited(authenticated, cited, minimum=0.5, *, stream_tokens=False):  # noqa: F811
+    from test_drex import candidate
+
+    from ragger.search import Retrieval
+
+    client, _, key, _ = authenticated
+    hits = [candidate("alice").point, candidate("alice").point]
+
+    class TwoScores:
+        _api_key = "synthetic-key"
+
+        async def score(self, query, candidates):
+            return [(0, STRONG), (1, WEAK)][: len(candidates)]
+
+    class Pipeline:
+        reranker = TwoScores()
+
+        async def retrieve(self, *args):
+            return Retrieval(hits, [], [])
+
+    client.app.state.search = Pipeline()
+    client.app.state.answer_generator = CitingGenerator(cited)
+    client.app.state.query_router = None
+    client.app.state.ragger.settings = client.app.state.ragger.settings.model_copy(
+        update={"answer_min_rerank_score": minimum}
+    )
+    response = client.post(
+        "/v1/answer",
+        headers={"Authorization": f"Bearer {key.key}"},
+        json={"query": "Ile kosztuje przelew?", "stream_tokens": stream_tokens},
+    )
+    assert response.status_code == 200
+    events = frames(response.text)
+    results = events[0][1]["results"]
+    scores = [r["stages"]["rerank"]["score"] for r in results]
+    assert scores == [STRONG, WEAK]  # [1] strong, [2] weak: the setup under test
+    return dict(events)["answer"]
+
+
+@pytest.mark.parametrize("stream_tokens", [False, True])
+def test_answer_citing_only_weak_evidence_is_nie_wiem(authenticated, stream_tokens):  # noqa: F811
+    answer = run_cited(authenticated, [2], stream_tokens=stream_tokens)
+    assert answer["abstain"] is True
+    assert answer["text"] == "Nie wiem."
+    assert answer["sources"] == []
+    assert "5 zł" not in answer["text"]
+
+
+@pytest.mark.parametrize("cited", [[1], [1, 2]])
+def test_answer_resting_on_strong_evidence_is_kept(authenticated, cited):  # noqa: F811
+    answer = run_cited(authenticated, cited)
+    assert answer["abstain"] is False
+    assert [s["citation"] for s in answer["sources"]] == cited
+
+
+def test_weak_citation_is_kept_when_threshold_is_off(authenticated):  # noqa: F811
+    answer = run_cited(authenticated, [2], minimum=None)
+    assert answer["abstain"] is False and answer["sources"][0]["citation"] == 2
