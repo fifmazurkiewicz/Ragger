@@ -40,6 +40,18 @@ def test_blik_in_evidence_allows_answer():
     assert missing_grounding_terms("ile kosztuje przelew blik?", [chunk]) == frozenset()
 
 
+def test_sorbet_typo_grounds_on_sorbnet_chunk():
+    chunk = fragments()[0].model_copy(
+        update={
+            "text": "Przelew SEPA: 9,90 PLN. Przelew SORBNET 2: 45,00 PLN.",
+            "title": "Taryfa — przelewy",
+        }
+    )
+    query = "ile kosztuje przelew sepa z sorbet 2?"
+    assert missing_grounding_terms(query, [chunk]) == frozenset()
+    assert not grounding_requires_abstention(query, [chunk])
+
+
 class Generator:
     def __init__(self):
         self.calls = 0
