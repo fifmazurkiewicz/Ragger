@@ -62,7 +62,12 @@ def test_hostile_fragment_text_stays_in_user_data_channel():
     }
     excerpt = context["document_excerpts_untrusted"][0]
     assert excerpt["excerpt_untrusted"] == HOSTILE
-    assert set(excerpt) <= {"id", "excerpt_untrusted", "parent_section_untrusted"}
+    assert set(excerpt) <= {
+        "id",
+        "document_title_untrusted",
+        "excerpt_untrusted",
+        "parent_section_untrusted",
+    }
 
 
 @pytest.mark.parametrize(

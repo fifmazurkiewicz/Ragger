@@ -1000,7 +1000,9 @@ export function useRaggerWorkspace() {
           },
           onAnswer: (payload) => {
             setAnswerPayload(payload);
-            setAnswerStreamText((prev) => prev || payload.text);
+            // The `answer` frame is authoritative: tokens are only a preview and may
+            // carry text the server removed (e.g. rates in a clarifying question).
+            setAnswerStreamText(payload.text);
             if (payload.timings_ms) {
               setAnswerTimingsMs((prev) => ({
                 ...prev,

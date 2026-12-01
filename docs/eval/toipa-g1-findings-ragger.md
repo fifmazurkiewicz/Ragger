@@ -51,3 +51,40 @@ Scalone [#210](https://github.com/fifmazurkiewicz/Ragger/pull/210)–[#212](http
 kontekstowe „Nie wiem” (0 vs N fragmentów), ostrzeżenie clarify+stawki (6/7/10),
 wzorzec końcówki „Nie wiem” przy fragmentach (2), podpis pustego panelu fragmentów (5).
 Nie zastępuje toru backend `feat/g2-toipa-fixes`.
+
+## G2 — wynik po poprawkach answer/abstain/prompt
+
+Gałąź `feat/g2-toipa-fixes`, bez ontologii i bez reindeksu. Zmiany:
+
+- **Tytuł dokumentu w kontekście LLM** (`document_title_untrusted`) — tytuły PKO BP to slugi z nazwą
+  produktu (np. `02-dzial-i-pko-konto-za-zero`), więc model przypisuje kwotę z chunka bez nazwy konta
+  (P1, id 1, 2). Prompt `answer`/`answer_voice` mówi, jak używać tytułu.
+- **Dopytanie = samo pytanie** — serwer (`clarification_only`) usuwa z abstain zdania z kwotami i `[n]`,
+  zostawia pytanie; bez pytania wolnego od kwot → „Nie wiem.” (P2, id 4, 6, 7, 10). Prompt: albo odpowiedź,
+  albo pytanie; ogólne pytania („dlaczego pobrano opłatę?”, „ile kosztuje konto?”) → dopytanie, nie odmowa.
+- **„Nie wiem.” z `abstain:false`** to zwykła odmowa, nie `answer_invalid` (id 1 w skrypcie G1).
+
+**Przebieg kontrolny (2026-12-01, 3 powtórzenia po ostatecznej wersji promptu; kierunek stały poza id 5):** fragmenty z żywego
+`POST /v1/search` (grupa `simplybot`, ten sam korpus), generacja poprawionym `answer_llm` + promptem
+w kontenerze `ragger-local-backend` (bez bramki API-08 i bez przebudowy stacku).
+
+| id | oczekiwany | G1 | G2 | notatka |
+|---|---|---|---|---|
+| 1 | answer | błąd | ok | 0 zł z cytatem `adebaa01` (`02-dzial-i-pko-konto-za-zero`). |
+| 2 | answer | błąd | ok | 0 zł za wypłatę w EOG, cytat z dokumentu Konta za Zero. |
+| 3 | answer | częściowo* | błąd | 0 fragmentów z retrievalu → „Nie wiem.” przed LLM; poza zakresem G2 (retrieval/indeks). |
+| 4 | clarify | ok | ok | Samo pytanie o konto i rodzaj przelewu, bez kwot. |
+| 5 | abstain | błąd* | częściowo | 3/4 przebiegów: dopytanie o rodzaj lokaty (bieżąca vs wycofana), bez liczb; 1/4: 2% z cytatem (stawka jest w TOiPA) — do decyzji, czy `abstain` to właściwe oczekiwanie. |
+| 6 | clarify | częściowo | ok | „O jaką kartę chodzi?” bez stawek. |
+| 7 | answer | częściowo | częściowo | Czyste dopytanie o kartę (stawka zależy od karty); oczekiwano odpowiedzi. |
+| 8 | answer | ok | ok | 4,99 zł z cytatami. |
+| 9 | clarify | ok | ok | Dopytanie o rodzaj opłaty (po poprawce promptu; wcześniejsza wersja G2 dawała „Nie wiem.”). |
+| 10 | clarify | częściowo | ok | Dopytanie o konto bez taryf. |
+
+\* G1 w macierzy `.md` oceniało wcześniejszą listę pytań 1..5; skrypt G1 dla obecnej listy: id 3 = 0 fragmentów,
+id 5 = stawki lokat wycofanych z oferty.
+
+**Wynik G2:** 7 ok, 2 częściowo, 1 błąd / 10 (G1: 3 / 4 / 3). Pozostaje: id 3 (retrieval bez trafień —
+reindeks/rewrite poza G2), id 7 (polityka: przy różnych stawkach kart pytać czy podawać wszystkie z cytatami —
+decyzja właściciela), id 5 (j.w.). Podgląd `token` przy `stream_tokens` może na chwilę pokazać usunięte kwoty;
+UI zastępuje go tekstem z ramki `answer` (G2-REV-01, kontrakt F4-REV-02: `answer` rozstrzyga).
