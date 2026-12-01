@@ -96,7 +96,7 @@ it("ChangePasswordPanel validates match, submits and reports errors", async () =
     target: { value: "old" },
   });
   fireEvent.change(screen.getByLabelText("Nowe hasło"), {
-    target: { value: "new-pass" },
+    target: { value: "new-password-12" },
   });
   fireEvent.change(screen.getByLabelText("Powtórz nowe hasło"), {
     target: { value: "other" },
@@ -105,13 +105,13 @@ it("ChangePasswordPanel validates match, submits and reports errors", async () =
   expect((btn as HTMLButtonElement).disabled).toBe(true);
 
   fireEvent.change(screen.getByLabelText("Powtórz nowe hasło"), {
-    target: { value: "new-pass" },
+    target: { value: "new-password-12" },
   });
   fireEvent.click(btn);
   expect((await screen.findByRole("alert")).textContent).toMatch(
     /nieprawidłowe/,
   );
-  expect(onChange).toHaveBeenCalledWith("old", "new-pass");
+  expect(onChange).toHaveBeenCalledWith("old", "new-password-12");
 
   fireEvent.click(btn);
   await waitFor(() =>
@@ -120,4 +120,60 @@ it("ChangePasswordPanel validates match, submits and reports errors", async () =
   expect((screen.getByLabelText("Nowe hasło") as HTMLInputElement).value).toBe(
     "",
   );
+});
+
+function fillChangePassword(next: string, confirm = next) {
+  fireEvent.change(screen.getByLabelText("Aktualne hasło"), {
+    target: { value: "old" },
+  });
+  fireEvent.change(screen.getByLabelText("Nowe hasło"), {
+    target: { value: next },
+  });
+  fireEvent.change(screen.getByLabelText("Powtórz nowe hasło"), {
+    target: { value: confirm },
+  });
+}
+
+it("ChangePasswordPanel blocks passwords shorter than 12 characters without a request", () => {
+  const onChange = vi.fn<(c: string, n: string) => Promise<void>>();
+  render(<ChangePasswordPanel onChangePassword={onChange} />);
+  const btn = screen.getByRole("button", { name: "Zmień hasło" });
+
+  fillChangePassword("a".repeat(11));
+  expect(screen.getByText(/co najmniej 12 znaków/)).toBeTruthy();
+  expect((btn as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.submit(btn.closest("form")!);
+  expect(onChange).not.toHaveBeenCalled();
+
+  fillChangePassword("a".repeat(12));
+  expect(screen.queryByText(/co najmniej 12 znaków/)).toBeNull();
+  expect((btn as HTMLButtonElement).disabled).toBe(false);
+});
+
+it("ChangePasswordPanel blocks passwords longer than 256 characters", () => {
+  const onChange = vi.fn<(c: string, n: string) => Promise<void>>();
+  render(<ChangePasswordPanel onChangePassword={onChange} />);
+  const btn = screen.getByRole("button", { name: "Zmień hasło" });
+
+  fillChangePassword("a".repeat(257));
+  expect(screen.getByText(/najwyżej 256 znaków/)).toBeTruthy();
+  expect((btn as HTMLButtonElement).disabled).toBe(true);
+
+  fillChangePassword("a".repeat(256));
+  expect(screen.queryByText(/najwyżej 256 znaków/)).toBeNull();
+  expect((btn as HTMLButtonElement).disabled).toBe(false);
+});
+
+it("ChangePasswordPanel counts characters like the backend (code points, not UTF-16 units)", () => {
+  const onChange = vi.fn<(c: string, n: string) => Promise<void>>();
+  render(<ChangePasswordPanel onChangePassword={onChange} />);
+  const btn = screen.getByRole("button", { name: "Zmień hasło" });
+
+  // 6 emoji = 12 UTF-16 units, ale tylko 6 znaków.
+  fillChangePassword("😀".repeat(6));
+  expect(screen.getByText(/co najmniej 12 znaków/)).toBeTruthy();
+  expect((btn as HTMLButtonElement).disabled).toBe(true);
+
+  fillChangePassword("😀".repeat(12));
+  expect((btn as HTMLButtonElement).disabled).toBe(false);
 });

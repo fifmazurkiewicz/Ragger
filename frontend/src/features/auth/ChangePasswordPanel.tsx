@@ -1,5 +1,9 @@
 import { useId, useState } from "react";
 
+/** Zakres długości hasła wymagany przez backend (AUTH-02/03), liczony w znakach. */
+const PASSWORD_MIN_LENGTH = 12;
+const PASSWORD_MAX_LENGTH = 256;
+
 export function ChangePasswordPanel({
   onChangePassword,
 }: {
@@ -18,8 +22,18 @@ export function ChangePasswordPanel({
 
   const mismatch = confirm.length > 0 && next !== confirm;
   const same = next.length > 0 && next === current;
+  // Backend liczy znaki (code points), nie jednostki UTF-16.
+  const nextLength = [...next].length;
+  const tooShort = nextLength > 0 && nextLength < PASSWORD_MIN_LENGTH;
+  const tooLong = nextLength > PASSWORD_MAX_LENGTH;
   const canSubmit =
-    !busy && !!current && !!next && next === confirm && next !== current;
+    !busy &&
+    !!current &&
+    !!next &&
+    !tooShort &&
+    !tooLong &&
+    next === confirm &&
+    next !== current;
 
   async function submit() {
     setBusy(true);
@@ -99,6 +113,16 @@ export function ChangePasswordPanel({
             onChange={(e) => setConfirm(e.target.value)}
           />
         </div>
+        {tooShort ? (
+          <p className="text-sm text-amber-800" role="status">
+            Nowe hasło musi mieć co najmniej {PASSWORD_MIN_LENGTH} znaków.
+          </p>
+        ) : null}
+        {tooLong ? (
+          <p className="text-sm text-amber-800" role="status">
+            Nowe hasło może mieć najwyżej {PASSWORD_MAX_LENGTH} znaków.
+          </p>
+        ) : null}
         {mismatch ? (
           <p className="text-sm text-amber-800" role="status">
             Nowe hasła nie są identyczne.
