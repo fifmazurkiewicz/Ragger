@@ -128,6 +128,48 @@ def evidence_text(fragments: list[Fragment]) -> str:
     return " ".join(parts)
 
 
+def _evidence_tokens(raw: str) -> frozenset[str]:
+    return frozenset(normalize_term(m.group(0)) for m in _WORD.finditer(raw))
+
+
+def _levenshtein_at_most_one(a: str, b: str) -> bool:
+    if a == b:
+        return True
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 1:
+        return False
+    # Ensure a is the longer or equal string for the one-edit scan.
+    if la < lb:
+        a, b = b, a
+        la, lb = lb, la
+    i = j = edits = 0
+    while i < la and j < lb:
+        if a[i] == b[j]:
+            i += 1
+            j += 1
+        elif edits:
+            return False
+        elif la == lb:
+            edits = 1
+            i += 1
+            j += 1
+        elif la > lb:
+            edits = 1
+            i += 1
+        else:
+            edits = 1
+            j += 1
+    return True
+
+
+def _term_grounded(term: str, haystack: str, evidence_tokens: frozenset[str]) -> bool:
+    if term in haystack:
+        return True
+    if len(term) < 4:
+        return False
+    return any(_levenshtein_at_most_one(term, tok) for tok in evidence_tokens)
+
+
 def missing_grounding_terms(query: str, fragments: list[Fragment]) -> frozenset[str]:
     """Terms required by the query but absent from all top fragments."""
     if not fragments:
@@ -135,8 +177,12 @@ def missing_grounding_terms(query: str, fragments: list[Fragment]) -> frozenset[
     required = salient_query_terms(query)
     if not required:
         return frozenset()
-    haystack = normalize_term(evidence_text(fragments))
-    return frozenset(t for t in required if t not in haystack)
+    raw = evidence_text(fragments)
+    haystack = normalize_term(raw)
+    tokens = _evidence_tokens(raw)
+    return frozenset(
+        t for t in required if not _term_grounded(t, haystack, tokens)
+    )
 
 
 def grounding_requires_abstention(query: str, fragments: list[Fragment]) -> bool:
