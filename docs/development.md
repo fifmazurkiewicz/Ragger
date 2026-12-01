@@ -61,7 +61,10 @@ Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credent
 Ustaw raz w `.env` klucz w formacie `rgr_<16hex>.<secret>` oraz `RAGGER_API_KEY_PEPPER` (≥32 znaki).
 Przy starcie backendu (gdy pieprz jest ustawiony) ten sam klucz jest upsertowany dla aplikacji
 `local` (grupa `local`, scope `read`+`write`) — **bez rotacji** przy każdym restarcie.
-Drugi start z tym samym `.env` to no-op. Dokumenty ACL: `ragger-admin corpus grant --group local`.
+Drugi start z tym samym `.env` to no-op.
+Opcjonalne `RAGGER_API_KEY_GROUPS=simplybot` (slugi po przecinku) dopisuje kluczowi dodatkowe grupy przy starcie
+(addytywnie, bez rotacji i bez usuwania członkostw) — tak klucz z `.env` obsłuży `scope.group_ids=["simplybot"]`.
+Compose przekazuje `RAGGER_API_KEY_PEPPER`, `RAGGER_API_KEY` i `RAGGER_API_KEY_GROUPS` do backendu. Dokumenty ACL: `ragger-admin corpus grant --group local`.
 CLI `ragger-admin seed simplybot` nadal działa, ale happy path lokalny = tylko env.
 Optional `ANSWER_MIN_RERANK_SCORE` (API-08, 0..1): when set and the best Cohere score of all returned fragments is below it, `/v1/answer` replies "Nie wiem." without calling the answer LLM (fragments are still shown). Unset = off; it never applies when rerank was skipped (RRF scores are not comparable). The value must be calibrated on the golden `must_abstain` cases by the owner's benchmark run; leave it unset until then.
 Drex Max `noul` (IDX-05, rerank po RRF) uses the same `OPENROUTER_API_KEY`; model `nace-ai/drex-max` and threshold P(yes) = 0.75 are code constants, not env variables. Without the key or on a Drex error search degrades to RRF order and reports `drex_skipped` (no automatic retries of paid calls).
