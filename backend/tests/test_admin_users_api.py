@@ -169,3 +169,79 @@ def test_users_api_unavailable_without_store() -> None:
         assert (await client.get("/v1/admin/users")).status_code == 503
 
     run(app, scenario)
+
+
+@pytest.fixture()
+def group_env(env, tmp_path: Path):
+    from ragger.auth.keys import ApiKeyService
+
+    app, store = env
+    service = ApiKeyService(
+        tmp_path / "users.sqlite", "test-pepper-0123456789abcdef0123456789abcdef"
+    )
+    gid = service.create_group("Zespół A")
+    alice = next(u.id for u in store.list_users() if u.login == "alice")
+    yield app, store, gid, alice
+    service.close()
+
+
+def test_only_admin_session_may_manage_members(group_env) -> None:
+    app, _, gid, alice = group_env
+    url = f"/v1/admin/groups/{gid}/members"
+
+    async def scenario(client: httpx.AsyncClient) -> None:
+        assert (await client.get(url)).status_code == 401
+        assert (await client.put(f"{url}/{alice}")).status_code == 401
+        await login(client, "alice")
+        assert (await client.get(url)).status_code == 403
+        assert (await client.put(f"{url}/{alice}")).status_code == 403
+        assert (await client.delete(f"{url}/{alice}")).status_code == 403
+
+    run(app, scenario)
+
+
+def test_admin_assigns_lists_and_removes_members(group_env) -> None:
+    app, store, gid, alice = group_env
+    url = f"/v1/admin/groups/{gid}/members"
+
+    async def scenario(client: httpx.AsyncClient) -> None:
+        await login(client, "root")
+        assert (await client.get(url)).json() == {"items": []}
+        assert (await client.put(f"{url}/{alice}")).status_code == 204
+        assert (await client.put(f"{url}/{alice}")).status_code == 204  # idempotent
+        items = (await client.get(url)).json()["items"]
+        assert [(u["login"], u["role"]) for u in items] == [("alice", "user")]
+        assert set(items[0]) == {"id", "login", "role"}
+        assert store.user_group_ids(alice) == [gid]
+        assert (await client.delete(f"{url}/{alice}")).status_code == 204
+        assert (await client.delete(f"{url}/{alice}")).status_code == 204  # idempotent
+        assert (await client.get(url)).json() == {"items": []}
+
+    run(app, scenario)
+
+
+def test_members_unknown_group_and_user_are_404(group_env) -> None:
+    app, _, gid, alice = group_env
+
+    async def scenario(client: httpx.AsyncClient) -> None:
+        await login(client, "root")
+        for call in (
+            client.get("/v1/admin/groups/nope/members"),
+            client.put(f"/v1/admin/groups/nope/members/{alice}"),
+            client.delete(f"/v1/admin/groups/nope/members/{alice}"),
+        ):
+            response = await call
+            assert response.status_code == 404
+            assert response.json()["error"] == "unknown_group"
+        ghost = await client.put(f"/v1/admin/groups/{gid}/members/ghost")
+        assert ghost.status_code == 404 and ghost.json()["error"] == "unknown_user"
+
+    run(app, scenario)
+
+
+def test_membership_is_dropped_with_the_user(group_env) -> None:
+    _, store, gid, alice = group_env
+    store.add_member(gid, alice)
+    store._conn.execute("DELETE FROM users WHERE id = ?", (alice,))
+    store._conn.commit()
+    assert [u.id for u in store.list_members(gid)] == []

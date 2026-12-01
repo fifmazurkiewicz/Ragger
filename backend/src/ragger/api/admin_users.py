@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from ragger.api.errors import api_error
@@ -17,6 +17,8 @@ from ragger.db.users import (
     MAX_PASSWORD_LEN,
     MIN_PASSWORD_LEN,
     LoginTaken,
+    UnknownGroup,
+    UnknownUser,
     User,
     UserStore,
 )
@@ -93,3 +95,41 @@ def reset_password(
     if not found:
         raise api_error(404, "unknown_user")
     return {"status": "ok"}
+
+
+members_router = APIRouter(
+    prefix="/v1/admin/groups",
+    tags=["admin"],
+    dependencies=[Depends(require_admin_session)],
+)
+
+
+@members_router.get("/{group_id}/members")
+def list_group_members(group_id: str, request: Request) -> AdminUserList:
+    try:
+        members = _store(request).list_members(group_id)
+    except UnknownGroup:
+        raise api_error(404, "unknown_group") from None
+    return AdminUserList(items=[_out(u) for u in members])
+
+
+@members_router.put("/{group_id}/members/{user_id}", status_code=204)
+def add_group_member(group_id: str, user_id: str, request: Request) -> Response:
+    """Idempotent: adding an existing member is also 204."""
+    try:
+        _store(request).add_member(group_id, user_id)
+    except UnknownGroup:
+        raise api_error(404, "unknown_group") from None
+    except UnknownUser:
+        raise api_error(404, "unknown_user") from None
+    return Response(status_code=204)
+
+
+@members_router.delete("/{group_id}/members/{user_id}", status_code=204)
+def remove_group_member(group_id: str, user_id: str, request: Request) -> Response:
+    """Idempotent: removing a non-member is also 204."""
+    try:
+        _store(request).remove_member(group_id, user_id)
+    except UnknownGroup:
+        raise api_error(404, "unknown_group") from None
+    return Response(status_code=204)
