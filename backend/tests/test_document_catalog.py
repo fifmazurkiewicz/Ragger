@@ -93,3 +93,58 @@ def test_get_document_metadata(client):
     assert detail.json()["document"]["filename"] == "b.pdf"
     assert detail.json()["ingest_status"] in ("queued", "completed")
     assert test_client.get(f"/v1/documents/{uuid4()}").status_code == 404
+
+
+def _upload_and_wait(test_client: TestClient, name: str) -> str:
+    upload = test_client.post(
+        "/v1/documents",
+        files=[("files[]", (name, MINIMAL_PDF, "application/pdf"))],
+    )
+    item = upload.json()["items"][0]
+    _wait_job(test_client, UUID(item["job_id"]))
+    return item["doc_id"]
+
+
+def test_catalog_q_filters_by_filename_case_insensitive(client):
+    test_client, _ = client
+    alpha = _upload_and_wait(test_client, "Alpha-Regulamin.pdf")
+    _upload_and_wait(test_client, "beta.pdf")
+
+    hit = test_client.get("/v1/documents", params={"q": "regul"})
+    assert hit.status_code == 200
+    assert [i["document"]["doc_id"] for i in hit.json()["items"]] == [alpha]
+
+    miss = test_client.get("/v1/documents", params={"q": "nie-ma"})
+    assert miss.json()["items"] == []
+
+
+def test_catalog_status_filters_by_ingest_status(client):
+    test_client, _ = client
+    _upload_and_wait(test_client, "a.pdf")
+    _upload_and_wait(test_client, "b.pdf")
+
+    done = test_client.get("/v1/documents", params={"status": "completed"})
+    assert len(done.json()["items"]) == 2
+    failed = test_client.get("/v1/documents", params={"status": "failed"})
+    assert failed.json()["items"] == []
+
+
+def test_catalog_rejects_unknown_status(client):
+    test_client, _ = client
+    response = test_client.get("/v1/documents", params={"status": "bogus"})
+    assert response.status_code == 422
+    assert response.json()["error"] == "validation_error"
+
+
+def test_catalog_filters_combine_with_trash(client):
+    test_client, _ = client
+    doc_id = _upload_and_wait(test_client, "gamma.pdf")
+    test_client.delete(f"/v1/documents/{doc_id}")
+
+    active = test_client.get("/v1/documents", params={"q": "gamma"})
+    assert active.json()["items"] == []
+    trash = test_client.get(
+        "/v1/documents",
+        params={"q": "gamma", "status": "completed", "include_deleted": "true"},
+    )
+    assert [i["document"]["doc_id"] for i in trash.json()["items"]] == [doc_id]
