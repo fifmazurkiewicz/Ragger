@@ -47,7 +47,7 @@ Bez reindeksu PKOBP w G2, chyba że decyzja właściciela — macierz G1 zakład
 
 ## G2 — ścieżka UX Answer (Done)
 
-Scalone [#210](https://github.com/fifmazurkiewicz/Ragger/pull/210), [#211](https://github.com/fifmazurkiewicz/Ragger/pull/211) (Prettier):
+Scalone [#210](https://github.com/fifmazurkiewicz/Ragger/pull/210)–[#212](https://github.com/fifmazurkiewicz/Ragger/pull/212) (w tym Prettier #211):
 kontekstowe „Nie wiem” (0 vs N fragmentów), ostrzeżenie clarify+stawki (6/7/10),
 wzorzec końcówki „Nie wiem” przy fragmentach (2), podpis pustego panelu fragmentów (5).
 Nie zastępuje toru backend `feat/g2-toipa-fixes`.

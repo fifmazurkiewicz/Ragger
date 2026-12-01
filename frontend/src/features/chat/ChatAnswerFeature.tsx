@@ -26,6 +26,7 @@ import {
 import {
   answerAbstainKind,
   answerArticleSurfaceClass,
+  answerFragmentsEmptyHint,
 } from "../answer/answerAbstainPresentation";
 
 function formatUpdatedAt(iso: string): string {
@@ -243,6 +244,15 @@ export function ChatAnswerFeature({
       hasOperatorTimings ||
       fragments.length > 0 ||
       Boolean(traceId && (answer || answerStreamText)));
+  const liveAbstainKind = answerAbstainKind(
+    answer?.abstain ?? false,
+    streamingText ?? answer?.text,
+  );
+  const fragmentsEmptyHint = answerFragmentsEmptyHint(
+    liveAbstainKind,
+    fragments.length,
+    !answerBusy && liveAbstainKind === "refusal",
+  );
 
   return (
     <section aria-labelledby="chat-heading" className="space-y-4">
@@ -509,9 +519,10 @@ export function ChatAnswerFeature({
             citationAnchors={fragments.length > 0}
             highlightedCitation={activeCitation}
             emptyHint={
-              answerBusy && answerPhase === "retrieval"
+              fragmentsEmptyHint ??
+              (answerBusy && answerPhase === "retrieval"
                 ? "Oczekiwanie na fragmenty…"
-                : "Fragmenty źródeł z bieżącej tury."
+                : "Fragmenty źródeł z bieżącej tury.")
             }
           />
         </div>
