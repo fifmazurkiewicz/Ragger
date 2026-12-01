@@ -317,7 +317,7 @@
       "dot": "amber",
       "title": "IDX-06 — fallback Cohere",
       "items": [
-        "Brak COHERE_API_KEY / błąd / timeout 15 s → kolejność Drex lub RRF, top 5",
+        "Brak OPENROUTER_API_KEY / błąd / timeout 15 s → kolejność Drex lub RRF, top 5",
         "rerank_skipped w degraded i trace; bez retry i redirect",
         "SSE stage rerank; JSON: timings_ms i stages.rerank"
       ]

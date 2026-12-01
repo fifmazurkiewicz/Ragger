@@ -40,7 +40,7 @@ from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
 from ragger.prompt_loader import PromptLoader
 from ragger.query_rewrite import OpenRouterQueryRewriter
-from ragger.rerank import CohereRerank
+from ragger.rerank import OpenRouterRerank
 from ragger.router import DrexRouter
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
@@ -67,7 +67,7 @@ async def _build_chunk_indexer(
             indexer.bm25,
             embeddings,
             drex,
-            CohereRerank(http, settings.cohere_api_key.get_secret_value()),
+            OpenRouterRerank(http, api_key),
         )
         return indexer, True, search
     except Exception:

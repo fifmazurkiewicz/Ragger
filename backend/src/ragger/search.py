@@ -16,7 +16,7 @@ from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
 
 if TYPE_CHECKING:
     from ragger.drex import OpenRouterDrexNoul
-    from ragger.rerank import CohereRerank
+    from ragger.rerank import OpenRouterRerank
 
 
 @dataclass
@@ -33,7 +33,7 @@ class SearchPipeline:
         bm25: PolishBM25,
         embeddings: OpenRouterEmbeddings,
         drex: OpenRouterDrexNoul | None = None,
-        reranker: CohereRerank | None = None,
+        reranker: OpenRouterRerank | None = None,
     ):
         self.index = index
         self.bm25 = bm25
