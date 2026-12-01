@@ -27,6 +27,8 @@ VOICE_PROMPT_NAME = "answer_voice"
 MAX_TOKENS = 4000
 REASONING = {"effort": "low"}
 CANONICAL_REFUSAL = "Nie wiem."
+# Titles are slugs/filenames (untrusted); a long one must not crowd out excerpts.
+TITLE_MAX = 200
 
 # ING-06: a hostile document can make the model emit a markdown image or link whose URL
 # carries data out (the client fetches it when rendering). Sources are attributed by the
@@ -184,10 +186,50 @@ class AnswerComplete:
 AnswerStreamEvent = AnswerToken | AnswerComplete
 
 
+_CITATION = re.compile(r"\s*\[\d+(?:\s*,\s*\d+)*\]")
+# Amounts the clarifying question must not carry (abstain has no sources).
+_AMOUNT = re.compile(
+    r"\d(?:[\d\s]*\d)?(?:[.,]\d+)?\s*"
+    r"(?:zł|złotych|pln|eur|euro|usd|chf|gbp|%|proc\.|procent)",
+    re.IGNORECASE,
+)
+# Sentence ends (also before a closing quote/bracket), but not after common Polish
+# abbreviations; newlines and spaced dashes also separate clauses.
+_PART_BREAK = re.compile(
+    r"(?:(?<=[.!?])|(?<=[.!?][”\"»)\]]))"
+    r"(?<!\bnp\.)(?<!\br\.)(?<!\bnr\.)(?<!\btzw\.)(?<!\bok\.)(?<!\bzob\.)"
+    r"(?<!\btj\.)(?<!\bm\.in\.)\s+|\s*\n+\s*|\s+[—–]\s+",
+    re.IGNORECASE,
+)
+
+
+def clarification_only(text: str) -> str:
+    """G2: a clarifying turn is only the question, never rates with citations.
+
+    The model often asks "which card?" and lists amounts with `[n]` in the same
+    abstaining turn, where the server attaches no sources. Drop every clause with
+    an amount or citation; keep the rest only if a question survives, otherwise
+    fall back to the safe refusal."""
+    if not _CITATION.search(text) and not _AMOUNT.search(text):
+        return text
+    kept = [
+        part.strip()
+        for part in _PART_BREAK.split(text)
+        if part.strip() and not _CITATION.search(part) and not _AMOUNT.search(part)
+    ]
+    if not any("?" in part for part in kept):
+        return CANONICAL_REFUSAL
+    result = " ".join(kept)
+    return result[0].upper() + result[1:]
+
+
 def llm_fragment_entry(index: int, fragment: Fragment) -> dict[str, object]:
-    """API-10: chunk text plus optional parent section metadata; no neighbor chunks."""
+    """API-10: chunk text plus document title and optional parent section; no
+    neighbor chunks. G2: the title often names the product (e.g. a tariff table
+    for one account) when the chunk itself does not."""
     entry: dict[str, object] = {
         "id": index,
+        "document_title_untrusted": fragment.title[:TITLE_MAX],
         "excerpt_untrusted": fragment.text,
     }
     if fragment.section:
@@ -217,8 +259,11 @@ def _payload_from_content(
         return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
     try:
         answer = GeneratedAnswer.model_validate_json(content)
+        if _is_canonical_refusal(answer.text):
+            # G2: "Nie wiem." flagged abstain=false is a refusal, not a broken answer.
+            return AnswerPayload(timings_ms=timings)
         if answer.abstain:
-            text = neutralize_links(answer.text)
+            text = clarification_only(neutralize_links(answer.text))
             if text and not _is_canonical_refusal(text):
                 return AnswerPayload(text=text, abstain=True, timings_ms=timings)
             return AnswerPayload(timings_ms=timings)

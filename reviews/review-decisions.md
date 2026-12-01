@@ -204,3 +204,30 @@ Szczegóły historyczne REV-01…08: `.agent/context/changes/r0-ingest-sh11-ing0
 
 - Severity: minor | Decision: Fix now | Status: verified
 - Evidence: `prompts/answer.md` — pytanie bez kwot i `[n]`; kontrakt serwera `test_answer_llm.py::test_conflicting_fragments_clarification_abstain_preserves_question`
+
+## G2 — poprawki answer/abstain/prompt po macierzy TOiPA G1 (niezależny reviewer, 2026-12-01)
+
+## G2-REV-01 — tokeny `stream_tokens` omijały `clarification_only` (UI trzymał podgląd)
+
+- Severity: major | Decision: Fix now | Status: verified
+- Evidence: `useRaggerWorkspace.ts` — ramka `answer` zawsze zastępuje tekst ze strumienia (wcześniej `prev || payload.text` zostawiał podgląd, wbrew opisowi F4-REV-02); vitest/lint/build zielone. Brak testu hooka (brak harnessu dla `useRaggerWorkspace`) — luka zgłoszona w PR
+
+## G2-REV-02 — podział zdań po skrótach („np.”) ucinał pytanie doprecyzowujące
+
+- Severity: major | Decision: Fix now | Status: verified
+- Evidence: `clarification_only` usuwa człony z kwotą/`[n]` zamiast składać pytania; bez podziału po np./r./nr/tzw./ok./zob./tj./m.in. — `test_answer_llm.py::test_clarification_mixed_with_rates_keeps_only_the_question`
+
+## G2-REV-03 — pytanie zakończone cudzysłowem/nawiasem, w osobnej linii lub po myślniku → „Nie wiem.”
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: podział także przed `”"»)]`, na `\n` i ` — `; przypadki w tym samym teście parametryzowanym
+
+## G2-REV-04 — `_AMOUNT` nie łapał „proc.”, „procent”, „złotych”, „euro”
+
+- Severity: minor | Decision: Fix now | Status: verified
+- Evidence: rozszerzone jednostki; „30 dni” (terminy) świadomie poza filtrem — prompt nadal zabrania terminów w dopytaniu
+
+## G2-REV-05 — tytuł dokumentu (z nazwy pliku) jako nowe pole kontekstu LLM
+
+- Severity: nit | Decision: Fix now | Status: verified
+- Evidence: pole `*_untrusted` (ING-06), limit `TITLE_MAX = 200` — `test_answer_llm.py::test_hostile_long_title_stays_untrusted_and_capped`
