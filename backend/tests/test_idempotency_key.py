@@ -109,10 +109,13 @@ def test_without_a_key_nothing_is_stored(client):
 def test_expired_key_is_treated_as_new(client):
     test_client, state = client
     first = post(test_client, ("a.pdf", PDF_A), key="req-1").json()
-    state.store._conn.execute(
-        "UPDATE idempotency_keys SET created_at = '2000-01-01T00:00:00.000000Z'"
+    # The ingest worker shares this connection from another thread: write through
+    # the store's lock (_run_tx), never execute()+commit() directly.
+    state.store._run_tx(
+        lambda: state.store._conn.execute(
+            "UPDATE idempotency_keys SET created_at = '2000-01-01T00:00:00.000000Z'"
+        )
     )
-    state.store._conn.commit()
     again = post(test_client, ("c.pdf", PDF_B), key="req-1")  # other files: not a clash
     assert again.status_code == 202 and again.json()["batch_id"] != first["batch_id"]
     assert "idempotency-replayed" not in again.headers
