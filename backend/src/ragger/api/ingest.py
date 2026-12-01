@@ -309,7 +309,7 @@ async def _process_upload(
             )
             if (
                 principal is not None
-                and principal.kind == "api_key"
+                and principal.kind in ("api_key", "user")
                 and principal.group_ids
             ):
                 state.store.set_document_groups(doc_id, sorted(principal.group_ids))
