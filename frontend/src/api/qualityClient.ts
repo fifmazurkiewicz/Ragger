@@ -3,6 +3,11 @@ import { fetchJson } from "./http";
 
 type SmokeReportList = { items: SmokeReport[] };
 
+export type SmokeRunResponse = {
+  run_id: string;
+  report: SmokeReport;
+};
+
 export async function fetchSmokeReports(
   signal?: AbortSignal,
 ): Promise<SmokeReport[]> {
@@ -11,4 +16,13 @@ export async function fetchSmokeReports(
     { signal },
   );
   return body.items;
+}
+
+export async function runSmoke1Pct(
+  signal?: AbortSignal,
+): Promise<SmokeRunResponse> {
+  return fetchJson<SmokeRunResponse>("/v1/admin/quality/smoke-run", {
+    method: "POST",
+    signal,
+  });
 }

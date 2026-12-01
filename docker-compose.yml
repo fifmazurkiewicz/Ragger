@@ -24,11 +24,12 @@ services:
       RAGGER_DEV_ADMIN_SESSION: ${RAGGER_DEV_ADMIN_SESSION:-}
       QDRANT_URL: http://qdrant:6333
       RAGGER_DATA_DIR: /data
+      RAGGER_BENCH_ROOT: /bench
       RAGGER_BENCH_REPORTS_DIR: /bench/reports
       HF_HOME: /data/huggingface
     volumes:
       - ragger_data:/data
-      - ./bench/reports:/bench/reports:ro
+      - ./bench:/bench:rw
     ports:
       - "127.0.0.1:8000:8000"
     healthcheck:

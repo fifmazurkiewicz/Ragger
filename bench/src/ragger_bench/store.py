@@ -49,6 +49,9 @@ class Paths:
 
     @property
     def reports_dir(self) -> Path:
+        override = os.environ.get("RAGGER_BENCH_REPORTS_DIR", "").strip()
+        if override:
+            return Path(override)
         return self.root / "reports"
 
 
