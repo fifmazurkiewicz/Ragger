@@ -52,7 +52,8 @@ export function IngestFeature({
         <code className="text-xs">GET /v1/jobs/&#123;id&#125;/events</code>{" "}
         (SSE). Paczka ma <code className="text-xs">batch_id</code>; klient
         wysyła <code className="text-xs">Idempotency-Key</code> (R5, R0
-        ignoruje). Pole <code className="text-xs">target</code> w multipart (R5).
+        ignoruje). Pole <code className="text-xs">target</code> w multipart
+        (R5).
       </p>
       <UploadTargetPicker
         value={uploadTarget}

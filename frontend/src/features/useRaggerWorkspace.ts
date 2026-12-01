@@ -37,7 +37,10 @@ import { TERMINAL_JOB } from "./ingest/ingestLabels";
 import type { UploadRow } from "./ingest/types";
 import { newUploadIdempotencyKey } from "./ingest/uploadIdempotencyKey";
 import type { UploadTarget } from "./ingest/uploadTarget";
-import { privateUploadTarget, serializeUploadTarget } from "./ingest/uploadTarget";
+import {
+  privateUploadTarget,
+  serializeUploadTarget,
+} from "./ingest/uploadTarget";
 import { DIAGNOSTIC_PREF_KEY, readDiagnosticPref } from "./search/searchLabels";
 import {
   readSearchFeedback,

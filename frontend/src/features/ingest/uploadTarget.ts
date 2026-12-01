@@ -1,7 +1,6 @@
 /** Miejsce dokumentu przy uploadzie (`docs/ingest-api.md`, pole multipart `target`). */
 export type UploadTarget =
-  | { kind: "private" }
-  | { kind: "group"; group_ids: [string] };
+  { kind: "private" } | { kind: "group"; group_ids: [string] };
 
 export type UploadGroupOption = {
   group_id: string;

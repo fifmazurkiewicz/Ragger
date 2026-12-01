@@ -3,9 +3,9 @@ import { documentPlacementLabel } from "./documentPlacementLabel";
 
 describe("documentPlacementLabel", () => {
   it("labels empty group_ids as private catalog", () => {
-    expect(
-      documentPlacementLabel({ owner_id: "user:1", group_ids: [] }),
-    ).toBe("Mój katalog");
+    expect(documentPlacementLabel({ owner_id: "user:1", group_ids: [] })).toBe(
+      "Mój katalog",
+    );
   });
 
   it("resolves group names when provided", () => {

@@ -65,7 +65,8 @@ export function DocumentCatalogFeature({
           </h2>
           <p className="mt-1 text-sm text-slate-600">
             <code className="text-xs">GET /v1/documents</code>
-            {tabTrash ? " (include_deleted)" : ""} · widoczny zakres sesji / ACL.
+            {tabTrash ? " (include_deleted)" : ""} · widoczny zakres sesji /
+            ACL.
             {tabTrash ? (
               <>
                 {" "}

@@ -25,9 +25,7 @@ export default function App() {
   const uploadGroups = useUploadGroupOptions(auth);
   const catalogGroupNames = useMemo(
     () =>
-      Object.fromEntries(
-        uploadGroups.groups.map((g) => [g.group_id, g.name]),
-      ),
+      Object.fromEntries(uploadGroups.groups.map((g) => [g.group_id, g.name])),
     [uploadGroups.groups],
   );
   const chunkAggregate = useMemo(
