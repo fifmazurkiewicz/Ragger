@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import type { DocumentSummary } from "../../api/types";
 import {
   catalogIngestLabel,
@@ -21,6 +22,7 @@ export function DocumentCatalogFeature({
   onTrash,
   onRestore,
   onPurge,
+  onReplace,
   catalogChunkCounts,
 }: {
   view: CatalogView;
@@ -36,9 +38,17 @@ export function DocumentCatalogFeature({
   onTrash: (docId: string, title: string) => void;
   onRestore: (docId: string) => void;
   onPurge: (docId: string, title: string) => void;
+  onReplace: (docId: string, file: File) => void;
 }) {
   const tabActive = view === "active";
   const tabTrash = view === "trash";
+  const replaceInputRef = useRef<HTMLInputElement>(null);
+  const [replaceDocId, setReplaceDocId] = useState<string | null>(null);
+
+  const openReplacePicker = (docId: string) => {
+    setReplaceDocId(docId);
+    replaceInputRef.current?.click();
+  };
 
   return (
     <section
@@ -71,6 +81,22 @@ export function DocumentCatalogFeature({
           Odśwież
         </button>
       </div>
+
+      <input
+        ref={replaceInputRef}
+        data-testid="catalog-replace-file"
+        type="file"
+        accept="application/pdf,.pdf"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file && replaceDocId) onReplace(replaceDocId, file);
+          setReplaceDocId(null);
+        }}
+      />
 
       <div
         role="tablist"
@@ -133,6 +159,9 @@ export function DocumentCatalogFeature({
                   Tytuł
                 </th>
                 <th scope="col" className="py-2 pr-4 font-medium">
+                  Wersja
+                </th>
+                <th scope="col" className="py-2 pr-4 font-medium">
                   Status ingestu
                 </th>
                 {!tabTrash ? (
@@ -164,6 +193,9 @@ export function DocumentCatalogFeature({
                       <p className="font-medium text-slate-900">{doc.title}</p>
                       <p className="text-xs text-slate-500">{doc.filename}</p>
                     </td>
+                    <td className="py-3 pr-4 tabular-nums text-slate-700">
+                      {row.version ?? "—"}
+                    </td>
                     <td className="py-3 pr-4">
                       {catalogIngestLabel(row.ingest_status)}
                     </td>
@@ -192,6 +224,14 @@ export function DocumentCatalogFeature({
                               onClick={() => onSelect(doc.doc_id)}
                             >
                               {selected ? "Wybrany" : "Chunki"}
+                            </button>
+                            <button
+                              type="button"
+                              className="min-h-11 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-900 hover:bg-emerald-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                              disabled={busy}
+                              onClick={() => openReplacePicker(doc.doc_id)}
+                            >
+                              Zastąp nową wersją
                             </button>
                             <button
                               type="button"

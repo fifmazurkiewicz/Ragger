@@ -168,6 +168,8 @@ export type QueuedUploadItem = {
   status: "queued";
   doc_id: string;
   job_id: string;
+  version?: number;
+  replaces_version?: number | null;
 };
 
 export type RejectedUploadItem = {
@@ -247,11 +249,38 @@ export type CatalogDocument = {
   deleted_at?: string | null;
 };
 
+export type DocumentVersionRecord = {
+  version: number;
+  job_id: string;
+  ingested_at: string;
+};
+
 export type DocumentSummary = {
   document: CatalogDocument;
   ingest_status: string | null;
   job_id: string | null;
+  version?: number;
 };
+
+export type DocumentDetailResponse = DocumentSummary & {
+  version_history?: DocumentVersionRecord[];
+};
+
+export type ReplaceVersionQueued = {
+  doc_id: string;
+  status: "queued";
+  job_id: string;
+  version: number;
+  replaces_version?: number | null;
+};
+
+export type ReplaceVersionUnchanged = {
+  doc_id: string;
+  status: "unchanged";
+};
+
+export type ReplaceVersionResponse =
+  ReplaceVersionQueued | ReplaceVersionUnchanged;
 
 export type DocumentListResponse = {
   items: DocumentSummary[];
