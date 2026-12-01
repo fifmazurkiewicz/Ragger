@@ -1,4 +1,5 @@
-export type AppNavId = "search" | "answer" | "documents" | "quality" | "admin";
+export type AppNavId =
+  "search" | "answer" | "documents" | "quality" | "admin" | "account";
 
 export const NAV_ITEMS: ReadonlyArray<{
   id: AppNavId;
@@ -10,4 +11,5 @@ export const NAV_ITEMS: ReadonlyArray<{
   { id: "documents", label: "Dokumenty", pathLabel: "/documents" },
   { id: "quality", label: "Jakość", pathLabel: "/quality" },
   { id: "admin", label: "Admin", pathLabel: "/admin" },
+  { id: "account", label: "Konto", pathLabel: "/account" },
 ];
