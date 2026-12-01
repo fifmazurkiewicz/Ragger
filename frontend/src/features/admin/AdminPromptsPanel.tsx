@@ -52,8 +52,7 @@ export function AdminPromptsPanel({ enabled }: Props) {
   }, [enabled]);
 
   useEffect(() => {
-    // Pobranie danych z API przy montowaniu / zmianie `enabled`.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data fetch
     void refresh();
   }, [refresh]);
 

@@ -11,6 +11,7 @@ from ragger.auth.keys import (
     ApiKeyService,
     parse_key_id,
 )
+from ragger.db.users import LoginTaken, UserStore
 
 log = logging.getLogger("ragger.auth")
 
@@ -57,3 +58,28 @@ def ensure_env_api_key(
     )
     log.info("env_api_key_bootstrap status=%s app=%s", status, app_name)
     return status
+
+
+AdminResult = Literal["skipped", "invalid", "created", "exists"]
+
+
+def ensure_admin_user(store: UserStore, login: str, password: str) -> AdminResult:
+    """Create the first admin from ADMIN_LOGIN/ADMIN_PASSWORD only when no user exists.
+
+    Never overwrites or resets: later env changes do not touch existing accounts.
+    A password under the policy minimum is refused (logged, startup continues).
+    """
+    login = login.strip()
+    if not login or not password:
+        return "skipped"
+    if store.count() > 0:
+        return "exists"
+    try:
+        store.create_user(login, password, "admin")
+    except LoginTaken:
+        return "exists"
+    except ValueError:
+        log.warning("admin_bootstrap_invalid_credentials")
+        return "invalid"
+    log.info("admin_bootstrap status=created")
+    return "created"

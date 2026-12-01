@@ -287,7 +287,10 @@ def test_length_finish_with_complete_json_is_accepted():
                             "finish_reason": "length",
                             "message": {
                                 "content": json.dumps(
-                                    {"text": "Opłata wynosi 10 zł [1]", "abstain": False}
+                                    {
+                                        "text": "Opłata wynosi 10 zł [1]",
+                                        "abstain": False,
+                                    }
                                 )
                             },
                         }
