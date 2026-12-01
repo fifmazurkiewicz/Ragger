@@ -133,7 +133,9 @@ async def answer(
                     if isinstance(event, AnswerToken) and event.text:
                         if client_ttft_ms is None:
                             client_ttft_ms = (perf_counter() - request_started) * 1000
-                        token_data = json.dumps({"text": event.text}, ensure_ascii=False)
+                        token_data = json.dumps(
+                            {"text": event.text}, ensure_ascii=False
+                        )
                         yield f"event: token\ndata: {token_data}\n\n"
                     elif isinstance(event, AnswerComplete):
                         result = event.payload
