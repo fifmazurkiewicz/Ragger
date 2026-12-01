@@ -37,4 +37,5 @@ Macierze wyników per system (ta sama numeracja `id`):
 | 10 | Bartek, 19, pierwsze konto | Ile kosztuje konto? | clarify |
 
 Kryteria w macierzy: `wynik`, `cytaty?`, `halucynacja?`, `notatka` — opis w
-[macierzy Ragger](toipa-g1-matrix-ragger.md).
+[macierzy Ragger](toipa-g1-matrix-ragger.md). Priorytety G2:
+[toipa-g1-findings-ragger.md](toipa-g1-findings-ragger.md).
