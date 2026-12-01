@@ -6,7 +6,8 @@ import httpx
 import pytest
 from test_drex import candidate
 
-from ragger.rerank import OpenRouterRerank, rerank_candidates
+from ragger.rerank import OpenRouterRerank as Rerank
+from ragger.rerank import rerank_candidates
 
 
 def test_rerank_http_order_and_top_five():
@@ -33,7 +34,7 @@ def test_rerank_http_order_and_top_five():
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
             result = await rerank_candidates(
-                OpenRouterRerank(client, "synthetic"), "q", items
+                Rerank(client, "synthetic"), "q", items
             )
         assert not result.skipped
         assert [c.chunk_id for c in result.ranked] == [
@@ -108,7 +109,7 @@ def test_rerank_failure_preserves_order(failure):
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
             result = await rerank_candidates(
-                OpenRouterRerank(client, "" if failure == "missing_key" else "synthetic"),
+                Rerank(client, "" if failure == "missing_key" else "synthetic"),
                 "q",
                 items,
             )
@@ -126,7 +127,7 @@ def test_empty_survivors_never_call_provider():
             pytest.fail("empty survivors must not incur cost")
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
-            result = await rerank_candidates(OpenRouterRerank(client, "synthetic"), "q", [])
+            result = await rerank_candidates(Rerank(client, "synthetic"), "q", [])
         assert result.ranked == ()
         assert not result.skipped
 
@@ -188,7 +189,7 @@ def test_api_reranks_only_drex_survivors(sse, key, top_k):
 
         class Pipeline:
             drex = OpenRouterDrexNoul(provider, "synthetic")
-            reranker = OpenRouterRerank(provider, key)
+            reranker = Rerank(provider, key)
 
             async def retrieve(self, *args):
                 return Retrieval([c.point for c in items], [], [])
@@ -272,7 +273,7 @@ def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
 
             class Pipeline:
                 drex = OpenRouterDrexNoul(client, "synthetic")
-                reranker = OpenRouterRerank(client, key)
+                reranker = Rerank(client, key)
 
                 async def retrieve(self, *args):
                     return Retrieval([c.point for c in items], [], [])
