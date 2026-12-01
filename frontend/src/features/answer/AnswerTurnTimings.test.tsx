@@ -40,4 +40,27 @@ describe("AnswerTurnTimings", () => {
       screen.getByText(/degraded: answer_unavailable/).textContent,
     ).toMatch(/answer_unavailable/);
   });
+
+  it("labels Drex timing as skip/timeout when drex_skipped", () => {
+    render(
+      <AnswerTurnTimings
+        timings={{ drex: 1200, rrf: 4 }}
+        degraded={["drex_skipped"]}
+      />,
+    );
+    expect(
+      screen.getByText("Drex skip/timeout 1.20s · RRF 4ms"),
+    ).toBeTruthy();
+    expect(screen.getByText(/degraded: drex_skipped/)).toBeTruthy();
+  });
+
+  it("labels rerank timing as skip when rerank_skipped", () => {
+    render(
+      <AnswerTurnTimings
+        timings={{ rerank: 50 }}
+        degraded={["rerank_skipped"]}
+      />,
+    );
+    expect(screen.getByText("rerank skip 50ms")).toBeTruthy();
+  });
 });
