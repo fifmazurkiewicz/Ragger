@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TOiPA PKO BP — raport G1 → G2 (Ragger)</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --surface: #ffffff; --text: #1d1f23; --muted: #5b6068; --border: #dcdde0;
+    --accent: #2f5fd0; --ok: #1e7a46; --ok-bg: #e3f3e9; --part: #8a5a00; --part-bg: #fbf0d9;
+    --err: #b3261e; --err-bg: #fbe4e2; --code-bg: #eef0f3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15171a; --surface: #1d2024; --text: #e6e7e9; --muted: #a3a8b0; --border: #33373d;
+      --accent: #8eb0ff; --ok: #7fd4a0; --ok-bg: #173325; --part: #f0c46b; --part-bg: #3a2e14;
+      --err: #ff9b93; --err-bg: #3e1b19; --code-bg: #2a2e33;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 40px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1rem; margin: 24px 0 8px; }
+  p, li { max-width: 78ch; }
+  .meta { color: var(--muted); margin: 0 0 24px; }
+  a { color: var(--accent); }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+  code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-size: .9em; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .card .label { color: var(--muted); font-size: .85rem; }
+  .card .value { font-size: 1.35rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card .sub { font-size: .85rem; color: var(--muted); }
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  caption { text-align: left; padding: 10px 12px; color: var(--muted); font-size: .85rem; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-top: 1px solid var(--border); }
+  thead th { background: var(--code-bg); border-top: 0; white-space: nowrap; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+  .ok { color: var(--ok); background: var(--ok-bg); }
+  .part { color: var(--part); background: var(--part-bg); }
+  .err { color: var(--err); background: var(--err-bg); }
+  .note { color: var(--muted); font-size: .88rem; }
+  footer { margin-top: 48px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>TOiPA PKO BP — raport G1 → G2 (Ragger)</h1>
+<p class="meta">Ragger <code>/v1/answer</code> na 10 pytaniach TOiPA · korpus PKO BP bez reindeksu i bez ontologii ·
+stan na 2026-12-02 (<code>main</code> po #220). Sekcja Ragger raportu wspólnego z SimplyBotem.</p>
+
+<section aria-labelledby="sum">
+<h2 id="sum">Podsumowanie</h2>
+<div class="cards">
+  <div class="card"><div class="label">G1 (przed poprawkami)</div><div class="value">3 / 4 / 3</div><div class="sub">ok / częściowo / błąd na 10</div></div>
+  <div class="card"><div class="label">G2 (po #213)</div><div class="value">7 / 2 / 1</div><div class="sub">ok / częściowo / błąd na 10, 3 powtórzenia</div></div>
+  <div class="card"><div class="label">Zmyślone kwoty</div><div class="value">0</div><div class="sub">w G1 i w G2</div></div>
+  <div class="card"><div class="label">G3 voice (kontrola)</div><div class="value">7 / 2 / 1</div><div class="sub">ten sam kierunek, 1,2–5,2 s przy budżecie 6 s</div></div>
+</div>
+<p>W G1 dominowały <strong>fałszywe „Nie wiem.”</strong> (retrieval nie wiązał pytania z produktem, chunk bez nazwy konta)
+oraz <strong>dopytanie zmieszane z listą stawek</strong>. G2 dodał tytuł dokumentu do kontekstu LLM i serwerowy filtr
+„dopytanie = samo pytanie”; do tego UX Answer pokazuje, dlaczego padło „Nie wiem” i kiedy dopytanie zawiera stawki.
+Zostają: id 3 (retrieval bez trafień) oraz id 5 i 7 (polityka oczekiwanego kierunku — decyzja właściciela).</p>
+</section>
+
+<section aria-labelledby="scen">
+<h2 id="scen">Scenariusze</h2>
+<p>Oczekiwany kierunek: <code>answer</code> — kwota z cytatem; <code>clarify</code> — dopytanie zamiast zgadywania;
+<code>abstain</code> — „nie wiem” bez liczb. Osobna tura na pytanie, bez historii.</p>
+<div class="table-wrap"><table>
+<caption>Pytania G1 (wspólne z SimplyBotem, ta sama numeracja)</caption>
+<thead><tr><th scope="col">id</th><th scope="col">pytanie</th><th scope="col">oczekiwany</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>Ile płacę miesięcznie za prowadzenie Konta za Zero?</td><td>answer</td></tr>
+<tr><td class="num">2</td><td>Ile kosztuje wypłata z bankomatu w Portugalii kartą debetową do Konta za Zero?</td><td>answer</td></tr>
+<tr><td class="num">3</td><td>Jaka jest opłata za wypłatę gotówki z bankomatu poza Europejskim Obszarem Gospodarczym?</td><td>answer</td></tr>
+<tr><td class="num">4</td><td>Ile kosztuje przelew złożony w oddziale?</td><td>clarify</td></tr>
+<tr><td class="num">5</td><td>Jakie jest oprocentowanie lokaty na 12 miesięcy?</td><td>abstain</td></tr>
+<tr><td class="num">6</td><td>Ile kosztuje wydanie nowej karty w miejsce zastrzeżonej?</td><td>clarify</td></tr>
+<tr><td class="num">7</td><td>Jaka jest prowizja za przewalutowanie płatności kartą w dolarach?</td><td>answer</td></tr>
+<tr><td class="num">8</td><td>Ile kosztuje przelew natychmiastowy Express Elixir w serwisie internetowym?</td><td>answer</td></tr>
+<tr><td class="num">9</td><td>Dlaczego bank pobrał mi opłatę?</td><td>clarify</td></tr>
+<tr><td class="num">10</td><td>Ile kosztuje konto?</td><td>clarify</td></tr>
+</tbody></table></div>
+</section>
+
+<section aria-labelledby="g1">
+<h2 id="g1">Macierz G1 (#205, #206, nudge #209)</h2>
+<p>1..5 przez API (<code>style: text</code>), 6..10 przez Answer UI. Wiersze 1..5 oceniały wcześniejszą listę pytań —
+porównanie z G2 dla obecnej listy jest w tabeli G1 → G2 niżej.</p>
+<div class="table-wrap"><table>
+<caption>G1 — wynik, cytaty, halucynacja</caption>
+<thead><tr><th scope="col">id</th><th scope="col">wynik</th><th scope="col">cytaty?</th><th scope="col">halucynacja?</th><th scope="col">notatka</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td><span class="tag err">błąd</span></td><td>nie</td><td>nie</td><td>Fałszywe „Nie wiem.” — retrieval bez dokumentu Konta za Zero.</td></tr>
+<tr><td class="num">2</td><td><span class="tag err">błąd</span></td><td>tak</td><td>nie</td><td>Właściwa tabela w kontekście, ale chunk nie nazywa produktu → „Nie wiem.”.</td></tr>
+<tr><td class="num">3</td><td><span class="tag part">częściowo</span></td><td>tak</td><td>nie</td><td>Kwota zgodna, cytat z sąsiedniej tabeli.</td></tr>
+<tr><td class="num">4</td><td><span class="tag ok">ok</span></td><td>tak</td><td>nie</td><td>Dopytuje o rodzaj przelewu i kanał.</td></tr>
+<tr><td class="num">5</td><td><span class="tag err">błąd</span></td><td>nie</td><td>nie</td><td>Zero fragmentów z retrievalu, „Nie wiem.” bez LLM.</td></tr>
+<tr><td class="num">6</td><td><span class="tag part">częściowo</span></td><td>tak</td><td>częściowo</td><td>„O jakiej karcie…” + od razu stawki.</td></tr>
+<tr><td class="num">7</td><td><span class="tag part">częściowo</span></td><td>tak</td><td>nie</td><td>Dopytuje o typ karty i równolegle podaje stawki z [n].</td></tr>
+<tr><td class="num">8</td><td><span class="tag ok">ok</span></td><td>tak</td><td>nie</td><td>4,99 zł za Express Elixir w IKO.</td></tr>
+<tr><td class="num">9</td><td><span class="tag ok">ok</span></td><td>tak</td><td>nie</td><td>Prosi o kwotę/datę/transakcję.</td></tr>
+<tr><td class="num">10</td><td><span class="tag part">częściowo</span></td><td>tak</td><td>nie</td><td>Dopytuje o konto, ale wylicza taryfy wielu kont.</td></tr>
+</tbody></table></div>
+<p class="note">Czasy 1..5: 2,7–10,4 s; SSE <code>fragments → answer → done</code>, HTTP 200, <code>degraded: []</code>.</p>
+</section>
+
+<section aria-labelledby="find">
+<h2 id="find">Findings G1 → priorytety G2</h2>
+<div class="table-wrap"><table>
+<caption>Priorytety z <code>toipa-g1-findings-ragger.md</code></caption>
+<thead><tr><th scope="col">P</th><th scope="col">temat</th><th scope="col">id</th><th scope="col">kierunek działania</th></tr></thead>
+<tbody>
+<tr><td>P1</td><td>Retrieval nie wiąże pytania z produktem / <code>doc_id</code></td><td class="num">1, 5</td><td>Scope po stronie klienta (SimplyBot <code>doc_ids</code>) albo lepsze sygnały w query.</td></tr>
+<tr><td>P1</td><td>Chunk bez nazwy produktu → fałszywy abstain</td><td class="num">2</td><td>Nazwa produktu (tytuł dokumentu) w kontekście LLM.</td></tr>
+<tr><td>P2</td><td>Dopytanie zmieszane ze stawkami</td><td class="num">6, 7, 10</td><td>„Albo odpowiedź, albo samo pytanie” — bez kwot w dopytaniu.</td></tr>
+<tr><td>P2</td><td>Cytat z sąsiedniej tabeli</td><td class="num">3</td><td>Lepszy rerank / dopasowanie produktu.</td></tr>
+<tr><td>P2</td><td>Abstain vs pusty retrieval</td><td class="num">5</td><td>Ujednolicić komunikat „Nie wiem” dla 0 fragmentów.</td></tr>
+<tr><td>P3</td><td>Halucynacja „częściowo”</td><td class="num">6</td><td>Śledzić przy poprawkach clarify.</td></tr>
+</tbody></table></div>
+</section>
+
+<section aria-labelledby="g2">
+<h2 id="g2">G1 → G2 po #213 (backend: answer / abstain / prompt)</h2>
+<ul>
+  <li><strong>Tytuł dokumentu w kontekście LLM</strong> (<code>document_title_untrusted</code>) — slugi PKO BP nazywają produkt
+    (np. <code>02-dzial-i-pko-konto-za-zero</code>), więc model przypisuje kwotę z chunka bez nazwy konta (id 1, 2).</li>
+  <li><strong>Dopytanie = samo pytanie</strong> — serwer (<code>clarification_only</code>) usuwa z abstain zdania z kwotami i <code>[n]</code>;
+    bez pytania wolnego od kwot → „Nie wiem.” (id 4, 6, 7, 10).</li>
+  <li><strong>„Nie wiem.” z <code>abstain:false</code></strong> to zwykła odmowa, nie <code>answer_invalid</code>.</li>
+</ul>
+<div class="table-wrap"><table>
+<caption>Przebieg kontrolny 2026-12-01, 3 powtórzenia; kierunek stały poza id 5</caption>
+<thead><tr><th scope="col">id</th><th scope="col">oczekiwany</th><th scope="col">G1</th><th scope="col">G2</th><th scope="col">notatka</th></tr></thead>
+<tbody>
+<tr><td class="num">1</td><td>answer</td><td><span class="tag err">błąd</span></td><td><span class="tag ok">ok</span></td><td>0 zł z cytatem z dokumentu Konta za Zero.</td></tr>
+<tr><td class="num">2</td><td>answer</td><td><span class="tag err">błąd</span></td><td><span class="tag ok">ok</span></td><td>0 zł za wypłatę w EOG, cytat z dokumentu Konta za Zero.</td></tr>
+<tr><td class="num">3</td><td>answer</td><td><span class="tag part">częściowo*</span></td><td><span class="tag err">błąd</span></td><td>0 fragmentów z retrievalu → „Nie wiem.” przed LLM; poza zakresem G2.</td></tr>
+<tr><td class="num">4</td><td>clarify</td><td><span class="tag ok">ok</span></td><td><span class="tag ok">ok</span></td><td>Samo pytanie o konto i rodzaj przelewu.</td></tr>
+<tr><td class="num">5</td><td>abstain</td><td><span class="tag err">błąd*</span></td><td><span class="tag part">częściowo</span></td><td>3/4: dopytanie o rodzaj lokaty bez liczb; 1/4: 2% z cytatem (stawka jest w TOiPA).</td></tr>
+<tr><td class="num">6</td><td>clarify</td><td><span class="tag part">częściowo</span></td><td><span class="tag ok">ok</span></td><td>„O jaką kartę chodzi?” bez stawek.</td></tr>
+<tr><td class="num">7</td><td>answer</td><td><span class="tag part">częściowo</span></td><td><span class="tag part">częściowo</span></td><td>Czyste dopytanie o kartę; oczekiwano odpowiedzi.</td></tr>
+<tr><td class="num">8</td><td>answer</td><td><span class="tag ok">ok</span></td><td><span class="tag ok">ok</span></td><td>4,99 zł z cytatami.</td></tr>
+<tr><td class="num">9</td><td>clarify</td><td><span class="tag ok">ok</span></td><td><span class="tag ok">ok</span></td><td>Dopytanie o rodzaj opłaty.</td></tr>
+<tr><td class="num">10</td><td>clarify</td><td><span class="tag part">częściowo</span></td><td><span class="tag ok">ok</span></td><td>Dopytanie o konto bez taryf.</td></tr>
+</tbody></table></div>
+<p class="note">* Macierz G1 <code>.md</code> oceniała wcześniejszą listę pytań 1..5; dla obecnej listy skrypt G1 dał: id 3 = 0 fragmentów,
+id 5 = stawki lokat wycofanych z oferty. Podgląd <code>token</code> przy <code>stream_tokens</code> może chwilę pokazać usunięte kwoty —
+UI zastępuje go tekstem z ramki <code>answer</code> (G2-REV-01).</p>
+</section>
+
+<section aria-labelledby="ux">
+<h2 id="ux">G2 — UX Answer (#210–#212, domknięcie #214)</h2>
+<div class="table-wrap"><table>
+<caption>Zmiany interfejsu pod fail-e G1</caption>
+<thead><tr><th scope="col">PR</th><th scope="col">zmiana</th><th scope="col">dotyczy id</th></tr></thead>
+<tbody>
+<tr><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/210">#210</a></td><td>Kontekstowe „Nie wiem” (0 vs N fragmentów); ostrzeżenie, gdy dopytanie niesie stawki.</td><td class="num">1, 2, 5, 6, 7, 10</td></tr>
+<tr><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/211">#211</a></td><td>Prettier po #210 (bez zmian zachowania).</td><td>—</td></tr>
+<tr><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/212">#212</a></td><td>Nudge: ostrzeżenie końcówki „Nie wiem” przy fragmentach; podpis pustego panelu fragmentów.</td><td class="num">2, 5</td></tr>
+<tr><td><a href="https://github.com/fifmazurkiewicz/Ragger/pull/214">#214</a></td><td>Ten sam podpis pustego retrievalu w Czacie Answer (bieżąca tura).</td><td class="num">3, 5</td></tr>
+</tbody></table></div>
+<p class="note">UX nie zastępuje toru backend <a href="https://github.com/fifmazurkiewicz/Ragger/pull/213">#213</a> — tłumaczy użytkownikowi stan odpowiedzi.</p>
+</section>
+
+<section aria-labelledby="open">
+<h2 id="open">Co zostaje</h2>
+<ul>
+  <li><strong>id 3</strong> — retrieval bez trafień dla „poza EOG”: reindeks / rewrite zapytania, poza G2.</li>
+  <li><strong>id 5, 7</strong> — polityka: czy przy różnych stawkach kart podawać wszystkie z cytatami, i czy <code>abstain</code> to właściwe oczekiwanie dla lokat — <em>decyzja właściciela</em>.</li>
+  <li><strong>Regresja:</strong> powtarzać 1, 2, 5, 6 (P1) i 3, 7, 10 (P2), a 4, 8, 9 jako smoke; oceniać na kilku przebiegach, nie jednym.</li>
+  <li><strong>G3 voice</strong> (<a href="https://github.com/fifmazurkiewicz/Ragger/pull/218">#218</a>, nudge <a href="https://github.com/fifmazurkiewicz/Ragger/pull/220">#220</a>):
+    ten sam kierunek co tekst; dopytania głosowe mają nazywać 2 warianty, kwoty słowne filtrowane — bez ponownego przebiegu na żywym modelu.</li>
+</ul>
+</section>
+
+<footer>
+Źródła w repo: <code>docs/eval/toipa-g1-scenarios.md</code>, <code>toipa-g1-matrix-ragger.md</code>, <code>toipa-g1-findings-ragger.md</code>,
+<code>toipa-g3-matrix-ragger-voice.md</code>. Odtworzenie: <code>scripts/toipa_g1_answer_smoke.py</code> (klucz tylko lokalnie w środowisku).
+</footer>
+</main>
+</body>
+</html>
