@@ -50,7 +50,9 @@ Bez reindeksu PKOBP w G2, chyba że decyzja właściciela — macierz G1 zakład
 Scalone [#210](https://github.com/fifmazurkiewicz/Ragger/pull/210)–[#212](https://github.com/fifmazurkiewicz/Ragger/pull/212) (w tym Prettier #211):
 kontekstowe „Nie wiem” (0 vs N fragmentów), ostrzeżenie clarify+stawki (6/7/10),
 wzorzec końcówki „Nie wiem” przy fragmentach (2), podpis pustego panelu fragmentów (5).
-Nie zastępuje toru backend `feat/g2-toipa-fixes`.
+Domknięcie nudge: [#214](https://github.com/fifmazurkiewicz/Ragger/pull/214) — ten sam podpis pustego retrievalu
+w Rozmowach Answer (lista fragmentów bieżącej tury).
+Nie zastępuje toru backend `feat/g2-toipa-fixes` ([#213](https://github.com/fifmazurkiewicz/Ragger/pull/213)).
 
 ## G2 — wynik po poprawkach answer/abstain/prompt
 
