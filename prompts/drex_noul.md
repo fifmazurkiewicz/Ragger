@@ -1,6 +1,8 @@
-# Drex Max — kryteria noul (stub QA-02, źródło w repo)
+# Drex Max — kryteria noul
 
-Etykieta Langfuse: `drex_noul` (opcjonalnie). Produkcja nadal używa stałych w `drex.py`.
+Etykieta Langfuse: `drex_noul` (opcjonalnie).
 
-- **true:** Fragment zawiera treść potrzebną do odpowiedzi na pytanie.
-- **false:** Fragment nie odpowiada na pytanie lub jest nieistotny.
+Ocena względem **intencji pytania** (w tym oczywiste literówki / synonimy), nie dokładnego dopasowania słów.
+
+- **true:** Fragment jest przydatny, by odpowiedzieć użytkownikowi (zawiera fakt, stawkę, warunek lub kontekst potrzebny do odpowiedzi).
+- **false:** Fragment jest nieistotny albo dotyczy innego tematu i nie pomaga w odpowiedzi.
