@@ -23,6 +23,7 @@ ANSWER_PROMPT_NAME = "answer"
 # and empty content → false "Nie wiem." despite retrieval hits.
 MAX_TOKENS = 4000
 REASONING = {"effort": "low"}
+CANONICAL_REFUSAL = "Nie wiem."
 
 # ING-06: a hostile document can make the model emit a markdown image or link whose URL
 # carries data out (the client fetches it when rendering). Sources are attributed by the
@@ -31,6 +32,10 @@ _SCHEME = r"(?:[A-Za-z][A-Za-z0-9+.\-]*:|//|www\.)"
 _MD_IMAGE = re.compile(rf"!\[[^\]]*\]\(\s*{_SCHEME}[^)]*\)")
 _MD_LINK = re.compile(rf"\[([^\]]*)\]\(\s*{_SCHEME}[^)]*\)")
 _HTML_IMG = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
+
+
+def _is_canonical_refusal(text: str) -> bool:
+    return text.strip().casefold() == CANONICAL_REFUSAL.casefold()
 
 
 def neutralize_links(text: str) -> str:
@@ -210,6 +215,9 @@ def _payload_from_content(
     try:
         answer = GeneratedAnswer.model_validate_json(content)
         if answer.abstain:
+            text = neutralize_links(answer.text)
+            if text and not _is_canonical_refusal(text):
+                return AnswerPayload(text=text, abstain=True, timings_ms=timings)
             return AnswerPayload(timings_ms=timings)
         citations = sorted({int(n) for n in re.findall(r"\[(\d+)\]", answer.text)})
         if not citations or any(n < 1 or n > len(selected) for n in citations):
