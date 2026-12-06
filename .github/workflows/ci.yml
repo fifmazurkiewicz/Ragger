@@ -90,6 +90,8 @@ jobs:
         working-directory: bench
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
         with:
           version: "0.12.17"
@@ -99,6 +101,21 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest -q
+      - name: Review evidence after corpus changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            BASE=$(git merge-base "$BASE" HEAD)
+          fi
+          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then BASE=HEAD^; fi
+          git show "$BASE:bench/corpus/manifest.yaml" > "$RUNNER_TEMP/previous.yaml"
+          uv run python -m ragger_bench.evidence_review --previous-manifest "$RUNNER_TEMP/previous.yaml" > "$RUNNER_TEMP/evidence-review.json"
+          cat "$RUNNER_TEMP/evidence-review.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: golden-evidence-review
+          path: ${{ runner.temp }}/evidence-review.json
       # PDFs are not in the repo (D-108): schema, ids and manifest rules only.
       - name: Validate golden set
         run: |
@@ -107,3 +124,6 @@ jobs:
             if [ -f "$f" ]; then uv run ragger-bench validate --schema-only "$f" || status=1; fi
           done
           exit $status
+
+      - name: Golden retrieval gate (offline FTS5, 20 cases)
+        run: uv run python -m ragger_bench.quality_gate --min-hit 0.75 --min-recall 0.75

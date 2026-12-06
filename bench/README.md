@@ -32,9 +32,7 @@ Właściciel — smoke 1% + UI **Jakość** (bez rebuildu frontendu):
 
 Stan 2026-11-29: korpus PKO zaimportowany i wyekstrahowany (119 dokumentów, 660 stron);
 `generate` dał 150 kandydatów w 48 wywołaniach za 0,3727 USD (limit 0,99 USD).
-**`golden/golden-v1.yaml` jest ROBOCZY** (`status: draft`, `review_status: pending`, D-118/D-119):
-pierwszych 40 kandydatów po automatycznej walidacji, niezweryfikowanych przez właściciela.
-Po przeglądzie `uv run ragger-bench promote` zastąpi go zweryfikowanym setem.
+Golden v1 zawiera 94 przypadki ze statusem reviewed/accepted. Instrukcja CI, raport zmian dokumentów i pełny run właściciela: [Faza I](../docs/bench-phase-i.md).
 Przepływ: `docs/architecture/golden-set.html`.
 
 Pliki:
