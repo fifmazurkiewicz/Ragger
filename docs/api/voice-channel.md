@@ -74,4 +74,14 @@ fragment `results[i]` z `chunk_id`, `doc_id`, `title`, `page`, `text`. Budżet p
 | `answer_unavailable` | LLM niedostępny (klucz/HTTP) |
 | `answer_invalid` | odpowiedź modelu odrzucona (format/cytaty) |
 
+### G1–G3 (kontrakt klienta)
+
+- **F4-REV-02 / G2:** UI i bot nie traktują podglądu `token` jako finalnej treści —
+  zwłaszcza przy dopytaniu (clarify) bez kwot. Po `answer` klient pokazuje /
+  mówi wyłącznie `answer.text`.
+- **G3:** tura `style: voice` na tych samych pytaniach TOiPA co G1; panel odczytu
+  w UI Raggera usuwa `[n]` przed Web Speech. Macierz:
+  [`docs/eval/toipa-g3-matrix-ragger-voice.md`](../eval/toipa-g3-matrix-ragger-voice.md).
+  Dopytania bez wariantów w głosie — follow-up promptu `answer_voice` (poza H0).
+
 Testy: `backend/tests/test_answer_voice.py`.

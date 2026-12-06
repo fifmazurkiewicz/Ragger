@@ -5,15 +5,15 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-11-29T18:05:59.116Z",
+  "startedAt": "2026-12-06T14:52:40.365Z",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.architecture.json",
-    "sha256": "9ea12a8e9bdbb107c654609cd03cd6c8b366995dd08d939d33819d5dc2ec24dc",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.architecture.json",
+    "sha256": "8b5b54253325600e4f966f988b0c18b636ce3f675924bf8047b74ea47325aa69",
     "bytes": 5040
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
-    "sha256": "7f75184298ee4196b2dd0ae836e820150a1bbefb1eff8dc71dbd595b7b6fbb7a",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
+    "sha256": "2f1e13867a5fa0e7193bc87ae3cb043bbe8573d54d2bcdebfe93d8d2162edcb5",
     "bytes": 757000
   },
   "stages": {
@@ -24,15 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.architecture.json",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.architecture.json",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/Ragger/.worktrees/codex",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor",
         "--json"
       ],
       "receipt": {
@@ -40,7 +40,7 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "9ea12a8e9bdbb107c654609cd03cd6c8b366995dd08d939d33819d5dc2ec24dc",
+          "sha256": "8b5b54253325600e4f966f988b0c18b636ce3f675924bf8047b74ea47325aa69",
           "bytes": 5040
         },
         "validation": {
@@ -56,34 +56,34 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 400,
+      "durationMs": 384,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.architecture.json",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.architecture.json",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/Ragger/.worktrees/codex",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "4ea7e646-f19a-4525-af7b-dda9f2167ff3",
+        "receiptId": "cdd9623d-ae64-4c81-8e2a-a262cfec21ad",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
-        "input": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.architecture.json",
-        "output": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
+        "input": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.architecture.json",
+        "output": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
         "specification": {
-          "sha256": "9ea12a8e9bdbb107c654609cd03cd6c8b366995dd08d939d33819d5dc2ec24dc",
+          "sha256": "8b5b54253325600e4f966f988b0c18b636ce3f675924bf8047b74ea47325aa69",
           "bytes": 5040
         },
         "artifact": {
-          "sha256": "7f75184298ee4196b2dd0ae836e820150a1bbefb1eff8dc71dbd595b7b6fbb7a",
+          "sha256": "2f1e13867a5fa0e7193bc87ae3cb043bbe8573d54d2bcdebfe93d8d2162edcb5",
           "bytes": 757000
         },
         "validation": {
@@ -97,7 +97,7 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/fifmazurkiewicz/Ragger",
-          "revision": "fda612ce2033d40890a9f13f1112bed8f156daba",
+          "revision": "893f5afcf8a75b5feaf320496a9d1e732c2cd423",
           "references": 7,
           "linkMode": "local-only"
         },
@@ -117,19 +117,19 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 112,
+      "durationMs": 110,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
+        "file": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
         "artifact": {
-          "sha256": "7f75184298ee4196b2dd0ae836e820150a1bbefb1eff8dc71dbd595b7b6fbb7a",
+          "sha256": "2f1e13867a5fa0e7193bc87ae3cb043bbe8573d54d2bcdebfe93d8d2162edcb5",
           "bytes": 757000
         },
         "checks": [
@@ -258,18 +258,18 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "4ea7e646-f19a-4525-af7b-dda9f2167ff3"
+        "deliveryReceiptId": "cdd9623d-ae64-4c81-8e2a-a262cfec21ad"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 789,
+      "durationMs": 877,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
+        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
         "--json",
         "--require-provenance"
       ],
@@ -282,10 +282,10 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "4ea7e646-f19a-4525-af7b-dda9f2167ff3",
+        "deliveryReceiptId": "cdd9623d-ae64-4c81-8e2a-a262cfec21ad",
         "artifact": {
-          "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
-          "sha256": "7f75184298ee4196b2dd0ae836e820150a1bbefb1eff8dc71dbd595b7b6fbb7a",
+          "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
+          "sha256": "2f1e13867a5fa0e7193bc87ae3cb043bbe8573d54d2bcdebfe93d8d2162edcb5",
           "bytes": 757000
         },
         "state": {
@@ -999,23 +999,23 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-11-29T18:06:00.539Z",
-  "durationMs": 1422,
+  "finishedAt": "2026-12-06T14:52:41.833Z",
+  "durationMs": 1469,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
-    "availableVersion": "3.3.2",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.2",
+    "availableVersion": "3.3.4",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
     "severity": "normal",
-    "checkedAt": "2026-11-28T19:38:12.966Z",
+    "checkedAt": "2026-12-06T14:52:22.603Z",
     "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.3.2. A previous check at 2026-11-28T19:38:12.966Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.2. The installed Skill has not changed; ask to snooze or ignore this reminder.",
-    "eventKey": "archify@sha256:932d915f83fdbf44796cc6b20b085455a763491306e1b8dee92047e11dddc0ea"
+    "noticeText": "Archify update: 3.0.1 → 3.3.4. A previous check at 2026-12-06T14:52:22.603Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
   }
 }

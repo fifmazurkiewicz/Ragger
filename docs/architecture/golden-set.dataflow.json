@@ -13,7 +13,7 @@
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "7560198e7285901a01ae777043999803664e2753"
+      "revision": "893f5afcf8a75b5feaf320496a9d1e732c2cd423"
     }
   },
   "stages": [
@@ -81,7 +81,7 @@
         {
           "path": "bench/src/ragger_bench/extract.py",
           "line": 20,
-          "end_line": 52,
+          "end_line": 44,
           "label": "sha256 + Docling"
         }
       ]

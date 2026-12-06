@@ -6,10 +6,10 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "40adf59e-2a59-4b8f-9b65-0888857fa436",
+  "deliveryReceiptId": "63122162-1240-428c-941a-69c03b5a9d74",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/docs/architecture/golden-set.html",
-    "sha256": "b55c3502378f06921f4d0170bb3f5b4ff3e9e7267f459b32342dd71508d483af",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/golden-set.html",
+    "sha256": "0567f91afd5e8a758ff3f99477fdd9cefaf39c8554eb1001fc5f0a396cfb1557",
     "bytes": 760332
   },
   "state": {

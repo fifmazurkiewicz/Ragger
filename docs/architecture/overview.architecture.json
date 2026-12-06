@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Ragger — monorepo, granice serwisu i SimplyBot (feat/golden-set-v1)",
+    "title": "Ragger — monorepo, granice serwisu i SimplyBot (po F1–F5 · G1–G3)",
     "output": "docs/architecture/overview.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "7560198e7285901a01ae777043999803664e2753"
+      "revision": "893f5afcf8a75b5feaf320496a9d1e732c2cd423"
     }
   },
   "components": [
@@ -20,9 +20,10 @@
       "sublabel": "voicebot · własny router intencji",
       "pos": [380, 30],
       "size": [200, 70],
-      "tag": "klient /v1/search",
+      "tag": "klient /v1/search · /v1/answer",
       "sources": [
-        { "path": "docs/adr/0001-stack-and-service-boundaries.md", "line": 32, "end_line": 55, "label": "granice serwisu" }
+        { "path": "docs/adr/0001-stack-and-service-boundaries.md", "line": 32, "end_line": 55, "label": "granice serwisu" },
+        { "path": "docs/api/voice-channel.md", "line": 1, "end_line": 31, "label": "kanał głosowy F3" }
       ]
     },
     {
@@ -32,22 +33,24 @@
       "sublabel": "React + Vite + Tailwind :5173",
       "pos": [40, 200],
       "size": [200, 70],
+      "tag": "sesja · target · voice UX",
       "sources": [
-        { "path": "frontend/vite.config.ts", "line": 5, "end_line": 13, "label": "Vite + proxy" },
-        { "path": "docker-compose.yml", "line": 24, "end_line": 32, "label": "frontend w compose" }
+        { "path": "frontend/vite.config.ts", "line": 26, "end_line": 50, "label": "proxy /health + /v1" },
+        { "path": "docker-compose.yml", "line": 40, "end_line": 52, "label": "frontend w compose" }
       ]
     },
     {
       "id": "backend",
       "type": "backend",
       "label": "Ragger backend",
-      "sublabel": "FastAPI :8000 · dziś /health",
+      "sublabel": "FastAPI :8000 · /v1/*",
       "pos": [400, 190],
       "size": [200, 90],
-      "tag": "R0: /v1/search",
+      "tag": "search · answer · documents · ACL",
       "sources": [
-        { "path": "backend/src/ragger/main.py", "line": 6, "end_line": 16, "label": "FastAPI /health" },
-        { "path": "docker-compose.yml", "line": 8, "end_line": 23, "label": "backend w compose" }
+        { "path": "backend/src/ragger/main.py", "line": 162, "end_line": 184, "label": "create_app routery" },
+        { "path": "backend/src/ragger/auth/acl.py", "line": 1, "end_line": 40, "label": "ACL F2" },
+        { "path": "docker-compose.yml", "line": 8, "end_line": 39, "label": "backend w compose" }
       ]
     },
     {
@@ -64,12 +67,13 @@
     {
       "id": "sqlite",
       "type": "database",
-      "label": "SQLite (plan R0)",
-      "sublabel": "dokumenty · joby ingestu",
+      "label": "SQLite",
+      "sublabel": "dokumenty · joby · users · keys",
       "pos": [760, 300],
       "size": [220, 70],
       "sources": [
-        { "path": "docs/adr/0001-stack-and-service-boundaries.md", "line": 21, "end_line": 23, "label": "metadane SQLite" }
+        { "path": "docs/adr/0001-stack-and-service-boundaries.md", "line": 21, "end_line": 23, "label": "metadane SQLite" },
+        { "path": "docs/acl.md", "line": 1, "end_line": 23, "label": "ACL sesja vs klucz" }
       ]
     },
     {
@@ -102,7 +106,7 @@
       "sublabel": "uv · golden set i pomiar",
       "pos": [400, 490],
       "size": [200, 90],
-      "tag": "CLI",
+      "tag": "CLI · właściciel",
       "sources": [
         { "path": "bench/src/ragger_bench/cli.py", "line": 33, "end_line": 190, "label": "komendy CLI" }
       ]
@@ -136,7 +140,7 @@
       "id": "simplybot-search",
       "from": "simplybot",
       "to": "backend",
-      "label": "/v1/search · X-API-Key (R3)",
+      "label": "Bearer · /v1/search · /v1/answer?style=voice",
       "variant": "security",
       "fromSide": "bottom",
       "toSide": "top"
@@ -145,21 +149,21 @@
       "id": "ui-backend",
       "from": "ui",
       "to": "backend",
-      "label": "proxy /health",
+      "label": "proxy /v1 + cookie sesji",
       "variant": "emphasis"
     },
     {
       "id": "backend-qdrant",
       "from": "backend",
       "to": "qdrant",
-      "label": "BM25 ‖ kNN (R0)",
+      "label": "BM25 ‖ kNN · ACL filter",
       "variant": "emphasis"
     },
     {
       "id": "backend-openrouter",
       "from": "backend",
       "to": "openrouter",
-      "label": "embeddingi · rerank · LLM",
+      "label": "embeddingi · rerank · LLM · voice",
       "variant": "dashed",
       "fromSide": "right",
       "toSide": "left"
@@ -168,7 +172,7 @@
       "id": "backend-sqlite",
       "from": "backend",
       "to": "sqlite",
-      "label": "metadane (R0)",
+      "label": "metadane · ACL · target",
       "variant": "dashed"
     },
     {
@@ -207,28 +211,29 @@
   "cards": [
     {
       "dot": "emerald",
-      "title": "Stan dziś",
+      "title": "Stan po F1–F5 · G1–G3",
       "items": [
-        "Backend: tylko GET /health; Vite proxy przekazuje /health",
-        "Qdrant v1.16.3 w compose, wolumen qdrant_data",
-        "ragger-bench: import, extract (Docling), generate, review, promote, validate"
+        "Backend: /v1/search, /v1/answer (text|voice), /v1/documents z target, auth/admin",
+        "ACL: sesja = prywatny + grupy; klucz API = tylko grupy (docs/acl.md)",
+        "UI: upload miejsca, katalog, Answer/Search, odczyt Web Speech (G3)"
       ]
     },
     {
       "dot": "cyan",
       "title": "Granica z SimplyBotem",
       "items": [
-        "SimplyBot woła tylko POST /v1/search — kontrakt docs/api/search.openapi.yaml",
-        "Klucz API przypisany do grup w R3; p95 ≤ 2 s (D-111)",
-        "Ragger nie woła SimplyBota"
+        "SimplyBot → POST /v1/search i /v1/answer (style=voice); Bearer, nie X-API-Key",
+        "stream_tokens: podgląd; ramka answer rozstrzyga (F4-REV-02)",
+        "Ragger nie woła SimplyBota; ElevenLabs poza Raggerem"
       ]
     },
     {
       "dot": "amber",
-      "title": "Plan (przyrosty)",
+      "title": "Poza sync H0",
       "items": [
-        "R0: SQLite, ingest PDF → chunki → Qdrant, /v1/search roboczy",
-        "R2: Langfuse Cloud i Sentry (poza diagramem do czasu wdrożenia)"
+        "QA-04/QA-22 i pełny reindeks PKOBP — właściciel",
+        "AUTH-07 reszta = MCP (API-05); ING-09: external_id / restore POST / historia UI",
+        "H1–H4: trafność, retrieval id 3, polityka W5, pomiar N×"
       ]
     }
   ]

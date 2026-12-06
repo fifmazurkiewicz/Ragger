@@ -91,10 +91,11 @@ reindeks/rewrite poza G2), id 7 (polityka: przy różnych stawkach kart pytać c
 decyzja właściciela), id 5 (j.w.). Podgląd `token` przy `stream_tokens` może na chwilę pokazać usunięte kwoty;
 UI zastępuje go tekstem z ramki `answer` (G2-REV-01, kontrakt F4-REV-02: `answer` rozstrzyga).
 
-## G3 — UI voice (thin, po macierzy `style: voice`)
+## G3 — UI voice (thin, po macierzy `style: voice`) — Done na `main`
 
 Macierz: [toipa-g3-matrix-ragger-voice.md](toipa-g3-matrix-ragger-voice.md) ([#218](https://github.com/fifmazurkiewicz/Ragger/pull/218)).
 Panel odczytu (#215) już usuwa `[n]` przed Web Speech jak klient F3 (`docs/api/voice-channel.md`).
 **Nudge UI:** podgląd tekstu do mowy bez znaczników oraz polskie etykiety `answer_timeout` /
-`answer_unavailable` przy czasach tury (operator, nie SimplyBot). Dopytania bez wariantów (obs. 1
-w macierzy G3) — kandydat na prompt `answer_voice`, poza tym PR.
+`answer_unavailable` przy czasach tury (operator, nie SimplyBot); leftovery #222.
+Dopytania bez wariantów (obs. 1 w macierzy G3) — kandydat na prompt `answer_voice`,
+poza H0 (kolejka H1+). **G1–G3 Done** — start faz H: sync Archify/docs = H0.
