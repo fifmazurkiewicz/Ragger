@@ -32,13 +32,11 @@ describe("AnswerTurnTimings", () => {
     ).toBeTruthy();
   });
 
-  it("renders degraded note", () => {
+  it("renders Polish degraded note for voice/operator codes", () => {
     render(
       <AnswerTurnTimings timings={{}} degraded={["answer_unavailable"]} />,
     );
-    expect(
-      screen.getByText(/degraded: answer_unavailable/).textContent,
-    ).toMatch(/answer_unavailable/);
+    expect(screen.getByText(/Degradacja: LLM niedostępny/)).toBeTruthy();
   });
 
   it("labels Drex timing as skip/timeout when drex_skipped", () => {
@@ -49,7 +47,7 @@ describe("AnswerTurnTimings", () => {
       />,
     );
     expect(screen.getByText("Drex skip/timeout 1.20s · RRF 4ms")).toBeTruthy();
-    expect(screen.getByText(/degraded: drex_skipped/)).toBeTruthy();
+    expect(screen.getByText(/Degradacja: Drex pominięty/)).toBeTruthy();
   });
 
   it("labels rerank timing as skip when rerank_skipped", () => {

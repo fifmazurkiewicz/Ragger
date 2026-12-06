@@ -1,3 +1,5 @@
+import { formatAnswerDegradedNote } from "./answerVoiceLabels";
+
 /** Operator timings from search `fragments` + answer generation (`timings_ms`). */
 
 const ORDERED_KEYS = [
@@ -73,7 +75,8 @@ export function AnswerTurnTimings({
   degraded: string[];
 }) {
   const entries = orderedEntries(timings);
-  if (entries.length === 0 && degraded.length === 0) return null;
+  const degradedNote = formatAnswerDegradedNote(degraded);
+  if (entries.length === 0 && !degradedNote) return null;
   const line = entries
     .map(([key, ms]) => `${timingLabel(key, degraded)} ${formatMs(ms)}`)
     .join(" · ");
@@ -84,8 +87,10 @@ export function AnswerTurnTimings({
           {line}
         </p>
       ) : null}
-      {degraded.length > 0 ? (
-        <p className="text-amber-800">degraded: {degraded.join(", ")}</p>
+      {degradedNote ? (
+        <p className="text-amber-800" role="status">
+          Degradacja: {degradedNote}
+        </p>
       ) : null}
     </div>
   );

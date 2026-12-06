@@ -2,9 +2,14 @@ import { useCallback, useEffect, useId, useState } from "react";
 import type { AnswerSource, Fragment } from "../../api/types";
 import {
   answerTextForSpeech,
+  answerTextHasCitationMarkers,
   buildAnswerSourceLocators,
   formatAnswerSourceLocator,
 } from "./answerSourceLocators";
+import {
+  VOICE_READ_ALOUD_CHANNEL_NOTE,
+  VOICE_SPEECH_PREVIEW_LABEL,
+} from "./answerVoiceLabels";
 
 /** FAZA 3 (thin): skrót cytatu/locator pod odpowiedź + odczyt Web Speech — bez ElevenLabs. */
 export function AnswerReadAloudPanel({
@@ -26,6 +31,8 @@ export function AnswerReadAloudPanel({
 
   const locators = buildAnswerSourceLocators(sources, fragments);
   const speechText = answerTextForSpeech(text);
+  const showSpeechPreview =
+    speechText.length > 0 && answerTextHasCitationMarkers(text);
 
   const stopSpeaking = useCallback(() => {
     if (typeof window !== "undefined" && window.speechSynthesis) {
@@ -77,9 +84,17 @@ export function AnswerReadAloudPanel({
           {speaking ? "Zatrzymaj odczyt" : "Odczytaj odpowiedź"}
         </button>
         <span className="text-xs text-slate-500">
-          Web Speech API (bez ElevenLabs)
+          Web Speech API · {VOICE_READ_ALOUD_CHANNEL_NOTE}
         </span>
       </div>
+      {showSpeechPreview ? (
+        <p className="mt-2 text-xs leading-snug text-slate-600" role="note">
+          <span className="font-medium text-slate-700">
+            {VOICE_SPEECH_PREVIEW_LABEL}:
+          </span>{" "}
+          {speechText}
+        </p>
+      ) : null}
       {speechUnsupported ? (
         <p className="mt-2 text-xs text-amber-800" role="status">
           Przeglądarka nie udostępnia syntezy mowy.
