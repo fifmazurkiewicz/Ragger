@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import model_validator
+from starlette.background import BackgroundTask
 
 from ragger.answer_llm import (
     VOICE_PROMPT_NAME,
@@ -24,6 +25,13 @@ from ragger.contracts.search import (
     HistoryTurn,
     SearchRequest,
     SearchResponse,
+)
+from ragger.langfuse_trace import (
+    bind_trace,
+    flush_trace,
+    observation,
+    start_trace,
+    traced_stream,
 )
 from ragger.qdrant import Principal
 from ragger.router import QueryClass, rule_class
@@ -91,6 +99,17 @@ class AnswerRequest(SearchRequest):
 async def answer(
     body: AnswerRequest, request: Request, principal: PrincipalDep
 ) -> Response:
+    trace_id = uuid4().hex
+    await start_trace(request, trace_id=trace_id, query=body.query, name="v1/answer")
+    with bind_trace(request):
+        response = await _answer(body, request, principal, trace_id)
+    response.background = BackgroundTask(flush_trace, request)
+    return response
+
+
+async def _answer(
+    body: AnswerRequest, request: Request, principal: Principal, trace_id: str
+) -> Response:
     started = perf_counter()
     voice = body.style == "voice"
     budget_s = request.app.state.ragger.settings.answer_voice_budget_s
@@ -104,7 +123,7 @@ async def answer(
     if body.conversation_id is not None:
         messages = store.conversation_messages(owner_key, body.conversation_id)
         if messages is None:  # missing or someone else's: indistinguishable
-            return failure("conversation_not_found", uuid4().hex, 404)
+            return failure("conversation_not_found", trace_id, 404)
         history = [
             HistoryTurn(role=role, content=text[:HISTORY_CONTENT_MAX])
             for role, text in messages
@@ -112,7 +131,7 @@ async def answer(
     search_body = SearchRequest(
         query=body.query, scope=body.scope, top_k=body.top_k, history=history
     )
-    scope = validate_scope(search_body, principal, uuid4().hex)
+    scope = validate_scope(search_body, principal, trace_id)
     if isinstance(scope, JSONResponse):
         return scope
     # Resolve a follow-up once before routing. If rewrite is unavailable, retain
@@ -136,16 +155,15 @@ async def answer(
     )
     gated = label if label in GATE_MESSAGES else None
     if gated is not None:
-        gate_trace_id = uuid4().hex
         # A stopped question must not bypass the scope check (403 forbidden_group).
-        scope = validate_scope(search_body, principal, gate_trace_id)
+        scope = validate_scope(search_body, principal, trace_id)
         if isinstance(scope, JSONResponse):
             return scope
         return _gated_response(
-            gated, body, store=store, owner_key=owner_key, trace_id=gate_trace_id
+            gated, body, store=store, owner_key=owner_key, trace_id=trace_id
         )
     if label == "decompose" and not voice:  # fan-out does not fit a voice turn
-        scope = validate_scope(search_body, principal, uuid4().hex)
+        scope = validate_scope(search_body, principal, trace_id)
         if isinstance(scope, JSONResponse):
             return scope
         decomposer = getattr(request.app.state, "question_decomposer", None)
@@ -158,7 +176,7 @@ async def answer(
             from ragger.answer_decomposition import decomposed_response
 
             return await decomposed_response(
-                body, search_body, request, principal, parts
+                body, search_body, request, principal, parts, trace_id
             )
     # Reuse the complete authenticated/scoped search path, including safe failures.
     request_started = perf_counter()
@@ -170,7 +188,6 @@ async def answer(
     payload = json.loads(bytes(retrieval.body))
     if rewritten:
         payload["rewritten_query"] = rewritten
-    trace_id = payload["trace_id"]
     search_timings = payload.get("timings_ms") or {}
 
     async def stream() -> AsyncIterator[str]:
@@ -254,7 +271,7 @@ async def answer(
         yield f"event: done\ndata: {json.dumps({'trace_id': trace_id})}\n\n"
 
     return StreamingResponse(
-        stream(),
+        traced_stream(request, stream()),
         media_type="text/event-stream",
         headers={
             "X-Trace-Id": trace_id,
@@ -306,9 +323,31 @@ async def _events_within[T](
 async def _classify(request: Request, query: str, *, has_history: bool) -> QueryClass:
     """Follow-ups retain the rule-only gate; standalone parts get their own class."""
     router = getattr(request.app.state, "query_router", None)
-    if has_history or router is None:
-        return rule_class(query) or "retrieve"
-    return (await router.classify(query)).label  # type: ignore[no-any-return]
+    with observation("router") as span:
+        probabilities: dict[str, float] | None = None
+        if has_history or router is None:
+            rule = rule_class(query)
+            label: QueryClass = rule or "retrieve"
+            source = "rule" if rule else "fallback"
+        else:
+            decision = await router.classify(query)
+            label = decision.label
+            source = decision.source
+            probabilities = decision.probabilities
+        metadata: dict[str, object] = {
+            "query_class": label,
+            "source": source,
+            "candidate_count": 1,
+            "top_id": label,
+            "top_score": None,
+        }
+        if probabilities:
+            top_id, top_score = max(probabilities.items(), key=lambda item: item[1])
+            metadata.update(
+                candidate_count=len(probabilities), top_id=top_id, top_score=top_score
+            )
+        span["metadata"] = metadata
+        return label
 
 
 def _gated_response(

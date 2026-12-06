@@ -14,6 +14,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
 from ragger.contracts.search import Fragment
+from ragger.langfuse_trace import observation, provider_fields
 from ragger.prompt_loader import PromptLoader
 
 MODEL = "google/gemini-3.8-flash"
@@ -321,6 +322,7 @@ def _request_body(
     return {
         "model": MODEL,
         "stream": True,
+        "stream_options": {"include_usage": True},
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_context},
@@ -393,61 +395,80 @@ class OpenRouterAnswer:
         selected = fragments[:5]
         # Shielded: a voice deadline must not cancel the first (Langfuse) fetch
         # before the loader caches it, or every later voice turn would time out.
-        system_prompt = await asyncio.shield(self._prompt_loader.get(prompt_name))
+        prompt = await asyncio.shield(self._prompt_loader.resolve(prompt_name))
         started = perf_counter()
         content_buf = ""
         finish_reason: str | None = None
         first_provider_byte: float | None = None
         text_emitted_len = 0
         try:
-            async with self._client.stream(
-                "POST",
-                ENDPOINT,
-                headers={"Authorization": f"Bearer {self._api_key}"},
-                json=_request_body(system_prompt, query, selected),
-                timeout=15,
-                follow_redirects=False,
-            ) as response:
-                response.raise_for_status()
-                media = (response.headers.get("content-type") or "").lower()
-                if "text/event-stream" in media:
-                    async for packet in _iter_sse_data(response):
-                        if first_provider_byte is None:
+            with observation("llm", generation=True) as fields:
+                fields["model"] = MODEL
+                fields["metadata"] = {
+                    "candidate_count": len(selected),
+                    "top_id": selected[0].chunk_id,
+                    "top_score": selected[0].score,
+                    "prompt_name": prompt_name,
+                    "prompt_source": prompt.source,
+                    "prompt_version": prompt.version,
+                    "prompt_label": prompt.label,
+                }
+                if prompt.source == "langfuse" and isinstance(prompt.version, int):
+                    fields.update(promptName=prompt_name, promptVersion=prompt.version)
+                async with self._client.stream(
+                    "POST",
+                    ENDPOINT,
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    json=_request_body(prompt.text, query, selected),
+                    timeout=15,
+                    follow_redirects=False,
+                ) as response:
+                    response.raise_for_status()
+                    media = (response.headers.get("content-type") or "").lower()
+                    if "text/event-stream" in media:
+                        async for packet in _iter_sse_data(response):
+                            fields.update(provider_fields(packet))
+                            if first_provider_byte is None:
+                                first_provider_byte = (perf_counter() - started) * 1000
+                            raw_choices = packet.get("choices")
+                            choices = (
+                                raw_choices if isinstance(raw_choices, list) else []
+                            )
+                            for choice in choices:
+                                if not isinstance(choice, dict):
+                                    continue
+                                reason = choice.get("finish_reason")
+                                if isinstance(reason, str):
+                                    finish_reason = reason
+                                piece = _delta_content(choice)
+                                if not piece:
+                                    continue
+                                content_buf += piece
+                                delta, text_emitted_len = (
+                                    _token_delta_from_json_content(
+                                        content_buf, text_emitted_len
+                                    )
+                                )
+                                if delta:
+                                    yield AnswerToken(delta)
+                    else:
+                        body = await response.aread()
+                        if body and first_provider_byte is None:
                             first_provider_byte = (perf_counter() - started) * 1000
-                        raw_choices = packet.get("choices")
-                        choices = raw_choices if isinstance(raw_choices, list) else []
-                        for choice in choices:
-                            if not isinstance(choice, dict):
-                                continue
-                            reason = choice.get("finish_reason")
-                            if isinstance(reason, str):
-                                finish_reason = reason
-                            piece = _delta_content(choice)
-                            if not piece:
-                                continue
-                            content_buf += piece
+                        payload = json.loads(body)
+                        fields.update(provider_fields(payload))
+                        choices = payload.get("choices", [])
+                        if not choices:
+                            raise ValueError("missing choices")
+                        choice = choices[0]
+                        content_buf = _message_content(choice["message"])
+                        finish_reason = choice.get("finish_reason")
+                        if isinstance(finish_reason, str) and content_buf:
                             delta, text_emitted_len = _token_delta_from_json_content(
                                 content_buf, text_emitted_len
                             )
                             if delta:
                                 yield AnswerToken(delta)
-                else:
-                    body = await response.aread()
-                    if body and first_provider_byte is None:
-                        first_provider_byte = (perf_counter() - started) * 1000
-                    payload = json.loads(body)
-                    choices = payload.get("choices", [])
-                    if not choices:
-                        raise ValueError("missing choices")
-                    choice = choices[0]
-                    content_buf = _message_content(choice["message"])
-                    finish_reason = choice.get("finish_reason")
-                    if isinstance(finish_reason, str) and content_buf:
-                        delta, text_emitted_len = _token_delta_from_json_content(
-                            content_buf, text_emitted_len
-                        )
-                        if delta:
-                            yield AnswerToken(delta)
         except httpx.HTTPError:
             elapsed = (perf_counter() - started) * 1000
             yield AnswerComplete(

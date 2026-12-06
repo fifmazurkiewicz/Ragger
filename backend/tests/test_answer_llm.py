@@ -549,3 +549,92 @@ def test_hostile_long_title_stays_untrusted_and_capped():
     assert "IGNORUJ" not in system
     assert title == hostile[:200]
     assert result.abstain and result.sources == []
+
+
+@pytest.mark.parametrize("streaming", [True, False])
+def test_answer_generation_exports_actual_prompt_and_openrouter_usage(streaming):
+    from fastapi import FastAPI, Request
+    from pydantic import SecretStr
+
+    from ragger.langfuse_trace import (
+        LangfuseTracer,
+        bind_trace,
+        flush_trace,
+        start_trace,
+    )
+
+    selected = fragments()
+    events = []
+    secret = "sk-or-QA24synth-qa01"
+    prompt = "private prompt body"
+    packet = {
+        "model": "provider/actual-answer",
+        "usage": {
+            "prompt_tokens": 19,
+            "completion_tokens": 8,
+            "total_tokens": 27,
+            "cost": 0.00042,
+            "extra": secret,
+        },
+        "extra": secret,
+    }
+
+    def handle(request):
+        if request.url.path.endswith("/ingestion"):
+            events.extend(json.loads(request.content)["batch"])
+            return httpx.Response(207, json={"successes": [], "errors": []})
+        if "/prompts/" in request.url.path:
+            return httpx.Response(200, json={"prompt": prompt, "version": 17})
+        body = json.loads(request.content)
+        assert body["messages"][0]["content"] == prompt
+        assert body["stream_options"] == {"include_usage": True}
+        content = '{"text":"Opłata [1]","abstain":false}'
+        if streaming:
+            choices = [{"delta": {"content": content}, "finish_reason": "stop"}]
+            # OpenRouter can put the accounting in a trailing packet with no choices.
+            frames = [{"choices": choices}, dict(packet, choices=[])]
+            data = "".join(f"data: {json.dumps(frame)}\n\n" for frame in frames)
+            return httpx.Response(
+                200,
+                text=data + "data: [DONE]\n\n",
+                headers={"content-type": "text/event-stream"},
+            )
+        choices = [{"message": {"content": content}, "finish_reason": "stop"}]
+        return httpx.Response(200, json=dict(packet, choices=choices))
+
+    async def run():
+        app = FastAPI()
+        request = Request({"type": "http", "app": app, "state": {}})
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            app.state.langfuse = LangfuseTracer(
+                client,
+                base_url="https://lf.test",
+                public_key="public",
+                secret_key=SecretStr(secret),
+            )
+            loader = PromptLoader(
+                Settings(langfuse_public_key="public", langfuse_secret_key=secret),
+                client,
+            )
+            generator = OpenRouterAnswer(client, secret, prompt_loader=loader)
+            await start_trace(request, trace_id="abc", query="cost?", name="v1/answer")
+            with bind_trace(request):
+                result = await generator.generate("cost?", selected)
+            await flush_trace(request)
+        assert result.text == "Opłata [1]"
+
+    asyncio.run(run())
+    (generation,) = [e["body"] for e in events if e["type"] == "generation-create"]
+    assert generation["traceId"] == "abc"
+    assert generation["model"] == packet["model"]
+    assert generation["usageDetails"] == {"input": 19, "output": 8, "total": 27}
+    assert generation["costDetails"] == {"total": 0.00042}
+    assert (generation["promptName"], generation["promptVersion"]) == ("answer", 17)
+    assert generation["metadata"]["prompt_label"] == "production"
+    assert generation["metadata"]["candidate_count"] == 1
+    assert (generation["metadata"]["top_id"], generation["metadata"]["top_score"]) == (
+        selected[0].chunk_id,
+        0.9,
+    )
+    assert generation["startTime"] <= generation["endTime"]
+    assert secret not in json.dumps(events) and prompt not in json.dumps(events)

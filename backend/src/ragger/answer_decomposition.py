@@ -5,7 +5,6 @@ import logging
 import re
 from collections.abc import AsyncIterator
 from time import perf_counter
-from uuid import uuid4
 
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
@@ -26,6 +25,7 @@ from ragger.answer_llm import (
     neutralize_links,
 )
 from ragger.contracts.search import Fragment, SearchRequest, SearchResponse
+from ragger.langfuse_trace import traced_stream
 from ragger.qdrant import Principal
 from ragger.router import QueryClass
 from ragger.search_api import search
@@ -48,9 +48,9 @@ async def decomposed_response(
     request: Request,
     principal: Principal,
     parts: list[str],
+    trace_id: str,
 ) -> Response:
     started = perf_counter()
-    trace_id = uuid4().hex
     retrievals: list[SearchResponse] = []
     # Complete retrieval before starting SSE: existing HTTP failure semantics survive.
     for query in parts:
@@ -190,7 +190,7 @@ async def decomposed_response(
         yield _frame("done", {"trace_id": trace_id})
 
     return StreamingResponse(
-        stream(),
+        traced_stream(request, stream()),
         media_type="text/event-stream",
         headers={
             "X-Trace-Id": trace_id,

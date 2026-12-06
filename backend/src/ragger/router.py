@@ -18,6 +18,7 @@ from typing import Literal, get_args
 import httpx
 
 from ragger.drex import ENDPOINT, MODEL
+from ragger.langfuse_trace import observation, provider_fields
 
 QueryClass = Literal["retrieve", "decompose", "clarify", "refuse"]
 LABELS: tuple[str, ...] = get_args(QueryClass)
@@ -95,49 +96,56 @@ class DrexRouter:
             return RouterDecision(label=ruled, source="rule")
         if not self._api_key:
             return _fallback()
-        try:
-            response = await asyncio.wait_for(
-                self._client.post(
-                    ENDPOINT,
-                    headers={"Authorization": f"Bearer {self._api_key}"},
-                    json={
-                        "model": MODEL,
-                        "state": {"question": query},
-                        "questions": {
-                            QUESTION_KEY: {
-                                "type": "choice",
-                                "instructions": (
-                                    "Do której klasy należy pytanie użytkownika?"
-                                ),
-                                "criteria": CRITERIA,
-                            }
+        with observation("router-drex", generation=True) as generation:
+            generation["model"] = MODEL
+            try:
+                response = await asyncio.wait_for(
+                    self._client.post(
+                        ENDPOINT,
+                        headers={"Authorization": f"Bearer {self._api_key}"},
+                        json={
+                            "model": MODEL,
+                            "state": {"question": query},
+                            "questions": {
+                                QUESTION_KEY: {
+                                    "type": "choice",
+                                    "instructions": (
+                                        "Do której klasy należy pytanie użytkownika?"
+                                    ),
+                                    "criteria": CRITERIA,
+                                }
+                            },
                         },
-                    },
+                        timeout=ROUTER_BUDGET_SECONDS,
+                        follow_redirects=False,
+                    ),
                     timeout=ROUTER_BUDGET_SECONDS,
-                    follow_redirects=False,
-                ),
-                timeout=ROUTER_BUDGET_SECONDS,
+                )
+                response.raise_for_status()
+                data = response.json()
+                generation.update(provider_fields(data))
+                answer = data["answers"][QUESTION_KEY]
+                if answer.get("type") != "choice":
+                    raise ValueError("not a choice answer")
+                label = answer["choice"]
+                if label not in LABELS:
+                    raise ValueError("unknown label")
+                probabilities = _probabilities(answer.get("probabilities"))
+            except (
+                httpx.HTTPError,
+                TimeoutError,
+                ValueError,
+                KeyError,
+                TypeError,
+                AttributeError,
+            ):
+                # Reason only; never the question or provider text.
+                generation["level"] = "WARNING"
+                LOGGER.warning("router unavailable; routing as retrieve")
+                return _fallback()
+            return RouterDecision(
+                label=label, source="drex", probabilities=probabilities
             )
-            response.raise_for_status()
-            answer = response.json()["answers"][QUESTION_KEY]
-            if answer.get("type") != "choice":
-                raise ValueError("not a choice answer")
-            label = answer["choice"]
-            if label not in LABELS:
-                raise ValueError("unknown label")
-            probabilities = _probabilities(answer.get("probabilities"))
-        except (
-            httpx.HTTPError,
-            TimeoutError,
-            ValueError,
-            KeyError,
-            TypeError,
-            AttributeError,
-        ):
-            # Reason only; never the question or provider text.
-            LOGGER.warning("router unavailable; routing as retrieve")
-            return _fallback()
-        return RouterDecision(label=label, source="drex", probabilities=probabilities)
 
 
 def _probabilities(raw: object) -> dict[str, float] | None:

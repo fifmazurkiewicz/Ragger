@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -12,11 +13,23 @@ from ragger.bm25 import PolishBM25
 from ragger.contracts.index import IndexingError
 from ragger.contracts.search import SearchTrace, StagePos, TraceCandidate
 from ragger.embeddings import OpenRouterEmbeddings
+from ragger.langfuse_trace import observation
 from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
 
 if TYPE_CHECKING:
     from ragger.drex import OpenRouterDrexNoul
     from ragger.rerank import OpenRouterRerank
+
+
+def candidate_metadata(ranking: Iterable[tuple[str, float]]) -> dict[str, object]:
+    candidates = [{"id": key, "score": score} for key, score in ranking]
+    top = candidates[0] if candidates else {}
+    return {
+        "candidate_count": len(candidates),
+        "top_id": top.get("id"),
+        "top_score": top.get("score"),
+        "candidates": candidates,
+    }
 
 
 @dataclass
@@ -51,28 +64,43 @@ class SearchPipeline:
             raise IndexingError("index_unavailable")
 
         async def sparse() -> list[m.ScoredPoint]:
-            try:
-                vector = await asyncio.to_thread(self.bm25.query, query)
-            except Exception:
-                raise IndexingError("index_unavailable") from None
-            return await self.index.query(
-                principal=principal,
-                scope=scope,
-                vector=vector,
-                using="sparse",
-                limit=50,
-            )
+            with observation("bm25") as span:
+                try:
+                    vector = await asyncio.to_thread(self.bm25.query, query)
+                except Exception:
+                    raise IndexingError("index_unavailable") from None
+                points = await self.index.query(
+                    principal=principal,
+                    scope=scope,
+                    vector=vector,
+                    using="sparse",
+                    limit=50,
+                )
+                span["metadata"] = candidate_metadata(
+                    (str(p.id), p.score) for p in points
+                )
+                return points
 
         async def dense() -> tuple[list[m.ScoredPoint], list[str]]:
-            try:
-                vector = await self.embeddings.embed_query(query)
-            except IndexingError as exc:
-                if exc.code != "embedding_unavailable":
-                    raise
-                return [], ["embedding_unavailable"]
-            return await self.index.query(
-                principal=principal, scope=scope, vector=vector, using="dense", limit=50
-            ), []
+            with observation("knn") as span:
+                try:
+                    vector = await self.embeddings.embed_query(query)
+                except IndexingError as exc:
+                    if exc.code != "embedding_unavailable":
+                        raise
+                    span["metadata"] = candidate_metadata(()) | {"degraded": True}
+                    return [], ["embedding_unavailable"]
+                points = await self.index.query(
+                    principal=principal,
+                    scope=scope,
+                    vector=vector,
+                    using="dense",
+                    limit=50,
+                )
+                span["metadata"] = candidate_metadata(
+                    (str(p.id), p.score) for p in points
+                )
+                return points, []
 
         # TaskGroup cancels the sibling on failure; no orphan paid task after error.
         try:

@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.routing import APIRoute
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
+from starlette.background import BackgroundTask
 
 from ragger.auth.acl import foreign_groups, log_forbidden_group
 from ragger.auth.deps import bearer, require_api_key_if_configured, session_principal
@@ -31,11 +32,11 @@ from ragger.contracts.search import (
 )
 from ragger.db.store import LOCAL_OWNER
 from ragger.drex import drex_trace, filter_with_drex
-from ragger.langfuse_trace import emit_search_trace_input
+from ragger.langfuse_trace import flush_trace, observation, start_trace, traced_stream
 from ragger.qdrant import Principal, Scope
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.rerank import rerank_candidates
-from ragger.search import SearchPipeline, fuse, stage_trace
+from ragger.search import SearchPipeline, candidate_metadata, fuse, stage_trace
 
 
 class SearchRoute(APIRoute):
@@ -186,14 +187,21 @@ async def search_events(
                 candidates=len({str(p.id) for p in retrieval.bm25 + retrieval.knn}),
             ),
         )
-        fused = fuse(retrieval)
+        with observation("rrf") as span:
+            fused = fuse(retrieval)
+            span["metadata"] = candidate_metadata((c.chunk_id, c.score) for c in fused)
         fusion_ms = (perf_counter() - retrieved) * 1000
         yield (
             "stage",
             StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
         )
         drex = getattr(pipeline, "drex", None) if pipeline else None
-        drex_result = await filter_with_drex(drex, effective_query, fused)
+        with observation("drex") as span:
+            drex_result = await filter_with_drex(drex, effective_query, fused)
+            span["metadata"] = candidate_metadata(
+                (c.chunk_id, drex_result.scores.get(c.chunk_id, c.score))
+                for c in drex_result.survivors
+            ) | {"skipped": drex_result.skipped}
         drex_ms = drex_result.elapsed_ms
         yield (
             "stage",
@@ -203,11 +211,16 @@ async def search_events(
                 candidates=len(drex_result.survivors),
             ),
         )
-        rerank = await rerank_candidates(
-            getattr(pipeline, "reranker", None),
-            effective_query,
-            drex_result.survivors,
-        )
+        with observation("rerank") as span:
+            rerank = await rerank_candidates(
+                getattr(pipeline, "reranker", None),
+                effective_query,
+                drex_result.survivors,
+            )
+            span["metadata"] = candidate_metadata(
+                (c.chunk_id, rerank.scores.get(c.chunk_id, c.score))
+                for c in rerank.ranked
+            ) | {"skipped": rerank.skipped}
         yield (
             "stage",
             StageEvent(
@@ -329,17 +342,27 @@ async def search(
     accept: Annotated[str, Header()] = "*/*",
     debug: Annotated[bool, Query()] = False,
 ) -> Response:
-    trace_id = uuid4().hex
+    parent_id = getattr(request.state, "pipeline_trace_id", None)
+    trace_id = parent_id or uuid4().hex
     media = response_media(accept)
     if media is None:
         return failure("not_acceptable", trace_id, 406)
-    await emit_search_trace_input(request, trace_id=trace_id, query=body.query)
+    background = None
+    if parent_id is None:
+        await start_trace(
+            request, trace_id=trace_id, query=body.query, name="v1/search"
+        )
+        background = BackgroundTask(flush_trace, request)
     scope = validate_scope(body, principal, trace_id)
     if isinstance(scope, Response):
+        scope.background = background
         return scope
     pipeline = getattr(request.app.state, "search", None)
     rewriter = getattr(request.app.state, "query_rewriter", None)
-    events = search_events(pipeline, body, principal, scope, trace_id, debug, rewriter)
+    events = traced_stream(
+        request,
+        search_events(pipeline, body, principal, scope, trace_id, debug, rewriter),
+    )
     if media == "text/event-stream":
 
         async def stream() -> AsyncIterator[str]:
@@ -351,6 +374,7 @@ async def search(
 
         return StreamingResponse(
             stream(),
+            background=background,
             media_type=media,
             headers={
                 "X-Trace-Id": trace_id,
@@ -365,7 +389,10 @@ async def search(
                     mode="json", exclude={"trace"} if not debug else set()
                 ),
                 headers={"X-Trace-Id": trace_id},
+                background=background,
             )
         if name == "error":
-            return failure("index_unavailable", trace_id, 503)
-    return failure("index_unavailable", trace_id, 503)
+            break
+    response = failure("index_unavailable", trace_id, 503)
+    response.background = background
+    return response

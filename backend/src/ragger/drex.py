@@ -13,6 +13,7 @@ import httpx
 
 from ragger.contracts.chunks import chunk_from_index_payload
 from ragger.contracts.search import DrexRejectedItem, Source, TraceCandidate
+from ragger.langfuse_trace import observation, provider_fields
 
 if TYPE_CHECKING:
     from ragger.search import FusedCandidate
@@ -82,19 +83,23 @@ class OpenRouterDrexNoul:
         if not batch:
             return {}
         try:
-            response = await self._client.post(
-                ENDPOINT,
-                headers={"Authorization": f"Bearer {self._api_key}"},
-                json={
-                    "model": MODEL,
-                    "state": {"query": query},
-                    "questions": self._questions_payload(query, batch),
-                },
-                timeout=self.timeout,
-                follow_redirects=False,
-            )
-            response.raise_for_status()
-            answers = response.json().get("answers") or {}
+            with observation("drex_batch", generation=True) as generation:
+                generation["model"] = MODEL
+                response = await self._client.post(
+                    ENDPOINT,
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    json={
+                        "model": MODEL,
+                        "state": {"query": query},
+                        "questions": self._questions_payload(query, batch),
+                    },
+                    timeout=self.timeout,
+                    follow_redirects=False,
+                )
+                response.raise_for_status()
+                payload = response.json()
+                generation.update(provider_fields(payload))
+                answers = payload.get("answers") or {}
         except Exception:
             raise DrexUnavailable("drex_skipped") from None
         scores: dict[str, float] = {}
