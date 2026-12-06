@@ -19,6 +19,10 @@ export function clipLocatorQuote(
   return `${compact.slice(0, max - 1)}…`;
 }
 
+export function answerTextHasCitationMarkers(text: string): boolean {
+  return /\[\d+\]/.test(text);
+}
+
 /** Tekst odpowiedzi bez numerów cytatów `[n]` — pod syntezę mowy w przeglądarce. */
 export function answerTextForSpeech(text: string): string {
   return splitAnswerCitations(text)

@@ -46,6 +46,8 @@ describe("AnswerReadAloudPanel", () => {
     ).toBeTruthy();
     expect(screen.getByText(/\[1\] Regulamin, str\. 2/)).toBeTruthy();
     expect(screen.getByText(/Opłata miesięczna/)).toBeTruthy();
+    expect(screen.getByText(/Podgląd do mowy/)).toBeTruthy();
+    expect(screen.getByText(/Koszt to 15 zł\./)).toBeTruthy();
   });
 
   it("invokes Web Speech when available", () => {

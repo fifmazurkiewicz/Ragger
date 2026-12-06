@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AnswerSource, Fragment } from "../../api/types";
 import {
   answerTextForSpeech,
+  answerTextHasCitationMarkers,
   buildAnswerSourceLocators,
   clipLocatorQuote,
   formatAnswerSourceLocator,
@@ -25,6 +26,13 @@ const source: AnswerSource = {
   title: "Taryfa",
   page: 4,
 };
+
+describe("answerTextHasCitationMarkers", () => {
+  it("detects [n] markers in answer text", () => {
+    expect(answerTextHasCitationMarkers("Kwota [1] jest poprawna.")).toBe(true);
+    expect(answerTextHasCitationMarkers("Kwota jest poprawna.")).toBe(false);
+  });
+});
 
 describe("answerTextForSpeech", () => {
   it("strips citation markers for TTS", () => {
