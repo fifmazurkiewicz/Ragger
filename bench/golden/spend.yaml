@@ -4,3 +4,15 @@ runs:
   calls: 48
   cost_usd: 0.3727
   note: pierwszy przebieg, koszt z usage.cost (log z 2026-11-29)
+- id: 20261206T151952Z
+  model: google/gemini-3.8-flash
+  calls: 8
+  cost_usd: 0.052008
+- id: 20261206T152503Z
+  model: google/gemini-3.8-flash
+  calls: 4
+  cost_usd: 0.027417
+- id: 20261206T152615Z
+  model: google/gemini-3.8-flash
+  calls: 1
+  cost_usd: 0.007884

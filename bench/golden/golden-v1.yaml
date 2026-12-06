@@ -1647,3 +1647,317 @@ cases:
   - tabela
   - warunek
   - okres
+- id: abstain-026
+  query: Jakie dokumenty należy złożyć w PKO BP, aby objąć ubezpieczeniem partnera prowadzącego wspólne
+    gospodarstwo domowe?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: W treści podano tylko definicję partnera jako osoby w związku nieformalnym. Brak jest
+    informacji o formalnościach i dokumentach wymaganych do objęcia go ochroną ubezpieczeniową.
+  must_abstain: true
+  tags:
+  - ubezpieczenia
+  - karta
+  - partner
+- id: abstain-027
+  query: W jaki sposób mogę zweryfikować certyfikat bezpieczeństwa podczas logowania w aplikacji mobilnej
+    IKO?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Przedstawiony dokument dotyczy wyłącznie weryfikacji certyfikatu w przeglądarce internetowej
+    dla serwisu iPKO i nie zawiera informacji na temat sprawdzania certyfikatu w aplikacji mobilnej IKO.
+  must_abstain: true
+  tags:
+  - negatywne
+  - brak_danych
+- id: abstain-028
+  query: Jaki konkretny urząd certyfikacji (Certificate Authority) jest wystawcą certyfikatu SSL dla serwisu
+    iPKO?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: W dokumencie wskazano jedynie, że certyfikat powinien być wystawiony dla PKO Bank
+    Polski, lecz brakuje informacji o nazwie podmiotu certyfikującego (wystawcy).
+  must_abstain: true
+  tags:
+  - negatywne
+  - brak_danych
+- id: abstain-029
+  query: Co powinienem zrobić, jeśli przeglądarka wyświetli komunikat o niezaufanym lub wygasłym certyfikacie
+    strony iPKO?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Instrukcja opisuje jedynie standardowe cechy poprawnego połączenia i nie podaje procedury
+    postępowania w przypadku pojawienia się błędu certyfikatu.
+  must_abstain: true
+  tags:
+  - negatywne
+  - brak_danych
+- id: abstain-030
+  query: Które konkretne numery poprawek i aktualizacji systemu Windows są wymagane do prawidłowego działania
+    iPKO?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: W dokumencie znajduje się jedynie ogólna rekomendacja posiadania najnowszych aktualizacji
+    ze strony Microsoft Support, bez podania numerów konkretnych łatek.
+  must_abstain: true
+  tags:
+  - negatywne
+  - brak_danych
+- id: abstain-035
+  query: Jakie są dzienne limity kwotowe dla transakcji zbliżeniowych BLIK w aplikacji mobilnej PKO?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Przedstawiony fragment dokumentu to wyłącznie spis treści regulaminu i nie zawiera
+    informacji o konkretnych limitach kwotowych dla płatności zbliżeniowych BLIK. Szczegóły dotyczące
+    limitów transakcji znajdują się w dalszej części dokumentu (rozdział 6 na stronie 8).
+  must_abstain: true
+  tags:
+  - blik
+  - limity
+  - brak_danych
+- id: abstain-040
+  query: W jakiej formie i na jaki adres e-mail należy zgłosić wskazanie lub zmianę Uprawnionego z umowy
+    ubezpieczenia?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: W tekście wskazano jedynie, że zmiana staje się wiążąca z momentem wpłynięcia zawiadomienia
+    do Ubezpieczyciela, brak jest jednak informacji o wymaganej formie czy adresie kontaktowym do przesłania
+    takiego zawiadomienia.
+  must_abstain: true
+  tags:
+  - brakujące_informacje
+  - pko
+  - ubezpieczenie
+- id: abstain-041
+  query: Do jakiej kwoty ubezpieczyciel pokrywa koszty obrońcy w postępowaniu karnym w ramach ubezpieczenia
+    OC?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Dokument informuje jedynie, że koszty obrońcy pomniejszają ogólną sumę gwarancyjną,
+    ale nie podaje dedykowanego limitu kwotowego dla tego świadczenia ani wartości sumy gwarancyjnej.
+  must_abstain: true
+  tags:
+  - brakujące_informacje
+  - pko
+  - ubezpieczenie
+- id: abstain-043
+  query: Ile wynosi opłata za zlecenie przelewu natychmiastowego Express Elixir z rachunku ROR Depozyt?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: W udostępnionej tabeli opłat dla rachunku ROR Depozyt nie ma informacji na temat dostępności
+    ani kosztu przelewów natychmiastowych Express Elixir.
+  must_abstain: true
+  tags:
+  - przelew_natychmiastowy
+  - brak_danych
+- id: abstain-044
+  query: Jaka jest miesięczna opłata za użytkowanie karty debetowej wydanej do rachunku ROR Depozyt dawnego
+    SKOK Wesoła?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Przedstawiony fragment taryfy opłat obejmuje jedynie prowadzenie rachunku, przelewy
+    oraz wyciągi, brak w nim danych dotyczących opłat za obsługę karty debetowej.
+  must_abstain: true
+  tags:
+  - karta_debetowa
+  - brak_danych
+- id: abstain-046
+  query: Jaki jest koszt wypłaty gotówki z bankomatów obcych sieci w Polsce dla konta ROR Depozyt?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: W podanym dokumencie nie zawarto informacji o prowizjach za wypłatę gotówki z bankomatów
+    obcych ani własnych.
+  must_abstain: true
+  tags:
+  - bankomaty
+  - brak_danych
+- id: abstain-051
+  query: Jakie konkretnie materiały budowlane i urządzenia kwalifikują się do przedsięwzięcia termomodernizacyjnego
+    przy ubieganiu się o premię gwarancyjną z książeczki mieszkaniowej?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Przedstawiony dokument podaje jedynie minimalną kwotę wydatków (6 tys. zł brutto)
+    oraz podstawę prawną z ustawy o podatku dochodowym od osób fizycznych, nie zawiera natomiast szczegółowego
+    wykazu kwalifikowanych materiałów budowlanych ani urządzeń.
+  must_abstain: true
+  tags:
+  - ksiazeczka_mieszkaniowa
+  - premia_gwarancyjna
+  - termomodernizacja
+  - brak_informacji
+- id: abstain-053
+  query: Jaki jest roczny limit kwotowy wpłat na IKZE w Pakiecie Emerytalnym PKO w bieżącym roku?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: W dokumencie nie podano konkretnej kwoty rocznego limitu wpłat na IKZE, a jedynie
+    odesłanie do art. 13a Ustawy IKE/IKZE.
+  must_abstain: true
+  tags:
+  - brak_informacji
+  - pko
+  - ikze
+  - limity
+- id: abstain-056
+  query: Czy możliwe jest założenie wspólnego Rejestru IKE dla małżonków w ramach programu PKO?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Zgodnie z dokumentem Rejestr IKE może być prowadzony wyłącznie na rzecz jednego uczestnika,
+    co oznacza brak możliwości prowadzenia rejestru wspólnego.
+  must_abstain: true
+  tags:
+  - brak_informacji
+  - pko
+  - ike
+  - rejestr
+- id: abstain-058
+  query: Jaki jest limit kwotowy pojedynczej transakcji, powyżej którego w aplikacji IKO wymagane jest
+    potwierdzenie kodem PIN zamiast biometrii?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Przewodnik wskazuje ogólnie, że sposób potwierdzenia zależy od rodzaju i kwoty transakcji,
+    jednak nie podaje konkretnych limitów kwotowych dla zatwierdzania biometrią czy PIN-em.
+  must_abstain: true
+  tags:
+  - brak_informacji
+  - limity
+  - iko
+- id: abstain-061
+  query: Jaki jest maksymalny limit kwotowy debetu, o który można zawnioskować przez menu kontekstowe
+    w aplikacji IKO?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Dokument wspomina jedynie o obecności wniosku o debet na koncie w menu kontekstowym,
+    lecz nie podaje dostępnych kwot ani limitów debetu.
+  must_abstain: true
+  tags:
+  - pko
+  - debet
+  - brak_informacji
+- id: abstain-062
+  query: Jakie sieci kin są obsługiwane przy zakupie biletów wyszukiwanych za pomocą lupki w aplikacji?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: W dokumencie fraza „bilety do kina” pojawia się wyłącznie jako przykład wpisywany
+    w wyszukiwarkę funkcji, bez informacji o dostępnych kinach czy sposobie realizacji zakupu.
+  must_abstain: true
+  tags:
+  - pko
+  - bilety
+  - brak_informacji
+- id: abstain-064
+  query: Jakie uprawnienia systemowe telefonu są wymagane, aby działało ukrywanie salda po obróceniu urządzenia
+    ekranem w dół?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Przewodnik informuje o możliwości ukrywania sald poprzez obrócenie telefonu w dół,
+    lecz nie opisuje wymagań technicznych ani konfiguracji uprawnień w systemie operacyjnym telefonu.
+  must_abstain: true
+  tags:
+  - pko
+  - bezpieczeństwo
+  - brak_informacji
+- id: abstain-065
+  query: Jaki jest limit zwrotu kosztów za leczenie stomatologiczne podczas podróży na terenie Polski
+    w ubezpieczeniu Moje Podróże24?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Przedstawiony dokument nie podaje limitu na leczenie stomatologiczne w Podróży RP
+    – wskazuje jedynie limit 1 000 PLN w przypadku podróży zagranicznej, natomiast dla podróży w Polsce
+    przewiduje wyłącznie jedną ogólną wizytę lekarską do 500 PLN oraz transport medyczny.
+  must_abstain: true
+  tags:
+  - ubezpieczenia
+  - podroze
+  - pko
+- id: abstain-069
+  query: Ile wynosi miesięczna składka za poszczególne pakiety ubezpieczenia PKO Dziecko?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Przedstawiony fragment Ogólnych Warunków Ubezpieczenia PKO Dziecko nie zawiera cennika
+    ani informacji o wysokości składek dla poszczególnych pakietów; wskazuje jedynie, że zakres i limity
+    zależą od pakietu określonego w polisie.
+  must_abstain: true
+  tags:
+  - brak_odpowiedzi
+  - ubezpieczenia
+  - oplaty

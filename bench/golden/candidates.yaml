@@ -4905,3 +4905,1400 @@ candidates:
     source_pages:
     - pko-produkty-oszczedzanie-inwestycje-oszczednosciowe-ksiazeczki-mie-informator-okm-z-prawem-do-premii-gwarancyjnej#13
     generated_at: '2026-11-29T00:35:26.113706Z'
+- case:
+    id: abstain-023
+    query: Jaki jest maksymalny limit kwotowy na pokrycie kosztów leczenia ambulatoryjnego podczas podróży
+      zagranicznej w pakiecie ubezpieczeń PKO Mastercard?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony fragment zawiera wyłącznie słownikową definicję leczenia ambulatoryjnego.
+      W dokumencie brakuje tabeli sum ubezpieczenia oraz limitów kwotowych pokrycia kosztów takiego leczenia.
+    must_abstain: true
+    tags:
+    - ubezpieczenia
+    - pko
+    - limity
+    - leczenie
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:45.239780Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#8
+    generated_at: '2026-12-06T15:20:05.761810Z'
+- case:
+    id: abstain-024
+    query: Jaką dietę dzienną wypłaca ubezpieczyciel w przypadku nałożenia indywidualnej kwarantanny podczas
+      pobytu za granicą?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Na podanej stronie znajduje się tylko informacja, co nie jest uważane za kwarantannę
+      w rozumieniu OWU. Dokument nie określa wysokości świadczeń pieniężnych ani diet z tytułu kwarantanny.
+    must_abstain: true
+    tags:
+    - ubezpieczenia
+    - kwarantanna
+    - odszkodowanie
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:45.425473Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#8
+    generated_at: '2026-12-06T15:20:05.770109Z'
+- case:
+    id: abstain-025
+    query: W jakim terminie od zdarzenia należy powiadomić Centrum operacyjne o wystąpieniu nieszczęśliwego
+      wypadku?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Strona definiuje jedynie pojęcie nieszczęśliwego wypadku oraz personelu medycznego
+      Centrum operacyjnego. Brak w niej procedury zgłaszania szkody oraz wymaganego terminu powiadomienia
+      ubezpieczyciela.
+    must_abstain: true
+    tags:
+    - ubezpieczenia
+    - szkoda
+    - terminy
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:45.623044Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#8
+    generated_at: '2026-12-06T15:20:05.777496Z'
+- case:
+    id: abstain-026
+    query: Jakie dokumenty należy złożyć w PKO BP, aby objąć ubezpieczeniem partnera prowadzącego wspólne
+      gospodarstwo domowe?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W treści podano tylko definicję partnera jako osoby w związku nieformalnym. Brak
+      jest informacji o formalnościach i dokumentach wymaganych do objęcia go ochroną ubezpieczeniową.
+    must_abstain: true
+    tags:
+    - ubezpieczenia
+    - karta
+    - partner
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:41.614378Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#8
+    generated_at: '2026-12-06T15:20:05.784486Z'
+- case:
+    id: abstain-027
+    query: W jaki sposób mogę zweryfikować certyfikat bezpieczeństwa podczas logowania w aplikacji mobilnej
+      IKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony dokument dotyczy wyłącznie weryfikacji certyfikatu w przeglądarce
+      internetowej dla serwisu iPKO i nie zawiera informacji na temat sprawdzania certyfikatu w aplikacji
+      mobilnej IKO.
+    must_abstain: true
+    tags:
+    - negatywne
+    - brak_danych
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:41.790569Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy#15
+    generated_at: '2026-12-06T15:20:14.011099Z'
+- case:
+    id: abstain-028
+    query: Jaki konkretny urząd certyfikacji (Certificate Authority) jest wystawcą certyfikatu SSL dla
+      serwisu iPKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W dokumencie wskazano jedynie, że certyfikat powinien być wystawiony dla PKO Bank
+      Polski, lecz brakuje informacji o nazwie podmiotu certyfikującego (wystawcy).
+    must_abstain: true
+    tags:
+    - negatywne
+    - brak_danych
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:41.969270Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy#15
+    generated_at: '2026-12-06T15:20:14.020761Z'
+- case:
+    id: abstain-029
+    query: Co powinienem zrobić, jeśli przeglądarka wyświetli komunikat o niezaufanym lub wygasłym certyfikacie
+      strony iPKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Instrukcja opisuje jedynie standardowe cechy poprawnego połączenia i nie podaje
+      procedury postępowania w przypadku pojawienia się błędu certyfikatu.
+    must_abstain: true
+    tags:
+    - negatywne
+    - brak_danych
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:42.148563Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy#15
+    generated_at: '2026-12-06T15:20:14.029422Z'
+- case:
+    id: abstain-030
+    query: Które konkretne numery poprawek i aktualizacji systemu Windows są wymagane do prawidłowego
+      działania iPKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W dokumencie znajduje się jedynie ogólna rekomendacja posiadania najnowszych aktualizacji
+      ze strony Microsoft Support, bez podania numerów konkretnych łatek.
+    must_abstain: true
+    tags:
+    - negatywne
+    - brak_danych
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:42.325486Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy#15
+    generated_at: '2026-12-06T15:20:14.036696Z'
+- case:
+    id: abstain-031
+    query: Jaki jest maksymalny limit finansowy lub liczba zabiegów rehabilitacyjnych, które ubezpieczyciel
+      pokryje po wypadku?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony dokument informuje o organizacji i pokryciu kosztów rehabilitacji
+      na podstawie zaleceń lekarza, jednak nie precyzuje maksymalnego limitu kwotowego ani limitu liczby
+      zabiegów.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - rehabilitacja
+    - limity
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:45.810179Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29#31
+    generated_at: '2026-12-06T15:20:22.008073Z'
+- case:
+    id: abstain-032
+    query: W jakim maksymalnym terminie od zgłoszenia zostanie zorganizowana wizyta u lekarza specjalisty?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument gwarantuje organizację i pokrycie kosztów wizyty u lekarza specjalisty
+      po wypadku, ale nie podaje terminu, w jakim taka wizyta musi zostać zrealizowana.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - lekarz_specjalista
+    - terminy
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:45.998413Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29#31
+    generated_at: '2026-12-06T15:20:22.017350Z'
+- case:
+    id: abstain-033
+    query: Czy w ramach infolinii medycznej można zamówić e-receptę na stale przyjmowane leki?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument nie przewiduje możliwości zamawiania e-recept na infolinii medycznej –
+      infolinia służy wyłącznie do udzielania danych teleadresowych placówek oraz ogólnych informacji
+      medycznych.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - infolinia_medyczna
+    - recepty
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:46.188512Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29#31
+    generated_at: '2026-12-06T15:20:22.024887Z'
+- case:
+    id: abstain-034
+    query: Na ile dni przysługuje samochód zastępczy w przypadku awarii lub wypadku?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W podanym fragmencie wymieniono jedynie koszty niepodlegające pokryciu przy wynajmie
+      samochodu zastępczego, bez określenia dopuszczalnego okresu lub liczby dni takiego wynajmu.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - samochod_zastepczy
+    - limity
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:46.373628Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29#31
+    generated_at: '2026-12-06T15:20:22.031739Z'
+- case:
+    id: abstain-035
+    query: Jakie są dzienne limity kwotowe dla transakcji zbliżeniowych BLIK w aplikacji mobilnej PKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony fragment dokumentu to wyłącznie spis treści regulaminu i nie zawiera
+      informacji o konkretnych limitach kwotowych dla płatności zbliżeniowych BLIK. Szczegóły dotyczące
+      limitów transakcji znajdują się w dalszej części dokumentu (rozdział 6 na stronie 8).
+    must_abstain: true
+    tags:
+    - blik
+    - limity
+    - brak_danych
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:42.507265Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-szczegolowe-warunki-swiadczenia-uslugi-bankowosci#1
+    generated_at: '2026-12-06T15:20:31.416953Z'
+- case:
+    id: abstain-036
+    query: Ile dni ma PKO Bank Polski na rozpatrzenie reklamacji dotyczącej nieautoryzowanej transakcji
+      płatniczej?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W udostępnionym fragmencie dokumentu znajduje się jedynie spis treści wskazujący
+      rozdział poświęcony reklamacjom, brak w nim jednak informacji o terminie przysługującym bankowi
+      na rozpatrzenie zgłoszenia reklamacyjnego. Informacje te znajdują się w pełnej treści regulaminu
+      na stronie 10.
+    must_abstain: true
+    tags:
+    - reklamacje
+    - termin
+    - brak_danych
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:46.560561Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-szczegolowe-warunki-swiadczenia-uslugi-bankowosci#1
+    generated_at: '2026-12-06T15:20:31.426286Z'
+- case:
+    id: abstain-037
+    query: Kiedy bank może zablokować dostęp do aplikacji mobilnej IKO ze względów bezpieczeństwa?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Udostępniona strona zawiera wyłącznie spis treści i wymienia podrozdział dotyczący
+      blokowania dostępu, nie podając samych przesłanek blokady. Treść zasad blokowania dostępu znajduje
+      się na stronie 7 dokumentu.
+    must_abstain: true
+    tags:
+    - bezpieczenstwo
+    - blokada_konta
+    - brak_danych
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:46.743162Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-szczegolowe-warunki-swiadczenia-uslugi-bankowosci#1
+    generated_at: '2026-12-06T15:20:31.434560Z'
+- case:
+    id: abstain-038
+    query: W jaki sposób mogę wygenerować i zrealizować czek BLIK w bankowości PKO BP?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Podany dokument to wyłącznie strona ze spisem treści i nie zawiera instrukcji tworzenia
+      ani realizacji czeków BLIK. Pełny opis procedury dostępny jest na stronie 6 dokumentu.
+    must_abstain: true
+    tags:
+    - blik
+    - czek_blik
+    - brak_danych
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:46.932964Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-szczegolowe-warunki-swiadczenia-uslugi-bankowosci#1
+    generated_at: '2026-12-06T15:20:31.441270Z'
+- case:
+    id: abstain-039
+    query: Jaka jest dokładna kwota sumy gwarancyjnej dla ubezpieczenia OC w życiu prywatnym w pakiecie
+      PKO Mastercard?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony dokument nie podaje konkretnej kwoty sumy gwarancyjnej dla OC, wskazując
+      jedynie, że jest ona określona w Załączniku nr 6 do OWU („Tabela nr 3 zakresy ubezpieczenia i sumy
+      ubezpieczenia/gwarancyjne”).
+    must_abstain: true
+    tags:
+    - brakujące_informacje
+    - pko
+    - ubezpieczenie
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:47.125386Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#20
+    generated_at: '2026-12-06T15:20:37.681872Z'
+- case:
+    id: abstain-040
+    query: W jakiej formie i na jaki adres e-mail należy zgłosić wskazanie lub zmianę Uprawnionego z umowy
+      ubezpieczenia?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W tekście wskazano jedynie, że zmiana staje się wiążąca z momentem wpłynięcia zawiadomienia
+      do Ubezpieczyciela, brak jest jednak informacji o wymaganej formie czy adresie kontaktowym do przesłania
+      takiego zawiadomienia.
+    must_abstain: true
+    tags:
+    - brakujące_informacje
+    - pko
+    - ubezpieczenie
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:42.689053Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#20
+    generated_at: '2026-12-06T15:20:37.692631Z'
+- case:
+    id: abstain-041
+    query: Do jakiej kwoty ubezpieczyciel pokrywa koszty obrońcy w postępowaniu karnym w ramach ubezpieczenia
+      OC?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument informuje jedynie, że koszty obrońcy pomniejszają ogólną sumę gwarancyjną,
+      ale nie podaje dedykowanego limitu kwotowego dla tego świadczenia ani wartości sumy gwarancyjnej.
+    must_abstain: true
+    tags:
+    - brakujące_informacje
+    - pko
+    - ubezpieczenie
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:42.867346Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#20
+    generated_at: '2026-12-06T15:20:37.701704Z'
+- case:
+    id: abstain-042
+    query: Jaki jest limit stężenia alkoholu we krwi uznawany przez ubezpieczyciela za „Stan po spożyciu
+      alkoholu” wyłączający odpowiedzialność?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument wymienia stan po spożyciu alkoholu jako wyłączenie odpowiedzialności, lecz
+      nie zawiera definicji tego pojęcia ani dopuszczalnych norm promili.
+    must_abstain: true
+    tags:
+    - brakujące_informacje
+    - pko
+    - ubezpieczenie
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:47.310922Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#20
+    generated_at: '2026-12-06T15:20:37.710281Z'
+- case:
+    id: abstain-043
+    query: Ile wynosi opłata za zlecenie przelewu natychmiastowego Express Elixir z rachunku ROR Depozyt?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W udostępnionej tabeli opłat dla rachunku ROR Depozyt nie ma informacji na temat
+      dostępności ani kosztu przelewów natychmiastowych Express Elixir.
+    must_abstain: true
+    tags:
+    - przelew_natychmiastowy
+    - brak_danych
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:43.049219Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-toip-18-dzial-iv-ror-depozyt-oferowany-do-dnia-31-lipca-2015-r-przez-skok-weso#1
+    generated_at: '2026-12-06T15:20:49.471432Z'
+- case:
+    id: abstain-044
+    query: Jaka jest miesięczna opłata za użytkowanie karty debetowej wydanej do rachunku ROR Depozyt
+      dawnego SKOK Wesoła?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony fragment taryfy opłat obejmuje jedynie prowadzenie rachunku, przelewy
+      oraz wyciągi, brak w nim danych dotyczących opłat za obsługę karty debetowej.
+    must_abstain: true
+    tags:
+    - karta_debetowa
+    - brak_danych
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:43.230699Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-toip-18-dzial-iv-ror-depozyt-oferowany-do-dnia-31-lipca-2015-r-przez-skok-weso#1
+    generated_at: '2026-12-06T15:20:49.481591Z'
+- case:
+    id: abstain-045
+    query: Ile zapłacę za wysłanie standardowego przelewu zagranicznego SWIFT w dolarach amerykańskich
+      na rachunku ROR Depozyt?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument wskazuje jedynie, że opłaty za pozostałe przelewy zagraniczne/walutowe
+      są naliczane zgodnie z Częścią VII, której treść nie została załączona.
+    must_abstain: true
+    tags:
+    - przelew_zagraniczny
+    - brak_danych
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:47.498030Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-toip-18-dzial-iv-ror-depozyt-oferowany-do-dnia-31-lipca-2015-r-przez-skok-weso#1
+    generated_at: '2026-12-06T15:20:49.490721Z'
+- case:
+    id: abstain-046
+    query: Jaki jest koszt wypłaty gotówki z bankomatów obcych sieci w Polsce dla konta ROR Depozyt?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W podanym dokumencie nie zawarto informacji o prowizjach za wypłatę gotówki z bankomatów
+      obcych ani własnych.
+    must_abstain: true
+    tags:
+    - bankomaty
+    - brak_danych
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:43.409895Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-toip-18-dzial-iv-ror-depozyt-oferowany-do-dnia-31-lipca-2015-r-przez-skok-weso#1
+    generated_at: '2026-12-06T15:20:49.498258Z'
+- case:
+    id: abstain-047
+    query: Pod jaki numer telefonu należy zadzwonić, aby zgłosić wypadek ubezpieczeniowy do Centrum Operacyjnego?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument wskazuje obowiązek zgłoszenia wypadku ubezpieczeniowego do Centrum Operacyjnego
+      w ciągu 10 dni od powrotu do Polski, jednak nie podaje numeru telefonu kontaktowego.
+    must_abstain: true
+    tags:
+    - zgłoszenie_szkody
+    - kontakt
+    - brak_danych
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:47.685779Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#29
+    generated_at: '2026-12-06T15:21:12.996967Z'
+- case:
+    id: abstain-048
+    query: Jaki jest maksymalny limit kwotowy zwrotu kosztów w przypadku rezygnacji z wyjazdu?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony fragment wymienia sytuacje uprawniające do ubiegania się o zwrot kosztów
+      rezygnacji z wyjazdu, lecz nie określa maksymalnej sumy ubezpieczenia ani limitu odpowiedzialności
+      finansowej ubezpieczyciela.
+    must_abstain: true
+    tags:
+    - koszty_rezygnacji
+    - suma_ubezpieczenia
+    - brak_danych
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:47.870999Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#29
+    generated_at: '2026-12-06T15:21:13.005399Z'
+- case:
+    id: abstain-049
+    query: Jakie konkretnie okoliczności wyłączają odpowiedzialność ubezpieczyciela przy rezygnacji z
+      wyjazdu na podstawie § 12.3 ust. 1?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W dokumencie znajduje się odesłanie do wyłączeń wymienionych w § 12.3 ust. 1, ale
+      ich szczegółowy wykaz nie został zamieszczony na tej stronie.
+    must_abstain: true
+    tags:
+    - wyłączenia
+    - koszty_rezygnacji
+    - brak_danych
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:48.060513Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#29
+    generated_at: '2026-12-06T15:21:13.014570Z'
+- case:
+    id: abstain-050
+    query: Jakie dokładnie powikłania ciążowe są wyłączone z ochrony przy ubezpieczeniu kosztów skrócenia
+      wyjazdu?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Podany tekst urywa się w punkcie dotyczącym komplikacji ciążowych, przez co nie
+      zawiera pełnych zasad ani definicji ciąż nieobjętych ochroną.
+    must_abstain: true
+    tags:
+    - skrócenie_wyjazdu
+    - ciąża
+    - brak_danych
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:48.243638Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia#29
+    generated_at: '2026-12-06T15:21:13.022277Z'
+- case:
+    id: abstain-051
+    query: Jakie konkretnie materiały budowlane i urządzenia kwalifikują się do przedsięwzięcia termomodernizacyjnego
+      przy ubieganiu się o premię gwarancyjną z książeczki mieszkaniowej?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony dokument podaje jedynie minimalną kwotę wydatków (6 tys. zł brutto)
+      oraz podstawę prawną z ustawy o podatku dochodowym od osób fizycznych, nie zawiera natomiast szczegółowego
+      wykazu kwalifikowanych materiałów budowlanych ani urządzeń.
+    must_abstain: true
+    tags:
+    - ksiazeczka_mieszkaniowa
+    - premia_gwarancyjna
+    - termomodernizacja
+    - brak_informacji
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:43.593116Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-oszczedzanie-inwestycje-oszczednosciowe-ksiazeczki-mie-informator-okm-z-prawem-do-premii-gwarancyjnej#10
+    generated_at: '2026-12-06T15:21:22.422989Z'
+- case:
+    id: abstain-052
+    query: Ile wynosi prowizja banku PKO BP za likwidację książeczki mieszkaniowej i wypłatę premii gwarancyjnej
+      po wykonaniu modernizacji instalacji?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument określa wymagane dokumenty potwierdzające realizację prac oraz definicję
+      modernizacji instalacji, lecz nie zawiera informacji o opłatach ani prowizjach bankowych związanych
+      z likwidacją książeczki i wypłatą premii.
+    must_abstain: true
+    tags:
+    - ksiazeczka_mieszkaniowa
+    - oplaty_i_prowizje
+    - premia_gwarancyjna
+    - brak_informacji
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:48.430788Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-oszczedzanie-inwestycje-oszczednosciowe-ksiazeczki-mie-informator-okm-z-prawem-do-premii-gwarancyjnej#10
+    generated_at: '2026-12-06T15:21:22.433443Z'
+- case:
+    id: abstain-053
+    query: Jaki jest roczny limit kwotowy wpłat na IKZE w Pakiecie Emerytalnym PKO w bieżącym roku?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W dokumencie nie podano konkretnej kwoty rocznego limitu wpłat na IKZE, a jedynie
+      odesłanie do art. 13a Ustawy IKE/IKZE.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - pko
+    - ikze
+    - limity
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:43.773357Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego#2
+    generated_at: '2026-12-06T15:25:12.922636Z'
+- case:
+    id: abstain-054
+    query: Ile wynosi opłata za odkupienie jednostek z Rejestru WPI po upływie 12 miesięcy od jego otwarcia
+      w PKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony dokument nie określa wysokości opłaty za odkupienie jednostek z Rejestru
+      WPI po upływie 12 miesięcy od jego otwarcia (wspomina jedynie o opłacie przed upływem tego okresu).
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - pko
+    - opłaty
+    - wpi
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:48.620925Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego#2
+    generated_at: '2026-12-06T15:25:12.933913Z'
+- case:
+    id: abstain-055
+    query: Jakie konkretnie subfundusze są do wyboru przy składaniu Zlecenia Zmiany Podziału Środków w
+      programie emerytalnym PKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument nie zawiera wykazu ani nazw subfunduszy dostępnych w ramach programu.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - pko
+    - subfundusze
+    - inwestycje
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:48.806057Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego#2
+    generated_at: '2026-12-06T15:25:12.944105Z'
+- case:
+    id: abstain-056
+    query: Czy możliwe jest założenie wspólnego Rejestru IKE dla małżonków w ramach programu PKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Zgodnie z dokumentem Rejestr IKE może być prowadzony wyłącznie na rzecz jednego
+      uczestnika, co oznacza brak możliwości prowadzenia rejestru wspólnego.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - pko
+    - ike
+    - rejestr
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:43.956563Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego#2
+    generated_at: '2026-12-06T15:25:12.951676Z'
+- case:
+    id: abstain-057
+    query: Ile wynosi opłata za korzystanie z kodów SMS do autoryzacji przelewów w serwisie iPKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument wymienia kody SMS jako jedno z narzędzi autoryzacji, lecz nie zawiera informacji
+      o kosztach i ewentualnych opłatach za korzystanie z nich.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - oplaty
+    - autoryzacja
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:48.994158Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy#7
+    generated_at: '2026-12-06T15:25:18.761941Z'
+- case:
+    id: abstain-058
+    query: Jaki jest limit kwotowy pojedynczej transakcji, powyżej którego w aplikacji IKO wymagane jest
+      potwierdzenie kodem PIN zamiast biometrii?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przewodnik wskazuje ogólnie, że sposób potwierdzenia zależy od rodzaju i kwoty transakcji,
+      jednak nie podaje konkretnych limitów kwotowych dla zatwierdzania biometrią czy PIN-em.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - limity
+    - iko
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:44.140477Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy#7
+    generated_at: '2026-12-06T15:25:18.773802Z'
+- case:
+    id: abstain-059
+    query: W jaki sposób można zamówić nową papierową kartę kodów jednorazowych, gdy na obecnej skończą
+      się kody?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument wymienia kartę kodów jednorazowych jako jedno z narzędzi autoryzacji, ale
+      nie opisuje procesu zamawiania nowej karty po wyczerpaniu kodów.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - karta_kodow
+    - zamowienie
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:49.183963Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy#7
+    generated_at: '2026-12-06T15:25:18.782977Z'
+- case:
+    id: abstain-060
+    query: Jak odzyskać zablokowany dostęp do konta, jeśli zapomniałem hasła do logowania w iPKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W podanym fragmencie opisano jedynie standardowy sposób logowania za pomocą loginu
+      i hasła, brak natomiast instrukcji dotyczącej odzyskiwania zapomnianego hasła lub odblokowania konta.
+    must_abstain: true
+    tags:
+    - brak_informacji
+    - logowanie
+    - bezpieczenstwo
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:49.371920Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy#7
+    generated_at: '2026-12-06T15:25:18.790406Z'
+- case:
+    id: abstain-061
+    query: Jaki jest maksymalny limit kwotowy debetu, o który można zawnioskować przez menu kontekstowe
+      w aplikacji IKO?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument wspomina jedynie o obecności wniosku o debet na koncie w menu kontekstowym,
+      lecz nie podaje dostępnych kwot ani limitów debetu.
+    must_abstain: true
+    tags:
+    - pko
+    - debet
+    - brak_informacji
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:44.321673Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna#8
+    generated_at: '2026-12-06T15:25:33.859673Z'
+- case:
+    id: abstain-062
+    query: Jakie sieci kin są obsługiwane przy zakupie biletów wyszukiwanych za pomocą lupki w aplikacji?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W dokumencie fraza „bilety do kina” pojawia się wyłącznie jako przykład wpisywany
+      w wyszukiwarkę funkcji, bez informacji o dostępnych kinach czy sposobie realizacji zakupu.
+    must_abstain: true
+    tags:
+    - pko
+    - bilety
+    - brak_informacji
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:44.506410Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna#8
+    generated_at: '2026-12-06T15:25:33.869465Z'
+- case:
+    id: abstain-063
+    query: Ile wynosi opłata za zmianę rodzaju konta na inne za pośrednictwem menu z trzema kropkami?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument wymienia możliwość zmiany rodzaju konta w menu kontekstowym, ale nie zawiera
+      tabeli opłat ani warunków cenowych takiej operacji.
+    must_abstain: true
+    tags:
+    - pko
+    - konto
+    - brak_informacji
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:49.560781Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna#8
+    generated_at: '2026-12-06T15:25:33.877626Z'
+- case:
+    id: abstain-064
+    query: Jakie uprawnienia systemowe telefonu są wymagane, aby działało ukrywanie salda po obróceniu
+      urządzenia ekranem w dół?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przewodnik informuje o możliwości ukrywania sald poprzez obrócenie telefonu w dół,
+      lecz nie opisuje wymagań technicznych ani konfiguracji uprawnień w systemie operacyjnym telefonu.
+    must_abstain: true
+    tags:
+    - pko
+    - bezpieczeństwo
+    - brak_informacji
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:44.692450Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna#8
+    generated_at: '2026-12-06T15:25:33.885341Z'
+- case:
+    id: abstain-065
+    query: Jaki jest limit zwrotu kosztów za leczenie stomatologiczne podczas podróży na terenie Polski
+      w ubezpieczeniu Moje Podróże24?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony dokument nie podaje limitu na leczenie stomatologiczne w Podróży RP
+      – wskazuje jedynie limit 1 000 PLN w przypadku podróży zagranicznej, natomiast dla podróży w Polsce
+      przewiduje wyłącznie jedną ogólną wizytę lekarską do 500 PLN oraz transport medyczny.
+    must_abstain: true
+    tags:
+    - ubezpieczenia
+    - podroze
+    - pko
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:44.873455Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24#10
+    generated_at: '2026-12-06T15:25:48.359483Z'
+- case:
+    id: abstain-066
+    query: Do jakiej maksymalnej kwoty ubezpieczyciel pokrywa koszty poszukiwania i ratownictwa górskiego
+      podczas podróży zagranicznej?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony fragment OWU nie zawiera informacji o pokryciu ani limitach kosztów
+      akcji poszukiwawczych i ratowniczych (SAR). Treść dokumentu ogranicza się do organizacji i pokrycia
+      kosztów leczenia, hospitalizacji oraz transportu medycznego.
+    must_abstain: true
+    tags:
+    - ubezpieczenia
+    - podroze
+    - pko
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:49.750211Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24#10
+    generated_at: '2026-12-06T15:25:48.369794Z'
+- case:
+    id: abstain-067
+    query: Jaki jest szczegółowy limit kwotowy na refundację zakupu lekarstw i środków opatrunkowych za
+      granicą?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument wskazuje, że zakup leków i środków opatrunkowych wchodzi w zakres ubezpieczenia
+      kosztów leczenia, jednak nie precyzuje dedykowanego limitu kwotowego dla tej pozycji, odsyłając
+      jedynie ogólnie do sumy ubezpieczenia z § 2.2, której wysokości nie podano na tej stronie.
+    must_abstain: true
+    tags:
+    - ubezpieczenia
+    - podroze
+    - pko
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:49.936968Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24#10
+    generated_at: '2026-12-06T15:25:48.378966Z'
+- case:
+    id: abstain-068
+    query: Pod jaki numer telefonu należy zadzwonić do Centrum Operacyjnego, aby zgłosić potrzebę zorganizowania
+      transportu medycznego do Polski?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W udostępnionym fragmencie warunków ubezpieczenia nie podano numeru infolinii ani
+      danych kontaktowych do Centrum Operacyjnego. Tekst opisuje jedynie zasady kwalifikacji i organizacji
+      transportu przez Lekarza Centrum operacyjnego.
+    must_abstain: true
+    tags:
+    - ubezpieczenia
+    - podroze
+    - pko
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:50.126299Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24#10
+    generated_at: '2026-12-06T15:25:48.388019Z'
+- case:
+    id: abstain-069
+    query: Ile wynosi miesięczna składka za poszczególne pakiety ubezpieczenia PKO Dziecko?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Przedstawiony fragment Ogólnych Warunków Ubezpieczenia PKO Dziecko nie zawiera cennika
+      ani informacji o wysokości składek dla poszczególnych pakietów; wskazuje jedynie, że zakres i limity
+      zależą od pakietu określonego w polisie.
+    must_abstain: true
+    tags:
+    - brak_odpowiedzi
+    - ubezpieczenia
+    - oplaty
+  review:
+    status: accepted
+    note: 'Zatwierdzone przez koordynatora na polecenie właściciela (2026-12-06): brak odpowiedzi w korpusie
+      sprawdzony wyszukiwaniem po całym korpusie.'
+    reviewed_at: '2026-12-06T15:26:45.058098Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-ogolne-warunki-ubezpieczenia-pdf#7
+    generated_at: '2026-12-06T15:26:27.549656Z'
+- case:
+    id: abstain-070
+    query: Jaka kwota świadczenia przysługuje za złamanie ręki u dziecka w ramach ubezpieczenia NNW PKO
+      Dziecko?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Dokument nie podaje kwot świadczeń ani treści Tabeli świadczeń za konkretne urazy,
+      takie jak złamanie ręki.
+    must_abstain: true
+    tags:
+    - brak_odpowiedzi
+    - ubezpieczenia
+    - swiadczenia
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:50.311857Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-ogolne-warunki-ubezpieczenia-pdf#7
+    generated_at: '2026-12-06T15:26:27.561326Z'
+- case:
+    id: abstain-071
+    query: Jakie konkretnie usługi wchodzą w zakres świadczenia Assistance w ubezpieczeniu PKO Dziecko?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: W podanym fragmencie wymieniono jedynie, że ubezpieczenie obejmuje Assistance i
+      odsyła do Działu IV, nie precyzując listy ani warunków realizacji tych świadczeń.
+    must_abstain: true
+    tags:
+    - brak_odpowiedzi
+    - ubezpieczenia
+    - assistance
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:50.500836Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-ogolne-warunki-ubezpieczenia-pdf#7
+    generated_at: '2026-12-06T15:26:27.570060Z'
+- case:
+    id: abstain-072
+    query: Do jakiego maksymalnego wieku dziecka można zawrzeć umowę ubezpieczenia PKO Dziecko?
+    groups:
+    - banki-toip
+    query_class: retrieve
+    kind: abstain
+    expected_evidence: []
+    expected_facts: []
+    reference_answer: Na tej stronie nie zamieszczono definicji terminu Dziecko ani limitu wieku uprawniającego
+      do objęcia ubezpieczeniem – definicje te znajdują się w Dziale XIII OWU.
+    must_abstain: true
+    tags:
+    - brak_odpowiedzi
+    - ubezpieczenia
+    - warunki
+  review:
+    status: rejected
+    note: 'Odrzucone przez koordynatora (2026-12-06): odpowiedź jest w korpusie albo nie da się tego pewnie
+      wykluczyć.'
+    reviewed_at: '2026-12-06T15:26:50.690496Z'
+  origin:
+    model: google/gemini-3.8-flash
+    prompt_version: gen-v1
+    source_pages:
+    - pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-ogolne-warunki-ubezpieczenia-pdf#7
+    generated_at: '2026-12-06T15:26:27.577761Z'
