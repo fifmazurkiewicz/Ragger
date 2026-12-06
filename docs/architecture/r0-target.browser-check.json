@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "fd4b2184-26f9-455b-87a7-0e61ca25716a",
+  "deliveryReceiptId": "9155c91d-6112-4e2a-8f5c-e2c9dc564683",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/r0-target.html",
-    "sha256": "de3a02def55156d9492c163896ddbf72eac1187a933127e3b5d60a1c6803a68b",
-    "bytes": 771935
+    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/r0-target.html",
+    "sha256": "a5cbcbdea3f4031f54c2db76310bbafdc5103b266bcd938250a305eeeb18731c",
+    "bytes": 771814
   },
   "state": {
     "detail": "read",

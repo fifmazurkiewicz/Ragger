@@ -89,18 +89,28 @@ def _golden_ids(paths: Paths) -> set[str]:
 def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
     from .generate import (
         DEFAULT_MODEL,
+        FEES_MIX,
         LLMError,
         OpenRouterLLM,
         estimate_cost,
         generate,
         known_prices,
         plan_quotas,
+        scope_docs,
     )
 
     manifest = load_manifest(paths.manifest)
     existing = load_candidates(paths.candidates)
     banks = sorted({d.bank for d in manifest.documents})
-    quotas = plan_quotas(args.total, banks=len(banks))
+    focus = args.focus
+    quotas = (
+        plan_quotas(args.total, FEES_MIX, banks=len(banks))
+        if focus
+        else plan_quotas(args.total, banks=len(banks))
+    )
+    if focus:
+        n_docs = len(scope_docs(manifest.documents, focus))
+        print(f"Fokus: {focus} — tylko taryfy (type: toip, {n_docs} dok.), strony z tabelami opłat")
     print("Plan:", ", ".join(f"{k.value}={v}" for k, v in quotas.items()))
     print(
         f"Model: {args.model or DEFAULT_MODEL}; maks. wywołań: {args.max_calls}; "
@@ -110,7 +120,11 @@ def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
         print("Jeden bank w korpusie: bez pytań comparison (golden v1 = PKO BP, D-98).")
     if args.dry_run:
         est = estimate_cost(
-            manifest.documents, PageCache(paths.pages_dir), quotas, max_calls=args.max_calls
+            manifest.documents,
+            PageCache(paths.pages_dir),
+            quotas,
+            max_calls=args.max_calls,
+            focus=focus,
         )
         if est is None:
             print("Szacunek kosztu: brak tekstu stron — najpierw `ragger-bench extract`.")
@@ -177,6 +191,7 @@ def cmd_generate(args: argparse.Namespace, paths: Paths) -> int:
         max_cost_usd=remaining,
         on_spend=spend,
         seed=args.seed,
+        focus=focus,
         reserved_ids=_golden_ids(paths),
         on_batch=persist,
         log=print,
@@ -364,6 +379,12 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--max-calls", type=int, default=80)
     g.add_argument("--model", default=None)
     g.add_argument("--seed", type=int, default=0)
+    g.add_argument(
+        "--focus",
+        choices=["fees"],
+        default=None,
+        help="fees: pytania o kwoty/stawki nazwanych produktów, tylko z taryf (type: toip)",
+    )
     g.add_argument("--dry-run", action="store_true", help="pokaż plan bez wywołań LLM")
     g.add_argument(
         "--max-cost-usd",

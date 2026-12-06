@@ -185,5 +185,7 @@ Klasyfikacja to jedno wywołanie **Drex Max `choice`** z opisem klas, a reguły
 łapią oczywistości. Przy niskiej pewności domyślnie `retrieve`. Trafność
 routera mierzymy na `query_class` z golden setu (RT-03).
 
-SimplyBot ma osobny router intencji bankowych i do Raggera woła `/search`
-(D-29, Q-30).
+SimplyBot ma osobny router intencji bankowych. Do Raggera woła `/v1/search`
+oraz `/v1/answer` ze `style: voice` (F3; kontrakt `docs/api/voice-channel.md`),
+auth `Authorization: Bearer` (API-04). D-71/D-75 historycznie opisywały bota
+głównie jako klienta `/search`; kanał głosowy używa też `/answer` (D-29, Q-30).

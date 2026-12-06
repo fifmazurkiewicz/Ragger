@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Ragger — widok docelowy R0 (plan): indeksowanie i wyszukiwanie",
+    "title": "Ragger — ścieżka R0 (upload → search) po F1–F5 · G1–G3",
     "output": "docs/architecture/r0-target.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "cdf0faff1510457fbbe8a74157539047f9be9941"
+      "revision": "893f5afcf8a75b5feaf320496a9d1e732c2cd423"
     }
   },
   "components": [
@@ -26,19 +26,19 @@
         220,
         80
       ],
-      "tag": "cursor · plan UI-12",
+      "tag": "UI-02/07 · target F1",
       "sources": [
         {
-          "path": "docs/roadmap.md",
-          "line": 108,
-          "end_line": 108,
-          "label": "UI-12"
+          "path": "docs/ingest-api.md",
+          "line": 16,
+          "end_line": 36,
+          "label": "target upload F1"
         },
         {
-          "path": "frontend/src/App.tsx",
-          "line": 1,
-          "end_line": 46,
-          "label": "dziś: skeleton"
+          "path": "frontend/src/features/ingest/UploadTargetPicker.tsx",
+          "line": 4,
+          "end_line": 40,
+          "label": "wybór miejsca"
         }
       ]
     },
@@ -46,7 +46,7 @@
       "id": "ingest-api",
       "type": "backend",
       "label": "Ingest API",
-      "sublabel": "POST /v1/documents · jobs SSE · chunks",
+      "sublabel": "POST /v1/documents · target · jobs SSE",
       "pos": [
         380,
         80
@@ -55,19 +55,19 @@
         230,
         80
       ],
-      "tag": "claude · plan ING-01",
+      "tag": "API-03 · F1",
       "sources": [
         {
           "path": "docs/ingest-api.md",
-          "line": 29,
-          "end_line": 38,
-          "label": "endpointy R0"
+          "line": 49,
+          "end_line": 63,
+          "label": "endpointy indeksowania"
         },
         {
-          "path": "docs/roadmap.md",
-          "line": 95,
-          "end_line": 95,
-          "label": "ING-01"
+          "path": "docs/acl.md",
+          "line": 25,
+          "end_line": 35,
+          "label": "target_forbidden"
         }
       ]
     },
@@ -84,13 +84,13 @@
         230,
         80
       ],
-      "tag": "claude · plan ING-02/03",
+      "tag": "ING-02/03 Done",
       "sources": [
         {
-          "path": "docs/roadmap.md",
-          "line": 96,
-          "end_line": 97,
-          "label": "ING-02, ING-03"
+          "path": "backend/src/ragger/ingest/worker.py",
+          "line": 1,
+          "end_line": 40,
+          "label": "worker ingestu"
         }
       ]
     },
@@ -107,19 +107,13 @@
         230,
         80
       ],
-      "tag": "codex · plan ING-04/IDX-02",
+      "tag": "ING-04 · IDX-02 Done",
       "sources": [
         {
-          "path": "docs/roadmap.md",
-          "line": 98,
-          "end_line": 98,
-          "label": "ING-04"
-        },
-        {
-          "path": "docs/roadmap.md",
-          "line": 102,
-          "end_line": 102,
-          "label": "IDX-02"
+          "path": "backend/src/ragger/indexing.py",
+          "line": 1,
+          "end_line": 37,
+          "label": "indeksowanie"
         }
       ]
     },
@@ -136,13 +130,13 @@
         230,
         80
       ],
-      "tag": "claude · plan SH-11",
+      "tag": "SH-11 Done",
       "sources": [
         {
-          "path": "docs/roadmap.md",
-          "line": 92,
-          "end_line": 93,
-          "label": "SH-11, SH-13"
+          "path": "docs/r0-contracts.md",
+          "line": 68,
+          "end_line": 80,
+          "label": "DDL SQLite"
         }
       ]
     },
@@ -211,13 +205,13 @@
         220,
         80
       ],
-      "tag": "cursor · plan UI-12",
+      "tag": "UI-05/12 Done",
       "sources": [
         {
-          "path": "docs/roadmap.md",
-          "line": 108,
-          "end_line": 108,
-          "label": "UI-12"
+          "path": "frontend/src/features/search/SearchFeature.tsx",
+          "line": 1,
+          "end_line": 40,
+          "label": "Search UI"
         }
       ]
     },
@@ -234,7 +228,7 @@
         230,
         80
       ],
-      "tag": "codex · plan API-11",
+      "tag": "API-11 Done",
       "sources": [
         {
           "path": "docs/api/search.openapi.yaml",
@@ -243,10 +237,10 @@
           "label": "kontrakt"
         },
         {
-          "path": "docs/roadmap.md",
-          "line": 107,
-          "end_line": 107,
-          "label": "API-11"
+          "path": "backend/src/ragger/search_api.py",
+          "line": 325,
+          "end_line": 371,
+          "label": "search handler"
         }
       ]
     },
@@ -263,13 +257,13 @@
         230,
         80
       ],
-      "tag": "codex · plan IDX-03/04",
+      "tag": "IDX-03/04 Done",
       "sources": [
         {
-          "path": "docs/roadmap.md",
-          "line": 103,
-          "end_line": 104,
-          "label": "IDX-03, IDX-04"
+          "path": "backend/src/ragger/search.py",
+          "line": 1,
+          "end_line": 40,
+          "label": "Retrieval"
         }
       ]
     },
@@ -286,19 +280,19 @@
         230,
         80
       ],
-      "tag": "claude · plan QA-22",
+      "tag": "QA-22 · właściciel",
       "sources": [
         {
           "path": "docs/roadmap.md",
-          "line": 114,
-          "end_line": 114,
-          "label": "QA-22"
+          "line": 85,
+          "end_line": 85,
+          "label": "R0 Blocked: QA-22 właściciel"
         },
         {
           "path": "bench/src/ragger_bench/cli.py",
           "line": 33,
           "end_line": 60,
-          "label": "dziś: CLI bench"
+          "label": "CLI bench"
         }
       ]
     }
@@ -417,28 +411,28 @@
   "cards": [
     {
       "dot": "cyan",
-      "title": "Wykonawcy (Podział pracy R0)",
+      "title": "Ścieżka R0 na main",
       "items": [
-        "claude: ingest (API, kolejka, Docling, chunking, SQLite), kontrakty SH-13, bench",
-        "codex: lematy, embeddingi, Qdrant, BM25 ‖ kNN → RRF, /v1/search",
-        "cursor: UI — ekran indeksowania i ekran wyszukiwania"
+        "Upload PDF → Docling → chunki → Qdrant → /v1/search (BM25 ‖ kNN → RRF) → UI",
+        "F1: target=owner|group przy uploadzie; F2: jedna reguła ACL (docs/acl.md)",
+        "R0 kamień: Blocked tylko na QA-04/QA-22 (weryfikacja właściciela)"
       ]
     },
     {
       "dot": "amber",
-      "title": "Stan",
+      "title": "Stan po F/G",
       "items": [
-        "Dziś działa: Qdrant v1.16.3 w compose, skeleton UI i FastAPI /health, ragger-bench",
-        "Reszta to plan R0 (tag „plan”); kontrakty najpierw w SH-13",
-        "ADR 0001 zaakceptowany (D-112); /v1/search z SSE od R0 (D-114); 403 + log bezpieczeństwa (D-115)"
+        "Compose: Qdrant + backend /v1/* + frontend; Bearer dla kluczy API",
+        "Answer: text|voice, abstain/clarify F4, G1–G3 TOiPA zmierzone",
+        "Pełny bench / reindeks PKOBP — poza H0 (właściciel)"
       ]
     },
     {
       "dot": "emerald",
-      "title": "Ekran indeksowania",
+      "title": "Indeksowanie w UI",
       "items": [
-        "Upload wielu PDF → job w SQLite → postęp przez SSE",
-        "Lista dokumentów ze statusami → podgląd chunków (sekcja, strona, typ)"
+        "Upload wielu PDF z wyborem miejsca → job → SSE",
+        "Katalog z filtrem target=my|group; podgląd chunków"
       ]
     }
   ]

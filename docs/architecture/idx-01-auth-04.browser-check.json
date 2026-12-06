@@ -6,10 +6,10 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "789bce62-b9c5-45ca-971a-358eeced7e76",
+  "deliveryReceiptId": "be808cf9-9aca-42d9-a87b-9770a5e3a000",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-01-auth-04.html",
-    "sha256": "8a1e24a2992cb8ed3cea76fc6a9e33b135a68cd65ed2317b52d256d9c82f2f50",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-01-auth-04.html",
+    "sha256": "78b9d24ca4b8081ac184971e4d6ac29c8b6570c4317c5b073bc7fb4a0edf5996",
     "bytes": 752354
   },
   "state": {

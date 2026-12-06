@@ -12,7 +12,9 @@ uv run ragger-bench import ../dane/PKOBP/manifest.yaml --bank-id pko   # jeden m
 uv run ragger-bench extract               # Docling → corpus/pages/<doc>.json (sprawdza sha256)
 uv run ragger-bench generate --dry-run    # plan kwot + szacunek kosztu, bez wywołań (dziś ≈ $0.42, maks. $0.44)
 uv run --env-file ../.env ragger-bench generate --max-cost-usd 0.99   # PŁATNE; twardy limit kosztu z usage.cost OpenRoutera; zapis po każdym wywołaniu, stop przy 401/402/429
+uv run ragger-bench generate --focus fees --dry-run   # pytania o kwoty/stawki: tylko taryfy (type: toip), tabele opłat; table_lookup 60% + colloquial 40%; bez --dry-run PŁATNE
 uv run ragger-bench review                # http://127.0.0.1:8767 — akceptuj / popraw / odrzuć
+# skróty w przeglądzie: A zatwierdź · C odrzuć · P pomiń · ← poprzedni · → następny (nieaktywne w polach tekstowych i z Ctrl/Cmd/Alt)
 uv run ragger-bench promote               # zaakceptowani → golden/golden-v1.yaml (nie nadpisuje zweryfikowanego; --version golden-vN, --force)
 uv run ragger-bench promote --draft 40   # roboczy set: pierwszych 40 poprawnych, oznaczony review_status: pending
 uv run ragger-bench validate golden/golden-v1.yaml [--schema-only]

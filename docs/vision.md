@@ -51,7 +51,7 @@ wyświetla. Statusy: `Przyjęta` · `Do benchmarku` · `Do potwierdzenia` · `Od
 | D-09 | Wektory | Qdrant (named vectors dense + sparse) | Przyjęta | 2026-11-28 | Natywny hybrid search, mały RAM |
 | D-10 | LLM | OpenRouter do generowania odpowiedzi i kroków agentowych | Przyjęta | 2026-11-28 | Jeden klucz, łatwa podmiana modeli w benchmarku |
 | D-11 | Frontend | React + Vite (Tailwind): logowanie, upload PDF, pytanie → odpowiedź + fragmenty ze score każdego etapu, panel admina | Przyjęta | 2026-11-28 | Spójne z frontendem Rag_benchmark |
-| D-12 | API dla aplikacji | Klucz API per aplikacja (`X-API-Key`), przypisany do grup przez admina; rate limit, rotacja | Przyjęta | 2026-11-28 | SimplyBot i webhook ElevenLabs widzą tylko swoje grupy |
+| D-12 | API dla aplikacji | Klucz API per aplikacja, przypisany do grup przez admina; rate limit, rotacja. **Implementacja (API-04):** `Authorization: Bearer` (nie nagłówek `X-API-Key` z pierwotnej notatki) | Przyjęta | 2026-11-28 | SimplyBot i webhook ElevenLabs widzą tylko swoje grupy; sync H0 2026-12-06 |
 | D-13 | Interfejsy | `/search` (fragmenty z cytatami), `/answer` (odpowiedź z cytatami albo „nie wiem”), serwer MCP — wszystkie ze streamingiem (SSE; MCP przez Streamable HTTP) | Przyjęta | 2026-11-28 | Niższa odczuwalna latencja, zwłaszcza dla voicebota |
 | D-14 | Embeddingi (kNN) | text-embedding-3-large przez API na start; lokalne bge-m3/e5 jako kandydaci w benchmarku | Przyjęta | 2026-11-28 | Zero infrastruktury; uwaga: treść dokumentów wychodzi do dostawcy |
 | D-15 | Agentic | Najpierw pipeline (hybrid + rerank + `/answer`), potem warstwa agentowa (rewrite, filtry, pętla ≤3 kroki) — włączana, gdy benchmark pokaże zysk | Przyjęta | 2026-11-28 | Mierzalny zysk przed kosztem i latencją |

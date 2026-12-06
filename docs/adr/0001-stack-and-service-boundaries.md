@@ -34,7 +34,7 @@ projekt dokumentuje uruchomienie lokalne przez docker-compose (D-16) i SQLite (D
 ```
              ┌──────────────── Ragger (localhost) ────────────────┐
 UI (React) ──┤ sesja cookie                                        │
-SimplyBot ───┤ X-API-Key → grupy klucza (D-12)                     │
+SimplyBot ───┤ Authorization: Bearer → grupy klucza (D-12 / API-04) │
 MCP (P1) ────┤                                                      │
              │  /v1/search  /v1/answer  /v1/documents  /v1/jobs     │
              │  router → BM25‖kNN → RRF → Drex Max → Cohere → (LLM) │
@@ -44,12 +44,14 @@ MCP (P1) ────┤                                                      �
 ```
 
 - **Ragger odpowiada za:** dokumenty, uprawnienia (ACL egzekwowane w filtrze
-  Qdrant, D-02), wyszukiwanie, odpowiedź z cytatami, historię rozmów w swoim UI,
-  głos w swoim UI (D-100).
+  Qdrant, D-02; kanonicznie `docs/acl.md`), wyszukiwanie, odpowiedź z cytatami
+  (także `style: voice`, F3), historię rozmów w swoim UI; pełne STT/TTS UI
+  (ElevenLabs) pozostaje UI-11 Planned.
 - **Poza Raggerem:** intencje bankowe, dialog i TTS/STT SimplyBota (SimplyBot ma
   własny router, D-34); Ragger nie zna klientów banku ani ich danych.
-- **SimplyBot → Ragger:** tylko `POST /v1/search` (i ewentualnie `/v1/answer`),
-  kluczem API przypisanym do grup. Ragger nie woła SimplyBota.
+- **SimplyBot → Ragger:** `POST /v1/search` i `POST /v1/answer` (w tym
+  `style: "voice"`), kluczem API (`Authorization: Bearer`) przypisanym do grup.
+  Ragger nie woła SimplyBota. Kontrakt głosu: `docs/api/voice-channel.md`.
 - **Wersjonowanie:** wszystkie ścieżki API produktu pod `/v1` (spójnie z `docs/ingest-api.md`);
   wyjątek operacyjny: `GET /health` (liveness procesu, bez prefiksu).
   Zmiana niekompatybilna = `/v2`; nowe pola opcjonalne nie łamią `/v1`.
