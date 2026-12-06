@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { getChunkContent } from "../../api/client";
 import type { ChunkContent } from "../../api/types";
 import { PlainText } from "../PlainText";
@@ -67,27 +67,32 @@ export function ChunkContentDisclosure({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [content, setContent] = useState<ChunkContent | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    if (!open || content) return;
+  async function toggle() {
+    if (open) {
+      abortRef.current?.abort();
+      setOpen(false);
+      return;
+    }
+    setOpen(true);
+    if (content || loading) return;
     const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true);
     setError(null);
-    getChunkContent(chunkId, controller.signal)
-      .then((data) => {
-        if (!controller.signal.aborted) setContent(data);
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        setError(
-          err instanceof Error ? err.message : "Nie udało się wczytać chunka.",
-        );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
-    return () => controller.abort();
-  }, [open, chunkId, content]);
+    try {
+      const data = await getChunkContent(chunkId, controller.signal);
+      if (!controller.signal.aborted) setContent(data);
+    } catch (err: unknown) {
+      if (controller.signal.aborted) return;
+      setError(
+        err instanceof Error ? err.message : "Nie udało się wczytać chunka.",
+      );
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
+  }
 
   return (
     <div className={shared ? "rounded bg-sky-50/80 px-1 py-0.5" : undefined}>
@@ -96,7 +101,7 @@ export function ChunkContentDisclosure({
         className="inline-flex min-h-11 max-w-full items-center gap-1 rounded px-1 font-mono text-[11px] text-slate-800 underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => void toggle()}
       >
         <span className="truncate">{chunkId}</span>
         <span className="shrink-0 tabular-nums text-slate-600">
