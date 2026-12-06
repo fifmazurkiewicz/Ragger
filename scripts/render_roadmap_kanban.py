@@ -59,16 +59,31 @@ def parse_decisions(md: str) -> list[dict]:
     return out
 
 
-def decisions_html(decisions: list[dict]) -> str:
-    if not decisions:
-        return ""
-    rows = "".join(
+def decision_item(d: dict) -> str:
+    return (
         f'<li class="dec d-{d["status"].split()[0].lower()}"><span class="did">{d["id"]} · {html.escape(d["area"])}</span>'
         f'<b>{inline(d["text"])}</b><span class="dst">{html.escape(d["status"])} · {d["date"]}</span>'
         f'<span class="dwhy">{inline(d["why"])}</span></li>'
-        for d in decisions
     )
-    return f'<h2 class="sect">Kluczowe decyzje <span class="chip">{len(decisions)}</span></h2><ul class="dec-list">{rows}</ul>'
+
+
+def decisions_html(decisions: list[dict]) -> str:
+    """Collapsible section (closed by default); sub-groups by status, also closed."""
+    if not decisions:
+        return ""
+    groups: dict[str, list[dict]] = {}
+    for d in decisions:
+        key = d["status"].split()[0] if re.match(r"\w", d["status"]) else "Inne"
+        groups.setdefault(key, []).append(d)
+    body = "".join(
+        f'<details class="fold sub" data-fold="dec-{html.escape(k.lower())}"><summary>{html.escape(k)} '
+        f'<span class="chip">{len(v)}</span></summary><ul class="dec-list">{"".join(decision_item(d) for d in v)}</ul></details>'
+        for k, v in groups.items()
+    )
+    return (
+        f'<details class="fold" data-fold="decisions"><summary class="sect">Kluczowe decyzje '
+        f'<span class="chip">{len(decisions)}</span></summary>{body}</details>'
+    )
 
 
 OPTION_RE = re.compile(r"^(\d+)\.\s+\*\*(.+?)\*\*\s+—\s+(.+)$")
@@ -201,7 +216,7 @@ def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[t
             + "".join(card(t, comments.get(t["id"], [])) for t in items)
             + "</section>"
         )
-    return TEMPLATE.format(today=today, ms=ms, dec=decisions_html(decisions), filters=filters, cols=cols, n=len(tasks))
+    return TEMPLATE.format(today=today, ms=ms, dec=decisions_html(decisions), filters=filters, cols=cols, n=len(tasks), nms=len(milestones))
 
 
 TEMPLATE = """<!doctype html>
@@ -222,6 +237,11 @@ code{{font:12px ui-monospace,Menlo,monospace}}
 .ms span{{display:block;color:var(--muted);font:11px ui-monospace,Menlo,monospace;margin-top:2px}}
 .ms.s-in-progress{{border-left:4px solid var(--accent)}}
 .sect{{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;margin:20px 0 8px;display:flex;gap:8px;align-items:center}}
+.fold>summary{{cursor:pointer;min-height:44px;list-style:none}}.fold>summary::-webkit-details-marker{{display:none}}
+.fold>summary::before{{content:"▸";display:inline-block;width:1em;color:var(--muted)}}.fold[open]>summary::before{{content:"▾"}}
+.fold>summary:focus-visible,#foldall:focus-visible{{outline:2px solid var(--accent);outline-offset:2px}}
+.fold.sub{{margin:0 0 8px 16px}}.fold.sub>summary{{font-size:13px;display:flex;gap:8px;align-items:center}}
+#foldall{{min-height:44px;padding:0 14px;margin:0 0 8px;border:1px solid var(--rule);border-radius:2px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer}}
 .dec-list{{list-style:none;padding:0;margin:0 0 8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}}
 .dec{{background:var(--card);border:1px solid var(--rule);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:13px}}
 .dec .did,.dec .dst{{color:var(--muted);font:11px ui-monospace,Menlo,monospace}}.dec .dwhy{{color:var(--muted);font-size:12px}}
@@ -264,9 +284,10 @@ footer{{margin-top:24px;color:var(--muted);font-size:12px}}
 </style></head><body><main>
 <h1>Ragger — roadmap</h1>
 <p class="meta">Widok pochodny · źródła: docs/roadmap.md, docs/vision.md, docs/open-questions.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py</p>
+<button type="button" id="foldall" aria-pressed="false">Rozwiń wszystko</button>
 {dec}
-<h2 class="sect">Kamienie milowe</h2>
-<ul class="ms-list" aria-label="Kamienie milowe">{ms}</ul>
+<details class="fold" data-fold="milestones" open><summary class="sect">Kamienie milowe <span class="chip">{nms}</span></summary>
+<ul class="ms-list" aria-label="Kamienie milowe">{ms}</ul></details>
 <p id="mode"></p>
 <div class="filters" role="group" aria-label="Filtr ścieżki">{filters}</div>
 <div class="board">{cols}</div>
@@ -279,6 +300,15 @@ document.querySelectorAll('.filters button').forEach(b=>b.addEventListener('clic
   document.querySelectorAll('.card').forEach(c=>c.hidden=!(f==='all'||c.dataset.track===f));
   document.querySelectorAll('.col:not(.qcol)').forEach(col=>col.querySelector('.chip').textContent=col.querySelectorAll('.card:not([hidden])').length);
 }}));
+(()=>{{
+  const K='roadmap-folds', all=[...document.querySelectorAll('details.fold')], btn=document.getElementById('foldall');
+  let st={{}}; try{{st=JSON.parse(localStorage.getItem(K)||'{{}}');}}catch(e){{}}
+  const save=()=>{{try{{localStorage.setItem(K,JSON.stringify(st));}}catch(e){{}}}};
+  const label=()=>{{const allOpen=all.every(d=>d.open);btn.textContent=allOpen?'Zwiń wszystko':'Rozwiń wszystko';btn.setAttribute('aria-pressed',String(allOpen));}};
+  all.forEach(d=>{{const k=d.dataset.fold; if(k in st) d.open=st[k]; d.addEventListener('toggle',()=>{{st[k]=d.open;save();label();}});}});
+  btn.addEventListener('click',()=>{{const open=!all.every(d=>d.open);all.forEach(d=>{{d.open=open;}});}});
+  label();
+}})();
 const live=location.protocol.startsWith('http');
 document.getElementById('mode').textContent=live
   ? 'Komentarze: zapis bezpośrednio do docs/roadmap.md (serwer lokalny).'
