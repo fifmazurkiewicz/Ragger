@@ -46,6 +46,7 @@ from ragger.rerank import OpenRouterRerank
 from ragger.router import DrexRouter
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
+from ragger.warmup import shared_http_client, warmup_search_stack
 
 
 class Health(BaseModel):
@@ -80,7 +81,7 @@ async def _build_chunk_indexer(
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = Settings()
-    http = httpx.AsyncClient()
+    http = shared_http_client()
     qdrant = AsyncQdrantClient(
         url=str(settings.qdrant_url), timeout=2, check_compatibility=False
     )
@@ -110,6 +111,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.index_ready = index_ready
         app.state.search = search
         app.state.langfuse = LangfuseTracer.from_settings(settings, http)
+        await warmup_search_stack(
+            bm25=indexer.bm25,
+            qdrant=qdrant,
+            collection_name=indexer.collection_name,
+            http=http,
+            api_key=api_key,
+            embeddings=app.state.embeddings,
+        )
         purged = await purge_expired_trash(state)
         if purged:
             logging.getLogger(__name__).info(
