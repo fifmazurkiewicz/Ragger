@@ -20,7 +20,7 @@ Zakres: tylko docs i diagramy; bez `backend/`, `bench/`, golden.
 - [x] Sync diagramów Archify (`docs/architecture/*`) — revision pin `893f5af…`; overview / query-pipeline / r0-target zaktualizowane merytorycznie; idx-01/02 + golden-set: pin + fix evidence ranges.
 - [x] Sync docs: `ingest-api.md`, ADR 0001, `vision.md` D-12, `voice-channel.md` (G1–G3), `quality-vision.md`, `eval/toipa-g1-findings-ragger.md`; `acl.md` już zgodne.
 - [x] `archify finalize` pass (wszystkie 6 diagramów: validate/deliver/check/browser-check).
-- [ ] PR + CI
+- [x] PR #225 + CI success (`47663523584`) — **ready to merge — H0** (bez merge na main)
 
 ## Rozbieżności znalezione
 
