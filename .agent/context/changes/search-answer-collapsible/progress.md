@@ -2,7 +2,7 @@
 
 ## Status
 
-**Awaiting push/CI** · iteracja UI 2026-12-06 · PR #229 · branch `feat/search-answer-collapsible`
+**Ready to merge** · 2026-12-06 · https://github.com/fifmazurkiewicz/Ragger/pull/229 · SHA `933443f`
 
 ## Goal
 
@@ -11,13 +11,13 @@ Kolejna iteracja Search/Answer: zwijane sekcje, tabela BM25‖kNN side-by-side, 
 ## Done
 
 - [x] merge `origin/main` (Already up to date)
-- [x] `GET /v1/chunks/{id}` + pytest ACL (abuse: cudza grupa, brak sesji, brak id)
+- [x] `GET /v1/chunks/{id}` + pytest ACL
 - [x] UI: Dokumenty / Odpowiedź / Czasy / Ocena + localStorage
 - [x] BM25‖kNN compare + disclosure + RRF/Drex sort + odrzuceni
 - [x] Answer: diagnosticMode → `?debug=true` + `SearchStageTrace`
-- [x] Vitest 243 ✓, docs D-122, OpenAPI, evidence
-- [ ] Push + CI zielone → ready to merge (bez merge)
+- [x] Vitest 243 ✓, docs D-122, OpenAPI
+- [x] CI: frontend / backend / backend-ingest / bench / gitleaks — **pass** (run `47678192109`)
 
-## Notes
+## Next
 
-Trace `?debug=true` nadal bez treści (IDX-07); treść tylko przez D-122.
+Merge przez właściciela/koordynatora (**bez auto-merge**).
