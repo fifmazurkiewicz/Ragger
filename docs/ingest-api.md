@@ -1,9 +1,11 @@
-# Ragger — API indeksowania (projekt)
+# Ragger — API indeksowania
 
-Status: projekt. W R0 powstaje minimalny wycinek (upload PDF → job → chunki, jeden
-lokalny właściciel, bez `target`); pełne API to R5 (API-03, API-06, API-07, D-110). Decyzje: D-54–D-56,
-D-58–D-61 w `docs/vision.md`. Kontrakt docelowo w OpenAPI generowanym przez
-FastAPI. Ten dokument opisuje zachowanie.
+Status: obowiązuje (sync H0, 2026-12-06). Na `main` po F1–F5: upload PDF → job →
+chunki, `target`/`group_id` (F1), ACL (F2), katalog z filtrem `target=my|group`.
+Pozostaje z R5/ING-09: `external_id` przy uploadzie, przywrócenie z kosza przez
+POST, historia wersji w UI-08; `POST /v1/records` bez `target`/grup (znana luka w
+`docs/acl.md`). Decyzje: D-54–D-56, D-58–D-61 w `docs/vision.md`. Kontrakt w
+OpenAPI generowanym przez FastAPI.
 
 ## Zasady
 
@@ -67,7 +69,7 @@ FastAPI. Ten dokument opisuje zachowanie.
 ```http
 POST /v1/documents
 Content-Type: multipart/form-data
-X-API-Key: rgr_…
+Authorization: Bearer rgr_…
 
 files[]=@pko-toip-konto-za-zero.pdf
 files[]=@pko-regulamin-kart.pdf

@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "Ragger — pipeline zapytania (answer LLM + plan R6)",
+    "title": "Ragger — pipeline zapytania (answer · voice F3 · abstain F4)",
     "output": "docs/architecture/query-pipeline.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "07132ae37063dc9d556aaaa99aff9b18f6c26529"
+      "revision": "893f5afcf8a75b5feaf320496a9d1e732c2cd423"
     },
     "viewBox": [
       1080,
@@ -58,13 +58,19 @@
       "sublabel": "Drex choice + reguły",
       "stage": 0,
       "row": 1,
-      "tag": "R6",
+      "tag": "RT-01…04",
       "sources": [
         {
           "path": "docs/quality-vision.md",
           "line": 168,
           "end_line": 185,
           "label": "router §6"
+        },
+        {
+          "path": "backend/src/ragger/answer_api.py",
+          "line": 91,
+          "end_line": 160,
+          "label": "bramka + voice bez fan-out"
         }
       ],
       "width": 130
@@ -135,7 +141,7 @@
         {
           "path": "backend/src/ragger/rerank.py",
           "line": 1,
-          "end_line": 96,
+          "end_line": 94,
           "label": "Cohere i fallback"
         }
       ],
@@ -163,22 +169,28 @@
       "id": "answer",
       "type": "cloud",
       "label": "/v1/answer",
-      "sublabel": "Gemini · cytaty [n]",
+      "sublabel": "text|voice · cytaty [n]",
       "stage": 4,
       "row": 0,
-      "tag": "API-02",
+      "tag": "API-02 · F3/F4",
       "sources": [
         {
           "path": "backend/src/ragger/answer_llm.py",
-          "line": 1,
-          "end_line": 118,
-          "label": "Gemini i abstain"
+          "line": 164,
+          "end_line": 173,
+          "label": "AnswerPayload · degraded"
         },
         {
           "path": "backend/src/ragger/answer_api.py",
-          "line": 40,
-          "end_line": 62,
-          "label": "SSE fragments → answer"
+          "line": 91,
+          "end_line": 120,
+          "label": "style voice + budżet"
+        },
+        {
+          "path": "docs/api/voice-channel.md",
+          "line": 25,
+          "end_line": 68,
+          "label": "kontrakt voice / stream_tokens"
         }
       ],
       "width": 130
@@ -204,8 +216,8 @@
     {
       "id": "abstain",
       "type": "backend",
-      "label": "„nie wiem” / odmowa",
-      "sublabel": "bez wywołania LLM",
+      "label": "Nie wiem / dopytanie",
+      "sublabel": "abstain · F4",
       "stage": 4,
       "row": 2,
       "sources": [
@@ -214,6 +226,12 @@
           "line": 52,
           "end_line": 55,
           "label": "0 ocalałych"
+        },
+        {
+          "path": "backend/src/ragger/answer_api.py",
+          "line": 399,
+          "end_line": 414,
+          "label": "enforce_cited_evidence F4"
         }
       ],
       "width": 130
@@ -307,28 +325,27 @@
   "cards": [
     {
       "dot": "emerald",
-      "title": "R0 (walking skeleton)",
+      "title": "Retrieval (Done)",
       "items": [
-        "BM25 i kNN: ACL przed wyborem top 50; RRF top 30",
-        "IDX-05: Drex filtruje; IDX-06: Cohere porządkuje ocalałych"
+        "BM25 i kNN: ACL przed top 50; RRF top 30; Drex → Cohere top 5",
+        "Sesja: prywatny + grupy; klucz API: tylko grupy (docs/acl.md)"
       ]
     },
     {
       "dot": "amber",
       "title": "IDX-06 — fallback Cohere",
       "items": [
-        "Brak OPENROUTER_API_KEY / błąd / timeout 15 s → kolejność Drex lub RRF, top 5",
-        "rerank_skipped w degraded i trace; bez retry i redirect",
-        "SSE stage rerank; JSON: timings_ms i stages.rerank"
+        "Brak klucza / błąd / timeout → kolejność Drex lub RRF, top 5",
+        "rerank_skipped w degraded i trace; SSE stage rerank"
       ]
     },
     {
       "dot": "violet",
-      "title": "Answer LLM — F11",
+      "title": "Answer · F3/F4 · G1–G3",
       "items": [
-        "Top 5 tekstów po ACL; bez kandydatów → Nie wiem bez LLM",
-        "Jedno wywołanie Gemini; błędne cytaty lub awaria → abstain",
-        "Sekcja-rodzic (D-102) i router R6 pozostają planem"
+        "style=voice: prompt answer_voice, budżet ANSWER_VOICE_BUDGET_S, bez RT-04",
+        "F4: sprzeczne → dopytanie; słabe cytaty → Nie wiem (ANSWER_MIN_RERANK_SCORE)",
+        "stream_tokens = podgląd; ramka answer rozstrzyga (F4-REV-02)"
       ]
     }
   ]

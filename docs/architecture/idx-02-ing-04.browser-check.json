@@ -6,10 +6,10 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "4ea7e646-f19a-4525-af7b-dda9f2167ff3",
+  "deliveryReceiptId": "cdd9623d-ae64-4c81-8e2a-a262cfec21ad",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/idx-02-ing-04.html",
-    "sha256": "7f75184298ee4196b2dd0ae836e820150a1bbefb1eff8dc71dbd595b7b6fbb7a",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
+    "sha256": "2f1e13867a5fa0e7193bc87ae3cb043bbe8573d54d2bcdebfe93d8d2162edcb5",
     "bytes": 757000
   },
   "state": {

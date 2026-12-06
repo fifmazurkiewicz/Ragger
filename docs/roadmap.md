@@ -51,6 +51,22 @@ Kolejność wskazana przez właściciela; stan na 2026-11-30 po merge #106–#10
 
 Następne (stan 2026-12-01, po F1–F4 #193–#202): **priorytet właściciela — ukończenie produktu z SimplyBotem.** Upload per user / per grupa jest Done (F1: API `target` #194, UI wyboru miejsca #193, filtr katalogu `target=my|group` #195). **Dalej:** **SimplyBot F1** — upload PDF dla grupy `simplybot` przez `group_id=simplybot` wymaga klucza z zakresem `write` (`ragger-admin key create --scope write`; seed CLI wydaje tylko `read`). **AUTH-07** — tylko MCP (API-05). **ING-09 reszta R5** — `external_id` przy uploadzie, przywrócenie z kosza przez POST, historia w UI-08. Kalibracja progów (`ANSWER_MIN_RERANK_SCORE` na `must_abstain`, `ANSWER_VOICE_BUDGET_S`), **QA-22** / pełny bench — wyłącznie właściciel. **Nie:** reindeks / batch korpusu PKOBP; ElevenLabs w Raggerze. Ontologia produktów pod retrieval (wspólnie z SimplyBot CORE-17) = P1, nie bieżąca fala.
 
+### TOiPA G1–G3 Done · start H (2026-12-02)
+
+**G1–G3 Done.** Raport: SimplyBot `docs/eval/toipa-g1-g2-report.html` + lokalny
+[eval/toipa-g1-g2-report.html](eval/toipa-g1-g2-report.html). **Koniec pracy na dziś
+(2026-12-02).** Od następnej sesji — fazy **H0–H4** (wspólnie z SimplyBotem). Na start
+kolejki: **aktualizacja Archify** (`docs/architecture/*`) oraz **dokumentacji** do stanu
+po F1–F5 i G1–G3. Ontologia / pełny reindeks PKOBP poza H.
+
+| Faza | Wymagania | Zakres Ragger | Done gdy |
+|---|---|---|---|
+| **H0** | Sync Archify + dokumentacja | Diagramy Archify; docs (roadmap, ACL/API/voice, eval) | Diagramy/docs zgodne z `main` po G3; walidacja Archify pass |
+| **H1** | W1 trafność; W3 paritet z bot-core | Wsparcie #213 (tytuł dokumentu w kontekście); regresja id z macierzy TOiPA przy zmianach answer/search | SimplyBot H1 nie pada na lukę Raggera; clarify bez kwot trzyma |
+| **H2** | W6/W7 (głównie SB; tu kontrakt stream) | Utrzymać kontrakt: final `answer` rozstrzyga vs `stream_tokens` (F4-REV-02) | Smoke Answer UI bez mylącego podglądu kwot |
+| **H3** | W4 retrieval „poza EOG” | Id 3: 0 fragmentów → rewrite query i/lub decyzja indeksu (**bez** cichego full reindeksu PKOBP) | Id 3: hity albo świadoma odmowa + zapis decyzji |
+| **H4** | W5 polityka; W8 pomiar N× | Udział w aktualizacji scenariuszy/macierzy; N przebiegów `/v1/answer` | Macierz Ragger 1–10 po N runach; kryteria zaliczenia domknięte z właścicielem |
+
 #### Done vs zostaje (sync F5, 2026-12-01)
 
 | Obszar | Done na `main` | Zostaje |

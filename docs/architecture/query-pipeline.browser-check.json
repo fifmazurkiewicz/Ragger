@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "8e39e935-3e41-46c7-bf6f-6ed6d587fdfc",
+  "deliveryReceiptId": "40d40f36-697f-4c68-aed4-13d1e631064a",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/query-pipeline.html",
-    "sha256": "74342b09524b88e2601caed57922574853560fdd215eb822623fc6823909b7ad",
-    "bytes": 764007
+    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
+    "sha256": "f12c2d60e84cfa93c33c8b5f7ce63f14b03a1b210fae709cb5e2dad44ac44ad1",
+    "bytes": 764373
   },
   "state": {
     "detail": "read",
@@ -691,7 +691,6 @@
     "contactSheet": null
   },
   "sidecars": {
-    "directory": "/tmp/f11-answer-diagram",
     "receipt": "query-pipeline.browser-check.json",
     "files": []
   }
