@@ -269,10 +269,13 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   expect(
     screen.getByRole("list", { name: /Etapy rankingu dla wyniku #1/ }),
   ).toBeTruthy();
-  expect(screen.getByText("BM25")).toBeTruthy();
+  expect(screen.getAllByText("BM25").length).toBeGreaterThan(0);
   expect(screen.getByText(/#1 \(10\.0\)/)).toBeTruthy();
   expect(screen.getByText(/Jak to znaleziono/)).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: /pokaż lejek/i }));
+  const funnel = screen.getByText(/Jak to znaleziono/).closest("details");
+  expect(funnel?.open).toBe(false);
+  fireEvent.click(screen.getByText(/Jak to znaleziono/));
+  expect(funnel?.open).toBe(true);
   expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
 });
 
@@ -342,6 +345,14 @@ it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async (
   await waitFor(() => {
     expect(screen.getByText(/kandydaci po etapie/)).toBeTruthy();
   });
+  const stageDetails = Array.from(document.querySelectorAll("details")).find(
+    (el) => {
+      const text = el.querySelector("summary")?.textContent ?? "";
+      return text.includes("BM25") && text.includes("(1)");
+    },
+  );
+  expect(stageDetails).toBeTruthy();
+  fireEvent.click(stageDetails!.querySelector("summary")!);
   expect(screen.getAllByText("chk_a").length).toBeGreaterThan(0);
 });
 
@@ -377,12 +388,12 @@ it("stores search thumbs feedback in localStorage (UI-05)", async () => {
   );
   await screen.findByText(/trace_id: tr_fb/);
 
-  fireEvent.click(screen.getByRole("button", { name: /Przydatne \(👍\)/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Przydatne (👍)" }));
   expect(readSearchFeedback("tr_fb")).toBe("up");
   expect(localStorage.getItem(SEARCH_FEEDBACK_STORAGE_KEY)).toMatch(/tr_fb/);
   expect(screen.getByText(/Zapisano 👍/)).toBeTruthy();
 
-  fireEvent.click(screen.getByRole("button", { name: /Nieprzydatne \(👎\)/i }));
+  fireEvent.click(screen.getByRole("button", { name: "Nieprzydatne (👎)" }));
   expect(readSearchFeedback("tr_fb")).toBe("down");
   expect(screen.getByText(/Zapisano 👎/)).toBeTruthy();
 });
@@ -528,7 +539,7 @@ it("saves golden playground draft after search (UI-05)", async () => {
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
-  await screen.findByText(/Dodaj do golden setu/);
+  await screen.findByText(/Ocena wyników \/ Dodaj do golden setu/);
 
   fireEvent.click(screen.getByRole("button", { name: "Zapisz szkic" }));
   const rows = readGoldenPlaygroundDrafts();

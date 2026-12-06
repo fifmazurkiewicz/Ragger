@@ -70,9 +70,12 @@ function timingLabel(key: string, degraded: string[]): string {
 export function AnswerTurnTimings({
   timings,
   degraded,
+  compact = false,
 }: {
   timings: Record<string, number>;
   degraded: string[];
+  /** Jedna linia w nagłówku zwijanej sekcji. */
+  compact?: boolean;
 }) {
   const entries = orderedEntries(timings);
   const degradedNote = formatAnswerDegradedNote(degraded);
@@ -80,6 +83,18 @@ export function AnswerTurnTimings({
   const line = entries
     .map(([key, ms]) => `${timingLabel(key, degraded)} ${formatMs(ms)}`)
     .join(" · ");
+  if (compact) {
+    return (
+      <span
+        className="font-mono text-xs font-normal text-slate-600"
+        role="status"
+      >
+        {[line, degradedNote ? `degradacja: ${degradedNote}` : null]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
+    );
+  }
   return (
     <div className="mt-2 space-y-1 text-xs text-slate-600">
       {line ? (

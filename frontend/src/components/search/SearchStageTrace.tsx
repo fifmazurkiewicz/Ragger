@@ -1,4 +1,6 @@
 import type { SearchTrace, TraceCandidate } from "../../api/types";
+import { PersistentDetails } from "../ui/PersistentDetails";
+import { DETAILS_STORAGE_KEYS } from "../ui/detailsStorage";
 
 const STAGE_SECTIONS: Array<{
   key: keyof Pick<SearchTrace, "bm25" | "knn" | "rrf" | "drex" | "rerank">;
@@ -75,7 +77,7 @@ export function SearchStageTrace({ trace }: { trace: SearchTrace }) {
   return (
     <section
       aria-labelledby="search-stage-trace-heading"
-      className="mt-4 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
+      className="mt-4 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3"
     >
       <h3
         id="search-stage-trace-heading"
@@ -98,7 +100,7 @@ export function SearchStageTrace({ trace }: { trace: SearchTrace }) {
           Cohere rerank pominięty (fallback RRF).
         </p>
       ) : null}
-      <div className="space-y-4">
+      <div className="space-y-2">
         {STAGE_SECTIONS.map(({ key, label }) => {
           const value = trace[key];
           if (key === "drex" && trace.drex_skipped) return null;
@@ -106,19 +108,25 @@ export function SearchStageTrace({ trace }: { trace: SearchTrace }) {
           if (value == null) return null;
           const rows = Array.isArray(value) ? value : [];
           return (
-            <div key={key}>
-              <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-700">
-                {label}
-                <span className="ml-1 font-normal text-slate-500">
-                  ({rows.length})
+            <PersistentDetails
+              key={key}
+              storageKey={DETAILS_STORAGE_KEYS.searchStage(key)}
+              className="rounded border border-slate-200 bg-white px-2 py-0.5"
+              summary={
+                <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+                  {label}
+                  <span className="ml-1 font-normal normal-case text-slate-500">
+                    ({rows.length})
+                  </span>
                 </span>
-              </h4>
+              }
+            >
               <CandidateTable
                 label={label}
                 rows={rows}
                 showPYes={key === "drex"}
               />
-            </div>
+            </PersistentDetails>
           );
         })}
       </div>

@@ -142,7 +142,6 @@ export function useRaggerWorkspace() {
     DrexRejectedItem[]
   >([]);
   const [searchTrace, setSearchTrace] = useState<SearchTrace | null>(null);
-  const [searchFunnelExpanded, setSearchFunnelExpanded] = useState(false);
   const [diagnosticMode, setDiagnosticMode] = useState(readDiagnosticPref);
   const [answerStreamTokens, setAnswerStreamTokens] = useState(
     readAnswerStreamTokensPref,
@@ -918,7 +917,6 @@ export function useRaggerWorkspace() {
       setSearchTimingsMs(data.timings_ms ?? {});
       setSearchDrexRejected(data.drex_rejected ?? []);
       setSearchTrace(diagnosticMode ? (data.trace ?? null) : null);
-      setSearchFunnelExpanded(diagnosticMode);
       if (data.mock) setSearchMockBanner(true);
       const count = data.results.length;
       setSearchResultsAnnounced(
@@ -1061,7 +1059,6 @@ export function useRaggerWorkspace() {
 
   const onDiagnosticModeChange = useCallback((enabled: boolean) => {
     setDiagnosticMode(enabled);
-    setSearchFunnelExpanded(enabled);
     try {
       if (enabled) localStorage.setItem(DIAGNOSTIC_PREF_KEY, "1");
       else localStorage.removeItem(DIAGNOSTIC_PREF_KEY);
@@ -1129,8 +1126,6 @@ export function useRaggerWorkspace() {
     searchTimingsMs,
     searchDrexRejected,
     searchTrace,
-    searchFunnelExpanded,
-    setSearchFunnelExpanded,
     diagnosticMode,
     searchMockBanner,
     searchScopeDocOnly,

@@ -13,16 +13,23 @@ const VARIANT_CLASS: Record<
 export function StageBadges({
   stages,
   resultRank,
+  compact = false,
 }: {
   stages: Stages;
   resultRank?: number;
+  /** Jedna linia w nagłówku karty wyniku. */
+  compact?: boolean;
 }) {
   const badges = buildStageBadges(stages);
   const drexRejected =
     stages.drex?.p_yes != null && stages.drex.p_yes < DREX_P_YES_THRESHOLD;
 
   return (
-    <div className="mt-2 space-y-1">
+    <div
+      className={
+        compact ? "inline-flex flex-wrap items-center gap-1" : "mt-2 space-y-1"
+      }
+    >
       <ul
         className="flex flex-wrap gap-1.5"
         aria-label={
@@ -44,7 +51,7 @@ export function StageBadges({
           </li>
         ))}
       </ul>
-      {drexRejected ? (
+      {drexRejected && !compact ? (
         <p className="text-xs text-amber-800">
           odpadł na Drex: P(tak) {stages.drex!.p_yes!.toFixed(2)} &lt;{" "}
           {DREX_P_YES_THRESHOLD}

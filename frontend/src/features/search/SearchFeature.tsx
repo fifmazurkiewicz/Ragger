@@ -9,10 +9,9 @@ import type {
 } from "../../api/types";
 import { DEGRADED_LABELS } from "./searchLabels";
 import { ResultsList } from "./ResultsList";
-import { SearchFeedback } from "./SearchFeedback";
+import { SearchEvaluationPanel } from "./SearchEvaluationPanel";
 import type { SearchFeedbackVote } from "./searchFeedbackStorage";
 import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
-import { GoldenPlaygroundDraftPanel } from "../golden/GoldenPlaygroundDraftPanel";
 import type { AuthSession } from "../auth/useAuthSession";
 import { RetrievalAclContext } from "../auth/RetrievalAclContext";
 
@@ -36,8 +35,6 @@ export function SearchFeature({
   searchDegraded,
   searchDrexRejected,
   searchTrace,
-  searchFunnelExpanded,
-  onToggleFunnelExpanded,
   traceId,
   searchQueryClass,
   searchAbstain,
@@ -67,8 +64,6 @@ export function SearchFeature({
   searchDegraded: string[];
   searchDrexRejected: DrexRejectedItem[];
   searchTrace: SearchTrace | null;
-  searchFunnelExpanded: boolean;
-  onToggleFunnelExpanded: () => void;
   traceId: string | null;
   searchQueryClass: string;
   searchAbstain: boolean;
@@ -158,6 +153,14 @@ export function SearchFeature({
           {searchError}
         </p>
       ) : null}
+
+      {searchAbstain && fragments.length === 0 ? (
+        <p className="mt-3 text-sm text-slate-600" role="status">
+          {searchAbstainMessage ?? "Brak trafień (abstain)."}
+        </p>
+      ) : null}
+      <ResultsList fragments={fragments} />
+
       <SearchFunnel
         stageEvents={searchStages}
         timingsMs={searchTimingsMs}
@@ -165,8 +168,6 @@ export function SearchFeature({
         degradedLabels={DEGRADED_LABELS}
         drexRejected={searchDrexRejected}
         diagnosticMode={diagnosticMode}
-        expanded={searchFunnelExpanded}
-        onToggleExpanded={onToggleFunnelExpanded}
       />
       {diagnosticMode && searchTrace ? (
         <SearchStageTrace trace={searchTrace} />
@@ -175,55 +176,18 @@ export function SearchFeature({
         <>
           <TraceIdLine traceId={traceId} />
           {!searchBusy && !searchError ? (
-            <>
-              <SearchFeedback
-                traceId={traceId}
-                vote={searchFeedbackVote}
-                disabled={searchBusy}
-                onVote={onSearchFeedback}
-              />
-              {fragments.length > 0 ? (
-                <GoldenPlaygroundDraftPanel
-                  traceId={traceId}
-                  query={query}
-                  queryClass={searchQueryClass}
-                  fragments={fragments}
-                  source="search"
-                  feedbackVote={searchFeedbackVote}
-                  disabled={searchBusy}
-                />
-              ) : null}
-            </>
+            <SearchEvaluationPanel
+              traceId={traceId}
+              query={query}
+              queryClass={searchQueryClass}
+              fragments={fragments}
+              vote={searchFeedbackVote}
+              onVote={onSearchFeedback}
+              disabled={searchBusy}
+            />
           ) : null}
         </>
       ) : null}
-      {searchAbstain && fragments.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-600" role="status">
-          {searchAbstainMessage ?? "Brak trafień (abstain)."}
-        </p>
-      ) : null}
-      {typeof searchTimingsMs.drex === "number" ||
-      typeof searchTimingsMs.total === "number" ? (
-        <p className="mt-3 font-mono text-xs text-slate-600" role="status">
-          {[
-            typeof searchTimingsMs.drex === "number"
-              ? `Drex ${Math.round(searchTimingsMs.drex)}ms`
-              : null,
-            typeof searchTimingsMs.total === "number"
-              ? `total ${
-                  searchTimingsMs.total >= 1000
-                    ? `${(searchTimingsMs.total / 1000).toFixed(
-                        searchTimingsMs.total >= 10000 ? 1 : 2,
-                      )}s`
-                    : `${Math.round(searchTimingsMs.total)}ms`
-                }`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      ) : null}
-      <ResultsList fragments={fragments} />
     </section>
   );
 }

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import { SearchFunnel } from "./SearchFunnel";
 
 const degradedLabels = {
@@ -7,8 +7,44 @@ const degradedLabels = {
   rerank_skipped: "Rerank pominięty",
 };
 
-it("shows funnel table with stage names when expanded", () => {
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+it("keeps funnel collapsed by default with summary in header", () => {
   render(
+    <SearchFunnel
+      stageEvents={[
+        { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
+        { stage: "rrf", elapsed_ms: 3, candidates: 30 },
+        { stage: "drex", elapsed_ms: 388, candidates: 11 },
+        { stage: "rerank", elapsed_ms: 210, candidates: 5 },
+      ]}
+      timingsMs={{ bm25_knn: 41, rrf: 3, drex: 388, rerank: 210, total: 6300 }}
+      degraded={[]}
+      degradedLabels={degradedLabels}
+      drexRejected={[]}
+      diagnosticMode={false}
+    />,
+  );
+
+  expect(
+    screen.getByText(
+      /Jak to znaleziono · 30→11→5 · 6,3 s · przekroczono budżet/,
+    ),
+  ).toBeTruthy();
+  const details = screen.getByText(/Jak to znaleziono/).closest("details");
+  expect(details).toBeTruthy();
+  expect(details!.open).toBe(false);
+});
+
+it("shows funnel table with stage names when expanded", () => {
+  const { container } = render(
     <SearchFunnel
       stageEvents={[
         { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
@@ -21,11 +57,13 @@ it("shows funnel table with stage names when expanded", () => {
       degradedLabels={degradedLabels}
       drexRejected={[]}
       diagnosticMode={false}
-      expanded
-      onToggleExpanded={() => {}}
     />,
   );
 
+  const details = container.querySelector("details");
+  expect(details).toBeTruthy();
+  fireEvent.click(details!.querySelector("summary")!);
+  expect(details!.open).toBe(true);
   expect(screen.getByRole("columnheader", { name: /Etap/i })).toBeTruthy();
   expect(screen.getByRole("rowheader", { name: /BM25/i })).toBeTruthy();
   expect(screen.getByRole("rowheader", { name: /kNN/i })).toBeTruthy();
@@ -36,7 +74,7 @@ it("shows funnel table with stage names when expanded", () => {
 });
 
 it("marks skipped stages with text, not color alone", () => {
-  render(
+  const { container } = render(
     <SearchFunnel
       stageEvents={[
         { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
@@ -47,11 +85,10 @@ it("marks skipped stages with text, not color alone", () => {
       degradedLabels={degradedLabels}
       drexRejected={[]}
       diagnosticMode
-      expanded
-      onToggleExpanded={() => {}}
     />,
   );
 
+  fireEvent.click(container.querySelector("summary")!);
   expect(
     screen.getAllByText(/pominięto: drex_skipped/i).length,
   ).toBeGreaterThan(0);
@@ -61,7 +98,7 @@ it("marks skipped stages with text, not color alone", () => {
 });
 
 it("lists drex rejections in diagnostic mode", () => {
-  render(
+  const { container } = render(
     <SearchFunnel
       stageEvents={[
         { stage: "bm25_knn", elapsed_ms: 1, candidates: 30 },
@@ -80,11 +117,10 @@ it("lists drex rejections in diagnostic mode", () => {
         },
       ]}
       diagnosticMode
-      expanded
-      onToggleExpanded={() => {}}
     />,
   );
 
+  fireEvent.click(container.querySelector("summary")!);
   fireEvent.click(screen.getByText(/Odrzuceni na Drex Max/));
   expect(screen.getByText(/TOiP, s. 9/)).toBeTruthy();
   expect(screen.getByText(/P\(tak\) 0\.41/)).toBeTruthy();
