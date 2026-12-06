@@ -23,7 +23,7 @@ export function TraceIdLine({
             rel="noopener noreferrer"
             className="font-sans text-slate-700 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"
           >
-            Langfuse
+            Otwórz w Langfuse
           </a>
         </>
       ) : null}

@@ -15,7 +15,7 @@ describe("TraceIdLine", () => {
 
   it("renders Langfuse link when trace id and key are present", () => {
     render(<TraceIdLine traceId="tr_xyz" />);
-    const link = screen.getByRole("link", { name: "Langfuse" });
+    const link = screen.getByRole("link", { name: "Otwórz w Langfuse" });
     expect(link.getAttribute("href")).toBe(
       "https://cloud.langfuse.com/trace/tr_xyz",
     );
@@ -25,7 +25,9 @@ describe("TraceIdLine", () => {
   it("hides link without public key", () => {
     vi.stubEnv("VITE_LANGFUSE_PUBLIC_KEY", "");
     render(<TraceIdLine traceId="tr_xyz" />);
-    expect(screen.queryByRole("link", { name: "Langfuse" })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Otwórz w Langfuse" }),
+    ).toBeNull();
     expect(screen.getByText(/trace_id:/)).toBeTruthy();
   });
 });
