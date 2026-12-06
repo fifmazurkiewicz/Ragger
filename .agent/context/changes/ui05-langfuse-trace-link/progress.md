@@ -19,3 +19,4 @@ bez linku gdy brak konfiguracji). Bez zmian w backendzie (QA-01 równolegle).
 - Wiring: `envDir` = root + `applyLangfuseViteEnv` (mirror jak Compose).
 - UX: etykieta linku „Otwórz w Langfuse”; testy App Search/Answer + unit mirror.
 - Roadmapa UI-05 zaktualizowana (Done, z notą R2 wycinek).
+- PR #223 · SHA `33a0e04`.
