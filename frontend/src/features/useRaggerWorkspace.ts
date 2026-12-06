@@ -158,6 +158,11 @@ export function useRaggerWorkspace() {
     null,
   );
   const [answerTraceId, setAnswerTraceId] = useState<string | null>(null);
+  const [answerSearchTrace, setAnswerSearchTrace] =
+    useState<SearchTrace | null>(null);
+  const [answerDrexRejected, setAnswerDrexRejected] = useState<
+    DrexRejectedItem[]
+  >([]);
   const [answerQueryClass, setAnswerQueryClass] = useState("retrieve");
   const [answerPhase, setAnswerPhase] = useState<AnswerPhase>("idle");
   const [answerStreamText, setAnswerStreamText] = useState("");
@@ -967,6 +972,8 @@ export function useRaggerWorkspace() {
     setAnswerFragments([]);
     setAnswerPayload(null);
     setAnswerTraceId(null);
+    setAnswerSearchTrace(null);
+    setAnswerDrexRejected([]);
     setAnswerQueryClass("retrieve");
     setAnswerStreamText("");
     setAnswerRewrittenQuery(null);
@@ -990,6 +997,12 @@ export function useRaggerWorkspace() {
             setAnswerRewrittenQuery(payload.rewritten_query ?? null);
             setAnswerTimingsMs(payload.timings_ms ?? {});
             setAnswerDegraded(payload.degraded ?? []);
+            setAnswerSearchTrace(
+              diagnosticMode ? (payload.trace ?? null) : null,
+            );
+            setAnswerDrexRejected(
+              diagnosticMode ? (payload.drex_rejected ?? []) : [],
+            );
             setAnswerPhase("generating");
           },
           onToken: (delta) => {
@@ -1012,6 +1025,7 @@ export function useRaggerWorkspace() {
           onDone: (traceId) => setAnswerTraceId(traceId),
         },
         controller.signal,
+        { debug: diagnosticMode },
       );
       setPendingAnswerQuestion(null);
       await loadConversationDetail(conversationId);
@@ -1028,6 +1042,7 @@ export function useRaggerWorkspace() {
     }
   }, [
     answerStreamTokens,
+    diagnosticMode,
     ensureConversationId,
     fetchConversations,
     loadConversationDetail,
@@ -1149,6 +1164,8 @@ export function useRaggerWorkspace() {
     answerFragments,
     answerPayload,
     answerTraceId,
+    answerSearchTrace,
+    answerDrexRejected,
     answerPhase,
     answerStreamText,
     answerRewrittenQuery,

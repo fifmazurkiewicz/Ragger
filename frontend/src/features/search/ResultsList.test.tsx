@@ -3,7 +3,10 @@ import { afterEach, expect, it } from "vitest";
 import type { Fragment } from "../../api/types";
 import { ResultsList } from "./ResultsList";
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
 
 function longFragment(lines: number): Fragment {
   return {
@@ -27,10 +30,20 @@ function longFragment(lines: number): Fragment {
   };
 }
 
-it("keeps result header visible and offers Pokaż całość for long text", () => {
-  render(<ResultsList fragments={[longFragment(40)]} />);
-  expect(screen.getByText("Wyniki")).toBeTruthy();
+it("wraps documents section and each result in details", () => {
+  const { container } = render(<ResultsList fragments={[longFragment(40)]} />);
+  expect(screen.getByText("Dokumenty")).toBeTruthy();
   expect(screen.getByText("Doc, s. 2")).toBeTruthy();
+  const details = container.querySelectorAll("details");
+  expect(details.length).toBeGreaterThanOrEqual(2);
+});
+
+it("keeps result header visible and offers Pokaż całość for long text", () => {
+  const { container } = render(<ResultsList fragments={[longFragment(40)]} />);
+  const docDetails = Array.from(container.querySelectorAll("details")).find(
+    (el) => el.querySelector("summary")?.textContent?.includes("Doc, s. 2"),
+  )!;
+  fireEvent.click(docDetails.querySelector("summary")!);
   expect(screen.getByText(/score 0\.910/)).toBeTruthy();
   expect(screen.getByText(/BM25/)).toBeTruthy();
   const showAll = screen.getByRole("button", { name: /Pokaż całość/i });
@@ -40,6 +53,10 @@ it("keeps result header visible and offers Pokaż całość for long text", () =
 });
 
 it("does not show Pokaż całość for short fragments", () => {
-  render(<ResultsList fragments={[longFragment(2)]} />);
+  const { container } = render(<ResultsList fragments={[longFragment(2)]} />);
+  const docDetails = Array.from(container.querySelectorAll("details")).find(
+    (el) => el.querySelector("summary")?.textContent?.includes("Doc, s. 2"),
+  )!;
+  fireEvent.click(docDetails.querySelector("summary")!);
   expect(screen.queryByRole("button", { name: /Pokaż całość/i })).toBeNull();
 });

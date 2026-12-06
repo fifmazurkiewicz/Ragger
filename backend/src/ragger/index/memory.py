@@ -36,3 +36,12 @@ class MemoryChunkIndexer:
         for chunk_id in [cid for cid, c in self.chunks.items() if c.doc_id == doc_id]:
             self.chunks.pop(chunk_id, None)
         self._doc_searchable.pop(doc_id, None)
+
+    def get_chunk(self, chunk_id: UUID) -> Chunk | None:
+        """Raw lookup; ACL is applied by the read API (same as Qdrant retrieve)."""
+        chunk = self.chunks.get(chunk_id)
+        if chunk is None:
+            return None
+        if self._doc_searchable.get(chunk.doc_id, True) is False:
+            return None
+        return chunk

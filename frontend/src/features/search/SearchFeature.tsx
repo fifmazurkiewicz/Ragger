@@ -159,7 +159,7 @@ export function SearchFeature({
           {searchAbstainMessage ?? "Brak trafień (abstain)."}
         </p>
       ) : null}
-      <ResultsList fragments={fragments} />
+      <ResultsList fragments={fragments} storageKeyPrefix="search" />
 
       <SearchFunnel
         stageEvents={searchStages}
@@ -170,7 +170,10 @@ export function SearchFeature({
         diagnosticMode={diagnosticMode}
       />
       {diagnosticMode && searchTrace ? (
-        <SearchStageTrace trace={searchTrace} />
+        <SearchStageTrace
+          trace={searchTrace}
+          drexRejected={searchDrexRejected}
+        />
       ) : null}
       {traceId ? (
         <>

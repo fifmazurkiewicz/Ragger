@@ -1,23 +1,21 @@
-import type { SearchTrace, TraceCandidate } from "../../api/types";
+import type {
+  DrexRejectedItem,
+  SearchTrace,
+  TraceCandidate,
+} from "../../api/types";
 import { PersistentDetails } from "../ui/PersistentDetails";
 import { DETAILS_STORAGE_KEYS } from "../ui/detailsStorage";
-
-const STAGE_SECTIONS: Array<{
-  key: keyof Pick<SearchTrace, "bm25" | "knn" | "rrf" | "drex" | "rerank">;
-  label: string;
-}> = [
-  { key: "bm25", label: "BM25" },
-  { key: "knn", label: "kNN" },
-  { key: "rrf", label: "RRF" },
-  { key: "drex", label: "Drex Max" },
-  { key: "rerank", label: "Cohere rerank" },
-];
+import {
+  buildBm25KnnCompareRows,
+  sortTraceByScoreDesc,
+} from "./bm25KnnCompare";
+import { ChunkContentDisclosure } from "./ChunkContentDisclosure";
 
 function formatScore(value: number): string {
   return value < 1 ? value.toFixed(3) : value.toFixed(1);
 }
 
-function CandidateTable({
+function ScoreSortedTable({
   label,
   rows,
   showPYes,
@@ -26,7 +24,8 @@ function CandidateTable({
   rows: TraceCandidate[];
   showPYes?: boolean;
 }) {
-  if (!rows.length) {
+  const sorted = sortTraceByScoreDesc(rows);
+  if (!sorted.length) {
     return (
       <p className="text-xs text-slate-500">
         {label}: brak kandydatów na tym etapie.
@@ -36,29 +35,36 @@ function CandidateTable({
   return (
     <div className="overflow-x-auto rounded border border-slate-200 bg-white">
       <table className="min-w-full text-left text-xs">
-        <caption className="sr-only">Kandydaci etapu {label}</caption>
+        <caption className="sr-only">
+          Kandydaci etapu {label}, posortowani malejąco po score
+        </caption>
         <thead className="bg-slate-50 text-[10px] uppercase text-slate-600">
           <tr>
-            <th className="px-2 py-1 font-medium">#</th>
-            <th className="px-2 py-1 font-medium">chunk_id</th>
-            <th className="px-2 py-1 font-medium">score</th>
+            <th scope="col" className="px-2 py-1 font-medium">
+              #
+            </th>
+            <th scope="col" className="px-2 py-1 font-medium">
+              chunk
+            </th>
             {showPYes ? (
-              <th className="px-2 py-1 font-medium">P(tak)</th>
+              <th scope="col" className="px-2 py-1 font-medium">
+                P(tak)
+              </th>
             ) : null}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {sorted.map((row, index) => (
             <tr
               key={`${label}-${row.chunk_id}-${row.rank}`}
-              className="border-t border-slate-100"
+              className="border-t border-slate-100 align-top"
             >
-              <td className="px-2 py-1 tabular-nums">{row.rank}</td>
-              <td className="px-2 py-1 font-mono text-[11px]">
-                {row.chunk_id}
-              </td>
-              <td className="px-2 py-1 tabular-nums">
-                {formatScore(row.score)}
+              <td className="px-2 py-1 tabular-nums">{index + 1}</td>
+              <td className="px-2 py-1">
+                <ChunkContentDisclosure
+                  chunkId={row.chunk_id}
+                  scoreLabel={formatScore(row.score)}
+                />
               </td>
               {showPYes ? (
                 <td className="px-2 py-1 tabular-nums">
@@ -73,7 +79,135 @@ function CandidateTable({
   );
 }
 
-export function SearchStageTrace({ trace }: { trace: SearchTrace }) {
+function Bm25KnnCompareTable({
+  bm25,
+  knn,
+}: {
+  bm25: TraceCandidate[];
+  knn: TraceCandidate[];
+}) {
+  const rows = buildBm25KnnCompareRows(bm25, knn);
+  if (!rows.length) {
+    return (
+      <p className="text-xs text-slate-500">Brak kandydatów BM25 / kNN.</p>
+    );
+  }
+  return (
+    <div className="overflow-x-auto rounded border border-slate-200 bg-white">
+      <table className="min-w-full text-left text-xs">
+        <caption className="sr-only">
+          Porównanie rankingów BM25 i kNN side-by-side
+        </caption>
+        <thead className="bg-slate-50 text-[10px] uppercase text-slate-600">
+          <tr>
+            <th scope="col" className="px-2 py-1 font-medium">
+              #
+            </th>
+            <th scope="col" className="px-2 py-1 font-medium">
+              BM25
+            </th>
+            <th scope="col" className="px-2 py-1 font-medium">
+              kNN
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr
+              key={`cmp-${row.rank}`}
+              className="border-t border-slate-100 align-top"
+            >
+              <td className="px-2 py-1 tabular-nums">{row.rank}</td>
+              <td className="px-2 py-1">
+                {row.bm25 ? (
+                  <ChunkContentDisclosure
+                    chunkId={row.bm25.chunk_id}
+                    scoreLabel={formatScore(row.bm25.score)}
+                    shared={row.bm25Shared}
+                    otherRank={row.bm25OtherRank}
+                  />
+                ) : (
+                  <span className="text-slate-400">—</span>
+                )}
+              </td>
+              <td className="px-2 py-1">
+                {row.knn ? (
+                  <ChunkContentDisclosure
+                    chunkId={row.knn.chunk_id}
+                    scoreLabel={formatScore(row.knn.score)}
+                    shared={row.knnShared}
+                    otherRank={row.knnOtherRank}
+                  />
+                ) : (
+                  <span className="text-slate-400">—</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function DrexRejectedTable({ items }: { items: DrexRejectedItem[] }) {
+  const sorted = [...items].sort((a, b) => b.p_yes - a.p_yes);
+  if (!sorted.length) return null;
+  return (
+    <div className="mt-2 space-y-1">
+      <p className="text-xs font-medium text-slate-700">
+        Odrzuceni na Drex ({sorted.length})
+      </p>
+      <div className="overflow-x-auto rounded border border-amber-200 bg-amber-50/40">
+        <table className="min-w-full text-left text-xs">
+          <caption className="sr-only">
+            Chunki odrzucone przez Drex Max, malejąco po P(tak)
+          </caption>
+          <thead className="bg-amber-50 text-[10px] uppercase text-amber-900">
+            <tr>
+              <th scope="col" className="px-2 py-1 font-medium">
+                chunk
+              </th>
+              <th scope="col" className="px-2 py-1 font-medium">
+                P(tak)
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((item) => (
+              <tr
+                key={`rej-${item.chunk_id}`}
+                className="border-t border-amber-100 align-top"
+              >
+                <td className="px-2 py-1">
+                  <ChunkContentDisclosure
+                    chunkId={item.chunk_id}
+                    scoreLabel={item.source.label}
+                  />
+                </td>
+                <td className="px-2 py-1 tabular-nums">
+                  {item.p_yes.toFixed(2)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function SearchStageTrace({
+  trace,
+  drexRejected = [],
+}: {
+  trace: SearchTrace;
+  drexRejected?: DrexRejectedItem[];
+}) {
+  const rrf = trace.rrf ?? [];
+  const drex = trace.drex ?? [];
+  const rerank = trace.rerank ?? [];
+
   return (
     <section
       aria-labelledby="search-stage-trace-heading"
@@ -83,12 +217,14 @@ export function SearchStageTrace({ trace }: { trace: SearchTrace }) {
         id="search-stage-trace-heading"
         className="text-sm font-medium text-slate-900"
       >
-        IDX-07 · kandydaci po etapie (debug JSON)
+        IDX-07 · kandydaci po etapie (debug)
       </h3>
       <p className="text-xs text-slate-600">
         Pole <code className="text-[11px]">trace</code> z{" "}
         <code className="text-[11px]">?debug=true</code> — tylko ID, rank i
-        score; bez treści fragmentów.
+        score; treść chunka ładuje się osobno (
+        <code className="text-[11px]">GET /v1/chunks/&#123;id&#125;</code>,
+        D-122).
       </p>
       {trace.drex_skipped ? (
         <p className="text-xs text-amber-900" role="status">
@@ -100,36 +236,71 @@ export function SearchStageTrace({ trace }: { trace: SearchTrace }) {
           Cohere rerank pominięty (fallback RRF).
         </p>
       ) : null}
-      <div className="space-y-2">
-        {STAGE_SECTIONS.map(({ key, label }) => {
-          const value = trace[key];
-          if (key === "drex" && trace.drex_skipped) return null;
-          if (key === "rerank" && trace.rerank_skipped) return null;
-          if (value == null) return null;
-          const rows = Array.isArray(value) ? value : [];
-          return (
-            <PersistentDetails
-              key={key}
-              storageKey={DETAILS_STORAGE_KEYS.searchStage(key)}
-              className="rounded border border-slate-200 bg-white px-2 py-0.5"
-              summary={
-                <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-                  {label}
-                  <span className="ml-1 font-normal normal-case text-slate-500">
-                    ({rows.length})
-                  </span>
-                </span>
-              }
-            >
-              <CandidateTable
-                label={label}
-                rows={rows}
-                showPYes={key === "drex"}
-              />
-            </PersistentDetails>
-          );
-        })}
-      </div>
+
+      <PersistentDetails
+        storageKey={DETAILS_STORAGE_KEYS.searchStage("bm25_knn")}
+        className="rounded border border-slate-200 bg-white px-2 py-0.5"
+        summary={
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+            BM25 ‖ kNN
+            <span className="ml-1 font-normal normal-case text-slate-500">
+              ({Math.max(trace.bm25.length, trace.knn.length)})
+            </span>
+          </span>
+        }
+      >
+        <Bm25KnnCompareTable bm25={trace.bm25} knn={trace.knn} />
+      </PersistentDetails>
+
+      <PersistentDetails
+        storageKey={DETAILS_STORAGE_KEYS.searchStage("rrf")}
+        className="rounded border border-slate-200 bg-white px-2 py-0.5"
+        summary={
+          <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+            RRF
+            <span className="ml-1 font-normal normal-case text-slate-500">
+              ({rrf.length})
+            </span>
+          </span>
+        }
+      >
+        <ScoreSortedTable label="RRF" rows={rrf} />
+      </PersistentDetails>
+
+      {!trace.drex_skipped && drex.length > 0 ? (
+        <PersistentDetails
+          storageKey={DETAILS_STORAGE_KEYS.searchStage("drex")}
+          className="rounded border border-slate-200 bg-white px-2 py-0.5"
+          summary={
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+              Drex Max
+              <span className="ml-1 font-normal normal-case text-slate-500">
+                ({drex.length})
+              </span>
+            </span>
+          }
+        >
+          <ScoreSortedTable label="Drex Max" rows={drex} showPYes />
+          <DrexRejectedTable items={drexRejected} />
+        </PersistentDetails>
+      ) : null}
+
+      {!trace.rerank_skipped && rerank.length > 0 ? (
+        <PersistentDetails
+          storageKey={DETAILS_STORAGE_KEYS.searchStage("rerank")}
+          className="rounded border border-slate-200 bg-white px-2 py-0.5"
+          summary={
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+              Cohere rerank
+              <span className="ml-1 font-normal normal-case text-slate-500">
+                ({rerank.length})
+              </span>
+            </span>
+          }
+        >
+          <ScoreSortedTable label="Cohere rerank" rows={rerank} />
+        </PersistentDetails>
+      ) : null}
     </section>
   );
 }

@@ -348,7 +348,7 @@ it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async (
   const stageDetails = Array.from(document.querySelectorAll("details")).find(
     (el) => {
       const text = el.querySelector("summary")?.textContent ?? "";
-      return text.includes("BM25") && text.includes("(1)");
+      return text.includes("BM25 ‖ kNN") && text.includes("(1)");
     },
   );
   expect(stageDetails).toBeTruthy();

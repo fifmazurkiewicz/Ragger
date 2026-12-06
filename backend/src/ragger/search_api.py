@@ -14,9 +14,14 @@ from fastapi.routing import APIRoute
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
 
-from ragger.auth.acl import foreign_groups, log_forbidden_group
+from ragger.auth.acl import (
+    chunk_visible_to_search_principal,
+    foreign_groups,
+    log_forbidden_group,
+)
 from ragger.auth.deps import bearer, require_api_key_if_configured, session_principal
-from ragger.contracts.chunks import chunk_from_index_payload
+from ragger.contracts.chunks import Chunk, chunk_from_index_payload
+from ragger.contracts.index import IndexingError
 from ragger.contracts.search import (
     DrexStage,
     Error,
@@ -85,6 +90,56 @@ def get_principal(
 
 
 PrincipalDep = Annotated[Principal, Depends(get_principal)]
+
+
+class ChunkContentResponse(BaseModel):
+    """Diagnostic chunk body for IDX-07 UI (D-122). Trace itself stays ID-only."""
+
+    chunk_id: UUID
+    doc_id: UUID
+    title: str
+    page: int
+    page_end: int | None = None
+    section: str | None = None
+    kind: Literal["text", "table"]
+    text: str
+    path: str
+
+
+async def load_chunk_for_principal(
+    request: Request, chunk_id: UUID, principal: Principal
+) -> Chunk | None:
+    """Resolve chunk from memory or Qdrant index; ACL deny ≡ missing (404)."""
+    state = getattr(request.app.state, "ragger", None)
+    indexer = getattr(state, "indexer", None) if state is not None else None
+    index = getattr(request.app.state, "index", None)
+
+    chunk: Chunk | None = None
+    memory_store = getattr(indexer, "chunks", None) if indexer is not None else None
+    try:
+        get_mem = getattr(indexer, "get_chunk", None) if indexer is not None else None
+        if isinstance(memory_store, dict) and callable(get_mem):
+            # In-memory index is authoritative for tests/local; do not fall through
+            # to an unavailable Qdrant and turn a miss into 503.
+            chunk = get_mem(chunk_id)
+        else:
+            get_q = getattr(index, "get_chunk", None) if index is not None else None
+            if callable(get_q):
+                chunk = await get_q(chunk_id)
+    except IndexingError:
+        raise
+    if chunk is None:
+        return None
+    if not chunk_visible_to_search_principal(
+        kind=principal.kind,
+        principal_id=principal.id,
+        owner_id=principal.owner_id,
+        group_ids=principal.group_ids,
+        chunk_owner_id=chunk.owner_id,
+        chunk_group_ids=chunk.group_ids,
+    ):
+        return None
+    return chunk
 
 
 def response_media(accept: str) -> str | None:
@@ -306,6 +361,45 @@ async def search_events(
         # No SDK messages, payloads, query text, or tracebacks leave this boundary.
         logging.getLogger(__name__).warning("index_unavailable")
         yield "error", Error(error="index_unavailable", trace_id=trace_id)
+
+
+@router.get(
+    "/chunks/{chunk_id}",
+    operation_id="getChunk",
+    response_model=ChunkContentResponse,
+    responses={
+        401: {"model": Error},
+        404: {"model": Error},
+        503: {"model": Error},
+    },
+)
+async def get_chunk(
+    chunk_id: UUID,
+    request: Request,
+    principal: PrincipalDep,
+) -> Response:
+    """D-122: lazy chunk text for diagnostic UI; same ACL as /v1/search.
+
+    Does not log chunk text. Out-of-ACL and missing ids both return 404.
+    """
+    try:
+        chunk = await load_chunk_for_principal(request, chunk_id, principal)
+    except IndexingError:
+        return failure("index_unavailable", uuid4().hex, 503)
+    if chunk is None:
+        return failure("not_found", uuid4().hex, 404)
+    body = ChunkContentResponse(
+        chunk_id=chunk.chunk_id,
+        doc_id=chunk.doc_id,
+        title=chunk.title,
+        page=chunk.page,
+        page_end=chunk.page_end,
+        section=chunk.section,
+        kind=chunk.kind,
+        text=chunk.text,
+        path=chunk.path,
+    )
+    return JSONResponse(body.model_dump(mode="json"))
 
 
 @router.post(

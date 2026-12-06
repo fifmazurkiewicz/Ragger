@@ -13,6 +13,7 @@ import type {
   ConversationDetail,
   ConversationListResponse,
   CreatedConversationResponse,
+  ChunkContent,
   DocumentChunksResponse,
   DocumentIngestResponse,
   DocumentDetailResponse,
@@ -498,6 +499,18 @@ export async function getDocumentChunks(
   return parseJson(response);
 }
 
+/** D-122: leniwa treść chunka dla UI diagnostycznego (ACL jak /v1/search). */
+export async function getChunkContent(
+  chunkId: string,
+  signal?: AbortSignal,
+): Promise<ChunkContent> {
+  const response = await httpFetch(
+    `/v1/chunks/${encodeURIComponent(chunkId)}`,
+    { signal },
+  );
+  return parseJson(response);
+}
+
 export type SearchStreamResult = SearchResponse & {
   stage_events: StageEvent[];
   mock: boolean;
@@ -576,8 +589,10 @@ export async function streamAnswerQuestion(
   body: AnswerRequest,
   handlers: AnswerSseHandlers = {},
   signal?: AbortSignal,
+  options?: { debug?: boolean },
 ): Promise<AnswerStreamResult> {
-  const response = await httpFetch("/v1/answer", {
+  const path = options?.debug ? "/v1/answer?debug=true" : "/v1/answer";
+  const response = await httpFetch(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

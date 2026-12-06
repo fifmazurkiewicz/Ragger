@@ -167,6 +167,10 @@ export default function App() {
             answerTimingsMs={ws.answerTimingsMs}
             answerDegraded={ws.answerDegraded}
             pendingQuestion={ws.pendingAnswerQuestion}
+            diagnosticMode={ws.diagnosticMode}
+            onDiagnosticModeChange={ws.onDiagnosticModeChange}
+            answerSearchTrace={ws.answerSearchTrace}
+            answerDrexRejected={ws.answerDrexRejected}
           />
         </>
       );

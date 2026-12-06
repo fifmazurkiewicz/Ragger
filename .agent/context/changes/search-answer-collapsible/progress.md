@@ -2,19 +2,22 @@
 
 ## Status
 
-**Ready to merge** · 2026-03-06 · https://github.com/fifmazurkiewicz/Ragger/pull/229 · SHA `70ae861`
+**Awaiting push/CI** · iteracja UI 2026-12-06 · PR #229 · branch `feat/search-answer-collapsible`
 
 ## Goal
 
-Zmniejszyć scrollowanie w Search/Answer: wyniki na górze, diagnostyka w zwijanych `<details>` + localStorage, ACL w jednej linii, clamp fragmentów.
+Kolejna iteracja Search/Answer: zwijane sekcje, tabela BM25‖kNN side-by-side, leniwe treści chunków przez `GET /v1/chunks/{id}` z ACL (D-122), sort RRF/Drex, to samo w Answer gdy jest trace.
 
 ## Done
 
-- Implementacja frontend (PersistentDetails, Search/Answer reorder, clamp).
-- Vitest 236 ✓, typecheck ✓, prettier ✓.
-- Push + PR #229.
-- CI: frontend/backend/backend-ingest/bench **pass**; gitleaks **fail** także na `main` (pre-existing, nie z tego PR).
+- [x] merge `origin/main` (Already up to date)
+- [x] `GET /v1/chunks/{id}` + pytest ACL (abuse: cudza grupa, brak sesji, brak id)
+- [x] UI: Dokumenty / Odpowiedź / Czasy / Ocena + localStorage
+- [x] BM25‖kNN compare + disclosure + RRF/Drex sort + odrzuceni
+- [x] Answer: diagnosticMode → `?debug=true` + `SearchStageTrace`
+- [x] Vitest 243 ✓, docs D-122, OpenAPI, evidence
+- [ ] Push + CI zielone → ready to merge (bez merge)
 
-## Next
+## Notes
 
-Merge przez właściciela/koordynatora (bez auto-merge). Zrzut Playwright przed/po: brak w tej sesji.
+Trace `?debug=true` nadal bez treści (IDX-07); treść tylko przez D-122.
