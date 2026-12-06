@@ -350,7 +350,7 @@ Gotowe, gdy: Werdykt nocnego benchmarku z sędziami LLM i pytaniami porównawczy
 | QA-12 | Promptfoo: provider HTTP Raggera, prompty `langfuse://`, asercje faktów i cytatów | Planned | P1 · QA-02, QA-10 |
 | QA-13 | Ocena online: LLM-sędzia na ~10% prawdziwych zapytań, score w Langfuse | Planned | P1 · QA-01, QA-11 |
 | QA-14 | Kolejki adnotacji: odpowiedzi z 👎, rozbieżni sędziowie, kandydaci do golden setu | Planned | MVP · UI-05, QA-01 |
-| QA-15 | Dashboard Langfuse: latencja i koszt per etap, fallbacki, rozkład P(tak), odsetek „nie wiem” | In progress | P1 · QA-01 · 2026-12-07 Faza I (`feat/i-search-latency`): receptura `docs/ops/langfuse-dashboard-qa15.md` + spany `search_outcome` / `answer_outcome` / `p_yes_values`; Done dopiero po smoke PASS |
+| QA-15 | Dashboard Langfuse: latencja i koszt per etap, fallbacki, rozkład P(tak), odsetek „nie wiem” | Done | P1 · QA-01 · 2026-12-07 Faza I thin (#231): receptura `docs/ops/langfuse-dashboard-qa15.md` + spany `search_outcome` / `answer_outcome` / `p_yes_values` (bez nowych sekretów); live smoke latencji PASS (p50 ~1,8 s; first BM25/kNN po warm-up 388 ms). Widgety Cloud UI — właściciel wg receptury |
 | QA-16 | Porównanie wariantów w benchmarku: 5 modeli decyzyjnych, bez filtra, `rerank-5-pro`, `text-embedding-3-large`, parametry RRF | Planned | P1 · QA-08 (D-46, D-48) |
 | QA-17 | Bramka w CI: podzbiór ~20 case'ów, metryki deterministyczne | Planned | P1 · QA-08, SH-06 |
 | QA-18 | Eksperyment: Basal lokalnie vs Drex Max | Planned | P1 · QA-16 (D-43) |

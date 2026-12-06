@@ -1,6 +1,6 @@
 # Progress — i-search-latency
 
-- **Status:** Smoke PASS (live) — awaiting CI + merge by coordinator
+- **Status:** Smoke PASS + CI green — ready to merge (koordynator); nie mergować agentem
 - **Branch:** `feat/i-search-latency` (from `origin/main`)
 - **Verified:** Drex Decisions batching already on main (`9103269` / PR #166); query embed cache + shared httpx already exist.
 
