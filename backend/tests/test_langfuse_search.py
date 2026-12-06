@@ -7,6 +7,7 @@ import pytest
 from fastapi import FastAPI
 from pydantic import SecretStr
 from secret_leak import SECRETS, assert_no_leak, capture_all_logs
+from test_search_auth import authenticated  # noqa: F401
 
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.qdrant import Principal
@@ -34,9 +35,20 @@ def test_record_search_input_sends_trace_create_body() -> None:
                 public_key=SECRETS["LANGFUSE_PUBLIC_KEY"],
                 secret_key=SecretStr(SECRETS["LANGFUSE_SECRET_KEY"]),
             )
-            await tracer.record_search_input(
-                trace_id="trace-abc", query="pytanie użytkownika"
+            from starlette.requests import Request
+
+            from ragger.langfuse_trace import flush_trace, start_trace
+
+            app = FastAPI()
+            app.state.langfuse = tracer
+            request = Request({"type": "http", "app": app})
+            await start_trace(
+                request,
+                trace_id="trace-abc",
+                query="pytanie użytkownika",
+                name="v1/search",
             )
+            await flush_trace(request)
 
     import asyncio
 
@@ -127,3 +139,109 @@ def test_search_skips_langfuse_without_tracer() -> None:
     import asyncio
 
     asyncio.run(scenario())
+
+
+def test_provider_fields_drop_untrusted_usage_and_nonfinite_cost() -> None:
+    from ragger.langfuse_trace import provider_fields
+
+    assert provider_fields(
+        {
+            "model": "provider/model",
+            "usage": {
+                "prompt_tokens": 2,
+                "completion_tokens": False,
+                "cost": float("nan"),
+                "debug": "private",
+            },
+        }
+    ) == {"model": "provider/model", "usageDetails": {"input": 2}}
+
+
+def test_concurrent_queries_export_separate_redacted_batches():
+    import asyncio
+
+    batches = []
+
+    async def collect(request):
+        await asyncio.sleep(0)
+        batches.append(json.loads(request.content)["batch"])
+        return httpx.Response(207, json={"errors": []})
+
+    async def run():
+        app = FastAPI()
+        app.include_router(router)
+        app.dependency_overrides[get_principal] = lambda: Principal(
+            owner_id="alice", group_ids=()
+        )
+        app.state.search = EmptyPipeline()
+        secret = "synthetic-credential"
+        async with (
+            httpx.AsyncClient(transport=httpx.MockTransport(collect)) as lf,
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://test"
+            ) as api,
+        ):
+            app.state.langfuse = LangfuseTracer(
+                lf,
+                base_url="https://lf.test",
+                public_key="public-key",
+                secret_key=SecretStr(secret),
+            )
+            responses = await asyncio.gather(
+                *(
+                    api.post(
+                        "/v1/search",
+                        json={"query": f"{i} {secret}"},
+                        headers={"Accept": "application/json"},
+                    )
+                    for i in range(2)
+                )
+            )
+        assert [r.status_code for r in responses] == [200, 200]
+        expected = {
+            r.headers["x-trace-id"]: f"{i} [REDACTED]" for i, r in enumerate(responses)
+        }
+        assert len(batches) == 2
+        for root, *stages in batches:
+            trace_id = root["body"]["id"]
+            assert root["body"]["input"] == expected.pop(trace_id)
+            assert stages and all(s["body"]["traceId"] == trace_id for s in stages)
+        assert not expected
+        assert secret not in json.dumps(batches)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("partial", [False, True])
+@pytest.mark.parametrize("endpoint", ["search", "answer"])
+def test_failed_export_preserves_api_response(
+    endpoint,
+    partial,
+    authenticated,  # noqa: F811
+    caplog,
+):
+    client, _, key, _ = authenticated
+    attempts = []
+
+    def fail(request):
+        attempts.append(request.url.path)
+        if partial:
+            return httpx.Response(207, json={"errors": ["synthetic-sensitive-error"]})
+        raise httpx.ReadTimeout("synthetic-sensitive-error")
+
+    client.app.state.langfuse = LangfuseTracer(
+        httpx.AsyncClient(transport=httpx.MockTransport(fail)),
+        base_url="https://lf.test",
+        public_key="public-key",
+        secret_key=SecretStr("private-key"),
+    )
+    response = client.post(
+        f"/v1/{endpoint}",
+        json={"query": "Dzień dobry"},
+        headers={"Authorization": f"Bearer {key.key}", "Accept": "text/event-stream"},
+    )
+    assert response.status_code == 200
+    assert response.headers["x-trace-id"] in response.text
+    assert attempts == ["/api/public/ingestion"]
+    assert "langfuse_unavailable" in caplog.text
+    assert "synthetic-sensitive-error" not in response.text + caplog.text

@@ -1,0 +1,118 @@
+"""QA-01: actual Langfuse ingestion for a deterministic five-stage search."""
+
+import asyncio
+import hashlib
+import json
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from openrouter_mock import decisions_response
+from pydantic import SecretStr
+from test_drex import candidate
+
+from ragger.drex import OpenRouterDrexNoul
+from ragger.langfuse_trace import LangfuseTracer
+from ragger.qdrant import Principal
+from ragger.rerank import OpenRouterRerank
+from ragger.search import SearchPipeline
+from ragger.search_api import get_principal, router
+
+
+@pytest.mark.parametrize("provider_down", [False, True])
+def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down):
+    item = candidate("alice")
+    item.point.payload["text"] = "private-fragment"
+    item.point.payload["content_hash"] = hashlib.sha256(b"private-fragment").hexdigest()
+    events = []
+
+    class Index:
+        ready = True
+
+        async def query(self, **kwargs):
+            return [item.point] if kwargs["using"] == "sparse" else []
+
+    class BM25:
+        def query(self, query):
+            return []
+
+    class Embeddings:
+        async def embed_query(self, query):
+            return []
+
+    def provider(request):
+        if provider_down:
+            return httpx.Response(503)
+        body = json.loads(request.content)
+        if "questions" in body:
+            data = decisions_response(body)
+        else:
+            data = {"results": [{"index": 0, "relevance_score": 0.83}]}
+        data["usage"] = {"prompt_tokens": 4, "cost": 0.012, "secret": "private-key"}
+        return httpx.Response(200, json=data)
+
+    def langfuse(request):
+        events.extend(json.loads(request.content)["batch"])
+        return httpx.Response(207, json={"errors": [], "successes": []})
+
+    async def run():
+        app = FastAPI()
+        app.include_router(router)
+        app.dependency_overrides[get_principal] = lambda: Principal(
+            owner_id="alice", group_ids=()
+        )
+        async with (
+            httpx.AsyncClient(transport=httpx.MockTransport(provider)) as client,
+            httpx.AsyncClient(transport=httpx.MockTransport(langfuse)) as lf,
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://test"
+            ) as api,
+        ):
+            app.state.search = SearchPipeline(
+                Index(),
+                BM25(),
+                Embeddings(),
+                OpenRouterDrexNoul(client, "private-key"),
+                OpenRouterRerank(client, "private-key"),
+            )
+            app.state.langfuse = LangfuseTracer(
+                lf,
+                base_url="https://lf.test",
+                public_key="public",
+                secret_key=SecretStr("private-key"),
+            )
+            response = await api.post("/v1/search", json={"query": "pytanie"})
+            assert response.status_code == 200
+            return response.headers["x-trace-id"]
+
+    trace_id = asyncio.run(run())
+    spans = {e["body"]["name"]: e["body"] for e in events if e["type"] == "span-create"}
+    for stage, score in (
+        ("bm25", 0.5),
+        ("rrf", 1 / 61),
+        ("drex", 1 / 61 if provider_down else 0.9),
+        ("rerank", 1 / 61 if provider_down else 0.83),
+    ):
+        span = spans[stage]
+        assert span["traceId"] == trace_id
+        assert span["startTime"] <= span["endTime"]
+        meta = span["metadata"]
+        assert meta["candidate_count"] == 1
+        assert meta["top_id"] == item.chunk_id
+        assert meta["top_score"] == pytest.approx(score)
+    for stage in ("drex", "rerank"):
+        assert spans[stage]["metadata"]["skipped"] is provider_down
+    assert spans["knn"]["metadata"]["candidate_count"] == 0
+    generations = [e["body"] for e in events if e["type"] == "generation-create"]
+    assert {g["model"] for g in generations} == {
+        "nace-ai/drex-max",
+        "cohere/rerank-5-pro",
+    }
+    for generation in generations:
+        if provider_down:
+            assert "costDetails" not in generation and "usageDetails" not in generation
+        else:
+            assert generation["costDetails"]["total"] == 0.012
+            assert generation["usageDetails"]["input"] == 4
+    assert "private-fragment" not in json.dumps(events)
+    assert "private-key" not in json.dumps(events)

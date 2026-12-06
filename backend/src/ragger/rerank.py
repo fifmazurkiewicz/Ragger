@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import httpx
 
 from ragger.contracts.chunks import chunk_from_index_payload
+from ragger.langfuse_trace import observation, provider_fields
 
 if TYPE_CHECKING:
     from ragger.search import FusedCandidate
@@ -35,22 +36,27 @@ class OpenRouterRerank:
     async def score(
         self, query: str, candidates: Sequence[FusedCandidate]
     ) -> list[tuple[int, float]]:
-        response = await self._client.post(
-            ENDPOINT,
-            headers={"Authorization": f"Bearer {self._api_key}"},
-            json={
-                "model": MODEL,
-                "query": query,
-                "documents": [
-                    chunk_from_index_payload(c.point.payload).text for c in candidates
-                ],
-                "top_n": min(5, len(candidates)),
-            },
-            timeout=15,
-            follow_redirects=False,
-        )
-        response.raise_for_status()
-        rows = response.json()["results"]
+        with observation("cohere_rerank", generation=True) as generation:
+            generation["model"] = MODEL
+            response = await self._client.post(
+                ENDPOINT,
+                headers={"Authorization": f"Bearer {self._api_key}"},
+                json={
+                    "model": MODEL,
+                    "query": query,
+                    "documents": [
+                        chunk_from_index_payload(c.point.payload).text
+                        for c in candidates
+                    ],
+                    "top_n": min(5, len(candidates)),
+                },
+                timeout=15,
+                follow_redirects=False,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            generation.update(provider_fields(payload))
+            rows = payload["results"]
         if not isinstance(rows, list) or len(rows) != min(5, len(candidates)):
             raise ValueError("invalid rerank response")
         result: list[tuple[int, float]] = []
