@@ -1,52 +1,7 @@
 version: golden-v1
-status: draft
-review_status: pending
-note: 'ROBOCZY golden set: kandydaci po automatycznej walidacji cytatu i deduplikacji, NIEZWERYFIKOWANI
-  przez właściciela. Zastąp go po przeglądzie (ragger-bench review → promote).'
+status: reviewed
+review_status: accepted
 cases:
-- id: table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-001
-  query: Jaki numer zapisu z wzorca umownego odnosi się w tabeli do przesłanek wypłaty odszkodowania i
-    innych świadczeń w ubezpieczeniu „Ochrona dla Ciebie +”?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: table_lookup
-  expected_evidence:
-  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie
-    page: 1
-    quote: '| 1. Przesłanki wypłaty odszkodowania i innych świadczeń                                                                                               |
-      § 3, § 9, § 10, §11, §12, §13, w związku z §2 WU                                               |'
-  expected_facts:
-  - § 3, § 9, § 10, §11, §12, §13, w związku z §2 WU
-  reference_answer: Przesłanki wypłaty odszkodowania i innych świadczeń wskazane są w § 3, § 9, § 10,
-    §11, §12, §13 w związku z §2 WU.
-  must_abstain: false
-  tags:
-  - tabela
-  - wzorzec umowny
-  - przesłanki wypłaty
-- id: table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-002
-  query: Które zapisy z wzorca umownego wymienione są w tabeli jako ograniczenia oraz wyłączenia odpowiedzialności
-    ubezpieczyciela uprawniające do odmowy wypłaty odszkodowania?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: table_lookup
-  expected_evidence:
-  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie
-    page: 1
-    quote: '| 2. Ograniczenia oraz wyłączenia odpowiedzialności ubezpieczyciela uprawniające do odmowy
-      wypłaty odszkodowania i innych świadczeń lub ich obniżenia. | § 4 ust. 2 i 3, §5, §6, §7 ust. 6
-      i 7, § 11 ust. 4, § 12 ust. 2, 3, 10, 14, w związku z § 2 WU |'
-  expected_facts:
-  - § 4 ust. 2 i 3, §5, §6, §7 ust. 6 i 7, § 11 ust. 4, § 12 ust. 2, 3, 10, 14, w związku z § 2 WU
-  reference_answer: 'Zapisy te to: § 4 ust. 2 i 3, §5, §6, §7 ust. 6 i 7, § 11 ust. 4, § 12 ust. 2, 3,
-    10, 14 w związku z § 2 WU.'
-  must_abstain: false
-  tags:
-  - tabela
-  - wyłączenia odpowiedzialności
-  - wzorzec umowny
 - id: table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-003
   query: Ile wynosi Pierwotny Udział Procentowy w Sumie Ubezpieczenia w sytuacji, gdy ochroną objęty jest
     jeden Ubezpieczony?
@@ -62,26 +17,6 @@ cases:
   expected_facts:
   - 100%
   reference_answer: Gdy ochroną objęty jest jeden Ubezpieczony, Pierwotny Udział Procentowy wynosi 100%.
-  must_abstain: false
-  tags:
-  - definicje
-  - udział procentowy
-  - suma ubezpieczenia
-- id: table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-004
-  query: Jaka jest wartość Pierwotnego Udziału Procentowego, gdy ochroną ubezpieczeniową objętych jest
-    dwóch Ubezpieczonych?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: table_lookup
-  expected_evidence:
-  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie
-    page: 1
-    quote: albo 50% -gdy ochroną objętych jest dwóch Ubezpieczonych;
-  expected_facts:
-  - 50%
-  reference_answer: W przypadku objęcia ochroną dwóch Ubezpieczonych Pierwotny Udział Procentowy wynosi
-    50%.
   must_abstain: false
   tags:
   - definicje
@@ -103,24 +38,6 @@ cases:
   must_abstain: false
   tags:
   - wibor-s
-  - parametr zmienności
-  - oprocentowanie
-- id: table_lookup-pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci-002
-  query: Jaka jest wartość parametru zmienności przy WIBOR-S 3M?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: table_lookup
-  expected_evidence:
-  - doc: pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci
-    page: 1
-    quote: 2) przy WIBOR-S 3M , obowiązujący od 1 lutego 2001 r. (do odwołania) | 0,20
-  expected_facts:
-  - Parametr zmienności przy WIBOR-S 3M wynosi 0,20 punktu procentowego.
-  reference_answer: Dla WIBOR-S 3M wartość parametru zmienności wynosi 0,20 punktu procentowego.
-  must_abstain: false
-  tags:
-  - wibor-s 3m
   - parametr zmienności
   - oprocentowanie
 - id: table_lookup-pko-oprocentowanie-12-tabela-nr-7-wartosc-parametrow-zmiennosci-003
@@ -230,84 +147,6 @@ cases:
   - świadczenia
   - uraz ciała
   - zasady wyliczeń
-- id: table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-001
-  query: Na której stronie dokumentu według spisu treści znajduje się rozdział „Suma ubezpieczenia”?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: table_lookup
-  expected_evidence:
-  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29
-    page: 9
-    quote: Suma ubezpieczenia                                                                                                                                                                      |
-      13
-  expected_facts:
-  - Strona 13
-  reference_answer: Według spisu treści rozdział „Suma ubezpieczenia” znajduje się na stronie 13.
-  must_abstain: false
-  tags:
-  - tabela
-  - wartość_liczbowa
-  - spis_treści
-- id: table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-002
-  query: Na jakiej stronie według spisu treści rozpoczynają się informacje na temat ustalenia wysokości
-    i zakresu szkody?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: table_lookup
-  expected_evidence:
-  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29
-    page: 9
-    quote: Ustalenie wysokości i zakresu szkody .....................................                                                                                                              |
-      14
-  expected_facts:
-  - Strona 14
-  reference_answer: Zgodnie ze spisem treści sekcja „Ustalenie wysokości i zakresu szkody” znajduje się
-    na stronie 14.
-  must_abstain: false
-  tags:
-  - tabela
-  - wartość_liczbowa
-  - spis_treści
-- id: table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-003
-  query: Którą stronę dokumentu wskazuje spis treści dla zagadnienia „Szkody powstałe za granicą”?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: table_lookup
-  expected_evidence:
-  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29
-    page: 9
-    quote: Szkody powstałe za granicą ...........................................................                                                                                                  |
-      17
-  expected_facts:
-  - Strona 17
-  reference_answer: Spis treści odsyła do strony 17 w przypadku tematu „Szkody powstałe za granicą”.
-  must_abstain: false
-  tags:
-  - tabela
-  - wartość_liczbowa
-  - spis_treści
-- id: table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29-004
-  query: Na której stronie w spisie treści umieszczono sekcję „Składka ubezpieczeniowa”?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: table_lookup
-  expected_evidence:
-  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-samochodu-oc-ac-warunki-ubezpieczenia-pko-moto-umowy-zawarte-od-29
-    page: 9
-    quote: Składka ubezpieczeniowa .................................................................                                                                                               |
-      13
-  expected_facts:
-  - Strona 13
-  reference_answer: Sekcja „Składka ubezpieczeniowa” została umieszczona na stronie 13.
-  must_abstain: false
-  tags:
-  - tabela
-  - wartość_liczbowa
-  - spis_treści
 - id: prose-pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-regulamin-zawierania-umow-ubezpieczenia-pko-dzieck-001
   query: Jaki jest podstawowy termin na udzielenie odpowiedzi na reklamację dotyczącą ubezpieczenia dziecka
     w PKO BP i do ilu dni może zostać wydłużony?
@@ -363,28 +202,6 @@ cases:
   - reklamacja
   - procedury
   - obowiązki
-- id: prose-pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-regulamin-zawierania-umow-ubezpieczenia-pko-dzieck-003
-  query: Do kogo klient może złożyć wniosek o pozasądowe rozwiązanie sporu po wyczerpaniu drogi postępowania
-    reklamacyjnego w ubezpieczeniu dziecka?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: prose
-  expected_evidence:
-  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-regulamin-zawierania-umow-ubezpieczenia-pko-dzieck
-    page: 7
-    quote: możesz złożyć wniosek do Rzecznika Finansowego (https://rf.gov.pl/) o pozasądowe rozwiązanie
-      sporu, - na podstawie Ustawy z 5 sierpnia 2015 r. o rozpatrywaniu reklamacji przez podmioty rynku
-      finansowego o Rzeczniku Finansowym i o Funduszu Edukacji Finansowej.
-  expected_facts:
-  - Wniosek o pozasądowe rozwiązanie sporu można złożyć do Rzecznika Finansowego.
-  reference_answer: Po wyczerpaniu drogi postępowania reklamacyjnego klient może złożyć wniosek o pozasądowe
-    rozwiązanie sporu do Rzecznika Finansowego.
-  must_abstain: false
-  tags:
-  - reklamacja
-  - spory
-  - rzecznik finansowy
 - id: prose-pko-produkty-ubezpieczenia-ubezpieczenie-dziecka-regulamin-zawierania-umow-ubezpieczenia-pko-dzieck-004
   query: Przed jaki sąd można wytoczyć powództwo o roszczenie z umowy ubezpieczenia dziecka poza sądem
     właściwości ogólnej?
@@ -807,26 +624,6 @@ cases:
   - oprocentowanie
   - kwota
   - inteligo
-- id: table_lookup-pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka-004
-  query: Dla jakiego przedziału dat zawarcia umów Inteligo Konto Dziecka określono oprocentowanie w Tabeli
-    nr 11?
-  groups:
-  - banki-toip
-  query_class: retrieve
-  kind: table_lookup
-  expected_evidence:
-  - doc: pko-oprocentowanie-17-czesc-iii-inteligo-konto-dziecka
-    page: 1
-    quote: Inteligo Konto Dziecka (umowy zawarte do 15.02.2024 r.)
-  expected_facts:
-  - Warunki dotyczą umów zawartych do 15.02.2024 r.
-  reference_answer: W tabeli uwzględniono rachunki Inteligo Konto Dziecka, dla których umowy zostały zawarte
-    do 15.02.2024 r.
-  must_abstain: false
-  tags:
-  - inteligo
-  - umowy
-  - warunki
 - id: prose-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-001
   query: W jakich okolicznościach roszczenia Ubezpieczonego przeciwko osobom z tego samego gospodarstwa
     domowego mogą przejść na Ubezpieczyciela?
@@ -850,3 +647,1003 @@ cases:
   - regres
   - wyjątki
   - wspólne gospodarstwo
+- id: colloquial-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-001
+  query: Co muszę wam pokazać, żebyście oddali mi kasę za dojazd, jak rozwali mi się opona w rowerze?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia
+    page: 42
+    quote: w zakresie zwrotu kosztów transportu w razie uszkodzenia opony - bilet, zdjęcie dokumentujące
+      uszkodzoną oponę, dowód zapłaty za zakup nowej opony;
+  expected_facts:
+  - Należy przedstawić bilet.
+  - Wymagane jest zdjęcie uszkodzonej opony.
+  - Konieczny jest dowód zakupu nowej opony.
+  reference_answer: Aby otrzymać zwrot kosztów transportu po uszkodzeniu opony, należy dostarczyć bilet,
+    zdjęcie zniszczonej opony oraz dowód opłacenia zakupu nowej opony.
+  must_abstain: false
+  tags:
+  - ubezpieczenie
+  - rower
+  - dokumenty
+  - szkoda
+- id: colloquial-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-002
+  query: Które dokładnie cyferki z numeru PESEL mam wam podyktować przy zgłaszaniu problemu?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia
+    page: 42
+    quote: 3) pierwszą, trzecią, piątą i ostatnich 5 cyfr numeru PESEL;
+  expected_facts:
+  - Należy podać pierwszą cyfrę PESEL.
+  - Należy podać trzecią i piątą cyfrę PESEL.
+  - Wymagane jest podanie ostatnich pięciu cyfr PESEL.
+  reference_answer: Podczas zgłoszenia należy podać pierwszą, trzecią, piątą oraz ostatnich pięć cyfr
+    swojego numeru PESEL.
+  must_abstain: false
+  tags:
+  - pesel
+  - weryfikacja
+  - zgłoszenie
+- id: colloquial-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-003
+  query: Od jakiej kwoty rezerwacji w ogóle działa ta polisa, jak muszę odwołać urlop?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia
+    page: 42
+    quote: przed datą rozpoczęcia Wyjazdu oznaczoną w umowie rezerwacji Wyjazdu na kwotę wyższą niż 500
+      PLN, spowodowane zdarzeniami niezależnymi od Ubezpieczonego wskazanymi w ust. 2
+  expected_facts:
+  - Kwota rezerwacji wyjazdu musi wynosić więcej niż pięćset złotych.
+  reference_answer: Ubezpieczenie kosztów rezygnacji z wyjazdu obejmuje rezerwacje na kwotę przekraczającą
+    pięćset złotych.
+  must_abstain: false
+  tags:
+  - wyjazd
+  - rezygnacja
+  - kwota
+- id: colloquial-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-004
+  query: Ile czasu przed planowaną podróżą musi wydarzyć się coś w moim mieszkaniu, żeby uznali rezygnację
+    z wyjazdu?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia
+    page: 42
+    quote: Zdarzenia losowego w Miejscu zamieszkania, wymagającego obecności Ubezpieczonego w okresie
+      planowanego Wyjazdu, które wystąpiło w okresie do siedmiu dni bezpośrednio poprzedzających termin
+      rozpoczęcia Wyjazdu
+  expected_facts:
+  - Zdarzenie losowe w miejscu zamieszkania musi nastąpić w okresie do siedmiu dni przed rozpoczęciem
+    wyjazdu.
+  reference_answer: Zdarzenie losowe w miejscu zamieszkania uprawniające do rezygnacji musi wystąpić maksymalnie
+    do siedmiu dni bezpośrednio przed terminem rozpoczęcia wyjazdu.
+  must_abstain: false
+  tags:
+  - wyjazd
+  - terminy
+  - rezygnacja
+- id: table_lookup-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-002
+  query: Ile wynosi limit na leczenie stomatologiczne w ubezpieczeniu podróży zagranicznej przy karcie
+    PKO Visa Infinite?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia
+    page: 52
+    quote: '| Leczenie stomatologiczne | 2 000 PLN | 8 000 PLN |'
+  expected_facts:
+  - Limit na leczenie stomatologiczne dla karty PKO Visa Infinite wynosi 8 000 PLN.
+  reference_answer: Limit na leczenie stomatologiczne dla posiadaczy karty PKO Visa Infinite wynosi 8
+    000 PLN.
+  must_abstain: false
+  tags:
+  - limit
+  - ubezpieczenie
+  - stomatologia
+- id: table_lookup-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-003
+  query: Do jakiej kwoty ubezpieczyciel zwraca koszty wystawienia dokumentów dla karty PKO Mastercard
+    Platinum?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia
+    page: 52
+    quote: '| Zwrot kosztów wystawienia dokumentów | 4 000 PLN |'
+  expected_facts:
+  - Zwrot kosztów wystawienia dokumentów dla karty PKO Mastercard Platinum wynosi do 4 000 PLN.
+  reference_answer: W przypadku karty PKO Mastercard Platinum zwrot kosztów wystawienia dokumentów przysługuje
+    do kwoty 4 000 PLN.
+  must_abstain: false
+  tags:
+  - limit
+  - ubezpieczenie
+  - dokumenty
+- id: table_lookup-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-004
+  query: Jaki jest limit sumy ubezpieczenia kosztów leczenia za granicą dla użytkowników karty PKO Visa
+    Infinite?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia
+    page: 52
+    quote: '| suma ubezpieczenia: 35 000 000 PLN |'
+  expected_facts:
+  - Suma ubezpieczenia kosztów leczenia dla karty PKO Visa Infinite wynosi 35 000 000 PLN.
+  reference_answer: Suma ubezpieczenia kosztów leczenia za granicą dla karty PKO Visa Infinite wynosi
+    35 000 000 PLN.
+  must_abstain: false
+  tags:
+  - limit
+  - ubezpieczenie
+  - kwota
+- id: prose-pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego-002
+  query: W jaki sposób fundusz traktuje zlecenie przeniesienia, jeśli dotyczy ono tylko części jednostek
+    uczestnictwa na rejestrze w Programie?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego
+    page: 2
+    quote: Przeniesienia, które skutkowałoby odkupieniem części Jednostek Uczestnictwa Subfunduszu z Rejestru
+      IKZE, Rejestru IKE lub Rejestrze WPI Subfundusz traktuje, jako Zlecenie Przeniesienia wszystkich
+      Jednostek Uczestnictwa zapisanych na tych Rejestrach.
+  expected_facts:
+  - Przeniesienie części jednostek z danego rejestru jest traktowane jako zlecenie przeniesienia wszystkich
+    jednostek z tego rejestru.
+  reference_answer: Zlecenie, które skutkowałoby odkupieniem części jednostek z Rejestru IKZE, IKE lub
+    WPI, Subfundusz traktuje jako Zlecenie Przeniesienia wszystkich Jednostek Uczestnictwa zapisanych
+    na tych Rejestrach.
+  must_abstain: false
+  tags:
+  - zlecenie_zmiany
+  - przeniesienie
+  - subfundusze
+- id: prose-pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego-003
+  query: Jaka opłata jest pobierana w przypadku dokonania wypłaty, wypłaty transferowej lub zwrotu z IKE
+    lub IKZE w ciągu pierwszych 12 miesięcy?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: pko-produkty-oszczedzanie-inwestycje-pakiet-emerytalny-zasady-wyspecjalizowanego-programu-inwestycyjnego
+    page: 2
+    quote: Wypłata, wypłata transferowa lub Zwrot z IKZE lub IKE w terminie 12 miesięcy od otwarcia, odpowiednio,
+      Rejestru IKZE lub Rejestru IKE wiążą się z koniecznością poniesienia przez Uczestnika opłaty w wysokości
+      10% kwoty brutto odkupienia.
+  expected_facts:
+  - Opłata wynosi 10% kwoty brutto odkupienia.
+  - Obowiązuje, jeśli wypłata, wypłata transferowa lub zwrot nastąpi w terminie 12 miesięcy od otwarcia
+    rejestru.
+  reference_answer: Jeżeli wypłata, wypłata transferowa lub zwrot z IKZE lub IKE nastąpi w terminie 12
+    miesięcy od otwarcia danego rejestru, uczestnik ponosi opłatę w wysokości 10% kwoty brutto odkupienia.
+  must_abstain: false
+  tags:
+  - oplaty
+  - wyplata
+  - zwrot
+  - termin_12_miesiecy
+- id: multi_hop-pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr-001
+  query: Ile wynosi miesięczna opłata za obsługę limitu debetowego w Koncie Inteligo prywatnym i jak wypada
+    ona w porównaniu z miesięcznym kosztem prowadzenia rachunku głównego Konta Inteligo firmowego?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr
+    page: 4
+    quote: '|    1. | Obsługa limitu debetowego 2)                                                       |
+      miesięcznie     |                       1 |'
+  - doc: pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr
+    page: 5
+    quote: '| 1.            | Opłata za prowadzenie:
+
+      |               | 1) rachunku głównego                                                                                     |
+      miesięcznie     |                                                                      |                      12
+      |'
+  expected_facts:
+  - Miesięczna opłata za obsługę limitu debetowego dla konta prywatnego wynosi 1 PLN.
+  - Miesięczna opłata za prowadzenie rachunku głównego konta firmowego wynosi 12 PLN.
+  - Opłata za obsługę limitu debetowego jest o 11 PLN niższa niż opłata za prowadzenie rachunku głównego
+    konta firmowego.
+  reference_answer: Miesięczna opłata za obsługę limitu debetowego w Koncie Inteligo prywatnym wynosi
+    1 PLN, natomiast prowadzenie rachunku głównego Konta Inteligo firmowego kosztuje 12 PLN miesięcznie,
+    czyli o 11 PLN więcej.
+  must_abstain: false
+  tags:
+  - porownanie_oplat
+  - konta_firmowe
+  - kredyty
+- id: multi_hop-pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr-002
+  query: Jaki jest łączny koszt sporządzenia i wysłania zaświadczenia listem zwykłym dla klienta prywatnego
+    oraz wykonania polecenia przelewu natychmiastowego przez kanały samoobsługowe z Konta Inteligo firmowego?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr
+    page: 4
+    quote: '|   41. | Sporządzenie i przesłanie na życzenie Klienta innych zaświadczeń/dokumentów 12)
+      z wyjątkiem informacji wymaganych na podstawie ustawy o usługach płatniczych                                                                                                             |
+      każdorazowo   |   15 |   0 |'
+  - doc: pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr
+    page: 5
+    quote: '| 4.            | Polecenie przelewu natychmiastowego (w tym do ZUS i US oraz Split Payment
+      do US)                         | każdorazowo     | Kanały samoobsługowe                                                 |                      15
+      |'
+  expected_facts:
+  - Sporządzenie i przesłanie zaświadczenia/dokumentu kosztuje 15 PLN.
+  - Polecenie przelewu natychmiastowego w kanałach samoobsługowych dla konta firmowego kosztuje 15 PLN.
+  - Łączny koszt obu operacji wynosi 30 PLN.
+  reference_answer: Sporządzenie i wysłanie zaświadczenia kosztuje 15 PLN, a przelew natychmiastowy w
+    kanałach samoobsługowych dla konta firmowego wynosi 15 PLN, co daje łącznie kwotę 30 PLN.
+  must_abstain: false
+  tags:
+  - oplaty
+  - przelewy_natychmiastowe
+  - zaswiadczenia
+- id: multi_hop-pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr-003
+  query: Ile wynosi opłata za udzielenie zbiorczej informacji z Centralnej Informacji o rachunkach bankowych
+    oraz jak definiowane są kanały samoobsługowe w Taryfie dla Kont Inteligo firmowych?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr
+    page: 4
+    quote: '|   42. | Udzielenie zbiorczej informacji z Centralnej Informacji o rachunkach bankowych osobom,
+      o których mowa w art. 92ba ustawy z dnia 29 sierpnia 1997 r. Prawo bankowe oraz organom i instytucjom,
+      o których mowa w art. 105b ustawy z dnia 29 sierpnia 1997 r. Prawo bankowe | każdorazowo   |   25
+      |  25 |'
+  - doc: pko-toip-44-czesc-ii-taryfa-prowizji-i-oplat-bankowych-pko-bp-dla-kont-inteligo-pr
+    page: 5
+    quote: 4) Kanały samoobsługowe - usługa bankowości elektronicznej i usługa bankowości telefonicznej
+      w rozumieniu zapisów "Ogólnych warunków", z wyłączeniem obsługi za pośrednictwem Konsultanta w serwisie
+      telefonicznym
+  expected_facts:
+  - Opłata za udzielenie zbiorczej informacji z Centralnej Informacji o rachunkach bankowych wynosi 25
+    PLN.
+  - Kanały samoobsługowe to usługa bankowości elektronicznej oraz usługa bankowości telefonicznej z wyłączeniem
+    obsługi przez Konsultanta w serwisie telefonicznym.
+  reference_answer: Udzielenie zbiorczej informacji z Centralnej Informacji o rachunkach bankowych kosztuje
+    każdorazowo 25 PLN. Z kolei kanały samoobsługowe dla kont firmowych to usługa bankowości elektronicznej
+    i telefonicznej z wyłączeniem obsługi za pośrednictwem Konsultanta w serwisie telefonicznym.
+  must_abstain: false
+  tags:
+  - definicje
+  - oplaty
+  - rachunki_bankowe
+- id: colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-001
+  query: Jak to działa z płaceniem za postój fury przez telefon, czy jak wrócę wcześniej, to i tak skasuje
+    mnie za cały zaplanowany czas?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna
+    page: 16
+    quote: ustalisz z góry - jeśli zmienisz plany, pobierzemy opłatę tylko za faktycznie wykorzystany
+      czas.
+  expected_facts:
+  - Nawet przy ustaleniu czasu parkowania z góry, w przypadku zmiany planów opłata zostanie pobrana wyłącznie
+    za czas faktycznie wykorzystany.
+  reference_answer: Nie, jeśli zmienisz plany i wrócisz wcześniej, opłata zostanie pobrana tylko za faktycznie
+    wykorzystany czas.
+  must_abstain: false
+  tags:
+  - parking
+  - opłaty
+  - iko
+- id: colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-002
+  query: Chcę podjechać kawałek tramwajem, jakie w ogóle warianty przejazdówek miejskich da się kupić
+    w tej waszej aplikacji?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna
+    page: 16
+    quote: 'masz do wyboru 3 kategorie: bilety czasowe, bilety jednorazowe przesiadkowe i bilety krótkookresowe.'
+  expected_facts:
+  - Dostępne są trzy kategorie biletów.
+  - 'Kategorie to: czasowe, jednorazowe przesiadkowe oraz krótkookresowe.'
+  reference_answer: 'Do wyboru masz trzy kategorie: bilety czasowe, jednorazowe przesiadkowe oraz krótkookresowe.'
+  must_abstain: false
+  tags:
+  - bilety
+  - komunikacja miejska
+- id: colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-003
+  query: A jak to wygląda z płatnymi trasami szybkiego ruchu, da radę to załatwić w apce, żeby nie stać
+    przy budkach?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna
+    page: 16
+    quote: W aplikacji IKO zapłacisz za przejazdy płatnymi autostradami - skorzystasz z opłat automatycznych
+      lub kupisz e-bilety autostradowe.
+  expected_facts:
+  - W aplikacji można płacić za autostrady automatycznie.
+  - Można też kupić e-bilety autostradowe.
+  reference_answer: Tak, w aplikacji możesz skorzystać z płatności automatycznych za autostrady lub kupić
+    e-bilety autostradowe.
+  must_abstain: false
+  tags:
+  - autostrady
+  - płatności
+- id: colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-004
+  query: Słuchaj, kumpel wisi mi kasę za obiad, da się mu z telefonu wysłać przypomnienie, żeby mi oddał
+    hajs?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna
+    page: 16
+    quote: Prośba o przelew - to prośba o przelew dla wybranej osoby, a gdy ona ją zaakceptuje, pieniądze
+      otrzymasz od razu na swoje konto.
+  expected_facts:
+  - Można wysłać prośbę o przelew do wybranej osoby.
+  - Gdy odbiorca zaakceptuje prośbę, pieniądze trafiają od razu na konto.
+  reference_answer: Tak, możesz skorzystać z funkcji prośby o przelew – gdy znajomy ją zaakceptuje, środki
+    natychmiast trafią na Twoje konto.
+  must_abstain: false
+  tags:
+  - przelew
+  - rozliczenia
+- id: prose-pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk-001
+  query: W jakim terminie bank rozpatruje żądanie zwrotu kwoty transakcji i jakie działania podejmuje
+    w tym czasie?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk
+    page: 8
+    quote: W terminie 10 dni roboczych od dnia, w którym otrzymaliśmy Twoje żądanie zwrotu, zwrócimy na
+      rachunek pełną kwotę transakcji
+  expected_facts:
+  - Bank ma 10 dni roboczych od otrzymania żądania na reakcję.
+  - W tym terminie bank zwraca pełną kwotę na rachunek lub przekazuje uzasadnienie odmowy zwrotu.
+  reference_answer: Bank ustosunkuje się do żądania w terminie 10 dni roboczych od jego otrzymania. W
+    tym czasie zwróci pełną kwotę transakcji na rachunek albo przekaże uzasadnienie odmowy zwrotu.
+  must_abstain: false
+  tags:
+  - terminy
+  - procedury
+  - zwrot transakcji
+- id: prose-pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk-002
+  query: Z jakim wyprzedzeniem bank musi poinformować klienta o planowanych zmianach w regulaminie?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk
+    page: 8
+    quote: na trwałym nośniku, nie później niż dwa miesiące przed wejściem w życie zmiany.
+  expected_facts:
+  - Informacja musi zostać przekazana na trwałym nośniku.
+  - Termin powiadomienia wynosi co najmniej dwa miesiące przed wejściem zmian w życie.
+  reference_answer: Bank informuje o zmianach regulaminu na trwałym nośniku nie później niż dwa miesiące
+    przed datą ich wejścia w życie.
+  must_abstain: false
+  tags:
+  - zmiany regulaminu
+  - terminy
+  - obowiązki banku
+- id: prose-pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk-003
+  query: Ile wynosi okres wypowiedzenia umowy o kartę kredytową w sytuacji, gdy to bank składa wypowiedzenie?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk
+    page: 8
+    quote: my wypowiemy umowę - w tym przypadku okres wypowiedzenia wynosi 2 miesiące od następnego dnia
+      po
+  expected_facts:
+  - Okres wypowiedzenia przez bank wynosi 2 miesiące.
+  - Biegnie od następnego dnia po otrzymaniu oświadczenia przez klienta.
+  reference_answer: W przypadku wypowiedzenia umowy przez bank okres wypowiedzenia wynosi 2 miesiące,
+    licząc od następnego dnia po doręczeniu oświadczenia.
+  must_abstain: false
+  tags:
+  - wypowiedzenie umowy
+  - terminy
+- id: table_lookup-pko-toip-38-czesc-vii-przelewy-zagraniczne-walutowe-001
+  query: Ile wynosi opłata za otrzymanie polecenia przelewu SEPA w PKO BP?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-toip-38-czesc-vii-przelewy-zagraniczne-walutowe
+    page: 1
+    quote: '|   1. | Polecenie przelewu SEPA 1                                                                                                                         |
+      0 zł    |'
+  expected_facts:
+  - Opłata wynosi 0 zł.
+  reference_answer: Za otrzymanie polecenia przelewu SEPA opłata wynosi 0 zł.
+  must_abstain: false
+  tags:
+  - opłata
+  - przelew_sepa
+  - pko
+- id: table_lookup-pko-toip-38-czesc-vii-przelewy-zagraniczne-walutowe-002
+  query: Jaka jest dodatkowa opłata za realizację otrzymanego przelewu zagranicznego lub walutowego z
+    tytułu świadczenia emerytalno-rentowego, z wyłączeniem przelewów SEPA?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-toip-38-czesc-vii-przelewy-zagraniczne-walutowe
+    page: 1
+    quote: '|   4. | Dodatkowa opłata za realizację przelewu zagranicznego/walutowego z tytułu świadczenia
+      emerytalno-rentowego (z wyłączeniem poleceń przelewów SEPA) | 15 zł   |'
+  expected_facts:
+  - Dodatkowa opłata wynosi 15 zł.
+  reference_answer: Dodatkowa opłata wynosi 15 zł.
+  must_abstain: false
+  tags:
+  - opłata
+  - emerytura
+  - pko
+- id: table_lookup-pko-toip-38-czesc-vii-przelewy-zagraniczne-walutowe-003
+  query: Ile kosztuje wysłanie pilnego polecenia przelewu do banku zagranicznego (innego niż SEPA) za
+    pośrednictwem usługi bankowości elektronicznej w PKO BP?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-toip-38-czesc-vii-przelewy-zagraniczne-walutowe
+    page: 1
+    quote: '|                                                              |                                                                        |
+      c) polecenie przelewu do banków zagranicznych (inne niż polecenie przelewu SEPA)                |
+      105 zł                                                                 |'
+  expected_facts:
+  - Koszt realizacji wynosi 105 zł.
+  reference_answer: Realizacja takiego przelewu w trybie pilnym przez bankowość elektroniczną kosztuje
+    105 zł.
+  must_abstain: false
+  tags:
+  - opłata
+  - przelew_zagraniczny
+  - bankowość_elektroniczna
+  - pko
+- id: table_lookup-pko-toip-38-czesc-vii-przelewy-zagraniczne-walutowe-004
+  query: Jaka prowizja jest pobierana za anulowanie przez klienta przelewu zagranicznego, który został
+    już zrealizowany?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-toip-38-czesc-vii-przelewy-zagraniczne-walutowe
+    page: 1
+    quote: '|                                                              | 2)                                                                     |
+      anulowanie przelewu zrealizowanego                                                              |
+      50 zł + koszty banków trzecich'
+  expected_facts:
+  - Opłata wynosi 50 zł powiększone o koszty banków trzecich.
+  reference_answer: Opłata wynosi 50 zł plus koszty banków trzecich.
+  must_abstain: false
+  tags:
+  - prowizja
+  - anulowanie_przelewu
+  - pko
+- id: colloquial-pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s-001
+  query: Ktoś mi ukradł kartę i zapłacił w sklepie, ile maksymalnie z własnej kieszeni będę musiał za
+    to pokryć?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s
+    page: 13
+    quote: do równowartości 50 EUR w walucie polskiej
+  expected_facts:
+  - Odpowiedzialność za nieautoryzowaną transakcję skradzioną lub przywłaszczoną kartą jest ograniczona
+    do równowartości 50 euro w złotówkach.
+  reference_answer: W przypadku posłużenia się skradzioną lub przywłaszczoną kartą odpowiadasz maksymalnie
+    do równowartości pięćdziesięciu euro przeliczonej na złote według kursu NBP.
+  must_abstain: false
+  tags:
+  - voicebot
+  - kradzież_karty
+  - odpowiedzialność
+- id: colloquial-pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s-002
+  query: Czekam na przelew z zagranicy bez podanego numeru rachunku, ile mam czasu na odebranie kasy w
+    placówce zanim ją odeślecie?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s
+    page: 13
+    quote: zgłosisz się do oddziału w ciągu 20 dni roboczych
+  expected_facts:
+  - Należy zgłosić się do oddziału w terminie 20 dni roboczych.
+  - Po upływie tego czasu środki zostaną zwrócone do banku nadawcy.
+  reference_answer: Musisz zgłosić się do oddziału banku w ciągu dwudziestu dni roboczych. Jeśli tego
+    nie zrobisz, pieniądze zostaną odesłane z powrotem do banku nadawcy.
+  must_abstain: false
+  tags:
+  - voicebot
+  - przelew_zagraniczny
+  - terminy
+- id: colloquial-pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s-003
+  query: Po jakim czasie przepada mi możliwość ubiegania się o zwrot kasy za nieautoryzowaną transakcję?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s
+    page: 13
+    quote: zgłosisz ją po 13 miesiącach od dnia obciążenia
+  expected_facts:
+  - Bank nie zwróci środków, jeśli zgłoszenie nastąpi po upływie trzynastu miesięcy od dnia obciążenia
+    rachunku lub dnia, w którym transakcja miała być wykonana.
+  reference_answer: Bank nie odda pieniędzy, jeśli zgłosisz nieautoryzowaną transakcję po upływie trzynastu
+    miesięcy od dnia obciążenia konta lub planowanej daty transakcji.
+  must_abstain: false
+  tags:
+  - voicebot
+  - reklamacje
+  - terminy
+- id: prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-004
+  query: Kiedy praca na wysokości jest kwalifikowana jako praca fizyczna wysokiego ryzyka w ubezpieczeniu
+    Moje Podróże24?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24
+    page: 5
+    quote: pracy fizycznej na wysokości (oznacza pracę wykonywaną na powierzchni znajdującej się co najmniej
+      3 m nad poziomem podłogi lub ziemi)
+  expected_facts:
+  - Praca na wysokości jest kwalifikowana jako praca wysokiego ryzyka, gdy jest wykonywana co najmniej
+    3 metry nad poziomem podłogi lub ziemi.
+  reference_answer: Praca fizyczna na wysokości jest uznawana za pracę wysokiego ryzyka, jeśli jest wykonywana
+    na powierzchni znajdującej się co najmniej 3 metry nad poziomem podłogi lub ziemi.
+  must_abstain: false
+  tags:
+  - terminy
+  - definicje
+  - wyjątki
+- id: prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-006
+  query: Jaka jest maksymalna klasa samochodu zastępczego organizowanego przez Centrum operacyjne?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24
+    page: 5
+    quote: samochód tej samej klasy co Samochód, lecz nie wyższej niż klasa C
+  expected_facts:
+  - Samochód zastępczy nie może być wyższej klasy niż klasa C.
+  reference_answer: Samochód zastępczy jest organizowany w tej samej klasie co uszkodzony pojazd, lecz
+    nie może być wyższy niż klasa C.
+  must_abstain: false
+  tags:
+  - limity
+  - pojazdy
+  - pomoc
+- id: multi_hop-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-001
+  query: W jakich pakietach dostępne jest ubezpieczenie OC w życiu prywatnym oraz czy ubezpieczenie od
+    Zdarzeń losowych w zakresie SuperPro wyłącza szkody spowodowane przypadkowym uszkodzeniem mienia przez
+    Zwierzę domowe?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13
+    page: 27
+    quote: Ubezpieczenie OC w życiu prywatnym objęte jest zakresem ochrony w pakiecie SUPER oraz PRO.
+      Pakiet PODSTAWOWY możemy rozszerzyć o ubezpieczenie OC w życiu prywatnym - na Twój wniosek i za
+      opłatą dodatkowej składki.
+  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13
+    page: 25
+    quote: '34) przypadkowego zniszczenia lub uszkodzenia mienia - wyłączenia nie stosujemy w odniesieniu
+      do szkód, które powstały w następstwie przypadkowego uszkodzenia lub zniszczenia objętego ochroną
+      mienia:
+
+      - a) przez Ubezpieczonego, Osobę bliską, Zwierzę domowe'
+  expected_facts:
+  - Ubezpieczenie OC w życiu prywatnym wchodzi w skład pakietu SUPER oraz PRO (a w pakiecie PODSTAWOWYM
+    jest dostępne za dodatkową opłatą na wniosek).
+  - W ubezpieczeniu od Zdarzeń losowych w zakresie SuperPro wyłączenie przypadkowego zniszczenia lub uszkodzenia
+    mienia nie ma zastosowania, jeśli szkodę spowodowało Zwierzę domowe.
+  reference_answer: Ubezpieczenie OC w życiu prywatnym jest w standardzie pakietów SUPER oraz PRO, a w
+    pakiecie PODSTAWOWYM można je dokupić za dodatkową składką. Natomiast w zakresie SuperPro wyłączenie
+    przypadkowego uszkodzenia mienia nie dotyczy sytuacji, gdy sprawcą szkody było Zwierzę domowe.
+  must_abstain: false
+  tags:
+  - pakiety
+  - oc_w_zyciu_prywatnym
+  - wylaczenia
+  - zwierzeta_domowe
+- id: multi_hop-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-003
+  query: Czy OC w życiu prywatnym obejmuje szkody wyrządzone z winy nieumyślnej przez Pomoc domową oraz
+    czy ubezpieczenie od Zdarzeń losowych pokrywa koszty samej Awarii samoistnej?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13
+    page: 27
+    quote: Ochroną objęte są szkody wyrządzone Osobie trzeciej z winy nieumyślnej Pomocy domowej, w tym
+      na skutek jej rażącego niedbalstwa.
+  - doc: pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13
+    page: 25
+    quote: W ubezpieczeniu od Zdarzeń losowych nie odpowiadamy za uszkodzenie lub zniszczenie ubezpieczonego
+      mienia spowodowane Awarią samoistną. Jeśli w następstwie Awarii samoistnej wystąpi Zdarzenie ubezpieczeniowe,
+      odpowiadamy wyłącznie za szkodę powstałą w jego następstwie.
+  expected_facts:
+  - Szkody wyrządzone z winy nieumyślnej Pomocy domowej (w tym wskutek rażącego niedbalstwa) są objęte
+    ochroną w ramach OC w życiu prywatnym.
+  - Ubezpieczyciel nie odpowiada za samo uszkodzenie lub zniszczenie mienia spowodowane Awarią samoistną,
+    lecz wyłącznie za szkody powstałe w następstwie Zdarzenia ubezpieczeniowego wywołanego taką awarią.
+  reference_answer: Tak, szkody wyrządzone osobie trzeciej z winy nieumyślnej Pomocy domowej (w tym rażącego
+    niedbalstwa) przy pracach domowych są objęte ubezpieczeniem OC. W ubezpieczeniu od Zdarzeń losowych
+    ubezpieczyciel nie odpowiada za samą Awarię samoistną, a jedynie za skutki zdarzenia ubezpieczeniowego,
+    które z niej wynikło.
+  must_abstain: false
+  tags:
+  - pomoc_domowa
+  - oc
+  - awaria_samoistna
+  - zdarzenia_losowe
+- id: colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-005
+  query: Na co muszę się zgodzić, żeby móc po prostu gadać do telefonu zamiast klikać w apce banku?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna
+    page: 7
+    quote: Wystarczy, że go włączysz i wyrazisz zgodę na rejestrowanie i przetwarzanie głosu.
+  expected_facts:
+  - Należy włączyć funkcję asystenta.
+  - Wymagana jest zgoda na rejestrowanie i przetwarzanie głosu.
+  reference_answer: Aby sterować aplikacją za pomocą głosu, musisz włączyć asystenta oraz wyrazić zgodę
+    na rejestrowanie i przetwarzanie głosu.
+  must_abstain: false
+  tags:
+  - asystent_glosowy
+  - zgody
+  - aplikacja_mobilna
+- id: colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-007
+  query: O czym właściwie przychodzą te powiadomienia na telefon z banku?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna
+    page: 7
+    quote: To wiadomości od banku, które dotyczą m.in. logowania do serwisu internetowego iPKO za pomocą
+      mobilnej autoryzacji, nowych ofert, promocji, bezpieczeństwa i wszystkich ważnych zmian w funkcjonowaniu
+      aplikacji.
+  expected_facts:
+  - Dotyczą logowania do serwisu internetowego za pomocą mobilnej autoryzacji.
+  - Informują o ofertach, promocjach i kwestiach bezpieczeństwa.
+  - Zawierają informacje o ważnych zmianach w działaniu aplikacji.
+  reference_answer: Powiadomienia dotyczą m.in. autoryzacji logowania do serwisu internetowego, spraw
+    bezpieczeństwa, nowych promocji i ofert oraz istotnych zmian w aplikacji.
+  must_abstain: false
+  tags:
+  - powiadomienia
+  - bezpieczenstwo
+  - autoryzacja
+- id: colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-008
+  query: Czy mogę poprosić bota w aplikacji, żeby wyszukał mi wydatki z zeszłego miesiąca?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna
+    page: 7
+    quote: Wyszukaj transakcje w historii, filtrując je według kwoty, daty i typu - np. Pokaż mi przelewy
+      z poprzedniego miesiąca.
+  expected_facts:
+  - Asystent umożliwia wyszukiwanie transakcji w historii z filtrowaniem po dacie, kwocie i typie.
+  - Obsługuje polecenia takie jak „Pokaż mi przelewy z poprzedniego miesiąca”.
+  reference_answer: Tak, asystent głosowy potrafi przeszukiwać historię operacji i filtrować transakcje
+    na przykład według daty, reagując na polecenie „Pokaż mi przelewy z poprzedniego miesiąca”.
+  must_abstain: false
+  tags:
+  - asystent_glosowy
+  - historia_transakcji
+  - filtry
+- id: table_lookup-pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f-001
+  query: Jaka jest prowizja za wpłatę gotówki kartą debetową PKO Ekspres lub BLIK-iem we wpłatomatach
+    innych niż PKO BP S.A. w kraju?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+    page: 2
+    quote: 2) we wpłatomatach innych niż PKO BP S.A. w kraju 4 | 0,5% nie mniej niż 2 zł
+  expected_facts:
+  - Prowizja wynosi 0,5% kwoty transakcji
+  - Minimalna kwota prowizji to 2 zł
+  reference_answer: Prowizja wynosi 0,5% wartości transakcji, jednak nie mniej niż 2 zł.
+  must_abstain: false
+  tags:
+  - tabela
+  - prowizja
+  - wplatomaty
+  - pko
+- id: table_lookup-pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f-002
+  query: Ile wynosi opłata za wypłatę gotówki w ramach usługi Cashback kartą PKO Ekspres lub BLIK?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+    page: 2
+    quote: 4) towarzysząca transakcji bezgotówkowej (Cashback) - za każdą transakcję | 2 zł
+  expected_facts:
+  - Opłata za wypłatę gotówki w usłudze Cashback wynosi 2 zł za każdą transakcję
+  reference_answer: Opłata wynosi 2 zł za każdą zrealizowaną transakcję Cashback.
+  must_abstain: false
+  tags:
+  - tabela
+  - opłata
+  - cashback
+  - pko
+- id: table_lookup-pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f-003
+  query: Jaki jest koszt wypłaty gotówki w terminalu płatniczym w urzędzie pocztowym przy użyciu karty
+    debetowej PKO Ekspres?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+    page: 2
+    quote: 5) w oddziałach banków innych niż PKO BP S.A., urzędach pocztowych lub punktach świadczących
+      usługi wypłaty gotówki w terminalu płatniczym (w tym transgraniczne transakcje płatnicze przy użyciu
+      karty debetowej do płatności gotówkowych) | 3% nie mniej niż 10 zł
+  expected_facts:
+  - Prowizja wynosi 3% od wartości transakcji
+  - Minimalna kwota prowizji wynosi 10 zł
+  reference_answer: Prowizja za wypłatę w urzędzie pocztowym wynosi 3% od wartości wypłaty, nie mniej
+    niż 10 zł.
+  must_abstain: false
+  tags:
+  - tabela
+  - prowizja
+  - wyplata
+  - terminal
+  - pko
+- id: table_lookup-pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f-004
+  query: Ile kosztuje zmiana rachunku ze wspólnego na indywidualny w PKO BP?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f
+    page: 2
+    quote: Zmiana rachunku ze wspólnego na indywidualny i odwrotnie | 25 zł
+  expected_facts:
+  - Opłata za zmianę rachunku wynosi 25 zł
+  reference_answer: Opłata za zmianę rachunku ze wspólnego na indywidualny (lub odwrotnie) wynosi 25 zł.
+  must_abstain: false
+  tags:
+  - tabela
+  - opłata
+  - rachunek
+  - usługi dodatkowe
+  - pko
+- id: multi_hop-pko-oprocentowanie-02-zasady-i-terminy-kapitalizacji-odsetek-na-rachunkach-i-kredytach-w-pln-001
+  query: W jakich dokumentach lub tabelach PKO Bank Polski podaje oprocentowanie produktów związanych
+    z marką Inteligo w zakresie rachunków oraz pożyczek i kredytów konsumpcyjnych?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: pko-oprocentowanie-02-zasady-i-terminy-kapitalizacji-odsetek-na-rachunkach-i-kredytach-w-pln
+    page: 1
+    quote: Tabeli nr 11 "Oprocentowanie Kont Inteligo i kredytów w ramach Kont Inteligo"
+  - doc: pko-oprocentowanie-02-zasady-i-terminy-kapitalizacji-odsetek-na-rachunkach-i-kredytach-w-pln
+    page: 4
+    quote: '3) Tabeli nr 11 "Oprocentowanie Kont Inteligo i kredytów w ramach Kont Inteligo",
+
+      - 4) umowie z klientem.'
+  expected_facts:
+  - Oprocentowanie obu tych grup produktów podawane jest m.in. w Tabeli nr 11 "Oprocentowanie Kont Inteligo
+    i kredytów w ramach Kont Inteligo" oraz w umowie z klientem.
+  reference_answer: Zarówno dla rachunków, jak i dla pożyczek oraz kredytów konsumpcyjnych (w tym Inteligo),
+    oprocentowanie określane jest m.in. w Tabeli nr 11 "Oprocentowanie Kont Inteligo i kredytów w ramach
+    Kont Inteligo" oraz w umowie zawartej z klientem.
+  must_abstain: false
+  tags:
+  - oprocentowanie
+  - inteligo
+  - rachunki
+  - kredyty
+- id: multi_hop-pko-oprocentowanie-02-zasady-i-terminy-kapitalizacji-odsetek-na-rachunkach-i-kredytach-w-pln-002
+  query: W jaki sposób bank odnosi się do stóp procentowych NBP przy ustalaniu oprocentowania kont oszczędnościowych
+    oraz PKO Kredytu Odnawialnego?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: pko-oprocentowanie-02-zasady-i-terminy-kapitalizacji-odsetek-na-rachunkach-i-kredytach-w-pln
+    page: 1
+    quote: oprocentowanie wyliczamy jako połowę wysokości stopy referencyjnej NBP minus 2 punkty procentowe
+  - doc: pko-oprocentowanie-02-zasady-i-terminy-kapitalizacji-odsetek-na-rachunkach-i-kredytach-w-pln
+    page: 4
+    quote: Oprocentowanie PKO Kredytu Odnawialnego zmienimy, gdy zmieni się oprocentowanie kredytu lombardowego
+      NBP.
+  expected_facts:
+  - Oprocentowanie kont oszczędnościowych jest powiązane ze stopą referencyjną NBP (połowa stopy referencyjnej
+    NBP minus 2 punkty procentowe).
+  - Oprocentowanie PKO Kredytu Odnawialnego zależy od zmiany oprocentowania kredytu lombardowego NBP (sprawdzanego
+    31 marca i 30 września).
+  reference_answer: Oprocentowanie kont oszczędnościowych kalkulowane jest na podstawie stopy referencyjnej
+    NBP (jako jej połowa minus 2 punkty procentowe), natomiast oprocentowanie PKO Kredytu Odnawialnego
+    jest zmieniane w przypadku zmiany stopy kredytu lombardowego NBP.
+  must_abstain: false
+  tags:
+  - nbp
+  - stopa referencyjna
+  - kredyt lombardowy
+  - rachunki
+  - kredyty
+- id: colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-005
+  query: Ile w ogóle takich zaufanych sprzętów mogę sobie podpiąć do konta?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy
+    page: 6
+    quote: Możesz dodać maksymalnie 10 urządzeń zaufanych.
+  expected_facts:
+  - Maksymalna liczba urządzeń zaufanych wynosi dziesięć.
+  reference_answer: Do swojego konta możesz dodać maksymalnie dziesięć urządzeń zaufanych.
+  must_abstain: false
+  tags:
+  - urządzenia_zaufane
+  - limit
+  - bezpieczeństwo
+- id: colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-006
+  query: Co się stanie, jak zrezygnuję z tej zgody na zapamiętane komputery i telefony?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy
+    page: 6
+    quote: Po wycofaniu zgody wylogujemy Cię z serwisu iPKO i wyczyścimy listę urządzeń zaufanych.
+  expected_facts:
+  - Nastąpi wylogowanie z serwisu iPKO.
+  - Lista urządzeń zaufanych zostanie wyczyszczona.
+  reference_answer: Po wycofaniu zgody nastąpi automatyczne wylogowanie z serwisu, a cała lista zaufanych
+    urządzeń zostanie skasowana.
+  must_abstain: false
+  tags:
+  - zgody
+  - urządzenia_zaufane
+  - bezpieczeństwo
+- id: table_lookup-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy-003
+  query: Czy według tabeli odblokowanie dostępu do serwisu telefonicznego jest możliwe w automatycznym
+    serwisie telefonicznym?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-serwis-internetowy
+    page: 11
+    quote: '| Odblokowanie dostępu do serwisu telefonicznego | +                         | +                                  |
+      -                                  |'
+  expected_facts:
+  - Nie, automatyczny serwis telefoniczny ma przypisany znak minus przy tej opcji.
+  reference_answer: Nie, w automatycznym serwisie telefonicznym ta operacja nie jest możliwa (w tabeli
+    oznaczona jako „-”).
+  must_abstain: false
+  tags:
+  - tabela
+  - dostepnosc
+  - serwis_telefoniczny
+- id: multi_hop-pko-produkty-karty-karta-kredytowa-mastercard-pla-pko-mastercard-platinum-dokument-dot-oplat-002
+  query: 'Które usługi spośród: zlecenia stałe, polecenia przelewu SEPA oraz obsługa karty debetowej są
+    niedostępne w ramach rachunku karty PKO Mastercard Platinum?'
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: pko-produkty-karty-karta-kredytowa-mastercard-pla-pko-mastercard-platinum-dokument-dot-oplat
+    page: 1
+    quote: Polecenie przelewu SEPA Zlecenie stałe | bezgotówkowa), w tym za pośrednictwem usługi bankowości
+      elektronicznej - za każdą transakcję od jej wartości usługa nie jest dostępna usługa nie jest dostępna
+  - doc: pko-produkty-karty-karta-kredytowa-mastercard-pla-pko-mastercard-platinum-dokument-dot-oplat
+    page: 2
+    quote: Obsługa karty debetowej Obsługa karty kredytowej | zgłoszeniu utraty karty (opłata pobierana
+      z góry) - każdorazowo usługa nie jest dostępna
+  expected_facts:
+  - Polecenie przelewu SEPA oraz zlecenie stałe mają status 'usługa nie jest dostępna'.
+  - Obsługa karty debetowej również ma status 'usługa nie jest dostępna'.
+  reference_answer: Wszystkie wymienione usługi – polecenie przelewu SEPA, zlecenie stałe oraz obsługa
+    karty debetowej – są oznaczone jako niedostępne w ramach tego rachunku.
+  must_abstain: false
+  tags:
+  - pko
+  - dostepnosc_uslug
+  - karty_kredytowe
+- id: table_lookup-pko-produkty-oszczedzanie-inwestycje-oszczednosciowe-ksiazeczki-mie-informator-okm-z-prawem-do-premii-gwarancyjnej-001
+  query: Przez jaki minimalny okres nowy właściciel gruntu musi ponosić opłatę z tytułu przekształcenia
+    prawa użytkowania wieczystego gruntów, aby czynność ta kwalifikowała się do wypłaty premii gwarancyjnej?
+  groups:
+  - banki-toip
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: pko-produkty-oszczedzanie-inwestycje-oszczednosciowe-ksiazeczki-mie-informator-okm-z-prawem-do-premii-gwarancyjnej
+    page: 13
+    quote: Ponoszenie przez okres co najmniej 5 lat, przez nowego właściciela gruntu opłaty na rzecz dotychczasowego
+      właściciela gruntu
+  expected_facts:
+  - Opłata musi być ponoszona przez okres co najmniej 5 lat.
+  reference_answer: Nowy właściciel gruntu musi ponosić opłatę z tytułu przekształcenia prawa użytkowania
+    wieczystego przez okres co najmniej 5 lat.
+  must_abstain: false
+  tags:
+  - tabela
+  - warunek
+  - okres
