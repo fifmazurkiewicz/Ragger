@@ -17,6 +17,7 @@ import { DIAGNOSTIC_PREF_KEY } from "./features/search/searchLabels";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -384,6 +385,115 @@ it("stores search thumbs feedback in localStorage (UI-05)", async () => {
   fireEvent.click(screen.getByRole("button", { name: /Nieprzydatne \(👎\)/i }));
   expect(readSearchFeedback("tr_fb")).toBe("down");
   expect(screen.getByText(/Zapisano 👎/)).toBeTruthy();
+});
+
+it("shows Langfuse trace link on Search when configured (UI-05)", async () => {
+  vi.stubEnv("VITE_LANGFUSE_PUBLIC_KEY", "pk-lf-ui05");
+  vi.stubEnv("VITE_LANGFUSE_BASE_URL", "https://cloud.langfuse.com");
+  const sseBody = [
+    "event: result",
+    'data: {"trace_id":"tr_lf_search","query_class":"retrieve","abstain":false,"degraded":[],"results":[],"timings_ms":{}}',
+    "",
+    "",
+  ].join("\n");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      if (url === "/v1/search") {
+        return Promise.resolve(
+          new Response(sseBody, {
+            headers: {
+              "Content-Type": "text/event-stream",
+              "X-Trace-Id": "tr_lf_search",
+            },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  await goToSearch();
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
+  );
+  const link = await screen.findByRole("link", { name: "Otwórz w Langfuse" });
+  expect(link.getAttribute("href")).toBe(
+    "https://cloud.langfuse.com/trace/tr_lf_search",
+  );
+});
+
+it("shows Langfuse trace link on Answer when configured (UI-05)", async () => {
+  vi.stubEnv("VITE_LANGFUSE_PUBLIC_KEY", "pk-lf-ui05");
+  vi.stubEnv("VITE_LANGFUSE_BASE_URL", "https://cloud.langfuse.com");
+  const fragments = {
+    trace_id: "tr_lf_ans",
+    query_class: "retrieve",
+    abstain: true,
+    degraded: [],
+    results: [],
+    timings_ms: {},
+  };
+  const sseBody = [
+    "event: fragments",
+    `data: ${JSON.stringify(fragments)}`,
+    "",
+    "event: answer",
+    'data: {"text":"Nie wiem.","abstain":true,"stub":true}',
+    "",
+    "event: done",
+    'data: {"trace_id":"tr_lf_ans"}',
+    "",
+    "",
+  ].join("\n");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      const optional = routeOptionalApi(url, init);
+      if (optional) return Promise.resolve(optional);
+      if (url === "/v1/answer" && init?.method === "POST") {
+        return Promise.resolve(
+          new Response(sseBody, {
+            headers: {
+              "Content-Type": "text/event-stream",
+              "X-Trace-Id": "tr_lf_ans",
+            },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  await goToAnswer();
+  fireEvent.click(
+    within(screen.getByRole("main")).getByRole("button", {
+      name: /Odpowiedz/i,
+    }),
+  );
+  expect(await screen.findByText("Nie wiem.")).toBeTruthy();
+  await waitFor(() => {
+    const links = screen.getAllByRole("link", { name: "Otwórz w Langfuse" });
+    expect(
+      links.some(
+        (node) =>
+          node.getAttribute("href") ===
+          "https://cloud.langfuse.com/trace/tr_lf_ans",
+      ),
+    ).toBe(true);
+  });
 });
 
 it("saves golden playground draft after search (UI-05)", async () => {
