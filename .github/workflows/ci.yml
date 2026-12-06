@@ -97,10 +97,6 @@ jobs:
           version: "0.12.17"
           python-version: "3.12"
       - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy
-      - run: uv run pytest -q
       - name: Review evidence after corpus changes
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -116,6 +112,10 @@ jobs:
         with:
           name: golden-evidence-review
           path: ${{ runner.temp }}/evidence-review.json
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest -q
       # PDFs are not in the repo (D-108): schema, ids and manifest rules only.
       - name: Validate golden set
         run: |

@@ -105,13 +105,18 @@ async def answer(
     trace_id = uuid4().hex
     await start_trace(request, trace_id=trace_id, query=body.query, name="v1/answer")
     with bind_trace(request):
-        response = await _answer(body, request, principal, trace_id)
+        response = await _answer(body, request, principal, trace_id, debug=debug)
     response.background = BackgroundTask(flush_trace, request)
     return response
 
 
 async def _answer(
-    body: AnswerRequest, request: Request, principal: Principal, trace_id: str
+    body: AnswerRequest,
+    request: Request,
+    principal: Principal,
+    trace_id: str,
+    *,
+    debug: bool = False,
 ) -> Response:
     started = perf_counter()
     voice = body.style == "voice"

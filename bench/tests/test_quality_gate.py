@@ -1,6 +1,8 @@
+import json
+
 from ragger_bench.evidence_review import review
 from ragger_bench.models import GoldenCase, Manifest
-from ragger_bench.quality_gate import ranked_pages
+from ragger_bench.quality_gate import main, ranked_pages
 from ragger_bench.store import save_pages
 
 from .conftest import Corpus, lookup_case
@@ -24,3 +26,29 @@ def test_review_deleted_and_revised_pages(corpus: Corpus) -> None:
     assert review(old, Manifest(documents=[]), [case], None) == [
         {"case": case.id, "document": doc.id, "page": 1, "reason": "document_missing"}
     ]
+
+
+def test_gate_partial_recall_and_threshold_equality(corpus: Corpus) -> None:
+    cases = []
+    ids = []
+    for i in range(20):
+        case_id = f"synthetic-{i}"
+        ids.append(case_id)
+        cases.append(
+            lookup_case(
+                id=case_id,
+                query="opłata roczna",
+                expected_evidence=[
+                    {"doc": "ing-toip", "page": 1, "quote": "opłata roczna"},
+                    {"doc": "ing-toip", "page": 2, "quote": "opłata miesięczna"},
+                ],
+            )
+        )
+    corpus.write_golden(cases, "golden-v1.yaml")
+    folder = corpus.paths.root / "fixtures"
+    folder.mkdir()
+    (folder / "gate.json").write_text(
+        json.dumps({"ids": ids, "pages": [["ing-toip", 1, "opłata roczna"]]})
+    )
+    assert main(["--min-hit", "1", "--min-recall", "0.5"], corpus.paths) == 0
+    assert main(["--min-hit", "1", "--min-recall", "0.51"], corpus.paths) == 1

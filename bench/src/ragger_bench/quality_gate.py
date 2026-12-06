@@ -27,14 +27,14 @@ def ranked_pages(query: str, pages: list[tuple[str, int, str]]) -> list[SearchFr
         return [SearchFragment(doc_id=d, page=p, text=t) for d, p, t in rows]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None, paths: Paths | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--min-hit", type=float, required=True)
     parser.add_argument("--min-recall", type=float, required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if not all(0 <= v <= 1 for v in (args.min_hit, args.min_recall)):
         parser.error("thresholds must be between zero and one")
-    paths = Paths()
+    paths = paths or Paths()
     fixture = json.loads((paths.root / "fixtures/gate.json").read_text())
     ids = fixture["ids"]
     if len(ids) != 20 or len(set(ids)) != 20:
