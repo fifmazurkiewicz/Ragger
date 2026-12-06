@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Przegląd golden setu</title>
 <style>
+  .legend { margin:0; padding:6px 16px; font-size:.85rem; }
+  kbd { border:1px solid currentColor; border-radius:3px; padding:0 .35em; font-family:monospace; }
   :root { --bg:#fafaf9; --fg:#1c1917; --muted:#57534e; --line:#d6d3d1; --card:#fff;
     --accent:#1d4ed8; --ok:#15803d; --bad:#b91c1c; --mark:#fde68a; }
   @media (prefers-color-scheme: dark) { :root { --bg:#1c1917; --fg:#f5f5f4; --muted:#a8a29e;
@@ -59,6 +61,7 @@
     <option value="rejected">odrzucone</option>
   </select>
 </header>
+<p class="legend" id="legend"><kbd>A</kbd> zatwierdź · <kbd>C</kbd> odrzuć · <kbd>P</kbd> pomiń · <kbd>←</kbd> poprzedni · <kbd>→</kbd> następny</p>
 <main>
   <nav aria-label="Kandydaci"><ul id="list"></ul></nav>
   <section id="detail" aria-live="polite"><p>Wybierz kandydata.</p></section>
@@ -150,14 +153,14 @@ function select(id) {
     el("label", { htmlFor: "note", textContent: "Notatka" }),
     el("input", { id: "note", type: "text", value: current.review.note || "" }),
     el("div", { className: "actions" },
-      action("accept", "Akceptuj (A)", true), action("save", "Zapisz poprawkę (S)"),
-      action("reject", "Odrzuć (R)"), action("reset", "Przywróć do oczekujących")),
+      action("accept", "Zatwierdź (A)", true), action("save", "Zapisz poprawkę"),
+      action("reject", "Odrzuć (C)"), action("skip", "Pomiń (P)"), action("reset", "Przywróć do oczekujących")),
     el("div", { id: "msg", role: "status" }));
 }
 
 function action(name, label, primary) {
   const b = el("button", { type: "button", textContent: label, className: primary ? "primary" : "" });
-  b.addEventListener("click", () => send(name));
+  b.addEventListener("click", () => (name === "skip" ? move(1) : send(name)));
   return b;
 }
 
@@ -180,14 +183,19 @@ async function send(name) {
   finally { document.querySelectorAll(".actions button").forEach((b) => (b.disabled = false)); }
 }
 
+function move(delta) {
+  const items = visible(), i = items.findIndex((c) => c.case.id === current?.case.id);
+  const n = items[i + delta]; if (n) select(n.case.id);
+}
 document.addEventListener("keydown", (e) => {
-  if (["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName) || e.metaKey || e.ctrlKey) return;
-  const keys = { a: "accept", s: "save", r: "reject" };
-  if (keys[e.key]) { e.preventDefault(); send(keys[e.key]); }
-  if (e.key === "j" || e.key === "k") {
-    const items = visible(), i = items.findIndex((c) => c.case.id === current?.case.id);
-    const n = items[i + (e.key === "j" ? 1 : -1)]; if (n) select(n.case.id);
-  }
+  if (["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === "a") send("accept");
+  else if (k === "c") send("reject");
+  else if (k === "p" || k === "ArrowRight") move(1);
+  else if (k === "ArrowLeft") move(-1);
+  else return;
+  e.preventDefault();
 });
 $("filter").addEventListener("change", () => renderList(current?.case.id));
 load();
