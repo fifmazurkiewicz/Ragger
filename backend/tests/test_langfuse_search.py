@@ -105,6 +105,21 @@ def test_search_emits_langfuse_input_when_configured(accept: str, caplog) -> Non
                 body = json.loads(captured[0].content)
                 assert body["batch"][0]["body"]["input"] == "co to jest RAG?"
                 assert body["batch"][0]["body"]["id"] == trace_id
+                names = {
+                    event["body"]["name"]
+                    for event in body["batch"]
+                    if event["type"] == "span-create"
+                }
+                assert "search_outcome" in names
+                outcome = next(
+                    event["body"]
+                    for event in body["batch"]
+                    if event["type"] == "span-create"
+                    and event["body"]["name"] == "search_outcome"
+                )
+                assert outcome["metadata"]["budget_ms"] == 2000
+                assert "budget_exceeded" in outcome["metadata"]
+                assert "p_yes_values" not in outcome["metadata"]  # empty retrieval
 
     import asyncio
 
