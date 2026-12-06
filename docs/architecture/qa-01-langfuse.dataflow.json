@@ -1,0 +1,179 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "QA-01 — od pytania do śladu Langfuse",
+    "output": "docs/architecture/qa-01-langfuse.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/Ragger.git",
+      "provider": "github",
+      "revision": "1c27f9ca7f5690cc1730fa6f5e08652fb6a676d5",
+      "link_mode": "local-only"
+    },
+    "viewBox": [
+      1080,
+      640
+    ]
+  },
+  "stages": [
+    {
+      "label": "Wejście"
+    },
+    {
+      "label": "Pomiar etapów"
+    },
+    {
+      "label": "Korelacja"
+    },
+    {
+      "label": "Eksport"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "request",
+      "type": "external",
+      "label": "Search / Answer",
+      "sublabel": "pytanie i X-Trace-Id",
+      "stage": 0,
+      "row": 1,
+      "width": 130,
+      "sources": [
+        {
+          "path": "backend/src/ragger/langfuse_trace.py",
+          "line": 95,
+          "label": "Search / Answer"
+        }
+      ]
+    },
+    {
+      "id": "ranking",
+      "type": "backend",
+      "label": "Ranking i router",
+      "sublabel": "czas, ID i wyniki",
+      "stage": 1,
+      "row": 0,
+      "width": 130,
+      "sources": [
+        {
+          "path": "backend/src/ragger/search_api.py",
+          "line": 190,
+          "label": "Ranking i router"
+        }
+      ]
+    },
+    {
+      "id": "llm",
+      "type": "cloud",
+      "label": "Generacje",
+      "sublabel": "model, usage i koszt",
+      "stage": 1,
+      "row": 2,
+      "width": 130,
+      "sources": [
+        {
+          "path": "backend/src/ragger/answer_llm.py",
+          "line": 405,
+          "label": "Generacje"
+        }
+      ]
+    },
+    {
+      "id": "batch",
+      "type": "database",
+      "label": "Bufor żądania",
+      "sublabel": "jeden trace i obserwacje",
+      "stage": 2,
+      "row": 1,
+      "width": 130,
+      "sources": [
+        {
+          "path": "backend/src/ragger/langfuse_trace.py",
+          "line": 143,
+          "label": "Bufor żądania"
+        }
+      ]
+    },
+    {
+      "id": "cloud",
+      "type": "cloud",
+      "label": "Langfuse Cloud",
+      "sublabel": "HTTP ingestion",
+      "stage": 3,
+      "row": 1,
+      "width": 130,
+      "sources": [
+        {
+          "path": "backend/src/ragger/langfuse_trace.py",
+          "line": 61,
+          "label": "Langfuse Cloud"
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "request-ranking",
+      "from": "request",
+      "to": "ranking",
+      "label": "retrieval / RT",
+      "variant": "default"
+    },
+    {
+      "id": "request-llm",
+      "from": "request",
+      "to": "llm",
+      "label": "Answer",
+      "variant": "default"
+    },
+    {
+      "id": "ranking-batch",
+      "from": "ranking",
+      "to": "batch",
+      "label": "spany",
+      "variant": "default"
+    },
+    {
+      "id": "llm-batch",
+      "from": "llm",
+      "to": "batch",
+      "label": "generations",
+      "variant": "default"
+    },
+    {
+      "id": "batch-cloud",
+      "from": "batch",
+      "to": "cloud",
+      "label": "po odpowiedzi",
+      "variant": "default",
+      "labelDy": -28
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Korelacja",
+      "items": [
+        "Podpytania i etapy dzielą X-Trace-Id z odpowiedzią.",
+        "Każda obserwacja ma czas początku i końca."
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Dane dostawcy",
+      "items": [
+        "Koszt i tokeny pochodzą z odpowiedzi OpenRoutera.",
+        "Prompt opisuje faktycznie wybraną wersję i źródło."
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Best-effort",
+      "items": [
+        "Po zakończeniu odpowiedzi API wysyła jedną paczkę.",
+        "Brak konfiguracji wyłącza eksport."
+      ]
+    }
+  ]
+}
