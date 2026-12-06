@@ -831,6 +831,26 @@ components:
       - score
       title: TraceCandidate
       type: object
+    QueryRewriteTrace:
+      additionalProperties: false
+      description: AG-01 — miękki budżet; over_budget tylko oznacza, nie przerywa.
+      properties:
+        original_query:
+          type: string
+        rewritten_query:
+          type:
+          - string
+          - 'null'
+        elapsed_ms:
+          type: number
+        over_budget:
+          type: boolean
+          default: false
+      required:
+      - original_query
+      - elapsed_ms
+      title: QueryRewriteTrace
+      type: object
     SearchTrace:
       additionalProperties: false
       properties:
@@ -864,6 +884,11 @@ components:
         rerank_skipped:
           type: boolean
           default: false
+        query_rewrite:
+          description: AG-01 (debug=true) — zapytanie oryginalne vs przepisane przed BM25/kNN/Drex
+          oneOf:
+          - $ref: '#/components/schemas/QueryRewriteTrace'
+          - type: 'null'
       required:
       - bm25
       - knn

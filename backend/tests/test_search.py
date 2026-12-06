@@ -130,4 +130,5 @@ def test_debug_trace_has_all_candidates_positions_without_content():
         "drex_skipped": None,
         "rerank": None,
         "rerank_skipped": False,
+        "query_rewrite": None,
     }

@@ -47,7 +47,13 @@ def test_list_and_put_prompt(prompts_env) -> None:
     assert listed.status_code == 200
     items = listed.json()["items"]
     names = {i["name"] for i in items}
-    assert names == {"answer", "query_rewrite", "decompose", "drex_noul"}
+    assert names == {
+        "answer",
+        "query_rewrite",
+        "query_normalize",
+        "decompose",
+        "drex_noul",
+    }
     assert all(i["overridden"] is False for i in items)
     put = client.put(
         "/v1/admin/prompts/answer",

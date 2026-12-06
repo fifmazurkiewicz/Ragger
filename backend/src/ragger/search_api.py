@@ -21,12 +21,14 @@ from ragger.auth.acl import (
     log_forbidden_group,
 )
 from ragger.auth.deps import bearer, require_api_key_if_configured, session_principal
+from ragger.config import Settings
 from ragger.contracts.chunks import Chunk, chunk_from_index_payload
 from ragger.contracts.index import IndexingError
 from ragger.contracts.search import (
     DrexStage,
     Error,
     Fragment,
+    QueryRewriteTrace,
     SearchRequest,
     SearchResponse,
     Source,
@@ -219,12 +221,25 @@ async def search_events(
     trace_id: str,
     debug: bool,
     rewriter: OpenRouterQueryRewriter | None = None,
+    *,
+    normalize: bool = False,
+    rewrite_budget_s: float = 4.0,
 ) -> AsyncIterator[tuple[str, BaseModel]]:
     start = perf_counter()
     effective_query = body.query
     rewritten_query: str | None = None
-    if body.history and rewriter is not None:
-        standalone = await rewriter.standalone(body.query, body.history)
+    rewrite_ms: float | None = None
+    if rewriter is not None and (body.history or normalize):
+        rewrite_started = perf_counter()
+        if body.history:
+            standalone = await rewriter.standalone(body.query, body.history)
+        else:
+            # AG-01: speech to text, spoken numbers, tariff vocabulary.
+            standalone = await rewriter.normalize(body.query)
+        rewrite_ms = (perf_counter() - rewrite_started) * 1000
+        if rewrite_ms > rewrite_budget_s * 1000:
+            # Soft budget: flag only, the already finished rewrite is still used.
+            logging.getLogger(__name__).warning("query_rewrite_over_budget")
         if standalone:
             effective_query = standalone
             rewritten_query = standalone
@@ -344,6 +359,13 @@ async def search_events(
                 if not rerank.skipped
                 else None
             )
+            if rewrite_ms is not None:
+                trace_payload.query_rewrite = QueryRewriteTrace(
+                    original_query=body.query,
+                    rewritten_query=rewritten_query,
+                    elapsed_ms=rewrite_ms,
+                    over_budget=rewrite_ms > rewrite_budget_s * 1000,
+                )
             if drex is not None and drex_result.skipped:
                 trace_payload.drex_skipped = True
             elif not drex_result.skipped and drex_result.scores:
@@ -362,6 +384,7 @@ async def search_events(
                     "rrf": fusion_ms,
                     "drex": drex_ms,
                     "rerank": rerank.elapsed_ms,
+                    **({"rewrite": rewrite_ms} if rewrite_ms is not None else {}),
                     "total": (perf_counter() - start) * 1000,
                 },
                 trace=trace_payload,
@@ -453,9 +476,24 @@ async def search(
         return scope
     pipeline = getattr(request.app.state, "search", None)
     rewriter = getattr(request.app.state, "query_rewriter", None)
+    state = getattr(request.app.state, "ragger", None)
+    settings = state.settings if state is not None else Settings()
     events = traced_stream(
         request,
-        search_events(pipeline, body, principal, scope, trace_id, debug, rewriter),
+        search_events(
+            pipeline,
+            body,
+            principal,
+            scope,
+            trace_id,
+            debug,
+            rewriter,
+            # A follow-up already rewritten by /v1/answer is not rewritten twice.
+            normalize=settings.query_normalize_enabled
+            and not getattr(request.state, "query_prerewritten", False)
+            and hasattr(rewriter, "normalize"),
+            rewrite_budget_s=settings.query_rewrite_soft_budget_s,
+        ),
     )
     if media == "text/event-stream":
 

@@ -15,6 +15,8 @@ _LOG = logging.getLogger(__name__)
 MODEL = "google/gemini-3.8-flash"
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 PROMPT_NAME = "query_rewrite"
+NORMALIZE_PROMPT_NAME = "query_normalize"
+NORMALIZE_TIMEOUT_S = 5.0
 
 
 class _RewriteJson(BaseModel):
@@ -37,9 +39,25 @@ class OpenRouterQueryRewriter:
     async def standalone(self, query: str, history: list[HistoryTurn]) -> str | None:
         if not history:
             return None
+        return await self._complete(PROMPT_NAME, query, history, timeout=15.0)
+
+    async def normalize(self, query: str) -> str | None:
+        """AG-01: single-turn rewrite (speech to text, spoken numbers, vocabulary)."""
+        return await self._complete(
+            NORMALIZE_PROMPT_NAME, query, [], timeout=NORMALIZE_TIMEOUT_S
+        )
+
+    async def _complete(
+        self,
+        prompt_name: str,
+        query: str,
+        history: list[HistoryTurn],
+        *,
+        timeout: float,
+    ) -> str | None:
         if not self._api_key.strip():
             return None
-        system_prompt = await self._prompt_loader.get(PROMPT_NAME)
+        system_prompt = await self._prompt_loader.get(prompt_name)
         messages: list[dict[str, str]] = [{"role": "system", "content": system_prompt}]
         for turn in history:
             messages.append({"role": turn.role, "content": turn.content})
@@ -61,7 +79,7 @@ class OpenRouterQueryRewriter:
                     "messages": messages,
                     "response_format": {"type": "json_object"},
                 },
-                timeout=15.0,
+                timeout=timeout,
             )
             response.raise_for_status()
             payload = response.json()

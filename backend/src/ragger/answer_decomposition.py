@@ -53,6 +53,7 @@ async def decomposed_response(
     started = perf_counter()
     retrievals: list[SearchResponse] = []
     # Complete retrieval before starting SSE: existing HTTP failure semantics survive.
+    request.state.query_prerewritten = True  # parts are model-made: no AG-01 call
     for query in parts:
         label = await _classify(request, query, has_history=False)
         if label in GATE_MESSAGES:

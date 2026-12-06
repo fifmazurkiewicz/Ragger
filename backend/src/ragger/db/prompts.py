@@ -12,6 +12,7 @@ from ragger.db.store import _iso, utc_now
 EDITABLE_PROMPTS: tuple[str, ...] = (
     "answer",
     "query_rewrite",
+    "query_normalize",
     "decompose",
     "drex_noul",
 )

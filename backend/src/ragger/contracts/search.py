@@ -34,6 +34,16 @@ class TraceCandidate(BaseModel):
     knn: StagePos | None = None
 
 
+class QueryRewriteTrace(BaseModel):
+    """AG-01 debug view: what the caller sent vs what BM25/kNN/Drex received."""
+
+    model_config = ConfigDict(extra="forbid")
+    original_query: str
+    rewritten_query: str | None = None
+    elapsed_ms: FiniteFloat
+    over_budget: bool = False
+
+
 class SearchTrace(BaseModel):
     model_config = ConfigDict(extra="forbid")
     bm25: list[TraceCandidate]
@@ -43,6 +53,7 @@ class SearchTrace(BaseModel):
     drex_skipped: bool | None = None
     rerank: list[TraceCandidate] | None = None
     rerank_skipped: bool = False
+    query_rewrite: QueryRewriteTrace | None = None
 
 
 class SearchScope(BaseModel):
