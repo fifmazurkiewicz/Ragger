@@ -80,6 +80,19 @@ export type DrexRejectedItem = {
   p_yes: number;
 };
 
+/** D-122: treść chunka z GET /v1/chunks/{id} (poza trace, z ACL). */
+export type ChunkContent = {
+  chunk_id: string;
+  doc_id: string;
+  title: string;
+  page: number;
+  page_end?: number | null;
+  section?: string | null;
+  kind: "text" | "table";
+  text: string;
+  path: string;
+};
+
 /** IDX-07: ślad kandydatów w JSON przy ?debug=true (bez tekstu chunków). */
 export type TraceCandidate = {
   chunk_id: string;

@@ -116,7 +116,7 @@ describe("ChatAnswerFeature operator panel", () => {
         traceId="trace-1"
       />,
     );
-    const line = screen.getByText(/Drex 8ms/);
+    const line = screen.getAllByText(/Drex 8ms/)[0]!;
     expect(line.textContent).toMatch(/TTFT 120ms/);
     expect(line.textContent).toMatch(/BM25\+kNN 40ms/);
   });

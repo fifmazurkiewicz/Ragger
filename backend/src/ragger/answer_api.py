@@ -5,10 +5,10 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from time import perf_counter
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import model_validator
 from starlette.background import BackgroundTask
@@ -97,7 +97,10 @@ class AnswerRequest(SearchRequest):
     },
 )
 async def answer(
-    body: AnswerRequest, request: Request, principal: PrincipalDep
+    body: AnswerRequest,
+    request: Request,
+    principal: PrincipalDep,
+    debug: Annotated[bool, Query()] = False,
 ) -> Response:
     trace_id = uuid4().hex
     await start_trace(request, trace_id=trace_id, query=body.query, name="v1/answer")
@@ -181,7 +184,7 @@ async def _answer(
     # Reuse the complete authenticated/scoped search path, including safe failures.
     request_started = perf_counter()
     retrieval = await search(
-        search_body, request, principal, accept="application/json", debug=False
+        search_body, request, principal, accept="application/json", debug=debug
     )
     if not isinstance(retrieval, JSONResponse) or retrieval.status_code != 200:
         return retrieval

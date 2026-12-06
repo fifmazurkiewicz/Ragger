@@ -17,7 +17,7 @@ from qdrant_client import AsyncQdrantClient
 from qdrant_client import models as m
 from qdrant_client.http.exceptions import UnexpectedResponse
 
-from ragger.contracts.chunks import Chunk
+from ragger.contracts.chunks import Chunk, chunk_from_index_payload
 from ragger.contracts.index import IndexingError
 
 CONTRACT = json.loads(files("ragger.contracts").joinpath("qdrant.json").read_text())
@@ -337,6 +337,29 @@ class QdrantIndex:
                 raise IndexingError("index_unavailable") from None
         if result.status != m.UpdateStatus.COMPLETED:
             raise IndexingError("index_unavailable")
+
+    async def get_chunk(self, chunk_id: UUID) -> Chunk | None:
+        """Fetch one point by id; caller applies ACL (deny ≡ missing)."""
+        if not self.ready:
+            raise IndexingError("index_unavailable")
+        try:
+            points = await self._client.retrieve(
+                self.collection_name,
+                [str(chunk_id)],
+                with_payload=True,
+                with_vectors=False,
+            )
+        except Exception:
+            raise IndexingError("index_unavailable") from None
+        if not points:
+            return None
+        payload = points[0].payload
+        if payload is None or payload.get("searchable") is False:
+            return None
+        try:
+            return chunk_from_index_payload(payload)
+        except Exception:
+            return None
 
     async def query(
         self,

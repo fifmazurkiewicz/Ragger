@@ -4,19 +4,24 @@ import type {
   ConversationDetail,
   ConversationSummary,
   ConversationTurn,
+  DrexRejectedItem,
   Fragment,
+  SearchTrace,
 } from "../../api/types";
 import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
+import { SearchStageTrace } from "../../components/search/SearchStageTrace";
 import { ResultsList } from "../search/ResultsList";
+import { SearchEvaluationPanel } from "../search/SearchEvaluationPanel";
 import { AnswerCitedText } from "../answer/AnswerCitedText";
 import { AnswerReadAloudPanel } from "../answer/AnswerReadAloudPanel";
 import { ANSWER_PHASE_STATUS, type AnswerPhase } from "../answer/answerLabels";
 import { answerSourceAnchorId } from "../answer/answerCitations";
 import { AnswerTurnTimings } from "../answer/AnswerTurnTimings";
-import { GoldenPlaygroundDraftPanel } from "../golden/GoldenPlaygroundDraftPanel";
 import { buildChatTurnDebugJson } from "./chatTurnDebug";
 import type { AuthSession } from "../auth/useAuthSession";
 import { RetrievalAclContext } from "../auth/RetrievalAclContext";
+import { PersistentDetails } from "../../components/ui/PersistentDetails";
+import { DETAILS_STORAGE_KEYS } from "../../components/ui/detailsStorage";
 import {
   AnswerAbstainBadge,
   AnswerAbstainCallout,
@@ -196,6 +201,10 @@ export function ChatAnswerFeature({
   answerTimingsMs,
   answerDegraded,
   pendingQuestion,
+  diagnosticMode = false,
+  onDiagnosticModeChange,
+  answerSearchTrace = null,
+  answerDrexRejected = [],
   auth,
 }: {
   auth: Pick<AuthSession, "status" | "user">;
@@ -225,6 +234,10 @@ export function ChatAnswerFeature({
   answerTimingsMs: Record<string, number>;
   answerDegraded: string[];
   pendingQuestion: string | null;
+  diagnosticMode?: boolean;
+  onDiagnosticModeChange?: (enabled: boolean) => void;
+  answerSearchTrace?: SearchTrace | null;
+  answerDrexRejected?: DrexRejectedItem[];
 }) {
   const inputId = useId();
   const [activeCitation, setActiveCitation] = useState<number | null>(null);
@@ -407,6 +420,19 @@ export function ChatAnswerFeature({
             />
             Stream tokenów (SSE)
           </label>
+          {onDiagnosticModeChange ? (
+            <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={diagnosticMode}
+                disabled={answerBusy}
+                onChange={(event) =>
+                  onDiagnosticModeChange(event.target.checked)
+                }
+              />
+              Tryb diagnostyczny (ślad kandydatów IDX-07)
+            </label>
+          ) : null}
           <form
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
             onSubmit={(event) => {
@@ -439,64 +465,31 @@ export function ChatAnswerFeature({
             </button>
           </form>
           {showCitationCard ? (
-            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Ostatnia odpowiedź (cytaty)
-              </h3>
-              <AnswerCitedText
-                text={streamingText ?? ""}
-                sources={answer?.sources ?? []}
-                fragments={fragments}
-                activeCitation={activeCitation}
-                onCitationClick={onCitationClick}
-                className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
-              />
-              <AnswerReadAloudPanel
-                text={streamingText ?? ""}
-                sources={answer?.sources ?? []}
-                fragments={fragments}
-                onLocatorClick={onCitationClick}
-              />
-            </article>
-          ) : null}
-          {showOperatorPanel ? (
-            <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <h3 className="text-sm font-semibold text-slate-900">
-                Operator · ostatnia tura
-              </h3>
-              <AnswerTurnTimings
-                timings={resolvedTimings}
-                degraded={resolvedDegraded}
-              />
-              {traceId ? (
-                <TraceIdLine
-                  traceId={traceId}
-                  wrapCode
-                  className="mt-2 text-xs text-slate-500"
+            <PersistentDetails
+              storageKey={DETAILS_STORAGE_KEYS.answerBody}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-1 shadow-sm"
+              defaultOpen
+              summary={
+                <span className="font-semibold text-slate-900">Odpowiedź</span>
+              }
+            >
+              <div className="pb-3">
+                <AnswerCitedText
+                  text={streamingText ?? ""}
+                  sources={answer?.sources ?? []}
+                  fragments={fragments}
+                  activeCitation={activeCitation}
+                  onCitationClick={onCitationClick}
+                  className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-900"
                 />
-              ) : null}
-              <details className="mt-3 text-xs text-slate-600">
-                <summary className="cursor-pointer select-none font-medium text-slate-700">
-                  Debug tury
-                </summary>
-                <pre className="mt-2 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] leading-snug text-slate-800">
-                  {JSON.stringify(
-                    buildChatTurnDebugJson({
-                      fragments,
-                      answer,
-                      answerStreamText,
-                      answerTimingsMs,
-                      answerDegraded,
-                      traceId,
-                      answerRewrittenQuery,
-                      answerQueryClass,
-                    }),
-                    null,
-                    2,
-                  )}
-                </pre>
-              </details>
-            </article>
+                <AnswerReadAloudPanel
+                  text={streamingText ?? ""}
+                  sources={answer?.sources ?? []}
+                  fragments={fragments}
+                  onLocatorClick={onCitationClick}
+                />
+              </div>
+            </PersistentDetails>
           ) : null}
           {answerError ? (
             <div
@@ -510,22 +503,10 @@ export function ChatAnswerFeature({
               </p>
             </div>
           ) : null}
-          {!answerBusy &&
-          traceId &&
-          fragments.length > 0 &&
-          goldenDraftQuery.trim() ? (
-            <GoldenPlaygroundDraftPanel
-              traceId={traceId}
-              query={goldenDraftQuery}
-              queryClass={answerQueryClass}
-              fragments={fragments}
-              source="answer"
-              feedbackVote={null}
-              referenceAnswerHint={streamingText ?? ""}
-            />
-          ) : null}
           <ResultsList
             fragments={fragments}
+            heading="Dokumenty"
+            storageKeyPrefix="answer"
             citationAnchors={fragments.length > 0}
             highlightedCitation={activeCitation}
             emptyHint={
@@ -535,6 +516,82 @@ export function ChatAnswerFeature({
                 : "Fragmenty źródeł z bieżącej tury.")
             }
           />
+          {diagnosticMode && answerSearchTrace ? (
+            <SearchStageTrace
+              trace={answerSearchTrace}
+              drexRejected={answerDrexRejected}
+            />
+          ) : null}
+          {showOperatorPanel ? (
+            <PersistentDetails
+              storageKey={DETAILS_STORAGE_KEYS.answerOperator}
+              className="rounded-xl border border-slate-200 bg-white px-4 py-1 shadow-sm"
+              summary={
+                <span className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className="font-semibold text-slate-900">Czasy</span>
+                  <AnswerTurnTimings
+                    timings={resolvedTimings}
+                    degraded={resolvedDegraded}
+                    compact
+                  />
+                </span>
+              }
+            >
+              <div className="pb-3">
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Operator · ostatnia tura
+                </h3>
+                <AnswerTurnTimings
+                  timings={resolvedTimings}
+                  degraded={resolvedDegraded}
+                />
+                {traceId ? (
+                  <TraceIdLine
+                    traceId={traceId}
+                    wrapCode
+                    className="mt-2 text-xs text-slate-500"
+                  />
+                ) : null}
+                <details className="mt-3 text-xs text-slate-600">
+                  <summary className="min-h-11 cursor-pointer select-none font-medium text-slate-700">
+                    Debug tury
+                  </summary>
+                  <pre className="mt-2 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2 font-mono text-[11px] leading-snug text-slate-800">
+                    {JSON.stringify(
+                      buildChatTurnDebugJson({
+                        fragments,
+                        answer,
+                        answerStreamText,
+                        answerTimingsMs,
+                        answerDegraded,
+                        traceId,
+                        answerRewrittenQuery,
+                        answerQueryClass,
+                      }),
+                      null,
+                      2,
+                    )}
+                  </pre>
+                </details>
+              </div>
+            </PersistentDetails>
+          ) : null}
+          {!answerBusy &&
+          traceId &&
+          fragments.length > 0 &&
+          goldenDraftQuery.trim() ? (
+            <SearchEvaluationPanel
+              storageKey={DETAILS_STORAGE_KEYS.answerFeedback}
+              traceId={traceId}
+              query={goldenDraftQuery}
+              queryClass={answerQueryClass}
+              fragments={fragments}
+              vote={null}
+              source="answer"
+              referenceAnswerHint={streamingText ?? ""}
+              showVotes={false}
+            />
+          ) : null}
         </div>
       </div>
     </section>

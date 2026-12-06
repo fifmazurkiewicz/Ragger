@@ -5,20 +5,19 @@ export function SearchFeedback({
   vote,
   disabled,
   onVote,
+  embed = false,
 }: {
   traceId: string;
   vote: SearchFeedbackVote | null;
   disabled: boolean;
   onVote: (vote: SearchFeedbackVote) => void;
+  /** Bez zewnętrznej ramki — wewnątrz SearchEvaluationPanel (kciuki w summary). */
+  embed?: boolean;
 }) {
   const groupId = "search-feedback";
 
-  return (
-    <div
-      className="mt-4 rounded-lg border border-slate-100 bg-slate-50 p-3"
-      role="group"
-      aria-labelledby={`${groupId}-label`}
-    >
+  const body = (
+    <>
       <p id={`${groupId}-label`} className="text-sm font-medium text-slate-800">
         Ocena wyników (lokalnie)
       </p>
@@ -26,30 +25,50 @@ export function SearchFeedback({
         UI-05 · zapis w przeglądarce powiązany z{" "}
         <code className="text-[11px]">trace_id</code>.
       </p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <FeedbackButton
-          vote="up"
-          label="Przydatne"
-          emoji="👍"
-          active={vote === "up"}
-          disabled={disabled}
-          onPress={() => onVote("up")}
-        />
-        <FeedbackButton
-          vote="down"
-          label="Nieprzydatne"
-          emoji="👎"
-          active={vote === "down"}
-          disabled={disabled}
-          onPress={() => onVote("down")}
-        />
-      </div>
+      {embed ? null : (
+        <div className="mt-2 flex flex-wrap gap-2">
+          <FeedbackButton
+            vote="up"
+            label="Przydatne"
+            emoji="👍"
+            active={vote === "up"}
+            disabled={disabled}
+            onPress={() => onVote("up")}
+          />
+          <FeedbackButton
+            vote="down"
+            label="Nieprzydatne"
+            emoji="👎"
+            active={vote === "down"}
+            disabled={disabled}
+            onPress={() => onVote("down")}
+          />
+        </div>
+      )}
       {vote ? (
         <p className="mt-2 text-xs text-slate-600" role="status">
           Zapisano {vote === "up" ? "👍" : "👎"} dla trace{" "}
           <span className="font-mono">{traceId}</span>.
         </p>
       ) : null}
+    </>
+  );
+
+  if (embed) {
+    return (
+      <div role="group" aria-labelledby={`${groupId}-label`}>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="mt-4 rounded-lg border border-slate-100 bg-slate-50 p-3"
+      role="group"
+      aria-labelledby={`${groupId}-label`}
+    >
+      {body}
     </div>
   );
 }

@@ -167,6 +167,10 @@ export default function App() {
             answerTimingsMs={ws.answerTimingsMs}
             answerDegraded={ws.answerDegraded}
             pendingQuestion={ws.pendingAnswerQuestion}
+            diagnosticMode={ws.diagnosticMode}
+            onDiagnosticModeChange={ws.onDiagnosticModeChange}
+            answerSearchTrace={ws.answerSearchTrace}
+            answerDrexRejected={ws.answerDrexRejected}
           />
         </>
       );
@@ -242,8 +246,6 @@ export default function App() {
             searchDegraded={ws.searchDegraded}
             searchDrexRejected={ws.searchDrexRejected}
             searchTrace={ws.searchTrace}
-            searchFunnelExpanded={ws.searchFunnelExpanded}
-            onToggleFunnelExpanded={() => ws.setSearchFunnelExpanded((v) => !v)}
             traceId={ws.traceId}
             searchQueryClass={ws.searchQueryClass}
             searchAbstain={ws.searchAbstain}

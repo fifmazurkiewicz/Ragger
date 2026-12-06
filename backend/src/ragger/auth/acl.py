@@ -74,3 +74,25 @@ def document_visible(
             personal_group(principal.id)
         ]
     return principal.can_access(owner_id, list(group_ids))
+
+
+def chunk_visible_to_search_principal(
+    *,
+    kind: Literal["local", "user", "api_key"],
+    principal_id: str | None,
+    owner_id: str | None,
+    group_ids: Sequence[str],
+    chunk_owner_id: str,
+    chunk_group_ids: Sequence[str],
+) -> bool:
+    """ACL for GET /v1/chunks/{id}: same grants as search (D-122).
+
+    Maps the search-path principal shape onto `document_visible` without
+    logging chunk text."""
+    auth = Principal(
+        kind=kind,
+        id=principal_id or owner_id or "unknown",
+        owner_id=owner_id,
+        group_ids=frozenset(group_ids),
+    )
+    return document_visible(auth, chunk_owner_id, chunk_group_ids)

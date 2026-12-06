@@ -1,28 +1,135 @@
-import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { SearchTrace } from "../../api/types";
 import { SearchStageTrace } from "./SearchStageTrace";
 
+vi.mock("../../api/client", () => ({
+  getChunkContent: vi.fn(async (id: string) => ({
+    chunk_id: id,
+    doc_id: "d1",
+    title: "Doc",
+    page: 1,
+    page_end: null,
+    section: null,
+    kind: "text" as const,
+    text: `Treść ${id}`,
+    path: "Doc",
+  })),
+}));
+
 const trace: SearchTrace = {
-  bm25: [{ chunk_id: "a", rank: 1, score: 3 }],
-  knn: [{ chunk_id: "a", rank: 1, score: 0.9 }],
+  bm25: [
+    { chunk_id: "a0", rank: 1, score: 3 },
+    { chunk_id: "a1", rank: 2, score: 2 },
+    { chunk_id: "a2", rank: 3, score: 1 },
+  ],
+  knn: [
+    { chunk_id: "a0", rank: 1, score: 0.9 },
+    { chunk_id: "b1", rank: 2, score: 0.5 },
+  ],
   rrf: [
     {
-      chunk_id: "a",
+      chunk_id: "a0",
       rank: 1,
       score: 0.03,
       bm25: { rank: 1, score: 3 },
       knn: { rank: 1, score: 0.9 },
     },
+    { chunk_id: "low", rank: 2, score: 0.01 },
+    { chunk_id: "high", rank: 3, score: 0.05 },
   ],
-  drex: [{ chunk_id: "a", rank: 1, score: 0.03, p_yes: 0.97 }],
-  rerank: [{ chunk_id: "a", rank: 1, score: 0.91 }],
+  drex: [
+    { chunk_id: "a0", rank: 1, score: 0.03, p_yes: 0.97 },
+    { chunk_id: "z", rank: 2, score: 0.1, p_yes: 0.4 },
+  ],
+  rerank: [{ chunk_id: "a0", rank: 1, score: 0.91 }],
   rerank_skipped: false,
 };
 
-it("lists candidates per stage from debug trace", () => {
-  render(<SearchStageTrace trace={trace} />);
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+beforeEach(() => {
+  localStorage.clear();
+});
+
+it("keeps BM25‖kNN table collapsed by default", () => {
+  const { container } = render(<SearchStageTrace trace={trace} />);
   expect(screen.getByText(/IDX-07/)).toBeTruthy();
-  expect(screen.getAllByText("a").length).toBeGreaterThan(0);
-  expect(screen.getByText("0.97")).toBeTruthy();
+  const details = Array.from(container.querySelectorAll("details")).find((el) =>
+    el.querySelector("summary")?.textContent?.includes("BM25 ‖ kNN"),
+  );
+  expect(details?.open).toBe(false);
+});
+
+it("shows side-by-side shared markers after expanding BM25‖kNN", () => {
+  const { container } = render(<SearchStageTrace trace={trace} />);
+  const details = Array.from(container.querySelectorAll("details")).find((el) =>
+    el.querySelector("summary")?.textContent?.includes("BM25 ‖ kNN"),
+  )!;
+  fireEvent.click(details.querySelector("summary")!);
+  expect(within(details).getAllByText(/wspólny/).length).toBeGreaterThan(0);
+  expect(
+    within(details).getByRole("columnheader", { name: "BM25" }),
+  ).toBeTruthy();
+  expect(
+    within(details).getByRole("columnheader", { name: "kNN" }),
+  ).toBeTruthy();
+});
+
+it("sorts RRF by score descending when expanded", () => {
+  const { container } = render(<SearchStageTrace trace={trace} />);
+  const details = Array.from(container.querySelectorAll("details")).find((el) =>
+    el.querySelector("summary")?.textContent?.includes("RRF"),
+  )!;
+  fireEvent.click(details.querySelector("summary")!);
+  const buttons = within(details).getAllByRole("button");
+  const ids = buttons.map((b) => b.textContent ?? "");
+  const highIdx = ids.findIndex((t) => t.includes("high"));
+  const lowIdx = ids.findIndex((t) => t.includes("low"));
+  expect(highIdx).toBeGreaterThanOrEqual(0);
+  expect(lowIdx).toBeGreaterThan(highIdx);
+});
+
+it("lists Drex rejected with P(tak) when provided", () => {
+  const { container } = render(
+    <SearchStageTrace
+      trace={trace}
+      drexRejected={[
+        {
+          chunk_id: "rej1",
+          source: { label: "Doc, s. 2" },
+          page: 2,
+          p_yes: 0.12,
+        },
+      ]}
+    />,
+  );
+  const details = Array.from(container.querySelectorAll("details")).find((el) =>
+    el.querySelector("summary")?.textContent?.includes("Drex Max"),
+  )!;
+  fireEvent.click(details.querySelector("summary")!);
+  expect(within(details).getByText(/Odrzuceni na Drex/)).toBeTruthy();
+  expect(within(details).getByText("0.12")).toBeTruthy();
+});
+
+it("loads chunk content lazily on disclosure", async () => {
+  const { getChunkContent } = await import("../../api/client");
+  const { container } = render(<SearchStageTrace trace={trace} />);
+  const details = Array.from(container.querySelectorAll("details")).find((el) =>
+    el.querySelector("summary")?.textContent?.includes("RRF"),
+  )!;
+  fireEvent.click(details.querySelector("summary")!);
+  const first = within(details).getAllByRole("button")[0]!;
+  fireEvent.click(first);
+  expect(getChunkContent).toHaveBeenCalled();
+  expect(await screen.findByText(/Treść/)).toBeTruthy();
 });

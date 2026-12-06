@@ -161,13 +161,44 @@ export function buildFunnelRows(
   return rows;
 }
 
+/** Distinct stage outs for header, e.g. `82→30→18→5`. */
+export function funnelCandidateChain(rows: FunnelRow[]): string | null {
+  const counts: number[] = [];
+  for (const row of rows) {
+    if (row.key === "router" || row.skipped || row.candidatesOut == null) {
+      continue;
+    }
+    if (counts.length > 0 && counts[counts.length - 1] === row.candidatesOut) {
+      continue;
+    }
+    counts.push(row.candidatesOut);
+  }
+  if (counts.length === 0) return null;
+  return counts.join("→");
+}
+
+export function formatFunnelDuration(totalMs: number): string {
+  if (totalMs >= 1000) {
+    const seconds = totalMs / 1000;
+    const digits = seconds >= 10 ? 1 : 1;
+    return `${seconds.toFixed(digits).replace(".", ",")} s`;
+  }
+  return `${Math.round(totalMs)} ms`;
+}
+
 export function funnelSummaryLine(
+  rows: FunnelRow[],
   totalMs: number | null,
   degraded: string[],
   degradedLabels: Record<string, string>,
 ): string {
   const parts: string[] = ["Jak to znaleziono"];
-  if (totalMs != null) parts.push(`${Math.round(totalMs)} ms`);
+  const chain = funnelCandidateChain(rows);
+  if (chain) parts.push(chain);
+  if (totalMs != null) {
+    parts.push(formatFunnelDuration(totalMs));
+    if (totalMs > SEARCH_BUDGET_MS) parts.push("przekroczono budżet");
+  }
   if (degraded.length > 0) {
     const labels = degraded.map((d) => degradedLabels[d] ?? d).join(", ");
     parts.push(`tryb awaryjny (${labels})`);

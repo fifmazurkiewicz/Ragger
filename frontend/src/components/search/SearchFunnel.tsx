@@ -1,4 +1,6 @@
 import type { DrexRejectedItem, StageEvent } from "../../api/types";
+import { PersistentDetails } from "../ui/PersistentDetails";
+import { DETAILS_STORAGE_KEYS } from "../ui/detailsStorage";
 import {
   DREX_P_YES_THRESHOLD,
   SEARCH_BUDGET_MS,
@@ -16,8 +18,6 @@ export type SearchFunnelProps = {
   degradedLabels: Record<string, string>;
   drexRejected: DrexRejectedItem[];
   diagnosticMode: boolean;
-  expanded: boolean;
-  onToggleExpanded: () => void;
 };
 
 export function SearchFunnel({
@@ -27,15 +27,12 @@ export function SearchFunnel({
   degradedLabels,
   drexRejected,
   diagnosticMode,
-  expanded,
-  onToggleExpanded,
 }: SearchFunnelProps) {
   if (stageEvents.length === 0 && degraded.length === 0) return null;
 
   const totalMs = typeof timingsMs.total === "number" ? timingsMs.total : null;
-  const summary = funnelSummaryLine(totalMs, degraded, degradedLabels);
-  const showDetail = diagnosticMode || expanded;
   const rows = buildFunnelRows(stageEvents, timingsMs, degraded);
+  const summary = funnelSummaryLine(rows, totalMs, degraded, degradedLabels);
   const budgetExceeded = totalMs != null && totalMs > SEARCH_BUDGET_MS;
 
   return (
@@ -50,23 +47,11 @@ export function SearchFunnel({
         </div>
       ) : null}
 
-      {!diagnosticMode ? (
-        <button
-          type="button"
-          className="min-h-11 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-left text-sm text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-600"
-          aria-expanded={showDetail}
-          onClick={onToggleExpanded}
-        >
-          {summary}
-          <span className="ml-2 text-slate-500">
-            {showDetail ? "(zwiń lejek)" : "(pokaż lejek)"}
-          </span>
-        </button>
-      ) : (
-        <p className="text-sm font-medium text-slate-800">{summary}</p>
-      )}
-
-      {showDetail ? (
+      <PersistentDetails
+        storageKey={DETAILS_STORAGE_KEYS.searchFunnel}
+        className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1"
+        summary={<span className="font-medium text-slate-800">{summary}</span>}
+      >
         <section aria-labelledby="search-funnel-heading">
           <h3
             id="search-funnel-heading"
@@ -75,7 +60,7 @@ export function SearchFunnel({
             Lejek wyszukiwania
           </h3>
           <div
-            className="mt-2 overflow-x-auto rounded-lg border border-slate-200"
+            className="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white"
             aria-live="polite"
             aria-atomic="false"
           >
@@ -124,7 +109,7 @@ export function SearchFunnel({
             {rows.map((row) => rowNarration(row)).join(". ")}
           </p>
         </section>
-      ) : null}
+      </PersistentDetails>
     </div>
   );
 }
@@ -181,7 +166,7 @@ function FunnelTableRow({
         <tr>
           <td colSpan={3} className="bg-slate-50 px-3 py-2">
             <details className="text-sm text-slate-700">
-              <summary className="cursor-pointer font-medium text-slate-800">
+              <summary className="min-h-11 cursor-pointer font-medium text-slate-800">
                 Odrzuceni na Drex Max ({drexRejected.length})
               </summary>
               <ul className="mt-2 space-y-1">

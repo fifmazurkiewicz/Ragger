@@ -142,7 +142,6 @@ export function useRaggerWorkspace() {
     DrexRejectedItem[]
   >([]);
   const [searchTrace, setSearchTrace] = useState<SearchTrace | null>(null);
-  const [searchFunnelExpanded, setSearchFunnelExpanded] = useState(false);
   const [diagnosticMode, setDiagnosticMode] = useState(readDiagnosticPref);
   const [answerStreamTokens, setAnswerStreamTokens] = useState(
     readAnswerStreamTokensPref,
@@ -159,6 +158,11 @@ export function useRaggerWorkspace() {
     null,
   );
   const [answerTraceId, setAnswerTraceId] = useState<string | null>(null);
+  const [answerSearchTrace, setAnswerSearchTrace] =
+    useState<SearchTrace | null>(null);
+  const [answerDrexRejected, setAnswerDrexRejected] = useState<
+    DrexRejectedItem[]
+  >([]);
   const [answerQueryClass, setAnswerQueryClass] = useState("retrieve");
   const [answerPhase, setAnswerPhase] = useState<AnswerPhase>("idle");
   const [answerStreamText, setAnswerStreamText] = useState("");
@@ -918,7 +922,6 @@ export function useRaggerWorkspace() {
       setSearchTimingsMs(data.timings_ms ?? {});
       setSearchDrexRejected(data.drex_rejected ?? []);
       setSearchTrace(diagnosticMode ? (data.trace ?? null) : null);
-      setSearchFunnelExpanded(diagnosticMode);
       if (data.mock) setSearchMockBanner(true);
       const count = data.results.length;
       setSearchResultsAnnounced(
@@ -969,6 +972,8 @@ export function useRaggerWorkspace() {
     setAnswerFragments([]);
     setAnswerPayload(null);
     setAnswerTraceId(null);
+    setAnswerSearchTrace(null);
+    setAnswerDrexRejected([]);
     setAnswerQueryClass("retrieve");
     setAnswerStreamText("");
     setAnswerRewrittenQuery(null);
@@ -992,6 +997,12 @@ export function useRaggerWorkspace() {
             setAnswerRewrittenQuery(payload.rewritten_query ?? null);
             setAnswerTimingsMs(payload.timings_ms ?? {});
             setAnswerDegraded(payload.degraded ?? []);
+            setAnswerSearchTrace(
+              diagnosticMode ? (payload.trace ?? null) : null,
+            );
+            setAnswerDrexRejected(
+              diagnosticMode ? (payload.drex_rejected ?? []) : [],
+            );
             setAnswerPhase("generating");
           },
           onToken: (delta) => {
@@ -1014,6 +1025,7 @@ export function useRaggerWorkspace() {
           onDone: (traceId) => setAnswerTraceId(traceId),
         },
         controller.signal,
+        { debug: diagnosticMode },
       );
       setPendingAnswerQuestion(null);
       await loadConversationDetail(conversationId);
@@ -1030,6 +1042,7 @@ export function useRaggerWorkspace() {
     }
   }, [
     answerStreamTokens,
+    diagnosticMode,
     ensureConversationId,
     fetchConversations,
     loadConversationDetail,
@@ -1061,7 +1074,6 @@ export function useRaggerWorkspace() {
 
   const onDiagnosticModeChange = useCallback((enabled: boolean) => {
     setDiagnosticMode(enabled);
-    setSearchFunnelExpanded(enabled);
     try {
       if (enabled) localStorage.setItem(DIAGNOSTIC_PREF_KEY, "1");
       else localStorage.removeItem(DIAGNOSTIC_PREF_KEY);
@@ -1129,8 +1141,6 @@ export function useRaggerWorkspace() {
     searchTimingsMs,
     searchDrexRejected,
     searchTrace,
-    searchFunnelExpanded,
-    setSearchFunnelExpanded,
     diagnosticMode,
     searchMockBanner,
     searchScopeDocOnly,
@@ -1154,6 +1164,8 @@ export function useRaggerWorkspace() {
     answerFragments,
     answerPayload,
     answerTraceId,
+    answerSearchTrace,
+    answerDrexRejected,
     answerPhase,
     answerStreamText,
     answerRewrittenQuery,

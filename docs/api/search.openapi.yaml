@@ -156,6 +156,48 @@ paths:
         schema:
           type: boolean
           default: false
+  /v1/chunks/{chunk_id}:
+    get:
+      operationId: getChunk
+      summary: Treść jednego chunka do UI diagnostycznego (D-122)
+      description: |
+        Leniwe dociągnięcie treści po ID z trace IDX-07. ACL jak `/v1/search`
+        (owner/grupy principalu). Chunk spoza ACL lub nieistniejący → 404 bez treści.
+        Bez logowania treści odpowiedzi. Trace `?debug=true` nadal nie zawiera tekstu.
+      security:
+      - ApiKeyBearer: []
+      parameters:
+      - name: chunk_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Treść chunka widoczna dla principalu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChunkContent'
+        '401':
+          description: Brak/zły Bearer gdy AUTH włączone
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Brak chunka albo brak ACL (bez rozróżnienia)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Indeks niedostępny
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     ApiKeyBearer:
@@ -714,6 +756,46 @@ components:
       - created_at
       title: Document
       type: object
+    ChunkContent:
+      additionalProperties: false
+      type: object
+      title: ChunkContent
+      description: Treść chunka z GET /v1/chunks/{id} (D-122); poza polem trace.
+      required:
+      - chunk_id
+      - doc_id
+      - title
+      - page
+      - kind
+      - text
+      - path
+      properties:
+        chunk_id:
+          type: string
+          format: uuid
+        doc_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        page:
+          type: integer
+          minimum: 1
+        page_end:
+          anyOf:
+          - type: integer
+          - type: 'null'
+        section:
+          anyOf:
+          - type: string
+          - type: 'null'
+        kind:
+          type: string
+          enum: [text, table]
+        text:
+          type: string
+        path:
+          type: string
     TraceCandidate:
       additionalProperties: false
       properties:
