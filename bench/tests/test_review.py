@@ -392,3 +392,19 @@ def test_draft_skips_duplicate_questions_instead_of_failing(corpus: Corpus) -> N
         app_for(corpus).candidates, corpus.paths.golden, corpus.refs, corpus.pages, draft_limit=10
     )
     assert report.ok and n == 2
+
+
+def test_review_page_handles_new_shortcuts() -> None:
+    html = files("ragger_bench").joinpath("review.html").read_text(encoding="utf-8")
+    for needle in (
+        'k === "a"',
+        'k === "c"',
+        'k === "p"',
+        "ArrowLeft",
+        "ArrowRight",
+        "e.altKey",
+        "Zatwierdź (A)",
+        'id="legend"',
+    ):
+        assert needle in html
+    assert 'e.key === "j"' not in html
