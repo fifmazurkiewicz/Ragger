@@ -439,3 +439,80 @@ def test_budget_is_cumulative_across_runs(
     assert calls == []
     assert spent_total(corpus.paths.spend) == pytest.approx(0.98)
     assert "zostaje $0.0100" in capsys.readouterr().out
+
+
+# --- fees focus + meta-question ban (QA-04, D-105) -------------------------------------------
+
+
+def test_fees_focus_uses_only_tariff_table_pages_and_fee_prompt(corpus: Corpus) -> None:
+    from .conftest import ING_P1
+
+    page = corpus.paths.pages_dir / "ing-toip.json"
+    pages = json.loads(page.read_text(encoding="utf-8"))
+    pages["1"] = ING_P1 + "\nOpłaty pobierane są zgodnie z tabelą. " * 10  # >= 300 chars
+    page.write_text(json.dumps(pages), encoding="utf-8")
+    llm = FakeLLM([reply(GOOD)])
+    result = generate(
+        llm,
+        corpus.docs,
+        corpus.pages,
+        [],
+        {Kind.TABLE_LOOKUP: 1},
+        max_calls=1,
+        focus="fees",
+        now=lambda: NOW,
+    )
+    user = llm.prompts[0][1]["content"]
+    assert 'doc="mbank-fid"' not in user  # non-tariff documents are excluded
+    assert "KONKRETNĄ kwotę" in user and "NAZWANEGO produktu" in user
+    assert result.added[0].origin is not None
+    assert result.added[0].origin.prompt_version.endswith("-fees")
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Na której stronie jest tabela opłat za karty?",
+        "Jaki jest numer punktu o opłacie za przelew?",
+        "Gdzie w dokumencie znajdę opłatę za wypłatę z bankomatu?",
+        "Co jest w spisie treści taryfy?",
+        "W którym dziale opisano prowizje?",
+    ],
+)
+def test_questions_about_the_document_itself_are_rejected(corpus: Corpus, query: str) -> None:
+    llm = FakeLLM([reply(GOOD | {"query": query})])
+    result = generate(
+        llm, corpus.docs, corpus.pages, [], {Kind.TABLE_LOOKUP: 1}, max_calls=1, now=lambda: NOW
+    )
+    assert result.added == [] and result.rejected["meta"] == 1
+
+
+def test_fee_questions_are_not_mistaken_for_meta_questions() -> None:
+    from ragger_bench.generate import is_meta_question
+
+    assert not is_meta_question("Ile kosztuje przelew w Koncie dla Młodych?")
+    assert not is_meta_question("Ile zapłacę za wypłatę z bankomatu za granicą?")
+
+
+def test_every_prompt_forbids_document_layout_questions(corpus: Corpus) -> None:
+    llm = FakeLLM([reply(GOOD)])
+    generate(llm, corpus.docs, corpus.pages, [], {Kind.PROSE: 1}, max_calls=1)
+    assert "ZAKAZ pytań o sam dokument" in llm.prompts[0][1]["content"]
+
+
+def test_fees_plan_is_table_lookup_and_colloquial_only() -> None:
+    from ragger_bench.generate import FEES_MIX
+
+    quotas = plan_quotas(100, FEES_MIX)
+    assert set(quotas) == {Kind.TABLE_LOOKUP, Kind.COLLOQUIAL} and sum(quotas.values()) == 100
+
+
+def test_cli_fees_dry_run_shows_plan_and_estimate_without_calls(
+    corpus: Corpus, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from ragger_bench.cli import main
+
+    assert main(["--root", str(corpus.paths.root), "generate", "--focus", "fees", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "Fokus: fees" in out and "table_lookup=" in out and "Szacunek kosztu" in out
+    assert "prose=" not in out
