@@ -39,7 +39,12 @@ class QueryRewriteTrace(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     original_query: str
+    # Deterministic pass (spoken numbers, currency); always applied, no LLM.
+    normalized_query: str
+    # Final text when the LLM changed it (voice turn, follow-up or weak-result retry).
     rewritten_query: str | None = None
+    llm_used: bool = False
+    llm_reason: Literal["voice", "weak_result", "history"] | None = None
     elapsed_ms: FiniteFloat
     over_budget: bool = False
 

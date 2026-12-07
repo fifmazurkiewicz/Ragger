@@ -16,7 +16,10 @@ MODEL = "google/gemini-3.8-flash"
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 PROMPT_NAME = "query_rewrite"
 NORMALIZE_PROMPT_NAME = "query_normalize"
-NORMALIZE_TIMEOUT_S = 5.0
+# AG-01: measured ~0.9-1.1 s with reasoning off (gemini-3.8-flash: reasoning is
+# mandatory, ~1.6 s minimal / ~4 s default). Soft: on timeout the original is used.
+NORMALIZE_MODEL = "anthropic/claude-haiku-5-5"
+NORMALIZE_TIMEOUT_S = 1.5
 
 
 class _RewriteJson(BaseModel):
@@ -44,7 +47,12 @@ class OpenRouterQueryRewriter:
     async def normalize(self, query: str) -> str | None:
         """AG-01: single-turn rewrite (speech to text, spoken numbers, vocabulary)."""
         return await self._complete(
-            NORMALIZE_PROMPT_NAME, query, [], timeout=NORMALIZE_TIMEOUT_S
+            NORMALIZE_PROMPT_NAME,
+            query,
+            [],
+            timeout=NORMALIZE_TIMEOUT_S,
+            model=NORMALIZE_MODEL,
+            extra={"reasoning": {"enabled": False}, "max_tokens": 200},
         )
 
     async def _complete(
@@ -54,6 +62,8 @@ class OpenRouterQueryRewriter:
         history: list[HistoryTurn],
         *,
         timeout: float,
+        model: str = MODEL,
+        extra: dict[str, object] | None = None,
     ) -> str | None:
         if not self._api_key.strip():
             return None
@@ -75,7 +85,8 @@ class OpenRouterQueryRewriter:
                 ENDPOINT,
                 headers={"Authorization": f"Bearer {self._api_key}"},
                 json={
-                    "model": MODEL,
+                    "model": model,
+                    **(extra or {}),
                     "messages": messages,
                     "response_format": {"type": "json_object"},
                 },

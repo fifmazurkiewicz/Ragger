@@ -837,6 +837,17 @@ components:
       properties:
         original_query:
           type: string
+        normalized_query:
+          type: string
+          description: po deterministycznej normalizacji (liczby słownie → cyfry), zawsze, bez LLM
+        llm_used:
+          type: boolean
+          default: false
+        llm_reason:
+          type:
+          - string
+          - 'null'
+          enum: [voice, weak_result, history, null]
         rewritten_query:
           type:
           - string
@@ -848,6 +859,7 @@ components:
           default: false
       required:
       - original_query
+      - normalized_query
       - elapsed_ms
       title: QueryRewriteTrace
       type: object

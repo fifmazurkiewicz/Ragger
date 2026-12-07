@@ -124,6 +124,7 @@ async def _answer(
     # A stalled follow-up rewrite may use at most a third of the turn, so the
     # original question still gets an answer.
     rewrite_deadline = started + budget_s / 3 if voice else None
+    request.state.query_voice = voice
     store = request.app.state.ragger.store
     owner_key = conversation_owner_key(principal)
     history = body.history

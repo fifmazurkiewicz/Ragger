@@ -5,13 +5,21 @@
 - Wiersz z odpowiedzią („3% od wartości transakcji min. 10 zł", wypłata za granicą poza EOG) jest w chunkach (`05-dzial-i…` s.2, RRF poz. 19–27). Przyczyna: słownictwo („poza EOG" vs „na terytorium innego niż Polska kraju EOG"), nie brak w indeksie.
 - Decyzja D-123: bez reindeksu PKOBP; brak wpisu w open-questions (reindeks niepotrzebny).
 
-## AG-01 — zrobione
-- `query_rewrite.py`: `normalize()` + prompt `prompts/query_normalize.md` (edytowalny w Admin → Prompty).
-- `search_api.py`: normalize przed BM25/kNN/Drex gdy brak historii; `trace.query_rewrite`, `timings_ms.rewrite`; miękki budżet (log + `over_budget`).
-- `answer_api.py`: flaga `query_prerewritten` (bez podwójnego rewrite); naprawa `NameError: debug` w `_answer` (błąd na `main`: każdy nie-bramkowany `/v1/answer` padał).
-- Config: `QUERY_NORMALIZE_ENABLED`, `QUERY_REWRITE_SOFT_BUDGET_S` (.env.example, OpenAPI).
+## AG-01 — zrobione (v2, follow-up właściciela: LLM poza ścieżką krytyczną)
+- v1 (LLM na każdym search, +3,5 s) odrzucone — sprzeczne z celem latencji (#231).
+- `query_text.py`: deterministyczna normalizacja zawsze (liczby słownie → cyfry, „4,99 zł", PLN→zł, procent→%); 0,003 ms/wywołanie.
+- LLM (`normalize`, `query_normalize` skrócony, Haiku 5.5 bez reasoning, timeout 1,5 s, miękko → oryginał): tylko `style=voice` (przed retrievalem) albo drugi przebieg po 0 trafień. Follow-up z historią: jeden `standalone` (bez fallbacku).
+- Trace/Debug: `trace.query_rewrite` {original_query, normalized_query, rewritten_query, llm_used, llm_reason, elapsed_ms, over_budget}; `timings_ms.rewrite` tylko gdy LLM użyty.
+- Naprawa `NameError: debug` w `_answer` (błąd na `main`).
+- Config: `QUERY_NORMALIZE_ENABLED`, `QUERY_REWRITE_SOFT_BUDGET_S` (1,5).
+
+## Pomiar (2026-12-07, żywy :8000 tylko odczyt, mój kod nie na stosie)
+- Typowe zapytanie (bez LLM): narzut normalizacji 0,003 ms; search ≈1,6 s (bez zmian — brak wywołania LLM).
+- Model: gemini-3.8-flash ma reasoning obowiązkowy (1,6 s minimal / ~4 s domyślnie) → timeout 1 s zawsze padał; Haiku 5.5 bez reasoning ≈0,9–1,1 s (gpt-5-nano ≈0,8–0,9 s, niewybrany).
+- id 3: pass 1 = 0 trafień (1,3 s) → LLM ≈1,0 s → pass 2 = 1 trafienie (2,1 s). Zapytania z 0 trafień płacą ≈ +1 s LLM + drugi przebieg.
+- 1 z 3 prób LLM przy timeoucie 1,0 s zwróciło None (graniczne) → stąd 1,5 s.
 
 ## Weryfikacja
-- `pytest` 699 pass / 33 skip; ruff, mypy czyste. Nowe: `tests/test_ag01_query_normalize.py` (7).
-- Smoke płatny (~<0,01 USD, 4 rewrite + 7 search): id 3 0 → 2 trafienia; „liczby słownie" → „125 zł"; rewrite ≈3,2–3,7 s (stąd budżet 4 s). Case golden `colloquial` w grupie `banki-toip`: 403 dla klucza simplybot — niezweryfikowane retrieval, tylko jakość przepisania.
-- Nie zweryfikowano: pełny stos z moim kodem (kopia danych z kontenera odmówiona; wiring tylko testami), wpływ na golden/bench (właściciel).
+- `pytest` 709 pass / 33 skip; ruff, mypy czyste. Testy: `test_query_text.py`, `test_ag01_query_normalize.py`.
+- Koszt smoke łącznie z v1: ≈ <0,03 USD (szacunek, nie z rachunku).
+- Nie zweryfikowano: pełny stos z nowym kodem (wiring tylko testy z fake), ścieżka `style=voice` end-to-end, wpływ na golden/bench (właściciel); case `colloquial` z grupy `banki-toip` — 403 dla mojego klucza.
