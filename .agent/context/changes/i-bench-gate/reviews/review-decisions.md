@@ -1,4 +1,31 @@
-# Implementation review
-Niezależna recenzja względem 7c5a09e. Przyjęte i poprawione: kolejność zapisu artefaktu QA-19 przed walidacją i bramką; jawna baza dla workflow_dispatch; przekierowanie raportu do pliku z propagacją błędu; SHA akcji; obsługa zdarzenia z katalogu przez jawny adapter CLI; testy utraty cytatu i usunięcia dokumentu. Zakres fixture FTS5 i ręczny trigger dla zmian poza Git opisano w instrukcji. Pełny pomiar online wykonuje właściciel.
+# Decyzje po implementation-review
 
-Uzupełniono test częściowego recall (1/2), równości i przekroczenia progu. Pierwsze CI ujawniło F821 odziedziczone z main: publiczny parametr debug ginął w przekazaniu do _answer. Przyjęto minimalną poprawkę identyczną z odpowiednim fragmentem #231.
+Właściciel poprawek: Codex. Decyzja dla wszystkich pozycji: Fix now. Weryfikacja: [niezależny przegląd](implementation-review.md) kodu 9a1c7ea.
+
+## REV-001 — Raport przy usunięciu dokumentu
+
+Wygenerować i zachować raport przed testami i walidacją golden. Status: verified.
+
+## REV-002 — Baza workflow_dispatch
+
+Przy pustej bazie porównać z rodzicem HEAD. Status: verified.
+
+## REV-003 — Propagacja błędów
+
+Zapis do pliku przed wyświetleniem wyniku. Status: verified.
+
+## REV-004 — Zależność CI
+
+Przypiąć upload-artifact do SHA. Status: verified.
+
+## REV-005 — Operacja na żywym katalogu
+
+Przyjąć ID usuniętego lub zmienionego dokumentu przez CLI. Status: verified.
+
+## REV-006 — Częściowy recall i granica progu
+
+Sprawdzić wynik 1/2, równość oraz niezaliczony próg w teście. Status: verified.
+
+## REV-007 — Błąd backendu na main
+
+Przekazać parametr debug do prywatnego handlera. Status: verified.
