@@ -26,7 +26,7 @@ class FixedRouter:
 
 
 class ForbiddenPipeline:
-    async def retrieve(self, *args):
+    async def retrieve(self, *args, **kwargs):
         raise AssertionError("retrieval must not run for a gated question")
 
 

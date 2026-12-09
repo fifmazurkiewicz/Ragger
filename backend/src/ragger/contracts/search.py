@@ -41,6 +41,8 @@ class SearchTrace(BaseModel):
     rrf: list[TraceCandidate]
     drex: list[TraceCandidate] | None = None
     drex_skipped: bool | None = None
+    gemini_decisions: list[TraceCandidate] | None = None
+    gemini_decisions_skipped: bool | None = None
     rerank: list[TraceCandidate] | None = None
     rerank_skipped: bool = False
 
@@ -63,12 +65,59 @@ class HistoryTurn(BaseModel):
     content: str = Field(max_length=4000)
 
 
+# Decisions API models only (catalog 2026-12-09, output_modalities=decisions).
+# No chat/reasoning path — Thinking N/A for these models.
+GEMINI_DECISION_MODEL_ALLOWLIST: frozenset[str] = frozenset(
+    {
+        "google/gemini-decision-1",
+        "liquid/d1.2",
+        "cloudflare/clef-flash",
+    }
+)
+DEFAULT_GEMINI_DECISION_MODEL = "google/gemini-decision-1"
+
+
+class PipelineStages(BaseModel):
+    """Per-query stage toggles. `drex` enables the decision-filter stage."""
+
+    model_config = ConfigDict(extra="forbid")
+    bm25: bool = True
+    knn: bool = True
+    drex: bool = True
+    rerank: bool = True
+
+
+class SearchPipelineSettings(BaseModel):
+    """Optional funnel overrides for /v1/search and /v1/answer (D-123)."""
+
+    model_config = ConfigDict(extra="forbid")
+    stages: PipelineStages = Field(default_factory=PipelineStages)
+    decider: Literal["drex_max", "gemini_decisions", "none"] = "drex_max"
+    gemini_model: str | None = None
+
+    @model_validator(mode="after")
+    def validate_pipeline(self) -> Self:
+        if not self.stages.bm25 and not self.stages.knn:
+            raise ValueError("at least one of bm25 or knn must be enabled")
+        model = self.gemini_model
+        if self.decider != "gemini_decisions":
+            if model is not None:
+                raise ValueError("gemini_model only allowed when decider=gemini_decisions")
+            return self
+        resolved = model or DEFAULT_GEMINI_DECISION_MODEL
+        if resolved not in GEMINI_DECISION_MODEL_ALLOWLIST:
+            raise ValueError("gemini_model not in allowlist")
+        self.gemini_model = resolved
+        return self
+
+
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=1, max_length=2000)
     scope: SearchScope | None = None
     top_k: int = Field(default=5, ge=1, le=30, strict=True)
     history: list[HistoryTurn] = Field(default_factory=list, max_length=5)
+    pipeline: SearchPipelineSettings | None = None
 
     @field_validator("query")
     @classmethod
@@ -124,7 +173,14 @@ class SearchResponse(BaseModel):
     rewritten_query: str | None = None
     message: str | None = None
     abstain: bool
-    degraded: list[Literal["embedding_unavailable", "drex_skipped", "rerank_skipped"]]
+    degraded: list[
+        Literal[
+            "embedding_unavailable",
+            "drex_skipped",
+            "gemini_decisions_skipped",
+            "rerank_skipped",
+        ]
+    ]
     results: list[Fragment]
     timings_ms: dict[str, float]
     trace: SearchTrace | None = None
@@ -132,7 +188,7 @@ class SearchResponse(BaseModel):
 
 
 class StageEvent(BaseModel):
-    stage: Literal["bm25_knn", "rrf", "drex", "rerank"]
+    stage: Literal["bm25_knn", "rrf", "drex", "gemini_decisions", "rerank"]
     elapsed_ms: float = Field(ge=0)
     candidates: int = Field(ge=0)
 

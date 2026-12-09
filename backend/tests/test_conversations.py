@@ -101,7 +101,7 @@ def test_next_question_gets_previous_turns_as_history(authenticated):  # noqa: F
             return None
 
     class Pipeline:
-        async def retrieve(self, query, *args):
+        async def retrieve(self, query, *args, **kwargs):
             return Retrieval([], [], [])
 
     client.app.state.search = Pipeline()
@@ -162,7 +162,7 @@ def test_unknown_conversation_is_404_and_never_searches(authenticated):  # noqa:
     client, _, key, _ = authenticated
 
     class Pipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             raise AssertionError("must not search for an unknown conversation")
 
     client.app.state.search = Pipeline()

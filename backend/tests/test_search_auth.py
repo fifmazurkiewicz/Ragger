@@ -25,7 +25,7 @@ def authenticated(tmp_path, monkeypatch):
     key = service.create_key(app_name="SimplyBot", group_ids=[gid], scopes=["read"])
 
     class Empty:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([], [], [])
 
     app = create_app()
@@ -85,7 +85,7 @@ def test_search_allows_local_r0_without_pepper(monkeypatch, tmp_path):
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
 
     class Empty:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([], [], [])
 
     with TestClient(create_app()) as client:

@@ -55,12 +55,20 @@ class SearchPipeline:
         self.reranker = reranker
 
     async def retrieve(
-        self, query: str, principal: Principal | None, scope: Scope | None = None
+        self,
+        query: str,
+        principal: Principal | None,
+        scope: Scope | None = None,
+        *,
+        bm25_enabled: bool = True,
+        knn_enabled: bool = True,
     ) -> Retrieval:
         acl_filter(
             principal, scope
         )  # Reject missing identity before any provider cost.
         if not self.index.ready:
+            raise IndexingError("index_unavailable")
+        if not bm25_enabled and not knn_enabled:
             raise IndexingError("index_unavailable")
 
         async def sparse() -> list[m.ScoredPoint]:
@@ -103,14 +111,25 @@ class SearchPipeline:
                 return points, []
 
         # TaskGroup cancels the sibling on failure; no orphan paid task after error.
+        if bm25_enabled and knn_enabled:
+            try:
+                async with asyncio.TaskGroup() as group:
+                    bm25_task = group.create_task(sparse())
+                    knn_task = group.create_task(dense())
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+            knn, degraded = knn_task.result()
+            return Retrieval(bm25_task.result(), knn, degraded)
+        if bm25_enabled:
+            try:
+                return Retrieval(await sparse(), [], [])
+            except Exception:
+                raise IndexingError("index_unavailable") from None
         try:
-            async with asyncio.TaskGroup() as group:
-                bm25_task = group.create_task(sparse())
-                knn_task = group.create_task(dense())
+            knn, degraded = await dense()
         except Exception:
             raise IndexingError("index_unavailable") from None
-        knn, degraded = knn_task.result()
-        return Retrieval(bm25_task.result(), knn, degraded)
+        return Retrieval([], knn, degraded)
 
 
 @dataclass

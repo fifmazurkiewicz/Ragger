@@ -27,7 +27,7 @@ def with_hit(client):
     hit = candidate("alice").point
 
     class Pipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([hit], [], [])
 
     client.app.state.search = Pipeline()
@@ -148,7 +148,7 @@ def test_slow_follow_up_rewrite_cannot_exceed_voice_budget(authenticated, monkey
     class SearchSpy:
         queries = []
 
-        async def retrieve(self, query, *args):
+        async def retrieve(self, query, *args, **kwargs):
             self.queries.append(query)
             return Retrieval([candidate("alice").point], [], [])
 

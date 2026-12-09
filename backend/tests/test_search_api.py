@@ -185,7 +185,7 @@ def test_accept_negotiation(accept, status, media):
     from ragger.search import Retrieval
 
     class EmptyPipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([], [], [])
 
     app = FastAPI()
@@ -217,7 +217,7 @@ def test_search_error_and_forbidden_log_never_leak_secrets(
     leaky = " ".join(SECRETS.values())
 
     class BrokenPipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             if phase == "retrieval":
                 raise RuntimeError(leaky)
             from test_search import point
@@ -294,7 +294,7 @@ def test_search_rejects_invalid_input(body):
         owner_id="local", group_ids=()
     )
     with TestClient(app) as api:
-        assert api.post("/v1/search", json=body).status_code == 400
+        assert api.post("/v1/search", json=body).status_code == 422
 
 
 def test_validation_error_does_not_echo_secret(monkeypatch, caplog):
@@ -314,7 +314,8 @@ def test_validation_error_does_not_echo_secret(monkeypatch, caplog):
             {"query": "text", "scope": {"doc_ids": ["not-a-uuid"]}},
         ):
             r = api.post("/v1/search", json=body)
-            assert r.status_code == 400
+            # RequestValidationError → 422 (D-123); some scope checks still 400.
+            assert r.status_code in (400, 422)
             assert_no_leak(r.text, "validation response")
     assert_no_leak(logs_text(caplog), "validation logs")
 
@@ -341,7 +342,7 @@ def test_include_stages_is_rejected_as_invalid_request(caplog):
     assert any(e.get("loc") == ("include_stages",) for e in exc.value.errors())
 
     class Empty:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([], [], [])
 
     app = FastAPI()
@@ -356,7 +357,7 @@ def test_include_stages_is_rejected_as_invalid_request(caplog):
             "/v1/search",
             json={"query": "ile kosztuje wypłata", "top_k": 5},
         )
-    assert rejected.status_code == 400
+    assert rejected.status_code == 422
     assert rejected.json()["error"] == "invalid_request"
     assert "include_stages" not in rejected.text
     assert aligned.status_code == 200

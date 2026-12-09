@@ -25,7 +25,7 @@ class Recorder:
     def __init__(self) -> None:
         self.calls: list[tuple[Principal, Scope | None]] = []
 
-    async def retrieve(self, query, principal, scope=None):
+    async def retrieve(self, query, principal, scope=None, **kwargs):
         self.calls.append((principal, scope))
         return Retrieval([], [], [])
 

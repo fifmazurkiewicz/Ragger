@@ -17,7 +17,7 @@ def test_answer_streams_fragments_then_explicit_stub_abstention(
         hit = candidate("alice").point
 
         class Pipeline:
-            async def retrieve(self, *args):
+            async def retrieve(self, *args, **kwargs):
                 return Retrieval([hit], [], [])
 
         client.app.state.search = Pipeline()
@@ -49,8 +49,8 @@ def test_answer_streams_fragments_then_explicit_stub_abstention(
     "body,status",
     [
         ({"query": "q", "scope": {"group_ids": ["foreign"]}}, 403),
-        ({"query": ""}, 400),
-        ({"query": "q", "owner_id": "secret-synthetic"}, 400),
+            ({"query": ""}, 422),
+            ({"query": "q", "owner_id": "secret-synthetic"}, 422),
     ],
 )
 def test_answer_reuses_safe_scope_and_validation(authenticated, body, status):
@@ -101,7 +101,7 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
     hit = candidate("alice").point
 
     class Pipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([] if empty else [hit], [], [])
 
     calls = []
@@ -181,7 +181,7 @@ def test_answer_with_evidence_accepts_length_finish_json(authenticated):
     hit = candidate("alice").point
 
     class Pipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([hit], [], [])
 
     def handle(request):
@@ -234,7 +234,7 @@ def test_answer_stream_exposes_generation_timings(authenticated):
     hit = candidate("alice").point
 
     class Pipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([hit], [], [])
 
     def handle(request):
@@ -290,7 +290,7 @@ def test_answer_stream_emits_tokens_before_answer(authenticated):
     hit = candidate("alice").point
 
     class Pipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([hit], [], [])
 
     def handle(request):
@@ -334,7 +334,7 @@ def test_answer_stream_tokens_false_skips_token_events(authenticated):
     hit = candidate("alice").point
 
     class Pipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([hit], [], [])
 
     def handle(request):

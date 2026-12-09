@@ -189,7 +189,7 @@ def test_api_reranks_only_drex_survivors(sse, key, top_k):
             drex = OpenRouterDrexNoul(provider, "synthetic")
             reranker = Rerank(provider, key)
 
-            async def retrieve(self, *args):
+            async def retrieve(self, *args, **kwargs):
                 return Retrieval([c.point for c in items], [], [])
 
         app = FastAPI()
@@ -273,7 +273,7 @@ def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
                 drex = OpenRouterDrexNoul(client, "synthetic")
                 reranker = Rerank(client, key)
 
-                async def retrieve(self, *args):
+                async def retrieve(self, *args, **kwargs):
                     return Retrieval([c.point for c in items], [], [])
 
             events = [
