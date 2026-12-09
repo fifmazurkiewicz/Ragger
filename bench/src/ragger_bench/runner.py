@@ -34,7 +34,6 @@ from .store import Paths, load_manifest, load_yaml
 
 @dataclass
 class RunConfig:
-    pipeline: dict[str, Any] | None = None
     backend_url: str = "http://127.0.0.1:8000"
     golden_path: Path | None = None
     skip_ingest: bool = False
@@ -42,6 +41,8 @@ class RunConfig:
     top_k: int = 30
     timeout_s: float = 120.0
     api_key_env: str | None = None  # NAZWA zmiennej środowiskowej; wartość nigdy do raportu
+
+    pipeline: dict[str, Any] | None = None
 
 
 @dataclass
@@ -141,7 +142,8 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                 file=sys.stderr,
             )
         else:
-            preflight.close()
+            with preflight:
+                preflight.get("/api/public/v2/datasets/golden-v1").raise_for_status()
     if config.skip_ingest:
         mapping = load_doc_id_map(map_path)
         if not mapping:

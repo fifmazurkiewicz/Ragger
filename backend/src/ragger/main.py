@@ -68,7 +68,9 @@ async def _build_chunk_indexer(
     try:
         if settings.qdrant_collection_alias:
             aliases = await client.get_aliases()
-            if indexer.collection_name not in {entry.alias_name for entry in aliases.aliases}:
+            if indexer.collection_name not in {
+                entry.alias_name for entry in aliases.aliases
+            }:
                 raise ValueError("configured Qdrant alias missing")
         await indexer.provision()
         search = SearchPipeline(

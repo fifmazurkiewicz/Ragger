@@ -277,11 +277,11 @@
     },
     {
       "dot": "amber",
-      "title": "Golden v1 = tylko PKO BP (D-98)",
+      "title": "QA-10 · eksperyment Langfuse",
       "items": [
-        "Plan 150: table_lookup 41 · prose 36 · colloquial 31 · multi_hop 20 · abstain 22",
-        "Bez porównań między bankami — QA-21, gdy dojdzie drugi bank",
-        "Szacunek generate ≈ $0.42 (maks. $0.44) — czeka na budżet właściciela"
+        "Sync golden-v1 zapisuje 94 przypadki według stabilnych identyfikatorów.",
+        "ragger-bench run łączy trace_id odpowiedzi search z przypadkiem w datasecie.",
+        "Nazwa przebiegu obejmuje konfigurację lejka i identyfikator uruchomienia."
       ]
     }
   ]

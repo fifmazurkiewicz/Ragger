@@ -254,6 +254,22 @@ def cmd_run(args: argparse.Namespace, paths: Paths) -> int:
     golden_path = Path(args.golden)
     if not golden_path.is_absolute():
         golden_path = paths.root / golden_path
+    if args.dry_run:
+        from .experiments import item_id, pipeline_metadata
+        from .runner import load_golden_cases
+
+        _, cases = load_golden_cases(golden_path)
+        print(
+            json.dumps(
+                {
+                    "dataset": "golden-v1",
+                    "case": item_id(cases[0].id),
+                    "pipeline": pipeline_metadata(args.pipeline, args.top_k),
+                },
+                ensure_ascii=False,
+            )
+        )
+        return 0
     config = RunConfig(
         backend_url=args.backend,
         golden_path=golden_path,
@@ -434,6 +450,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="ZMIENNA",
         help="nazwa zmiennej środowiskowej z kluczem API (nagłówek X-API-Key); sam klucz nie trafia do argv ani raportu",
+    )
+    run.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="pokaż eksperyment dla pierwszego przypadku bez wywołań sieciowych",
     )
     run.add_argument("--pipeline", type=json.loads, help="ustawienia lejka jako obiekt JSON")
     run.add_argument("--top-k", type=_positive_int, default=30, help="top_k w /v1/search")
