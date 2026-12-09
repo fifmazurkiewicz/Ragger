@@ -79,7 +79,7 @@ po F1–F5 i G1–G3. Ontologia / pełny reindeks PKOBP poza H.
 | ACL (F2) | Jedna reguła sesja vs klucz (`docs/acl.md`, `ragger/auth/acl.py`), ACL na `DELETE`/purge/restore i `/v1/jobs/{id}` (#197); kontekst ACL w Search i Answer (#196) | MCP (API-05) i test izolacji przez MCP (AUTH-07) |
 | Głos (F3) | `style: "voice"`, budżet `ANSWER_VOICE_BUDGET_S`, `degraded: answer_timeout`, `docs/api/voice-channel.md` (#200); odczyt Web Speech + lokalizatory cytatów w Answer (#198, #199) | Kalibracja budżetu na żywym providerze (właściciel); UI-11 (ElevenLabs) Planned, poza Raggerem w tej fali |
 | Abstencja (F4) | Prompt: sprzeczne fragmenty → pytanie doprecyzowujące; „Nie wiem.” gdy wszystkie cytowane fragmenty poniżej `ANSWER_MIN_RERANK_SCORE` (#202); czytelne „Nie wiem” vs „Dopytanie” w UI (#201) | Kalibracja progu na `must_abstain` (właściciel); ręczna aktualizacja nadpisań promptu w DB/Langfuse; zachowanie LLM wobec promptu niezmierzone (bench płatny) |
-| Poza kolejką | — | QA-04/QA-22 (właściciel), ING-07, OPS-02, GR-01, R7; OPS-01 (Sentry) Out of scope — luka gotowości produkcyjnej |
+| Poza kolejką | — | QA-04/QA-22 (właściciel), ING-07, GR-01, R7; OPS-01 (Sentry) Out of scope — luka gotowości produkcyjnej |
 
 **Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
 i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
@@ -316,7 +316,7 @@ Gotowe, gdy: Nowa wersja dokumentu podmienia chunki bez przestoju, a usunięty d
 | UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Done | MVP · ING-08, UI-07 (D-53) · MVP thin · 2026-11-30: PR #101 scalony (`54cb70f`) — panel „Ślad ingestu” (`GET /v1/documents/{id}/ingest`: kroki, czasy, metryki, ostrzeżenia), lista chunków z podglądem pełnego tekstu i szacowanymi tokenami. Poza wycinkiem: Markdown Docling z podświetleniem chunka, lematy z API, historia wersji (ING-09) |
 | UI-10 | UI chunkowania: strategie dokumentu obok siebie, statystyki, wyniki benchmarku; wybór profilu głównego | Done | MVP · ING-07, UI-08 (D-101) · MVP thin · 2026-11-30: PR #105 scalony (`529221a`) — panel „Chunkowanie dokumentu”: karty strategii (D-101), profil główny tylko lokalnie (`localStorage`), statystyki z załadowanych chunków i ze śladu ingestu. Poza wycinkiem: realne warianty obok siebie (ING-07), wyniki benchmarku per profil, API wyboru profilu |
 | QA-19 | Golden set a zmiany dokumentów: przy usunięciu lub nowej wersji sprawdzenie `expected_evidence` (cytat nadal na stronie?) i oznaczenie case'ów do przeglądu | Done | MVP · QA-05, ING-09 (D-55, D-56)  · raport CLI po zdarzeniu, automatyczny przy zmianie manifestu w CI; smoke offline PASS |
-| OPS-02 | Snapshoty kolekcji Qdrant i aliasy do podmiany bez przestoju | Planned | P1 · IDX-01 |
+| OPS-02 | Snapshoty kolekcji Qdrant i aliasy do podmiany bez przestoju | In progress | Faza J · CLI i test izolowanej kolekcji · P1 · IDX-01 |
 
 ### R6 — przyrost / R6
 
@@ -345,7 +345,7 @@ Gotowe, gdy: Werdykt nocnego benchmarku z sędziami LLM i pytaniami porównawczy
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | QA-09 | RAGAS + DeepEval: metryki kontekstowe na każdej liście kandydatów i metryki odpowiedzi; pełny przebieg ręcznie lub nocą | Planned | MVP · QA-06 |
-| QA-10 | Sync golden setu: repo → dataset Langfuse; każdy przebieg = eksperyment z nazwą konfiguracji | Planned | MVP · QA-01, QA-03 |
+| QA-10 | Sync golden setu: repo → dataset Langfuse; każdy przebieg = eksperyment z nazwą konfiguracji | In progress | Faza J · CLI i dry-run; sync wymaga dostępu do projektu · MVP · QA-01, QA-03 |
 | QA-11 | Kalibracja sędziów LLM na 20 ręcznie ocenionych case'ach | Planned | MVP · QA-09 |
 | QA-12 | Promptfoo: provider HTTP Raggera, prompty `langfuse://`, asercje faktów i cytatów | Planned | P1 · QA-02, QA-10 |
 | QA-13 | Ocena online: LLM-sędzia na ~10% prawdziwych zapytań, score w Langfuse | Planned | P1 · QA-01, QA-11 |

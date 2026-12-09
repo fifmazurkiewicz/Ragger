@@ -87,3 +87,24 @@ istniejącej metryki/etapu to regresja bez względu na tolerancję. Nowe metryki
 pokazane jako `new`; stare raporty bez MRR/nDCG pozostają obsługiwane.
 Exit: **0 PASS**, **1 REGRESSION**, **2 niepoprawne lub nieporównywalne dane**.
 Nie są oceniane latencja ani odpowiedzi LLM; nie wypisujemy treści błędnych plików.
+
+### QA-10 — dataset i eksperymenty
+
+Z katalogu bench uruchom `uv run --env-file ../.env ragger-bench sync`.
+Komenda synchronizuje przypadki z golden/golden-v1.yaml do datasetu golden-v1
+przez publiczne API Langfuse. Ponowienie używa tego samego UUID przypadku.
+Dodatkowe rekordy datasetu pozostają dostępne. Wariant `sync --dry-run`
+pokazuje identyfikator pierwszego przypadku bez zapisu.
+
+Uruchom benchmark tym samym launcherem i z kluczami tego samego projektu
+co backend. Każda udana odpowiedź search wiąże trace_id z przypadkiem,
+także dla abstain. Raport lokalny zawiera nazwę eksperymentu.
+Bez kluczy CLI sygnalizuje raport lokalny. Błąd publikacji kończy przebieg
+z kodem błędu i częściowym raportem.
+
+Właściciel może dodać np. `--pipeline '{"decider":"gemini_decisions","stages":{"rerank":false}}'`
+do `ragger-bench run` dla backendu obsługującego ustawienia lejka. Konfiguracja trafia
+do żądania search. Nazwa eksperymentu obejmuje ustawienia decidera, etapy, stan AG-02
+i AG-03, top_k i identyfikator przebiegu. Domyślne AG-02 i AG-03 są wyłączone.
+Niestandardowe przełączniki wymagają obsługi przez docelowy backend.
+Dla porównań stosuj przypadki zsynchronizowane z golden-v1.

@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import os
 import subprocess
+import sys
+from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import httpx
 
+from .experiments import connection, link, pipeline_metadata
 from .ingest import doc_id_map_path, ingest_manifest_corpus, load_doc_id_map
 from .match import DocIdMap
 from .metrics import (
@@ -30,6 +34,7 @@ from .store import Paths, load_manifest, load_yaml
 
 @dataclass
 class RunConfig:
+    pipeline: dict[str, Any] | None = None
     backend_url: str = "http://127.0.0.1:8000"
     golden_path: Path | None = None
     skip_ingest: bool = False
@@ -75,10 +80,15 @@ def _search(
     case: GoldenCase,
     *,
     top_k: int,
+    pipeline: dict[str, Any] | None = None,
 ) -> SearchResponse:
     # API-11 always returns stages on fragments; R0 principal is local without group ACL.
     body: dict[str, Any] = {"query": case.query, "top_k": top_k}
+    if pipeline is not None:
+        body["pipeline"] = pipeline
     resp = client.post("/v1/search", json=body)
+    if resp.status_code == 422 and pipeline is not None:
+        raise ValueError("backend odrzucił konfigurację lejka (422)")
     if resp.status_code != 200:
         raise RuntimeError(f"search {case.id} → {resp.status_code}: {resp.text[:300]}")
     return SearchResponse.model_validate(resp.json())
@@ -105,6 +115,7 @@ def resolve_api_headers(api_key_env: str | None) -> dict[str, str]:
 
 
 def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
+    metadata = pipeline_metadata(config.pipeline, config.top_k)
     headers = resolve_api_headers(config.api_key_env)
     repo_root = paths.root.parent
     commit = git_head_commit(repo_root)
@@ -118,10 +129,19 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
         else manifest.documents
     )
     refs = manifest.by_ref()
-    run_id = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%SZ")
+    run_id = dt.datetime.now(dt.UTC).strftime("%Y%m%dT%H%M%S%fZ")
 
     mapping: dict[str, str] = {}
     map_path = doc_id_map_path(paths.corpus_dir)
+    if not config.ingest_only:
+        preflight = connection()
+        if preflight is None:
+            print(
+                "Tryb lokalny: brak kluczy Langfuse, eksperyment nie zostanie opublikowany.",
+                file=sys.stderr,
+            )
+        else:
+            preflight.close()
     if config.skip_ingest:
         mapping = load_doc_id_map(map_path)
         if not mapping:
@@ -160,20 +180,39 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
     skipped_abstain = 0
 
     timeout = httpx.Timeout(config.timeout_s)
-    with httpx.Client(
-        base_url=config.backend_url.rstrip("/"), timeout=timeout, headers=headers
-    ) as client:
+    experiment = f"{json.dumps(metadata, sort_keys=True, separators=(',', ':'))} {run_id}"
+    publishing_failed = False
+    with ExitStack() as stack:
+        lf = connection()
+        if lf is not None:
+            stack.enter_context(lf)
+        client = stack.enter_context(
+            httpx.Client(base_url=config.backend_url.rstrip("/"), timeout=timeout, headers=headers)
+        )
         for case in cases:
             try:
-                resp = _search(client, case, top_k=config.top_k)
+                resp = _search(client, case, top_k=config.top_k, pipeline=config.pipeline)
             except RuntimeError as exc:
                 failures.append(
                     {"case_id": case.id, "query": case.query[:120], "reasons": [str(exc)]}
                 )
                 continue
+            if lf is not None:
+                try:
+                    link(lf, experiment, case, resp.trace_id, metadata)
+                except (httpx.HTTPError, RuntimeError):
+                    failures.append(
+                        {
+                            "case_id": case.id,
+                            "reasons": ["Langfuse: publikacja eksperymentu nie powiodła się"],
+                        }
+                    )
+                    publishing_failed = True
             router_outcomes.append(evaluate_router_case(case, resp))
             if case.must_abstain:
                 skipped_abstain += 1
+                if publishing_failed:
+                    break
                 continue
             responses.append(resp)
             for key, value in resp.timings_ms.items():
@@ -202,6 +241,8 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                 )
             per_case.append(case_payload)
             failures.extend(failures_for_report(case, by_stage))
+            if publishing_failed:
+                break
 
     evaluated = len(per_case)
     report = RunReport(
@@ -210,6 +251,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
         git_commit=commit,
         backend_url=config.backend_url,
         config={
+            "experiment": experiment if lf is not None else None,
             "top_k": config.top_k,
             "golden": str(
                 golden_path.relative_to(paths.root)
@@ -232,5 +274,5 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
     }
     report.finalize(stage_rows)
     md, js = write_report(report, paths.reports_dir)
-    exit_code = 0 if evaluated > 0 else 1
+    exit_code = 0 if evaluated > 0 and not publishing_failed else 1
     return RunOutcome(report, md, js, exit_code)

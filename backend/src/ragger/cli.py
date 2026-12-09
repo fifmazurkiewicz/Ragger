@@ -114,6 +114,8 @@ async def _grant_corpus(
     store.init_schema()
     client = AsyncQdrantClient(url=str(settings.qdrant_url), check_compatibility=False)
     index = QdrantIndex(client)
+    if settings.qdrant_collection_alias:
+        index.collection_name = settings.qdrant_collection_alias
     try:
         known = store.document_ids()
         targets = doc_ids or known

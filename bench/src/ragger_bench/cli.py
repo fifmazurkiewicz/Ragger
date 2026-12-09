@@ -230,6 +230,23 @@ def cmd_review(args: argparse.Namespace, paths: Paths) -> int:
     return 0
 
 
+def cmd_sync(args: argparse.Namespace, paths: Paths) -> int:
+    from .experiments import connection, item, sync
+    from .runner import load_golden_cases
+
+    _, cases = load_golden_cases(paths.golden)
+    if args.dry_run:
+        for case in cases[:1]:
+            print(f"golden-v1 / {case.id} / {item(case)['id']}")
+        return 0
+    client = connection(required=True)
+    assert client is not None
+    with client:
+        sync(client, cases)
+    print(f"golden-v1: {len(cases)}")
+    return 0
+
+
 def cmd_run(args: argparse.Namespace, paths: Paths) -> int:
     from .ingest import IngestError
     from .runner import RunConfig, run_benchmark
@@ -240,6 +257,7 @@ def cmd_run(args: argparse.Namespace, paths: Paths) -> int:
     config = RunConfig(
         backend_url=args.backend,
         golden_path=golden_path,
+        pipeline=args.pipeline,
         skip_ingest=args.skip_ingest,
         ingest_only=args.ingest_only,
         top_k=args.top_k,
@@ -398,6 +416,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--port", type=int, default=8767)
     r.add_argument("--no-browser", action="store_true")
 
+    sync = sub.add_parser("sync", help="golden-v1 → Langfuse")
+    sync.add_argument("--dry-run", action="store_true")
     run = sub.add_parser("run", help="golden set → /v1/search → hit@k/recall (QA-22)")
     run.add_argument(
         "--backend",
@@ -415,6 +435,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="ZMIENNA",
         help="nazwa zmiennej środowiskowej z kluczem API (nagłówek X-API-Key); sam klucz nie trafia do argv ani raportu",
     )
+    run.add_argument("--pipeline", type=json.loads, help="ustawienia lejka jako obiekt JSON")
     run.add_argument("--top-k", type=_positive_int, default=30, help="top_k w /v1/search")
 
     router = sub.add_parser(
@@ -472,6 +493,7 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     paths = Paths(args.root) if args.root else Paths()
     handlers = {
+        "sync": cmd_sync,
         "validate": cmd_validate,
         "import": cmd_import,
         "extract": cmd_extract,
