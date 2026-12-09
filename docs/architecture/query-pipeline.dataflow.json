@@ -9,13 +9,13 @@
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "635e9257680b0b357626cb6a8426c579e24bc836"
+      "revision": "2d30168ec797ffec0b8a25506b0b9e7794189408"
     },
     "viewBox": [
       1080,
       640
     ],
-    "subtitle": "AG-01 → BM25 ‖ kNN → RRF → decider → Cohere → answer · AG-02/03 opt-in"
+    "subtitle": "kolejność kodu: RRF → decider (Drex/Gemini) → Cohere → answer"
   },
   "stages": [
     {
@@ -25,13 +25,13 @@
       "label": "Retrieval"
     },
     {
-      "label": "Fuzja"
+      "label": "Fuzja RRF"
     },
     {
-      "label": "Decider · rerank"
+      "label": "Decider"
     },
     {
-      "label": "Wyjście"
+      "label": "Cohere · API"
     }
   ],
   "nodes": [
@@ -82,7 +82,7 @@
       "label": "kNN (dense)",
       "sublabel": "bge-m3 · top 50",
       "stage": 1,
-      "row": 1,
+      "row": 0,
       "tag": "R0",
       "sources": [
         {
@@ -135,8 +135,8 @@
       "type": "cloud",
       "label": "Cohere rerank",
       "sublabel": "rerank-5-pro · top 5",
-      "stage": 3,
-      "row": 0,
+      "stage": 4,
+      "row": 1,
       "tag": "IDX-06",
       "sources": [
         {
@@ -152,7 +152,7 @@
       "id": "decider",
       "type": "security",
       "label": "Decider noul",
-      "sublabel": "Drex | Gemini",
+      "sublabel": "Drex | Gemini · D-123",
       "stage": 3,
       "row": 1,
       "tag": "pipeline",
@@ -196,7 +196,7 @@
       "label": "/v1/search",
       "sublabel": "fragmenty · SSE · trace",
       "stage": 4,
-      "row": 1,
+      "row": 2,
       "tag": "SimplyBot",
       "sources": [
         {
@@ -207,42 +207,23 @@
         }
       ],
       "width": 130
-    },
-    {
-      "id": "abstain",
-      "type": "backend",
-      "label": "AG-02 / AG-03",
-      "sublabel": "agent.* · off by default",
-      "stage": 4,
-      "row": 2,
-      "sources": [
-        {
-          "path": "backend/src/ragger/contracts/search.py",
-          "line": 101,
-          "end_line": 143,
-          "label": "pipeline.agent D-126"
-        }
-      ],
-      "width": 130,
-      "tag": "opt-in"
     }
   ],
   "flows": [
     {
-      "id": "query-ag01",
+      "id": "q-ag01",
       "from": "query",
       "to": "ag01",
       "label": "normalize",
-      "variant": "default",
-      "labelDy": 25
+      "variant": "emphasis",
+      "labelDy": 22
     },
     {
       "id": "ag01-knn",
       "from": "ag01",
       "to": "knn",
-      "label": "tekst",
-      "variant": "emphasis",
-      "route": "straight"
+      "label": "embed",
+      "variant": "emphasis"
     },
     {
       "id": "ag01-bm25",
@@ -255,15 +236,14 @@
       "id": "knn-rrf",
       "from": "knn",
       "to": "rrf",
-      "label": "pozycje kNN",
-      "variant": "emphasis",
-      "route": "straight"
+      "label": "top 50",
+      "variant": "emphasis"
     },
     {
       "id": "bm25-rrf",
       "from": "bm25",
       "to": "rrf",
-      "label": "pozycje BM25",
+      "label": "top 50",
       "variant": "emphasis"
     },
     {
@@ -279,21 +259,8 @@
       "from": "decider",
       "to": "cohere",
       "label": "P≥0,75",
-      "variant": "emphasis"
-    },
-    {
-      "id": "decider-opt",
-      "from": "decider",
-      "to": "abstain",
-      "label": "AG-02/03",
-      "variant": "dashed"
-    },
-    {
-      "id": "cohere-search",
-      "from": "cohere",
-      "to": "search_out",
-      "label": "ranking",
-      "variant": "emphasis"
+      "variant": "emphasis",
+      "route": "straight"
     },
     {
       "id": "cohere-answer",
@@ -301,26 +268,34 @@
       "to": "answer",
       "label": "top 5",
       "variant": "default",
-      "route": "straight"
+      "labelDy": -22
+    },
+    {
+      "id": "cohere-search",
+      "from": "cohere",
+      "to": "search_out",
+      "label": "ranking",
+      "variant": "emphasis",
+      "labelDy": 28
     }
   ],
   "cards": [
     {
       "dot": "emerald",
-      "title": "Lejek na main (I/J)",
+      "title": "Kolejność = kod",
       "items": [
-        "Brak pipeline = SimplyBot (Drex Max); UI: Drex | Gemini | none (D-123)",
-        "AG-01: zawsze µs; Haiku tylko voice lub 0 trafień (D-124); D-127 bez reindeksu EOG",
-        "Warm-up/keepalive (#231) przy starcie procesu"
+        "search_events: RRF → _resolve_decider (Drex/Gemini/none) → Cohere",
+        "AG-01 przed retrieval; AG-02/03 tylko pipeline.agent.* (D-126), domyślnie off",
+        "Brak pipeline = SimplyBot (Drex Max)"
       ]
     },
     {
       "dot": "amber",
       "title": "Jakość i ops",
       "items": [
-        "QA-17 CI: hit@5≥0,75 i recall@5≥0,75 (zatwierdzone)",
-        "OPS-02 (#236): backup → restore → switch aliasu",
-        "AG-02/03 (#235, D-126): opcjonalne — pipeline.agent.search_loop / verify_grounding, domyślnie false"
+        "QA-17 CI: hit@5≥0,75 i recall@5≥0,75",
+        "OPS-02 alias (#236); warm-up (#231)",
+        "D-127: bez reindeksu „poza EOG” — AG-01 rewrite"
       ]
     },
     {
@@ -328,8 +303,8 @@
       "title": "Fallbacki",
       "items": [
         "Decider fail → drex_skipped / gemini_decisions_skipped",
-        "Cohere fail → kolejność decider/RRF + rerank_skipped",
-        "Miękki budżet search 2 s (flaga)"
+        "Cohere fail → rerank_skipped",
+        "Miękki budżet search 2 s"
       ]
     }
   ]

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "b245838e-1353-4255-838c-3abc3f35ac8a",
+  "receiptId": "15e6d5cd-eb38-4013-8b90-dad275c1de55",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/overview.architecture.json",
-  "output": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/overview.html",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/architecture-overview-20261210-001143/candidate.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/overview.html",
   "specification": {
-    "sha256": "f8fd17feff8b08e8f3895486498c17070e084ffed21b1ee6140208a61354aa8f",
-    "bytes": 7170
+    "sha256": "9b99e5d11c2fd557b2912b761ba96a7b4ea98137b67e0b30e6816200186eb968",
+    "bytes": 9785
   },
   "artifact": {
-    "sha256": "10c7453064aa83a2e2f8f03581d38d765ed28e41f2ee145253eb55b7d51c0b5a",
-    "bytes": 767697
+    "sha256": "94de6e0aa64c5652a521ee78ba8c0c930e76c97447648e0ae487898c61e76872",
+    "bytes": 772523
   }
 }

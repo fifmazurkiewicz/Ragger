@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Ragger — monorepo, granice serwisu i SimplyBot (po F1–F5 · G1–G3)",
+    "title": "Ragger — monorepo i granice serwisu (main po fazach I/J)",
     "output": "docs/architecture/overview.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "893f5afcf8a75b5feaf320496a9d1e732c2cd423"
+      "revision": "2d30168ec797ffec0b8a25506b0b9e7794189408"
     }
   },
   "components": [
@@ -17,163 +17,369 @@
       "id": "simplybot",
       "type": "external",
       "label": "SimplyBot",
-      "sublabel": "voicebot · własny router intencji",
-      "pos": [380, 30],
-      "size": [200, 70],
-      "tag": "klient /v1/search · /v1/answer",
+      "sublabel": "voicebot · Bearer search/answer",
+      "pos": [
+        380,
+        20
+      ],
+      "size": [
+        210,
+        64
+      ],
+      "tag": "bez pipeline = domyślny lejek",
       "sources": [
-        { "path": "docs/adr/0001-stack-and-service-boundaries.md", "line": 32, "end_line": 55, "label": "granice serwisu" },
-        { "path": "docs/api/voice-channel.md", "line": 1, "end_line": 31, "label": "kanał głosowy F3" }
+        {
+          "path": "docs/adr/0001-stack-and-service-boundaries.md",
+          "line": 32,
+          "end_line": 55,
+          "label": "granice"
+        },
+        {
+          "path": "docs/api/voice-channel.md",
+          "line": 1,
+          "end_line": 31,
+          "label": "voice"
+        }
       ]
     },
     {
       "id": "ui",
       "type": "frontend",
       "label": "Ragger UI",
-      "sublabel": "React + Vite + Tailwind :5173",
-      "pos": [40, 200],
-      "size": [200, 70],
-      "tag": "sesja · target · voice UX",
+      "sublabel": "React + Vite :5173",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        200,
+        70
+      ],
+      "tag": "panel lejka D-123 · AG opt-in",
       "sources": [
-        { "path": "frontend/vite.config.ts", "line": 26, "end_line": 50, "label": "proxy /health + /v1" },
-        { "path": "docker-compose.yml", "line": 40, "end_line": 52, "label": "frontend w compose" }
+        {
+          "path": "frontend/src/features/search/queryPipelineSettings.ts",
+          "line": 1,
+          "end_line": 40,
+          "label": "pipeline + agent"
+        },
+        {
+          "path": "frontend/vite.config.ts",
+          "line": 26,
+          "end_line": 50,
+          "label": "proxy"
+        }
       ]
     },
     {
       "id": "backend",
       "type": "backend",
       "label": "Ragger backend",
-      "sublabel": "FastAPI :8000 · /v1/*",
-      "pos": [400, 190],
-      "size": [200, 90],
-      "tag": "search · answer · documents · ACL",
+      "sublabel": "FastAPI :8000 · warm-up",
+      "pos": [
+        380,
+        160
+      ],
+      "size": [
+        220,
+        90
+      ],
+      "tag": "AG-01 · decider · ACL · alias",
       "sources": [
-        { "path": "backend/src/ragger/main.py", "line": 162, "end_line": 184, "label": "create_app routery" },
-        { "path": "backend/src/ragger/auth/acl.py", "line": 1, "end_line": 40, "label": "ACL F2" },
-        { "path": "docker-compose.yml", "line": 8, "end_line": 39, "label": "backend w compose" }
+        {
+          "path": "backend/src/ragger/main.py",
+          "line": 56,
+          "end_line": 86,
+          "label": "alias + SearchPipeline"
+        },
+        {
+          "path": "backend/src/ragger/main.py",
+          "line": 121,
+          "end_line": 130,
+          "label": "Langfuse + warmup"
+        },
+        {
+          "path": "backend/src/ragger/contracts/search.py",
+          "line": 135,
+          "end_line": 143,
+          "label": "pipeline D-123/D-126"
+        }
       ]
     },
     {
       "id": "qdrant",
       "type": "database",
       "label": "Qdrant v1.16.3",
-      "sublabel": "127.0.0.1:6333 · wolumen qdrant_data",
-      "pos": [760, 140],
-      "size": [220, 70],
+      "sublabel": "kolekcja lub alias OPS-02",
+      "pos": [
+        740,
+        120
+      ],
+      "size": [
+        230,
+        70
+      ],
+      "tag": "QDRANT_COLLECTION_ALIAS",
       "sources": [
-        { "path": "docker-compose.yml", "line": 2, "end_line": 7, "label": "qdrant w compose" }
+        {
+          "path": "backend/src/ragger/config.py",
+          "line": 65,
+          "end_line": 65,
+          "label": "alias setting"
+        },
+        {
+          "path": "docs/qdrant-restore.md",
+          "line": 1,
+          "end_line": 20,
+          "label": "restore runbook"
+        }
       ]
     },
     {
       "id": "sqlite",
       "type": "database",
       "label": "SQLite",
-      "sublabel": "dokumenty · joby · users · keys",
-      "pos": [760, 300],
-      "size": [220, 70],
+      "sublabel": "docs · joby · users · keys",
+      "pos": [
+        740,
+        280
+      ],
+      "size": [
+        230,
+        70
+      ],
       "sources": [
-        { "path": "docs/adr/0001-stack-and-service-boundaries.md", "line": 21, "end_line": 23, "label": "metadane SQLite" },
-        { "path": "docs/acl.md", "line": 1, "end_line": 23, "label": "ACL sesja vs klucz" }
+        {
+          "path": "docs/adr/0001-stack-and-service-boundaries.md",
+          "line": 21,
+          "end_line": 23,
+          "label": "metadane"
+        }
       ]
     },
     {
       "id": "openrouter",
       "type": "cloud",
       "label": "OpenRouter",
-      "sublabel": "bge-m3 · Drex Max · Cohere · Gemini",
-      "pos": [1140, 200],
-      "size": [230, 70],
-      "tag": "HTTPS · D-44",
+      "sublabel": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+      "pos": [
+        1100,
+        170
+      ],
+      "size": [
+        260,
+        80
+      ],
+      "tag": "D-44 · D-123",
       "sources": [
-        { "path": "docs/quality-vision.md", "line": 6, "end_line": 25, "label": "modele przez OpenRouter" }
+        {
+          "path": "docs/quality-vision.md",
+          "line": 9,
+          "end_line": 28,
+          "label": "lejek I/J"
+        },
+        {
+          "path": "backend/src/ragger/contracts/search.py",
+          "line": 115,
+          "end_line": 122,
+          "label": "Gemini allowlista"
+        }
+      ]
+    },
+    {
+      "id": "langfuse",
+      "type": "cloud",
+      "label": "Langfuse",
+      "sublabel": "trace · QA-15 dashboard",
+      "pos": [
+        780,
+        20
+      ],
+      "size": [
+        200,
+        60
+      ],
+      "tag": "opcjonalne klucze",
+      "sources": [
+        {
+          "path": "backend/src/ragger/main.py",
+          "line": 121,
+          "end_line": 121,
+          "label": "LangfuseTracer"
+        },
+        {
+          "path": "docs/ops/langfuse-dashboard-qa15.md",
+          "line": 1,
+          "end_line": 30,
+          "label": "QA-15"
+        }
+      ]
+    },
+    {
+      "id": "ci",
+      "type": "external",
+      "label": "GitHub Actions CI",
+      "sublabel": "QA-17 gate hit/recall ≥0,75",
+      "pos": [
+        740,
+        460
+      ],
+      "size": [
+        230,
+        70
+      ],
+      "tag": "#232",
+      "sources": [
+        {
+          "path": ".github/workflows/ci.yml",
+          "line": 129,
+          "end_line": 129,
+          "label": "quality_gate"
+        }
       ]
     },
     {
       "id": "dane",
       "type": "database",
       "label": "dane/PKOBP/",
-      "sublabel": "119 PDF · poza gitem",
-      "pos": [40, 500],
-      "size": [200, 70],
+      "sublabel": "PDF · poza gitem",
+      "pos": [
+        40,
+        460
+      ],
+      "size": [
+        200,
+        64
+      ],
       "sources": [
-        { "path": "bench/corpus/manifest.yaml", "line": 1, "end_line": 10, "label": "manifest: url + sha256" }
+        {
+          "path": "bench/corpus/manifest.yaml",
+          "line": 1,
+          "end_line": 10,
+          "label": "manifest"
+        }
       ]
     },
     {
       "id": "bench",
       "type": "backend",
       "label": "ragger-bench",
-      "sublabel": "uv · golden set i pomiar",
-      "pos": [400, 490],
-      "size": [200, 90],
-      "tag": "CLI · właściciel",
+      "sublabel": "golden · experiments · gate",
+      "pos": [
+        380,
+        450
+      ],
+      "size": [
+        220,
+        80
+      ],
+      "tag": "QA-10 · QA-17 · QA-22",
       "sources": [
-        { "path": "bench/src/ragger_bench/cli.py", "line": 33, "end_line": 190, "label": "komendy CLI" }
+        {
+          "path": "bench/src/ragger_bench/cli.py",
+          "line": 33,
+          "end_line": 80,
+          "label": "CLI"
+        },
+        {
+          "path": "docs/bench-phase-i.md",
+          "line": 3,
+          "end_line": 12,
+          "label": "QA-17"
+        }
       ]
     },
     {
       "id": "golden",
       "type": "database",
-      "label": "bench/golden/*.yaml",
-      "sublabel": "kandydaci + golden v1 · w repo",
-      "pos": [400, 680],
-      "size": [200, 70],
+      "label": "golden-v1",
+      "sublabel": "94 case'y · w repo",
+      "pos": [
+        380,
+        620
+      ],
+      "size": [
+        200,
+        64
+      ],
       "sources": [
-        { "path": "bench/src/ragger_bench/store.py", "line": 20, "end_line": 45, "label": "ścieżki plików" }
+        {
+          "path": "bench/src/ragger_bench/store.py",
+          "line": 20,
+          "end_line": 45,
+          "label": "store"
+        }
       ]
     }
   ],
   "boundaries": [
     {
       "kind": "region",
-      "label": "docker compose · porty tylko 127.0.0.1",
-      "wraps": ["ui", "backend", "qdrant", "sqlite"]
+      "label": "docker compose · 127.0.0.1",
+      "wraps": [
+        "ui",
+        "backend",
+        "qdrant",
+        "sqlite"
+      ]
     },
     {
       "kind": "region",
-      "label": "lokalnie przez uv (poza compose)",
-      "wraps": ["dane", "bench", "golden"]
+      "label": "uv lokalnie / CI",
+      "wraps": [
+        "dane",
+        "bench",
+        "golden",
+        "ci"
+      ]
     }
   ],
   "connections": [
     {
-      "id": "simplybot-search",
+      "id": "sb-be",
       "from": "simplybot",
       "to": "backend",
-      "label": "Bearer · /v1/search · /v1/answer?style=voice",
+      "label": "Bearer /v1/search|/answer",
       "variant": "security",
       "fromSide": "bottom",
       "toSide": "top"
     },
     {
-      "id": "ui-backend",
+      "id": "ui-be",
       "from": "ui",
       "to": "backend",
-      "label": "proxy /v1 + cookie sesji",
+      "label": "proxy + pipeline panel",
       "variant": "emphasis"
     },
     {
-      "id": "backend-qdrant",
+      "id": "be-qd",
       "from": "backend",
       "to": "qdrant",
-      "label": "BM25 ‖ kNN · ACL filter",
+      "label": "BM25 ‖ kNN · alias",
       "variant": "emphasis"
     },
     {
-      "id": "backend-openrouter",
-      "from": "backend",
-      "to": "openrouter",
-      "label": "embeddingi · rerank · LLM · voice",
-      "variant": "dashed",
-      "fromSide": "right",
-      "toSide": "left"
-    },
-    {
-      "id": "backend-sqlite",
+      "id": "be-sql",
       "from": "backend",
       "to": "sqlite",
-      "label": "metadane · ACL · target",
+      "label": "metadane · ACL",
       "variant": "dashed"
+    },
+    {
+      "id": "be-or",
+      "from": "backend",
+      "to": "openrouter",
+      "label": "embed · Drex/Gemini · Cohere · LLM",
+      "variant": "dashed"
+    },
+    {
+      "id": "be-lf",
+      "from": "backend",
+      "to": "langfuse",
+      "label": "traces QA-01/15",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
     },
     {
       "id": "dane-bench",
@@ -182,10 +388,10 @@
       "label": "import + extract"
     },
     {
-      "id": "bench-backend",
+      "id": "bench-be",
       "from": "bench",
       "to": "backend",
-      "label": "bench run → /v1/search (QA-22)",
+      "label": "run / experiments",
       "variant": "dashed",
       "fromSide": "top",
       "toSide": "bottom"
@@ -199,7 +405,14 @@
       "toSide": "top"
     },
     {
-      "id": "bench-openrouter",
+      "id": "bench-ci",
+      "from": "bench",
+      "to": "ci",
+      "label": "quality_gate",
+      "variant": "emphasis"
+    },
+    {
+      "id": "bench-or",
       "from": "bench",
       "to": "openrouter",
       "label": "generate (płatne)",
@@ -211,29 +424,29 @@
   "cards": [
     {
       "dot": "emerald",
-      "title": "Stan po F1–F5 · G1–G3",
+      "title": "Stan po fazach I/J",
       "items": [
-        "Backend: /v1/search, /v1/answer (text|voice), /v1/documents z target, auth/admin",
-        "ACL: sesja = prywatny + grupy; klucz API = tylko grupy (docs/acl.md)",
-        "UI: upload miejsca, katalog, Answer/Search, odczyt Web Speech (G3)"
+        "Lejek: AG-01 → BM25‖kNN → RRF → decider (Drex/Gemini, D-123) → Cohere → answer",
+        "Warm-up (#231); QA-17 w CI (0,75/0,75); OPS-02 alias (#236)",
+        "AG-02/03 (#235, D-126): pipeline.agent.* domyślnie off"
       ]
     },
     {
       "dot": "cyan",
-      "title": "Granica z SimplyBotem",
+      "title": "Granica SimplyBot",
       "items": [
-        "SimplyBot → POST /v1/search i /v1/answer (style=voice); Bearer, nie X-API-Key",
-        "stream_tokens: podgląd; ramka answer rozstrzyga (F4-REV-02)",
-        "Ragger nie woła SimplyBota; ElevenLabs poza Raggerem"
+        "POST /v1/search|/answer bez pipeline = dotychczasowy lejek",
+        "Bearer + ACL grup; voice: style=voice, answer rozstrzyga vs stream_tokens",
+        "Ragger nie woła SimplyBota"
       ]
     },
     {
       "dot": "amber",
-      "title": "Poza sync H0",
+      "title": "Observability / ops",
       "items": [
-        "QA-04/QA-22 i pełny reindeks PKOBP — właściciel",
-        "AUTH-07 reszta = MCP (API-05); ING-09: external_id / restore POST / historia UI",
-        "H1–H4: trafność, retrieval id 3, polityka W5, pomiar N×"
+        "Langfuse opcjonalnie (brak kluczy = no-op); QA-15 receptura w docs/ops",
+        "Qdrant: fizyczna kolekcja lub QDRANT_COLLECTION_ALIAS + qdrant_ops",
+        "Pełny QA-22 i live sync dataset — właściciel"
       ]
     }
   ]
