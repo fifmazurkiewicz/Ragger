@@ -15,7 +15,10 @@ export function QueryPipelineSettingsPanel({
   onChange: (next: QueryPipelineSettings) => void;
 }) {
   const valid = isPipelineValid(settings);
-  const setStage = (key: keyof QueryPipelineSettings["stages"], value: boolean) => {
+  const setStage = (
+    key: keyof QueryPipelineSettings["stages"],
+    value: boolean,
+  ) => {
     onChange({
       ...settings,
       stages: { ...settings.stages, [key]: value },

@@ -246,7 +246,9 @@ def _resolve_decider(
     if base is None:
         return None, "gemini_decisions"
     model = (
-        settings.gemini_model if settings and settings.gemini_model else DEFAULT_GEMINI_DECISION_MODEL
+        settings.gemini_model
+        if settings and settings.gemini_model
+        else DEFAULT_GEMINI_DECISION_MODEL
     )
     return (
         OpenRouterDrexNoul(

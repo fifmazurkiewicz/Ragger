@@ -47,7 +47,11 @@ export function toApiPipeline(settings: QueryPipelineSettings) {
 export function readQueryPipelineSettings(): QueryPipelineSettings {
   try {
     const raw = localStorage.getItem(QUERY_PIPELINE_STORAGE_KEY);
-    if (!raw) return { ...DEFAULT_QUERY_PIPELINE, stages: { ...DEFAULT_QUERY_PIPELINE.stages } };
+    if (!raw)
+      return {
+        ...DEFAULT_QUERY_PIPELINE,
+        stages: { ...DEFAULT_QUERY_PIPELINE.stages },
+      };
     const parsed = JSON.parse(raw) as Partial<QueryPipelineSettings>;
     const stages = {
       bm25: parsed.stages?.bm25 ?? true,
@@ -68,11 +72,16 @@ export function readQueryPipelineSettings(): QueryPipelineSettings {
       : DEFAULT_QUERY_PIPELINE.gemini_model;
     return { stages, decider, gemini_model };
   } catch {
-    return { ...DEFAULT_QUERY_PIPELINE, stages: { ...DEFAULT_QUERY_PIPELINE.stages } };
+    return {
+      ...DEFAULT_QUERY_PIPELINE,
+      stages: { ...DEFAULT_QUERY_PIPELINE.stages },
+    };
   }
 }
 
-export function saveQueryPipelineSettings(settings: QueryPipelineSettings): void {
+export function saveQueryPipelineSettings(
+  settings: QueryPipelineSettings,
+): void {
   try {
     localStorage.setItem(QUERY_PIPELINE_STORAGE_KEY, JSON.stringify(settings));
   } catch {

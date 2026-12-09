@@ -42,26 +42,35 @@ def search(
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--base-url", default=os.environ.get("RAGGER_URL", "http://127.0.0.1:8000"))
+    parser.add_argument(
+        "--base-url",
+        default=os.environ.get("RAGGER_URL", "http://127.0.0.1:8000"),
+    )
     parser.add_argument("--token", default=os.environ.get("RAGGER_API_KEY", ""))
     parser.add_argument("--limit", type=int, default=3)
     args = parser.parse_args()
     if not args.token:
-        print("SKIP: brak RAGGER_API_KEY / --token (nie restartujemy stacku)", file=sys.stderr)
+        print(
+            "SKIP: brak RAGGER_API_KEY / --token (nie restartujemy stacku)",
+            file=sys.stderr,
+        )
         return 0
 
     headers = {"Authorization": f"Bearer {args.token}"}
     total_cost = 0.0
     rows: list[dict[str, Any]] = []
+    stages_no_rerank = {
+        "bm25": True,
+        "knn": True,
+        "drex": True,
+        "rerank": False,
+    }
     with httpx.Client(base_url=args.base_url.rstrip("/"), headers=headers) as client:
         for query in QUERIES[: args.limit]:
             drex = search(
                 client,
                 query,
-                {
-                    "decider": "drex_max",
-                    "stages": {"bm25": True, "knn": True, "drex": True, "rerank": False},
-                },
+                {"decider": "drex_max", "stages": stages_no_rerank},
             )
             gem = search(
                 client,
@@ -69,7 +78,7 @@ def main() -> int:
                 {
                     "decider": "gemini_decisions",
                     "gemini_model": "google/gemini-decision-1",
-                    "stages": {"bm25": True, "knn": True, "drex": True, "rerank": False},
+                    "stages": stages_no_rerank,
                 },
             )
             row = {
@@ -88,7 +97,7 @@ def main() -> int:
         json.dumps(
             {
                 "queries": len(rows),
-                "note": "cost from Langfuse/OpenRouter dashboard; soft script budget ≤ 0.10 USD",
+                "note": "cost from Langfuse/OpenRouter; budget ≤ 0.10 USD",
                 "budget_usd": 0.10,
                 "reported_cost_usd": total_cost,
             },

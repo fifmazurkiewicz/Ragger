@@ -102,7 +102,9 @@ class SearchPipelineSettings(BaseModel):
         model = self.gemini_model
         if self.decider != "gemini_decisions":
             if model is not None:
-                raise ValueError("gemini_model only allowed when decider=gemini_decisions")
+                raise ValueError(
+                    "gemini_model only allowed when decider=gemini_decisions"
+                )
             return self
         resolved = model or DEFAULT_GEMINI_DECISION_MODEL
         if resolved not in GEMINI_DECISION_MODEL_ALLOWLIST:

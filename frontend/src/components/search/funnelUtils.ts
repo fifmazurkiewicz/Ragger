@@ -140,17 +140,13 @@ export function buildFunnelRows(
 
   const geminiSkipped = degraded.includes("gemini_decisions_skipped");
   const geminiVisible =
-    geminiSkipped ||
-    gemini != null ||
-    timingsMs.gemini_decisions != null;
+    geminiSkipped || gemini != null || timingsMs.gemini_decisions != null;
   if (geminiVisible) {
     push({
       key: "gemini_decisions",
       label: STAGE_LABELS.gemini_decisions,
       candidatesIn: afterRrf,
-      candidatesOut: geminiSkipped
-        ? null
-        : (gemini?.candidates ?? afterRrf),
+      candidatesOut: geminiSkipped ? null : (gemini?.candidates ?? afterRrf),
       elapsedMs: geminiSkipped
         ? null
         : (timingsMs.gemini_decisions ?? gemini?.elapsed_ms ?? null),
