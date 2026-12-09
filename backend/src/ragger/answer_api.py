@@ -262,6 +262,12 @@ async def _answer(
                 timings["ttlt_ms"] = client_ttlt_ms
             result = result.model_copy(update={"timings_ms": timings})
         result = _with_answer_timings(result, search_timings, request_started)
+        with observation("answer_outcome") as span:
+            span["metadata"] = {
+                "abstain": result.abstain,
+                "degraded": list(result.degraded),
+                "total_ms": result.timings_ms.get("total_ms"),
+            }
         if body.conversation_id is not None:
             try:
                 store.add_turn(
