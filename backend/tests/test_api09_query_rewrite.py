@@ -66,7 +66,7 @@ def test_search_exposes_rewritten_query_when_history_present(
     class Empty:
         last_query: str | None = None
 
-        async def retrieve(self, query, principal, scope):  # noqa: ANN001
+        async def retrieve(self, query, principal, scope=None, **kwargs):  # noqa: ANN001
             Empty.last_query = query
             return Retrieval([], [], [])
 
@@ -94,7 +94,7 @@ def test_search_without_history_leaves_rewritten_null(tmp_path, monkeypatch):
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
 
     class Empty:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([], [], [])
 
     app = create_app()

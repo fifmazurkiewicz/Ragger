@@ -25,7 +25,7 @@ class _Empty:
     def __init__(self) -> None:
         self.seen: list[str] = []
 
-    async def retrieve(self, query, principal, scope):  # noqa: ANN001
+    async def retrieve(self, query, principal, scope=None, **kwargs):  # noqa: ANN001
         self.seen.append(query)
         return Retrieval([], [], [])
 

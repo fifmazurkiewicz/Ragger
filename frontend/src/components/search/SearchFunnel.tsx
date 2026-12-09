@@ -84,7 +84,10 @@ export function SearchFunnel({
                     key={row.key}
                     row={row}
                     drexRejected={
-                      row.key === "drex" && diagnosticMode ? drexRejected : []
+                      (row.key === "drex" || row.key === "gemini_decisions") &&
+                      diagnosticMode
+                        ? drexRejected
+                        : []
                     }
                   />
                 ))}

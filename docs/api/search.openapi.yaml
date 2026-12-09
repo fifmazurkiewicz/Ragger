@@ -261,11 +261,14 @@ components:
               content:
                 type: string
                 maxLength: 4000
-        agent:
-          description: Faza J (D-125), opt-in, domyślnie wyłączone (bez zmiany kontraktu SimplyBota).
-          oneOf:
-          - $ref: '#/components/schemas/AgentSettings'
-          - type: 'null'
+        pipeline:
+          description: Ustawienia lejka (D-123; stages, decider, gemini_model) oraz faza J (D-125) `agent` — opt-in, domyślnie wyłączone (bez zmiany kontraktu SimplyBota).
+          type:
+          - object
+          - 'null'
+          properties:
+            agent:
+              $ref: '#/components/schemas/AgentSettings'
     AgentSettings:
       type: object
       additionalProperties: false

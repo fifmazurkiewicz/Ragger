@@ -4,6 +4,7 @@ import { formatAnswerDegradedNote } from "./answerVoiceLabels";
 
 const ORDERED_KEYS = [
   "drex",
+  "gemini_decisions",
   "bm25_knn",
   "rrf",
   "rerank",
@@ -15,6 +16,7 @@ const ORDERED_KEYS = [
 
 const LABELS: Record<string, string> = {
   drex: "Drex",
+  gemini_decisions: "Gemini",
   bm25_knn: "BM25+kNN",
   rrf: "RRF",
   rerank: "rerank",
@@ -60,6 +62,12 @@ function orderedEntries(
 function timingLabel(key: string, degraded: string[]): string {
   if (key === "drex" && degraded.includes("drex_skipped")) {
     return "Drex skip/timeout";
+  }
+  if (
+    key === "gemini_decisions" &&
+    degraded.includes("gemini_decisions_skipped")
+  ) {
+    return "Gemini skip/timeout";
   }
   if (key === "rerank" && degraded.includes("rerank_skipped")) {
     return "rerank skip";

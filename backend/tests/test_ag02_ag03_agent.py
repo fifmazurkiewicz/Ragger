@@ -29,7 +29,7 @@ class _Pipeline:
         self.drex = self
         self.unavailable = False
 
-    async def retrieve(self, query, principal, scope):  # noqa: ANN001
+    async def retrieve(self, query, principal, scope, **_):  # noqa: ANN001
         self.seen.append(query)
         points = [candidate(i).point for i in self.hits.get(query, [])]
         return Retrieval(points, [], [])
@@ -53,13 +53,13 @@ class _Rewriter:
         return self.refinements.pop(0) if self.refinements else None
 
 
-def _search(tmp_path, monkeypatch, pipeline, rewriter, **payload):
+def _search(tmp_path, monkeypatch, pipe, rewriter, **payload):
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
     with TestClient(create_app()) as client:
         from conftest import open_ingest_without_bearer
 
         open_ingest_without_bearer(client)
-        client.app.state.search = pipeline
+        client.app.state.search = pipe
         client.app.state.query_rewriter = rewriter
         return client.post("/v1/search?debug=true", json=payload).json()
 
@@ -70,7 +70,7 @@ AGENT = {"search_loop": True}
 def test_default_request_has_no_agent_and_runs_one_pass(tmp_path, monkeypatch):
     pipeline = _Pipeline({"opłata": ["a"]}, {})
     body = _search(tmp_path, monkeypatch, pipeline, _Rewriter(["inne"]), query="opłata")
-    assert SearchRequest(query="x").agent is None
+    assert SearchRequest(query="x").pipeline is None
     assert pipeline.seen == ["opłata"] and pipeline.judged == []
     assert body["trace"].get("agent_loop") is None
     assert "agent" not in body["timings_ms"]
@@ -87,7 +87,7 @@ def test_loop_refines_until_sufficient_and_returns_that_step(tmp_path, monkeypat
         pipeline,
         _Rewriter(["lepsze zapytanie"]),
         query="pytanie",
-        agent=AGENT,
+        pipeline={"agent": AGENT},
     )
     assert pipeline.seen == ["pytanie", "lepsze zapytanie"]
     steps = body["trace"]["agent_loop"]
@@ -113,7 +113,7 @@ def test_loop_stops_at_three_steps_and_keeps_best_step(tmp_path, monkeypatch):
         pipeline,
         _Rewriter(["q2", "q3", "q4"]),
         query="q",
-        agent=AGENT,
+        pipeline={"agent": AGENT},
     )
     assert pipeline.seen == ["q", "q2", "q3"]  # never a 4th search
     assert body["trace"]["agent_loop_chosen_step"] == 2
@@ -126,7 +126,12 @@ def test_judge_unavailable_stops_after_first_step_and_keeps_results(
     pipeline = _Pipeline({"q": ["a"]}, {})
     pipeline.unavailable = True
     body = _search(
-        tmp_path, monkeypatch, pipeline, _Rewriter(["x"]), query="q", agent=AGENT
+        tmp_path,
+        monkeypatch,
+        pipeline,
+        _Rewriter(["x"]),
+        query="q",
+        pipeline={"agent": AGENT},
     )
     assert pipeline.seen == ["q"]
     assert body["trace"]["agent_loop"][0]["sufficiency"] is None
@@ -135,14 +140,26 @@ def test_judge_unavailable_stops_after_first_step_and_keeps_results(
 
 def test_repeated_or_missing_refinement_stops(tmp_path, monkeypatch):
     pipeline = _Pipeline({"q": ["a"]}, {})
-    _search(tmp_path, monkeypatch, pipeline, _Rewriter(["q"]), query="q", agent=AGENT)
+    _search(
+        tmp_path,
+        monkeypatch,
+        pipeline,
+        _Rewriter(["q"]),
+        query="q",
+        pipeline={"agent": AGENT},
+    )
     assert pipeline.seen == ["q"]
 
 
 def test_empty_first_pass_is_refined_without_judge_call(tmp_path, monkeypatch):
     pipeline = _Pipeline({"q2": ["a"]}, {"q2": 0.9})
     body = _search(
-        tmp_path, monkeypatch, pipeline, _Rewriter(["q2"]), query="q", agent=AGENT
+        tmp_path,
+        monkeypatch,
+        pipeline,
+        _Rewriter(["q2"]),
+        query="q",
+        pipeline={"agent": AGENT},
     )
     assert pipeline.seen == ["q", "q2"]
     assert pipeline.judged == ["q2"]
@@ -151,7 +168,7 @@ def test_empty_first_pass_is_refined_without_judge_call(tmp_path, monkeypatch):
 
 def test_unknown_agent_field_is_rejected():
     with pytest.raises(ValidationError):
-        SearchRequest(query="x", agent={"search_loop": True, "bogus": 1})
+        SearchRequest(query="x", pipeline={"agent": {"search_loop": True, "bogus": 1}})
 
 
 # ---- AG-03 -----------------------------------------------------------------
@@ -268,7 +285,7 @@ def _answer_client(authenticated, scores):  # noqa: ANN001, F811
         reranker = None
         drex = Drex()
 
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **_):
             return Retrieval([hit], [], [])
 
     class Generator:
@@ -304,7 +321,10 @@ def test_answer_verify_grounding_removes_unsupported_sentence(authenticated):  #
     r = client.post(
         "/v1/answer",
         headers=headers,
-        json={"query": "ile kosztuje?", "agent": {"verify_grounding": True}},
+        json={
+            "query": "ile kosztuje?",
+            "pipeline": {"agent": {"verify_grounding": True}},
+        },
     )
     answer = _answer_event(r)
     assert answer["text"] == "Opłata to 5 zł [1]."

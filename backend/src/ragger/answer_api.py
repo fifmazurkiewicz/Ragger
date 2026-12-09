@@ -143,7 +143,7 @@ async def _answer(
         scope=body.scope,
         top_k=body.top_k,
         history=history,
-        agent=body.agent,
+        pipeline=body.pipeline,
     )
     scope = validate_scope(search_body, principal, trace_id)
     if isinstance(scope, JSONResponse):
@@ -164,7 +164,10 @@ async def _answer(
         search_body = search_body.model_copy(update={"history": []})
     if rewritten:
         search_body = SearchRequest(
-            query=rewritten, scope=body.scope, top_k=body.top_k, agent=body.agent
+            query=rewritten,
+            scope=body.scope,
+            top_k=body.top_k,
+            pipeline=body.pipeline,
         )
         request.state.query_prerewritten = True
     label = await _classify(
@@ -261,7 +264,11 @@ async def _answer(
         result = enforce_cited_evidence(
             result, fragments, request.app.state.ragger.settings.answer_min_rerank_score
         )
-        if body.agent is not None and body.agent.verify_grounding and not voice:
+        if (
+            body.pipeline is not None
+            and body.pipeline.agent.verify_grounding
+            and not voice
+        ):
             # AG-03: per-sentence grounding check (Drex Max noul), opt-in.
             with observation("grounding") as span:
                 result = await verify_grounding(

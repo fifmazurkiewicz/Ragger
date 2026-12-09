@@ -47,6 +47,13 @@ import {
   saveSearchFeedback,
   type SearchFeedbackVote,
 } from "./search/searchFeedbackStorage";
+import {
+  isPipelineValid,
+  readQueryPipelineSettings,
+  saveQueryPipelineSettings,
+  toApiPipeline,
+  type QueryPipelineSettings,
+} from "./search/queryPipelineSettings";
 import type { AnswerPhase } from "./answer/answerLabels";
 import {
   readAnswerStreamTokensPref,
@@ -143,6 +150,11 @@ export function useRaggerWorkspace() {
   >([]);
   const [searchTrace, setSearchTrace] = useState<SearchTrace | null>(null);
   const [diagnosticMode, setDiagnosticMode] = useState(readDiagnosticPref);
+  const [queryPipeline, setQueryPipeline] = useState(readQueryPipelineSettings);
+  const onQueryPipelineChange = useCallback((next: QueryPipelineSettings) => {
+    setQueryPipeline(next);
+    saveQueryPipelineSettings(next);
+  }, []);
   const [answerStreamTokens, setAnswerStreamTokens] = useState(
     readAnswerStreamTokensPref,
   );
@@ -882,6 +894,10 @@ export function useRaggerWorkspace() {
   const onSearch = useCallback(async () => {
     const trimmed = query.trim();
     if (!trimmed) return;
+    if (!isPipelineValid(queryPipeline)) {
+      setSearchError("Włącz co najmniej jeden z etapów BM25 lub kNN.");
+      return;
+    }
     searchAbortRef.current?.abort();
     const controller = new AbortController();
     searchAbortRef.current = controller;
@@ -908,6 +924,7 @@ export function useRaggerWorkspace() {
         {
           query: trimmed,
           scope: scopeDocId ? { doc_ids: [scopeDocId] } : undefined,
+          pipeline: toApiPipeline(queryPipeline),
         },
         { signal: controller.signal, debug: diagnosticMode },
       );
@@ -946,6 +963,7 @@ export function useRaggerWorkspace() {
     activeDocFailed,
     activeDocId,
     query,
+    queryPipeline,
     diagnosticMode,
     searchScopeDocOnly,
   ]);
@@ -953,6 +971,10 @@ export function useRaggerWorkspace() {
   const onAnswer = useCallback(async () => {
     const trimmed = query.trim();
     if (!trimmed) return;
+    if (!isPipelineValid(queryPipeline)) {
+      setAnswerError("Włącz co najmniej jeden z etapów BM25 lub kNN.");
+      return;
+    }
     let conversationId: string;
     try {
       conversationId = await ensureConversationId();
@@ -988,6 +1010,7 @@ export function useRaggerWorkspace() {
           query: trimmed,
           conversation_id: conversationId,
           stream_tokens: answerStreamTokens,
+          pipeline: toApiPipeline(queryPipeline),
         },
         {
           onFragments: (payload) => {
@@ -1047,6 +1070,7 @@ export function useRaggerWorkspace() {
     fetchConversations,
     loadConversationDetail,
     query,
+    queryPipeline,
   ]);
 
   const onSearchFeedback = useCallback(
@@ -1128,6 +1152,8 @@ export function useRaggerWorkspace() {
     documentIngestError,
     query,
     setQuery,
+    queryPipeline,
+    onQueryPipelineChange,
     searchBusy,
     searchError,
     fragments,

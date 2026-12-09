@@ -26,6 +26,7 @@ export const DETAILS_STORAGE_KEYS = {
   searchFunnel: "search.funnel",
   searchFeedback: "search.feedback",
   searchStage: (stage: string) => `search.stage.${stage}`,
+  queryPipeline: "query.pipeline",
   resultsSection: (prefix: "search" | "answer") => `${prefix}.documents`,
   resultDoc: (prefix: "search" | "answer", id: string) => `${prefix}.doc.${id}`,
   answerBody: "answer.body",

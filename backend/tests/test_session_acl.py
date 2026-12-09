@@ -24,7 +24,7 @@ class Recorder:
     def __init__(self) -> None:
         self.principals: list = []
 
-    async def retrieve(self, query, principal, scope=None):
+    async def retrieve(self, query, principal, scope=None, **kwargs):
         self.principals.append(principal)
         return Retrieval([], [], [])
 

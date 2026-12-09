@@ -26,6 +26,8 @@ MAX_CANDIDATES = 30
 DECISIONS_MAX_QUESTIONS = 16
 # OpenRouter Decisions on up to 30 chunks often needs >1 s; owner budget = 5 s.
 DREX_BUDGET_MS = 5000.0
+# Soft per-request cost cap for decision filters (Drex / Gemini).
+DECISION_COST_BUDGET_USD = 0.05
 
 _NOUL_CRITERIA = {
     "true": "Fragment zawiera treść potrzebną do odpowiedzi na pytanie.",
@@ -52,13 +54,20 @@ class OpenRouterDrexNoul:
         client: httpx.AsyncClient,
         api_key: str,
         *,
+        model: str = MODEL,
         timeout: float = 30,
+        observation_name: str = "drex_batch",
     ) -> None:
         if not math.isfinite(timeout) or timeout <= 0:
             raise ValueError("invalid drex configuration")
+        if not model.strip():
+            raise ValueError("invalid drex configuration")
         self._client = client
         self._api_key = api_key
+        self.model = model
+        self.observation_name = observation_name
         self.timeout = timeout
+        self.last_cost: float | None = None
 
     def _questions_payload(
         self, query: str, batch: Sequence[FusedCandidate]
@@ -84,13 +93,13 @@ class OpenRouterDrexNoul:
         if not questions:
             return {}
         try:
-            with observation("drex_batch", generation=True) as generation:
-                generation["model"] = MODEL
+            with observation(self.observation_name, generation=True) as generation:
+                generation["model"] = self.model
                 response = await self._client.post(
                     ENDPOINT,
                     headers={"Authorization": f"Bearer {self._api_key}"},
                     json={
-                        "model": MODEL,
+                        "model": self.model,
                         "state": {"query": query},
                         "questions": questions,
                     },
@@ -99,7 +108,18 @@ class OpenRouterDrexNoul:
                 )
                 response.raise_for_status()
                 payload = response.json()
+                # Decisions models must not bill/emit reasoning tokens.
+                usage = payload.get("usage") if isinstance(payload, dict) else None
+                if isinstance(usage, dict):
+                    details = usage.get("completion_tokens_details") or usage.get(
+                        "output_tokens_details"
+                    )
+                    if isinstance(details, dict) and details.get("reasoning_tokens"):
+                        raise DrexUnavailable("drex_skipped")
                 generation.update(provider_fields(payload))
+                cost = usage.get("cost") if isinstance(usage, dict) else None
+                if isinstance(cost, (int, float)) and math.isfinite(float(cost)):
+                    self.last_cost = (self.last_cost or 0.0) + float(cost)
                 answers = payload.get("answers") or {}
         except Exception:
             raise DrexUnavailable("drex_skipped") from None
@@ -145,6 +165,7 @@ class OpenRouterDrexNoul:
             raise DrexUnavailable("drex_skipped")
         if not candidates:
             return {}
+        self.last_cost = None
         limited = list(candidates[:MAX_CANDIDATES])
         batches = [
             limited[i : i + DECISIONS_MAX_QUESTIONS]
@@ -156,6 +177,8 @@ class OpenRouterDrexNoul:
         scores: dict[str, float] = {}
         for part in batch_scores:
             scores.update(part)
+        if self.last_cost is not None and self.last_cost > DECISION_COST_BUDGET_USD:
+            raise DrexUnavailable("drex_skipped")
         return scores
 
 
