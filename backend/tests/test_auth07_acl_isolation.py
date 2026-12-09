@@ -112,7 +112,7 @@ def test_caller_cannot_claim_another_identity_in_the_body(two_callers, path):
     client, recorder, (key_a, _), _ = two_callers
 
     for extra in ({"owner_id": "local"}, {"scope": {"owner_id": "local"}}):
-        assert post(client, path, key_a, **extra).status_code == 400
+        assert post(client, path, key_a, **extra).status_code == 422
 
     assert recorder.calls == []
 

@@ -111,8 +111,8 @@ def test_search_scope_revocation_rate_and_untrusted_identity(authenticated):
         )
 
     assert call(writer.key).status_code == 403
-    assert call(key.key, owner_id="local").status_code == 400
-    assert call(key.key, scope={"owner_id": "local"}).status_code == 400
+    assert call(key.key, owner_id="local").status_code == 422
+    assert call(key.key, scope={"owner_id": "local"}).status_code == 422
     assert call(limited.key).status_code == 200
     denied = call(limited.key)
     assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0
