@@ -62,8 +62,16 @@ async def _build_chunk_indexer(
     indexer = TextChunkIndexer(
         client, embeddings, PolishBM25(settings.resolved_bm25_dictionary_path())
     )
+    if settings.qdrant_collection_alias:
+        indexer.collection_name = settings.qdrant_collection_alias
     search: SearchPipeline | None = None
     try:
+        if settings.qdrant_collection_alias:
+            aliases = await client.get_aliases()
+            if indexer.collection_name not in {
+                entry.alias_name for entry in aliases.aliases
+            }:
+                raise ValueError("configured Qdrant alias missing")
         await indexer.provision()
         search = SearchPipeline(
             indexer,

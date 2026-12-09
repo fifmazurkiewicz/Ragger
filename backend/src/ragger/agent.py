@@ -1,7 +1,7 @@
 """Phase J agent steps (opt-in): AG-02 sufficiency judge, AG-03 grounding check.
 
 Both use Drex Max `noul` (decision model, unchanged). Failures are soft: the
-caller keeps the pre-agent result (D-125)."""
+caller keeps the pre-agent result (D-126)."""
 
 from __future__ import annotations
 

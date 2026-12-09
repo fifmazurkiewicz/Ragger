@@ -19,7 +19,7 @@ export type QueryPipelineSettings = {
   };
   decider: PipelineDecider;
   gemini_model: GeminiDecisionModel;
-  /** Phase J (D-125): opt-in agent steps, off by default. */
+  /** Phase J (D-126): opt-in agent steps, off by default. */
   agent: { search_loop: boolean; verify_grounding: boolean };
 };
 

@@ -262,7 +262,7 @@ components:
                 type: string
                 maxLength: 4000
         pipeline:
-          description: Ustawienia lejka (D-123; stages, decider, gemini_model) oraz faza J (D-125) `agent` — opt-in, domyślnie wyłączone (bez zmiany kontraktu SimplyBota).
+          description: Ustawienia lejka (D-123; stages, decider, gemini_model) oraz faza J (D-126) `agent` — opt-in, domyślnie wyłączone (bez zmiany kontraktu SimplyBota).
           type:
           - object
           - 'null'

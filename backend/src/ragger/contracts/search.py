@@ -139,7 +139,7 @@ class SearchPipelineSettings(BaseModel):
     stages: PipelineStages = Field(default_factory=PipelineStages)
     decider: Literal["drex_max", "gemini_decisions", "none"] = "drex_max"
     gemini_model: str | None = None
-    # Phase J (D-125): agent steps, off by default.
+    # Phase J (D-126): agent steps, off by default.
     agent: AgentSettings = Field(default_factory=AgentSettings)
 
     @model_validator(mode="after")

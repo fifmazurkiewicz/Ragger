@@ -1,6 +1,6 @@
 # J / AG-02 + AG-03 — progress
 
-## Decyzje (D-125)
+## Decyzje (D-126)
 - Flagi: `agent: {search_loop, verify_grounding}` w `SearchRequest` (dziedziczy `AnswerRequest`); domyślnie `null` = bez zmian dla SimplyBota. `feat/search-pipeline-settings` nie jest na main → osobne pole `agent` zamiast `pipeline.agent` (po jej merge: przenieść pod `pipeline`, panel UI dołożyć wtedy).
 - Sędzia wystarczalności i weryfikator zdań: Drex Max `noul` (`OpenRouterDrexNoul.judge`, partie ≤16). Decider z lejka (Gemini decisions) — po merge panelu.
 - Doprecyzowanie: `OpenRouterQueryRewriter.refine` + `prompts/query_refine.md`, Haiku 5.5 bez rozumowania (D-124).
@@ -23,7 +23,7 @@
 
 ## Niezależny review (świeży agent, 2026-12-09) — dyspozycje
 - Naprawione: (1) `rewritten_query` per krok (snapshot), (2) sędzia/doprecyzowanie dostają pytanie po rozwiązaniu historii/głosu, (3) AG-03 pominięte w `style=voice`, limit 12 zdań (`grounding_skipped`), (4) podział zdań: cytat po kropce i markery list, (5) zachowane zdania bez `[n]` zachowują źródła.
-- Zostaje (udokumentowane): tokeny strumienia przed weryfikacją (event `answer` autorytatywny, D-125); powtórzone eventy `stage` przy pętli; pętla AG-02 nie ma twardego budżetu w `style=voice` (miękkie budżety, decyzja właściciela).
+- Zostaje (udokumentowane): tokeny strumienia przed weryfikacją (event `answer` autorytatywny, D-126); powtórzone eventy `stage` przy pętli; pętla AG-02 nie ma twardego budżetu w `style=voice` (miękkie budżety, decyzja właściciela).
 - Po poprawkach: 729 pass / 33 skip, ruff, mypy czyste.
 
 ## 2026-12-09 — merge origin/main (#234, D-123) + przeniesienie pod `pipeline`

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "63122162-1240-428c-941a-69c03b5a9d74",
+  "receiptId": "5e5d23ea-702e-468a-9936-680594c22b57",
   "status": "current",
   "command": "deliver",
   "type": "dataflow",
-  "input": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/golden-set.dataflow.json",
-  "output": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/golden-set.html",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.dataflow.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
   "specification": {
-    "sha256": "368af121184b15e1942c19b3659838178d57cf9a209e851446a616b36f04b708",
-    "bytes": 6371
+    "sha256": "64bb2eeb5512ab42648c6642709d5813eaa9dff94ec2684bc5622e0cf224bca9",
+    "bytes": 6370
   },
   "artifact": {
-    "sha256": "0567f91afd5e8a758ff3f99477fdd9cefaf39c8554eb1001fc5f0a396cfb1557",
-    "bytes": 760332
+    "sha256": "792cda00e90c7f3216f5b59427ffda175e2e654582152df4b8b71abfc5243bb3",
+    "bytes": 760331
   }
 }
