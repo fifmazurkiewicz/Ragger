@@ -10,4 +10,4 @@
 | D-I6 | Keep existing query embed LRU; no second cache | Already present |
 | D-I7 | QA-15 = docs/ops dashboard recipe from existing spans | No new secrets |
 | D-I8 | Smoke ≤ $0.20; ~20 golden queries split before/after | Owner cost cap |
-| D-I9 | Out of scope: Track B, CORE-17, API-05/MCP | Owner phase I rules |
+| D-I9 | Out of scope: CORE-17, API-05/MCP | Owner phase I rules |

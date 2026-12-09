@@ -12,7 +12,7 @@ Live search latency ≈ **3.4 s** against a **soft 2 s** UI budget (flag only). 
 ## Constraints (owner 2026-12-07)
 
 - Soft time budgets: flag/log only; do not abort answers.
-- Do not touch Track B, product ontology (CORE-17), or MCP (API-05).
+- Do not touch product ontology (CORE-17), or MCP (API-05).
 - Paid calls: smoke only, total ≤ $0.20; full golden/bench = owner.
 - Do not restart shared `apps` / `ragger-local` stack; own ports if needed.
 - Small PRs; no merge by agent.
