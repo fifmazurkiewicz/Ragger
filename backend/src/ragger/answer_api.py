@@ -125,6 +125,7 @@ async def _answer(
     # A stalled follow-up rewrite may use at most a third of the turn, so the
     # original question still gets an answer.
     rewrite_deadline = started + budget_s / 3 if voice else None
+    request.state.query_voice = voice
     store = request.app.state.ragger.store
     owner_key = conversation_owner_key(principal)
     history = body.history
@@ -167,6 +168,7 @@ async def _answer(
             top_k=body.top_k,
             pipeline=body.pipeline,
         )
+        request.state.query_prerewritten = True
     label = await _classify(
         request, rewritten or body.query, has_history=bool(history) and not rewritten
     )

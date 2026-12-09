@@ -2,7 +2,7 @@
 
 import logging
 import math
-from collections.abc import AsyncIterator, Callable, Coroutine
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
 from time import perf_counter
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
@@ -21,6 +21,7 @@ from ragger.auth.acl import (
     log_forbidden_group,
 )
 from ragger.auth.deps import bearer, require_api_key_if_configured, session_principal
+from ragger.config import Settings
 from ragger.contracts.chunks import Chunk, chunk_from_index_payload
 from ragger.contracts.index import IndexingError
 from ragger.contracts.search import (
@@ -28,6 +29,7 @@ from ragger.contracts.search import (
     DrexStage,
     Error,
     Fragment,
+    QueryRewriteTrace,
     SearchPipelineSettings,
     SearchRequest,
     SearchResponse,
@@ -42,6 +44,7 @@ from ragger.drex import OpenRouterDrexNoul, drex_trace, filter_with_drex
 from ragger.langfuse_trace import flush_trace, observation, start_trace, traced_stream
 from ragger.qdrant import Principal, Scope
 from ragger.query_rewrite import OpenRouterQueryRewriter
+from ragger.query_text import normalize_query
 from ragger.rerank import RerankResult, rerank_candidates
 from ragger.search import SearchPipeline, candidate_metadata, fuse, stage_trace
 
@@ -242,7 +245,6 @@ def _resolve_decider(
     base = getattr(pipeline, "drex", None)
     if decider == "drex_max":
         return base, "drex"
-    # gemini_decisions: same Decisions noul contract, allowlisted model.
     if base is None:
         return None, "gemini_decisions"
     model = (
@@ -270,106 +272,150 @@ async def search_events(
     trace_id: str,
     debug: bool,
     rewriter: OpenRouterQueryRewriter | None = None,
+    *,
+    llm_upfront: bool = False,
+    llm_fallback: bool = False,
+    rewrite_budget_s: float = 1.5,
 ) -> AsyncIterator[tuple[str, BaseModel]]:
     start = perf_counter()
-    effective_query = body.query
+    # AG-01 (1): deterministic normalisation, always, microseconds.
+    normalized_query = normalize_query(body.query)
+    effective_query = normalized_query
     rewritten_query: str | None = None
     settings = body.pipeline
     bm25_on = settings.stages.bm25 if settings is not None else True
     knn_on = settings.stages.knn if settings is not None else True
     rerank_on = settings.stages.rerank if settings is not None else True
-    if body.history and rewriter is not None:
-        standalone = await rewriter.standalone(body.query, body.history)
+    llm_reason: Literal["voice", "weak_result", "history"] | None = None
+    rewrite_ms: float | None = None
+    log = logging.getLogger(__name__)
+
+    async def llm_rewrite(coro: Awaitable[str | None]) -> str | None:
+        nonlocal rewrite_ms
+        t0 = perf_counter()
+        result = await coro
+        rewrite_ms = (rewrite_ms or 0.0) + (perf_counter() - t0) * 1000
+        if rewrite_ms > rewrite_budget_s * 1000:
+            # Soft budget: flag only, the finished rewrite is still used.
+            log.warning("query_rewrite_over_budget")
+        return result
+
+    if rewriter is not None and body.history:
+        llm_reason = "history"
+        standalone = await llm_rewrite(rewriter.standalone(body.query, body.history))
         if standalone:
-            effective_query = standalone
-            rewritten_query = standalone
+            effective_query = rewritten_query = standalone
+    elif rewriter is not None and llm_upfront:
+        # AG-01 (2): spoken/colloquial turns only; typical text queries skip the LLM.
+        llm_reason = "voice"
+        standalone = await llm_rewrite(rewriter.normalize(effective_query))
+        if standalone:
+            effective_query = rewritten_query = standalone
     try:
         if pipeline is None:
             raise RuntimeError("index_unavailable")
-        retrieval = await pipeline.retrieve(
-            effective_query,
-            principal,
-            scope,
-            bm25_enabled=bm25_on,
-            knn_enabled=knn_on,
-        )
-        retrieved = perf_counter()
-        retrieval_ms = (retrieved - start) * 1000
-        yield (
-            "stage",
-            StageEvent(
-                stage="bm25_knn",
-                elapsed_ms=retrieval_ms,
-                candidates=len({str(p.id) for p in retrieval.bm25 + retrieval.knn}),
-            ),
-        )
-        with observation("rrf") as span:
-            fused = fuse(retrieval)
-            span["metadata"] = candidate_metadata((c.chunk_id, c.score) for c in fused)
-        fusion_ms = (perf_counter() - retrieved) * 1000
-        yield (
-            "stage",
-            StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
-        )
-        decider_client, stage_name = _resolve_decider(pipeline, settings)
-        if stage_name is None:
-            decision = await filter_with_drex(None, effective_query, fused)
-            decision_ms = 0.0
-        else:
-            with observation(stage_name) as span:
-                decision = await filter_with_drex(
-                    decider_client, effective_query, fused
-                )
-                span["metadata"] = (
-                    candidate_metadata(
-                        (c.chunk_id, decision.scores.get(c.chunk_id, c.score))
-                        for c in decision.survivors
-                    )
-                    | {
-                        "skipped": decision.skipped,
-                        "p_yes_values": list(decision.scores.values()),
-                        "decider": settings.decider if settings else "drex_max",
-                        "model": getattr(decider_client, "model", None),
-                        "cost": getattr(decider_client, "last_cost", None),
-                    }
-                    | _pipeline_meta(settings)
-                )
-            decision_ms = decision.elapsed_ms
+        for attempt in range(2):
+            pass_start = perf_counter()
+            retrieval = await pipeline.retrieve(
+                effective_query,
+                principal,
+                scope,
+                bm25_enabled=bm25_on,
+                knn_enabled=knn_on,
+            )
+            retrieved = perf_counter()
+            retrieval_ms = (retrieved - pass_start) * 1000
             yield (
                 "stage",
                 StageEvent(
-                    stage=stage_name,
-                    elapsed_ms=decision_ms,
-                    candidates=len(decision.survivors),
+                    stage="bm25_knn",
+                    elapsed_ms=retrieval_ms,
+                    candidates=len({str(p.id) for p in retrieval.bm25 + retrieval.knn}),
                 ),
             )
-        with observation("rerank") as span:
-            if not rerank_on:
-                rerank = RerankResult(
-                    ranked=tuple(decision.survivors),
-                    scores={},
-                    skipped=True,
-                    elapsed_ms=0.0,
+            with observation("rrf") as span:
+                fused = fuse(retrieval)
+                span["metadata"] = candidate_metadata(
+                    (c.chunk_id, c.score) for c in fused
                 )
+            fusion_ms = (perf_counter() - retrieved) * 1000
+            yield (
+                "stage",
+                StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
+            )
+            decider_client, stage_name = _resolve_decider(pipeline, settings)
+            if stage_name is None:
+                decision = await filter_with_drex(None, effective_query, fused)
+                decision_ms = 0.0
             else:
-                rerank = await rerank_candidates(
-                    getattr(pipeline, "reranker", None),
-                    effective_query,
-                    decision.survivors,
+                with observation(stage_name) as span:
+                    decision = await filter_with_drex(
+                        decider_client, effective_query, fused
+                    )
+                    span["metadata"] = (
+                        candidate_metadata(
+                            (c.chunk_id, decision.scores.get(c.chunk_id, c.score))
+                            for c in decision.survivors
+                        )
+                        | {
+                            "skipped": decision.skipped,
+                            "p_yes_values": list(decision.scores.values()),
+                            "decider": settings.decider if settings else "drex_max",
+                            "model": getattr(decider_client, "model", None),
+                            "cost": getattr(decider_client, "last_cost", None),
+                        }
+                        | _pipeline_meta(settings)
+                    )
+                decision_ms = decision.elapsed_ms
+                yield (
+                    "stage",
+                    StageEvent(
+                        stage=stage_name,
+                        elapsed_ms=decision_ms,
+                        candidates=len(decision.survivors),
+                    ),
                 )
-            span["metadata"] = candidate_metadata(
-                (c.chunk_id, rerank.scores.get(c.chunk_id, c.score))
-                for c in rerank.ranked
-            ) | {"skipped": rerank.skipped}
-        yield (
-            "stage",
-            StageEvent(
-                stage="rerank",
-                elapsed_ms=rerank.elapsed_ms,
-                candidates=len(rerank.ranked),
-            ),
-        )
-        ranked = list(rerank.ranked)
+            with observation("rerank") as span:
+                if not rerank_on:
+                    rerank = RerankResult(
+                        ranked=tuple(decision.survivors),
+                        scores={},
+                        skipped=True,
+                        elapsed_ms=0.0,
+                    )
+                else:
+                    rerank = await rerank_candidates(
+                        getattr(pipeline, "reranker", None),
+                        effective_query,
+                        decision.survivors,
+                    )
+                span["metadata"] = candidate_metadata(
+                    (c.chunk_id, rerank.scores.get(c.chunk_id, c.score))
+                    for c in rerank.ranked
+                ) | {"skipped": rerank.skipped}
+            yield (
+                "stage",
+                StageEvent(
+                    stage="rerank",
+                    elapsed_ms=rerank.elapsed_ms,
+                    candidates=len(rerank.ranked),
+                ),
+            )
+            ranked = list(rerank.ranked)
+            if (
+                ranked
+                or attempt
+                or not llm_fallback
+                or rewriter is None
+                or llm_reason is not None
+            ):
+                break
+            # AG-01 (2): weak result (0 hits after Drex): one LLM rewrite, second pass.
+            llm_reason = "weak_result"
+            standalone = await llm_rewrite(rewriter.normalize(effective_query))
+            if not standalone or standalone == effective_query:
+                break
+            effective_query = rewritten_query = standalone
         rrf_rank = {c.chunk_id: i for i, c in enumerate(fused, 1)}
         fragments = []
         for rank, candidate in enumerate(ranked[: body.top_k], 1):
@@ -437,6 +483,15 @@ async def search_events(
                 if not rerank.skipped
                 else None
             )
+            trace_payload.query_rewrite = QueryRewriteTrace(
+                original_query=body.query,
+                normalized_query=normalized_query,
+                rewritten_query=rewritten_query,
+                llm_used=rewrite_ms is not None,
+                llm_reason=llm_reason if rewrite_ms is not None else None,
+                elapsed_ms=rewrite_ms or 0.0,
+                over_budget=(rewrite_ms or 0.0) > rewrite_budget_s * 1000,
+            )
             if stage_name == "gemini_decisions":
                 if decision.skipped:
                     trace_payload.gemini_decisions_skipped = True
@@ -451,6 +506,7 @@ async def search_events(
             "bm25_knn": retrieval_ms,
             "rrf": fusion_ms,
             "rerank": rerank.elapsed_ms,
+            **({"rewrite": rewrite_ms} if rewrite_ms is not None else {}),
             "total": total_ms,
         }
         if stage_name == "gemini_decisions":
@@ -476,7 +532,8 @@ async def search_events(
             SearchResponse(
                 trace_id=trace_id,
                 query_class="retrieve",
-                rewritten_query=rewritten_query,
+                rewritten_query=rewritten_query
+                or (effective_query if effective_query != body.query else None),
                 abstain=not fragments,
                 degraded=degraded,
                 results=fragments,
@@ -570,9 +627,27 @@ async def search(
         return scope
     pipeline = getattr(request.app.state, "search", None)
     rewriter = getattr(request.app.state, "query_rewriter", None)
+    state = getattr(request.app.state, "ragger", None)
+    settings = state.settings if state is not None else Settings()
     events = traced_stream(
         request,
-        search_events(pipeline, body, principal, scope, trace_id, debug, rewriter),
+        search_events(
+            pipeline,
+            body,
+            principal,
+            scope,
+            trace_id,
+            debug,
+            rewriter,
+            # A follow-up already rewritten by /v1/answer is not rewritten twice.
+            llm_upfront=settings.query_normalize_enabled
+            and getattr(request.state, "query_voice", False)
+            and hasattr(rewriter, "normalize"),
+            llm_fallback=settings.query_normalize_enabled
+            and not getattr(request.state, "query_prerewritten", False)
+            and hasattr(rewriter, "normalize"),
+            rewrite_budget_s=settings.query_rewrite_soft_budget_s,
+        ),
     )
     if media == "text/event-stream":
 

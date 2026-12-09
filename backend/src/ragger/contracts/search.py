@@ -34,6 +34,21 @@ class TraceCandidate(BaseModel):
     knn: StagePos | None = None
 
 
+class QueryRewriteTrace(BaseModel):
+    """AG-01 debug view: what the caller sent vs what BM25/kNN/Drex received."""
+
+    model_config = ConfigDict(extra="forbid")
+    original_query: str
+    # Deterministic pass (spoken numbers, currency); always applied, no LLM.
+    normalized_query: str
+    # Final text when the LLM changed it (voice turn, follow-up or weak-result retry).
+    rewritten_query: str | None = None
+    llm_used: bool = False
+    llm_reason: Literal["voice", "weak_result", "history"] | None = None
+    elapsed_ms: FiniteFloat
+    over_budget: bool = False
+
+
 class SearchTrace(BaseModel):
     model_config = ConfigDict(extra="forbid")
     bm25: list[TraceCandidate]
@@ -45,6 +60,7 @@ class SearchTrace(BaseModel):
     gemini_decisions_skipped: bool | None = None
     rerank: list[TraceCandidate] | None = None
     rerank_skipped: bool = False
+    query_rewrite: QueryRewriteTrace | None = None
 
 
 class SearchScope(BaseModel):
