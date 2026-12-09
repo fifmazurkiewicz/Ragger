@@ -162,14 +162,27 @@ class AnswerSource(BaseModel):
     page: int
 
 
+class GroundingReport(BaseModel):
+    """AG-03: sentences checked and the unsupported ones that were removed."""
+
+    checked: int
+    removed: list[str] = Field(default_factory=list)
+
+
 class AnswerPayload(BaseModel):
     text: str = "Nie wiem."
     abstain: bool = True
     stub: bool = False
     sources: list[AnswerSource] = Field(default_factory=list)
     degraded: list[
-        Literal["answer_unavailable", "answer_invalid", "answer_timeout"]
+        Literal[
+            "answer_unavailable",
+            "answer_invalid",
+            "answer_timeout",
+            "grounding_skipped",
+        ]
     ] = Field(default_factory=list)
+    grounding: GroundingReport | None = None
     # Generation wall times (ms); API may merge search `drex` and `total_ms`.
     timings_ms: dict[str, float] = Field(default_factory=dict)
 

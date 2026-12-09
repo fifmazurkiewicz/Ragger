@@ -105,6 +105,33 @@ export function QueryPipelineSettingsPanel({
           </label>
         ) : null}
 
+        <fieldset className="space-y-2">
+          <legend className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+            Agent (wolniejsze, dodatkowe wywołania Drex)
+          </legend>
+          {(
+            [
+              ["search_loop", "Pętla wyszukiwania (do 3 kroków)"],
+              ["verify_grounding", "Weryfikacja ugruntowania odpowiedzi"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="flex min-h-11 items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 rounded border-slate-300"
+                checked={settings.agent[key]}
+                onChange={(e) =>
+                  onChange({
+                    ...settings,
+                    agent: { ...settings.agent, [key]: e.target.checked },
+                  })
+                }
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+
         {!valid ? (
           <p role="alert" className="text-sm text-red-700">
             Włącz co najmniej jeden z etapów BM25 lub kNN.

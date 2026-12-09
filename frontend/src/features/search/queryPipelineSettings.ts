@@ -19,12 +19,15 @@ export type QueryPipelineSettings = {
   };
   decider: PipelineDecider;
   gemini_model: GeminiDecisionModel;
+  /** Phase J (D-126): opt-in agent steps, off by default. */
+  agent: { search_loop: boolean; verify_grounding: boolean };
 };
 
 export const DEFAULT_QUERY_PIPELINE: QueryPipelineSettings = {
   stages: { bm25: true, knn: true, drex: true, rerank: true },
   decider: "drex_max",
   gemini_model: "google/gemini-decision-1",
+  agent: { search_loop: false, verify_grounding: false },
 };
 
 export const QUERY_PIPELINE_STORAGE_KEY = "ragger.queryPipeline.v1";
@@ -41,6 +44,10 @@ export function toApiPipeline(settings: QueryPipelineSettings) {
     ...(settings.decider === "gemini_decisions"
       ? { gemini_model: settings.gemini_model }
       : {}),
+    // Omitted when off, so the default request body is unchanged.
+    ...(settings.agent.search_loop || settings.agent.verify_grounding
+      ? { agent: { ...settings.agent } }
+      : {}),
   };
 }
 
@@ -51,6 +58,7 @@ export function readQueryPipelineSettings(): QueryPipelineSettings {
       return {
         ...DEFAULT_QUERY_PIPELINE,
         stages: { ...DEFAULT_QUERY_PIPELINE.stages },
+        agent: { ...DEFAULT_QUERY_PIPELINE.agent },
       };
     const parsed = JSON.parse(raw) as Partial<QueryPipelineSettings>;
     const stages = {
@@ -70,11 +78,16 @@ export function readQueryPipelineSettings(): QueryPipelineSettings {
     )
       ? (parsed.gemini_model as GeminiDecisionModel)
       : DEFAULT_QUERY_PIPELINE.gemini_model;
-    return { stages, decider, gemini_model };
+    const agent = {
+      search_loop: parsed.agent?.search_loop === true,
+      verify_grounding: parsed.agent?.verify_grounding === true,
+    };
+    return { stages, decider, gemini_model, agent };
   } catch {
     return {
       ...DEFAULT_QUERY_PIPELINE,
       stages: { ...DEFAULT_QUERY_PIPELINE.stages },
+      agent: { ...DEFAULT_QUERY_PIPELINE.agent },
     };
   }
 }
