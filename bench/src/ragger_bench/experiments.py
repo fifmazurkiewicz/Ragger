@@ -1,8 +1,10 @@
 """QA-10: golden-v1 items and links to the backend's Langfuse traces."""
 
+import json
 import os
+import time
 from typing import Any
-from uuid import NAMESPACE_URL, uuid5
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 import httpx
 
@@ -56,19 +58,49 @@ def sync(client: httpx.Client, cases: list[GoldenCase]) -> None:
 
 
 def link(
-    client: httpx.Client, name: str, case: GoldenCase, trace: str, metadata: dict[str, Any]
+    client: httpx.Client,
+    name: str,
+    dataset_id: str,
+    case: GoldenCase,
+    trace: str,
+    output: dict[str, Any],
+    started: int,
 ) -> None:
-    if not trace:
-        raise RuntimeError("Brak trace_id dla eksperymentu")
-    client.post(
-        "/api/public/dataset-run-items",
-        json={
-            "runName": name,
-            "datasetItemId": item_id(case.id),
-            "traceId": trace,
-            "runMetadata": metadata,
-        },
+    try:
+        backend_trace_id = UUID(trace).hex
+    except ValueError as exc:
+        raise RuntimeError("Niepoprawny trace_id dla eksperymentu") from exc
+    span_id = uuid4().hex[:16]
+    attributes = {
+        "langfuse.experiment.name": name,
+        "langfuse.experiment.item.metadata.backend_trace_id": backend_trace_id,
+        "langfuse.experiment.id": str(uuid5(NAMESPACE_URL, name)),
+        "langfuse.experiment.dataset.id": dataset_id,
+        "langfuse.experiment.item.id": item_id(case.id),
+        "langfuse.experiment.item.root_observation_id": span_id,
+        "langfuse.experiment.item.expected_output": json.dumps(
+            item(case)["expectedOutput"], ensure_ascii=False
+        ),
+        "langfuse.observation.input": json.dumps({"query": case.query}, ensure_ascii=False),
+        "langfuse.observation.output": json.dumps(output, ensure_ascii=False),
+    }
+    span = {
+        "name": "ragger-bench/search",
+        "traceId": uuid4().hex,
+        "spanId": span_id,
+        "startTimeUnixNano": str(started),
+        "endTimeUnixNano": str(time.time_ns()),
+        "attributes": [
+            {"key": key, "value": {"stringValue": value}} for key, value in attributes.items()
+        ],
+    }
+    response = client.post(
+        "/api/public/otel/v1/traces",
+        headers={"x-langfuse-ingestion-version": "4"},
+        json={"resourceSpans": [{"scopeSpans": [{"spans": [span]}]}]},
     ).raise_for_status()
+    if response.content and int(response.json().get("partialSuccess", {}).get("rejectedSpans", 0)):
+        raise RuntimeError("Langfuse odrzucił span eksperymentu")
 
 
 def pipeline_metadata(raw: dict[str, Any] | None, top_k: int) -> dict[str, Any]:

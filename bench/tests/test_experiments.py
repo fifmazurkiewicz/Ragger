@@ -11,7 +11,7 @@ def test_sync_and_two_runs_link_trace_to_same_remote_item() -> None:
 
     import httpx
 
-    from ragger_bench.experiments import link, pipeline_metadata, sync
+    from ragger_bench.experiments import link, sync
     from ragger_bench.runner import load_golden_cases
     from ragger_bench.store import Paths
 
@@ -34,15 +34,34 @@ def test_sync_and_two_runs_link_trace_to_same_remote_item() -> None:
     ) as client:
         for index in range(2):
             sync(client, [case])
-            link(client, f"run-{index}", case, f"trace-{index}", pipeline_metadata(None, 30))
+            link(
+                client,
+                f"run-{index}",
+                "dataset-id",
+                case,
+                f"{index + 1:032x}",
+                {"abstain": False},
+                1,
+            )
     first, second = [entry[2] for entry in requests if entry[1].endswith("/dataset-items")]
     assert first == second
     assert first["datasetName"] == "golden-v1"
     assert first["expectedOutput"]["expected_facts"] == case.expected_facts
-    runs = [entry[2] for entry in requests if entry[1].endswith("/dataset-run-items")]
-    assert [r["datasetItemId"] for r in runs] == [first["id"]] * 2
-    assert [r["traceId"] for r in runs] == ["trace-0", "trace-1"]
-    assert runs[0]["runName"] != runs[1]["runName"]
+    spans = [
+        entry[2]["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+        for entry in requests
+        if entry[1].endswith("/otel/v1/traces")
+    ]
+    assert len({s["traceId"] for s in spans}) == 2
+    for index, span in enumerate(spans):
+        attrs = {a["key"]: a["value"]["stringValue"] for a in span["attributes"]}
+        assert attrs["langfuse.experiment.item.id"] == first["id"]
+        assert attrs["langfuse.experiment.dataset.id"] == "dataset-id"
+        assert attrs["langfuse.experiment.item.root_observation_id"] == span["spanId"]
+        backend_id = f"{index + 1:032x}"
+        assert attrs["langfuse.experiment.item.metadata.backend_trace_id"] == backend_id
+        assert span["traceId"] != backend_id
+        assert attrs["langfuse.experiment.name"] == f"run-{index}"
 
 
 def test_partial_credentials_fail_before_requests(monkeypatch) -> None:  # type: ignore[no-untyped-def]

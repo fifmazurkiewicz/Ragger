@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
@@ -134,6 +135,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
 
     mapping: dict[str, str] = {}
     map_path = doc_id_map_path(paths.corpus_dir)
+    dataset_id = ""
     if not config.ingest_only:
         preflight = connection()
         if preflight is None:
@@ -143,7 +145,11 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
             )
         else:
             with preflight:
-                preflight.get("/api/public/v2/datasets/golden-v1").raise_for_status()
+                dataset_id = (
+                    preflight.get("/api/public/v2/datasets/golden-v1")
+                    .raise_for_status()
+                    .json()["id"]
+                )
     if config.skip_ingest:
         mapping = load_doc_id_map(map_path)
         if not mapping:
@@ -192,6 +198,7 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
             httpx.Client(base_url=config.backend_url.rstrip("/"), timeout=timeout, headers=headers)
         )
         for case in cases:
+            started = time.time_ns()
             try:
                 resp = _search(client, case, top_k=config.top_k, pipeline=config.pipeline)
             except RuntimeError as exc:
@@ -201,7 +208,19 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                 continue
             if lf is not None:
                 try:
-                    link(lf, experiment, case, resp.trace_id, metadata)
+                    link(
+                        lf,
+                        experiment,
+                        dataset_id,
+                        case,
+                        resp.trace_id,
+                        resp.model_dump(
+                            mode="json",
+                            include={"query_class", "abstain", "results"},
+                            exclude={"results": {"__all__": {"text"}}},
+                        ),
+                        started,
+                    )
                 except (httpx.HTTPError, RuntimeError):
                     failures.append(
                         {

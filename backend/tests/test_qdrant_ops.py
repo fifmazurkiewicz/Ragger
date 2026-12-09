@@ -1,4 +1,3 @@
-import os
 from uuid import uuid4
 
 import httpx
@@ -7,13 +6,11 @@ import pytest
 from ragger.qdrant_ops import backup, restore, switch
 
 
-def test_restore_and_switch_on_disposable_collections(tmp_path):
-    url = os.getenv("QDRANT_TEST_URL")
-    if not url:
-        pytest.skip("requires isolated Qdrant")
+@pytest.mark.integration
+def test_restore_and_switch_on_disposable_collections(tmp_path, server_url):
     original = "ops_test_" + uuid4().hex
     alias = original + "_live"
-    with httpx.Client(base_url=url, timeout=60) as client:
+    with httpx.Client(base_url=server_url, timeout=60) as client:
         client.put(
             f"/collections/{original}", json={"vectors": {"size": 1, "distance": "Dot"}}
         ).raise_for_status()

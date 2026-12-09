@@ -108,3 +108,11 @@ do żądania search. Nazwa eksperymentu obejmuje ustawienia decidera, etapy, sta
 i AG-03, top_k i identyfikator przebiegu. Domyślne AG-02 i AG-03 są wyłączone.
 Niestandardowe przełączniki wymagają obsługi przez docelowy backend.
 Dla porównań stosuj przypadki zsynchronizowane z golden-v1.
+
+`run --dry-run` wyświetla docelowy dataset, identyfikator pierwszego
+przypadku i konfigurację bez ingestu ani wywołań modelu.
+W main z 7b9b6cc search działa z domyślną konfiguracją. Obsługę wyboru
+etapów i decidera wprowadza PR #234. Przełączniki AG-02 i AG-03 wymagają
+kolejnej wersji API. Błąd 422 dla nadpisania zatrzymuje przebieg.
+Publikacja eksperymentu używa OTLP/HTTP w wersji ingestu 4 i numeru
+datasetu odczytanego przed ingestem korpusu.
