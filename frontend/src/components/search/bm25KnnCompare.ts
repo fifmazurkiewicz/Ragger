@@ -45,3 +45,19 @@ export function sortTraceByScoreDesc(rows: TraceCandidate[]): TraceCandidate[] {
     return a.rank - b.rank;
   });
 }
+
+/** 1-based rank → etykieta; brak na liście (poza top) → „—”. */
+export function formatSourceRank(rank: number | null | undefined): string {
+  return rank == null ? "—" : String(rank);
+}
+
+/** Wkład RRF z jednej listy: 1/(k+rank), k=60 jak w backendzie. */
+export function rrfListContribution(rank: number | null | undefined): string | null {
+  if (rank == null) return null;
+  return (1 / (60 + rank)).toFixed(4);
+}
+
+/** Mapa chunk_id → pozycja po fuzji RRF (do sekcji Drex/Cohere). */
+export function rrfRankByChunkId(rrf: TraceCandidate[]): Map<string, number> {
+  return new Map(rrf.map((c) => [c.chunk_id, c.rank]));
+}

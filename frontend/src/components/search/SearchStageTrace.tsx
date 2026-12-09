@@ -1,12 +1,16 @@
 import type {
   DrexRejectedItem,
   SearchTrace,
+  StagePos,
   TraceCandidate,
 } from "../../api/types";
 import { PersistentDetails } from "../ui/PersistentDetails";
 import { DETAILS_STORAGE_KEYS } from "../ui/detailsStorage";
 import {
   buildBm25KnnCompareRows,
+  formatSourceRank,
+  rrfListContribution,
+  rrfRankByChunkId,
   sortTraceByScoreDesc,
 } from "./bm25KnnCompare";
 import { ChunkContentDisclosure } from "./ChunkContentDisclosure";
@@ -15,14 +19,41 @@ function formatScore(value: number): string {
   return value < 1 ? value.toFixed(3) : value.toFixed(1);
 }
 
+function SourceRankCell({
+  pos,
+  showContribution,
+}: {
+  pos?: StagePos | null;
+  showContribution?: boolean;
+}) {
+  const rank = pos?.rank;
+  const contrib = showContribution ? rrfListContribution(rank) : null;
+  return (
+    <td className="px-2 py-1 tabular-nums text-slate-700">
+      <span>{formatSourceRank(rank)}</span>
+      {contrib != null ? (
+        <span className="mt-0.5 block text-[10px] font-normal normal-case text-slate-400">
+          +{contrib}
+        </span>
+      ) : null}
+    </td>
+  );
+}
+
 function ScoreSortedTable({
   label,
   rows,
   showPYes,
+  showSourceRanks,
+  rrfRanks,
 }: {
   label: string;
   rows: TraceCandidate[];
   showPYes?: boolean;
+  /** Kolumny #BM25 / #kNN z pól trace (RRF). */
+  showSourceRanks?: boolean;
+  /** Pozycja po fuzji RRF (Drex / Cohere). */
+  rrfRanks?: Map<string, number>;
 }) {
   const sorted = sortTraceByScoreDesc(rows);
   if (!sorted.length) {
@@ -46,6 +77,21 @@ function ScoreSortedTable({
             <th scope="col" className="px-2 py-1 font-medium">
               chunk
             </th>
+            {showSourceRanks ? (
+              <>
+                <th scope="col" className="px-2 py-1 font-medium">
+                  #BM25
+                </th>
+                <th scope="col" className="px-2 py-1 font-medium">
+                  #kNN
+                </th>
+              </>
+            ) : null}
+            {rrfRanks ? (
+              <th scope="col" className="px-2 py-1 font-medium">
+                #RRF
+              </th>
+            ) : null}
             {showPYes ? (
               <th scope="col" className="px-2 py-1 font-medium">
                 P(tak)
@@ -66,6 +112,17 @@ function ScoreSortedTable({
                   scoreLabel={formatScore(row.score)}
                 />
               </td>
+              {showSourceRanks ? (
+                <>
+                  <SourceRankCell pos={row.bm25} showContribution />
+                  <SourceRankCell pos={row.knn} showContribution />
+                </>
+              ) : null}
+              {rrfRanks ? (
+                <td className="px-2 py-1 tabular-nums text-slate-700">
+                  {formatSourceRank(rrfRanks.get(row.chunk_id))}
+                </td>
+              ) : null}
               {showPYes ? (
                 <td className="px-2 py-1 tabular-nums">
                   {row.p_yes != null ? row.p_yes.toFixed(2) : "—"}
@@ -208,6 +265,7 @@ export function SearchStageTrace({
   const drex = trace.drex ?? [];
   const gemini = trace.gemini_decisions ?? [];
   const rerank = trace.rerank ?? [];
+  const rrfRanks = rrfRankByChunkId(rrf);
 
   return (
     <section
@@ -270,7 +328,7 @@ export function SearchStageTrace({
           </span>
         }
       >
-        <ScoreSortedTable label="RRF" rows={rrf} />
+        <ScoreSortedTable label="RRF" rows={rrf} showSourceRanks />
       </PersistentDetails>
 
       {!trace.drex_skipped && drex.length > 0 ? (
@@ -286,7 +344,12 @@ export function SearchStageTrace({
             </span>
           }
         >
-          <ScoreSortedTable label="Drex Max" rows={drex} showPYes />
+          <ScoreSortedTable
+            label="Drex Max"
+            rows={drex}
+            showPYes
+            rrfRanks={rrfRanks}
+          />
           <DrexRejectedTable items={drexRejected} />
         </PersistentDetails>
       ) : null}
@@ -304,7 +367,12 @@ export function SearchStageTrace({
             </span>
           }
         >
-          <ScoreSortedTable label="Gemini decisions" rows={gemini} showPYes />
+          <ScoreSortedTable
+            label="Gemini decisions"
+            rows={gemini}
+            showPYes
+            rrfRanks={rrfRanks}
+          />
           <DrexRejectedTable items={drexRejected} />
         </PersistentDetails>
       ) : null}
@@ -322,7 +390,11 @@ export function SearchStageTrace({
             </span>
           }
         >
-          <ScoreSortedTable label="Cohere rerank" rows={rerank} />
+          <ScoreSortedTable
+            label="Cohere rerank"
+            rows={rerank}
+            rrfRanks={rrfRanks}
+          />
         </PersistentDetails>
       ) : null}
     </section>
