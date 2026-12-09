@@ -11,11 +11,25 @@ export type HistoryTurn = {
   content: string;
 };
 
+export type SearchPipelineStages = {
+  bm25?: boolean;
+  knn?: boolean;
+  drex?: boolean;
+  rerank?: boolean;
+};
+
+export type SearchPipelineBody = {
+  stages?: SearchPipelineStages;
+  decider?: "drex_max" | "gemini_decisions" | "none";
+  gemini_model?: string;
+};
+
 export type SearchRequest = {
   query: string;
   scope?: { group_ids?: string[]; doc_ids?: string[] };
   top_k?: number;
   history?: HistoryTurn[];
+  pipeline?: SearchPipelineBody;
 };
 
 /** API-09: `/v1/answer` — `conversation_id` zamiast `history`. */
@@ -109,6 +123,8 @@ export type SearchTrace = {
   rrf: TraceCandidate[];
   drex?: TraceCandidate[] | null;
   drex_skipped?: boolean | null;
+  gemini_decisions?: TraceCandidate[] | null;
+  gemini_decisions_skipped?: boolean | null;
   rerank?: TraceCandidate[] | null;
   rerank_skipped?: boolean;
 };
@@ -137,6 +153,7 @@ export type SearchResponse = {
     | "router_timeout"
     | "embedding_unavailable"
     | "drex_skipped"
+    | "gemini_decisions_skipped"
     | "rerank_skipped"
   >;
   results: Fragment[];
@@ -146,7 +163,7 @@ export type SearchResponse = {
 };
 
 export type StageEvent = {
-  stage: "router" | "bm25_knn" | "rrf" | "drex" | "rerank";
+  stage: "router" | "bm25_knn" | "rrf" | "drex" | "gemini_decisions" | "rerank";
   elapsed_ms: number;
   candidates: number;
 };

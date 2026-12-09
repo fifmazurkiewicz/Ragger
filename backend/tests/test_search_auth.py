@@ -25,7 +25,7 @@ def authenticated(tmp_path, monkeypatch):
     key = service.create_key(app_name="SimplyBot", group_ids=[gid], scopes=["read"])
 
     class Empty:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([], [], [])
 
     app = create_app()
@@ -85,7 +85,7 @@ def test_search_allows_local_r0_without_pepper(monkeypatch, tmp_path):
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
 
     class Empty:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([], [], [])
 
     with TestClient(create_app()) as client:
@@ -111,8 +111,8 @@ def test_search_scope_revocation_rate_and_untrusted_identity(authenticated):
         )
 
     assert call(writer.key).status_code == 403
-    assert call(key.key, owner_id="local").status_code == 400
-    assert call(key.key, scope={"owner_id": "local"}).status_code == 400
+    assert call(key.key, owner_id="local").status_code == 422
+    assert call(key.key, scope={"owner_id": "local"}).status_code == 422
     assert call(limited.key).status_code == 200
     denied = call(limited.key)
     assert denied.status_code == 429 and int(denied.headers["retry-after"]) > 0

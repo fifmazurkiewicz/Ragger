@@ -153,6 +153,8 @@ export default function App() {
             query={ws.query}
             onQueryChange={ws.setQuery}
             onAnswer={() => void ws.onAnswer()}
+            queryPipeline={ws.queryPipeline}
+            onQueryPipelineChange={ws.onQueryPipelineChange}
             answerStreamTokens={ws.answerStreamTokens}
             onAnswerStreamTokensChange={ws.onAnswerStreamTokensChange}
             answerBusy={ws.answerBusy}
@@ -230,6 +232,8 @@ export default function App() {
             query={ws.query}
             onQueryChange={ws.setQuery}
             onSearch={() => void ws.onSearch()}
+            queryPipeline={ws.queryPipeline}
+            onQueryPipelineChange={ws.onQueryPipelineChange}
             searchBusy={ws.searchBusy}
             searchError={ws.searchError}
             searchMockBanner={ws.searchMockBanner}

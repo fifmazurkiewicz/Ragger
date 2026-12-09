@@ -6,7 +6,7 @@ Z katalogu `bench/` CI uruchamia `uv run python -m ragger_bench.quality_gate --m
 
 SQLite FTS5 sortuje strony według BM25, następnie ID dokumentu i numeru strony. Matcher QA-05 sprawdza dokument, stronę i znormalizowany cytat w pierwszych pięciu wynikach. Hit to odsetek pytań z przynajmniej jednym dowodem. Recall to średnia po pytaniach z udziału odnalezionych dowodów. CI wypisuje ID przypadków z niepełnym recall i kończy się błędem poniżej któregokolwiek progu. Bramka obejmuje lokalny ranking na małym korpusie. Pomiar produkcyjnych etapów kNN, RRF i rerank należy do QA-22.
 
-**Pytanie do właściciela:** czy przyjąć robocze minima 0,75 dla hit@5 i 0,75 dla średniego recall@5? Równość przechodzi. Progi dotyczą wyłącznie powyższych 20 ID.
+**Progi zatwierdzone przez właściciela (2026-12-09):** minima 0,75 dla hit@5 i 0,75 dla średniego recall@5. Równość przechodzi. Progi dotyczą wyłącznie powyższych 20 ID.
 
 ## QA-19 po zmianie dokumentu
 

@@ -16,7 +16,7 @@ from ragger.search_api import get_principal, router
 
 
 class EmptyPipeline:
-    async def retrieve(self, *_args: object) -> Retrieval:
+    async def retrieve(self, *_args: object, **_kwargs: object) -> Retrieval:
         return Retrieval([], [], [])
 
 

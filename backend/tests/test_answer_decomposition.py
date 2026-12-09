@@ -44,7 +44,7 @@ def setup(client, parts, *, empty=(), labels=None, broken=()):
         ).hexdigest()
 
     class Pipeline:
-        async def retrieve(self, query, principal, scope):
+        async def retrieve(self, query, principal, scope=None, **kwargs):
             assert principal.kind == "api_key"
             if query in broken:
                 raise RuntimeError("synthetic-private-provider-error")
@@ -263,7 +263,7 @@ def test_multiple_fragments_have_contiguous_global_ranks_and_scope(authenticated
     hits = [candidate("alice").point for _ in range(2)]
 
     class ScopedPipeline:
-        async def retrieve(self, query, principal, scope):
+        async def retrieve(self, query, principal, scope=None, **kwargs):
             assert principal.group_ids == (gid,)
             assert scope.group_ids == (gid,)
             return Retrieval(hits, [], [])

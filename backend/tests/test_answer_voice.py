@@ -27,7 +27,7 @@ def with_hit(client):
     hit = candidate("alice").point
 
     class Pipeline:
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([hit], [], [])
 
     client.app.state.search = Pipeline()
@@ -148,7 +148,7 @@ def test_slow_follow_up_rewrite_cannot_exceed_voice_budget(authenticated, monkey
     class SearchSpy:
         queries = []
 
-        async def retrieve(self, query, *args):
+        async def retrieve(self, query, *args, **kwargs):
             self.queries.append(query)
             return Retrieval([candidate("alice").point], [], [])
 
@@ -222,7 +222,7 @@ def test_voice_key_cannot_reach_a_foreign_group(authenticated):
 
 def test_unknown_style_is_rejected(authenticated):
     client, _, key, _ = authenticated
-    assert post(client, key, style="sing").status_code == 400
+    assert post(client, key, style="sing").status_code == 422
 
 
 def test_stalled_prompt_fetch_is_cached_for_the_next_voice_turn(
