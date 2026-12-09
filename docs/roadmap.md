@@ -58,10 +58,10 @@ Progi QA-17 hit@5 ≥ 0,75 i recall@5 ≥ 0,75 — **zatwierdzone** przez właś
 
 ### Faza J (2026-12-09) — lejek porównywalny, eksperymenty, alias — **częściowo Done**
 
-Scalone: #233 (AG-01 + D-123 H3), #234 (ustawienia lejka / Gemini decisions, IDX-09),
-#235 (AG-02/AG-03 opt-in w `pipeline.agent`, D-126), #236 (QA-10 + OPS-02 alias),
-#237 (czyszczenie nieaktualnych wzmianek w docs). Zostaje: pomiar AG-02/03 i live
-sync Langfuse / restore na korpusie właściciela.
+Scalone: #233 (AG-01 + D-127 „poza EOG”), #234 (ustawienia lejka / Gemini decisions,
+D-123, IDX-09), #235 (AG-02/AG-03 opt-in w `pipeline.agent`, D-126), #236 (QA-10 +
+OPS-02 alias), #237 (czyszczenie nieaktualnych wzmianek w docs). Zostaje: pomiar
+AG-02/03 i live sync Langfuse / restore na korpusie właściciela.
 
 Następne (stan 2026-12-09): **priorytet — SimplyBot + QA-22 właściciela.** Upload per
 user/grupa Done (F1 #193–#195). **Dalej:** klucz `write` dla SimplyBota; **AUTH-07**
@@ -81,7 +81,7 @@ po F1–F5 i G1–G3. Ontologia / pełny reindeks PKOBP poza H.
 | **H0** | Sync Archify + dokumentacja | Diagramy Archify; docs (roadmap, ACL/API/voice, eval) | Diagramy/docs zgodne z `main` po G3; walidacja Archify pass |
 | **H1** | W1 trafność; W3 paritet z bot-core | Wsparcie #213 (tytuł dokumentu w kontekście); regresja id z macierzy TOiPA przy zmianach answer/search | SimplyBot H1 nie pada na lukę Raggera; clarify bez kwot trzyma |
 | **H2** | W6/W7 (głównie SB; tu kontrakt stream) | Utrzymać kontrakt: final `answer` rozstrzyga vs `stream_tokens` (F4-REV-02) | Smoke Answer UI bez mylącego podglądu kwot |
-| **H3** | W4 retrieval „poza EOG” | Id 3: 0 fragmentów → rewrite query i/lub decyzja indeksu (**bez** cichego full reindeksu PKOBP) | **Done** (#233): D-123 H3 bez reindeksu; AG-01 rewrite po 0 trafieniach; smoke id 3 |
+| **H3** | W4 retrieval „poza EOG” | Id 3: 0 fragmentów → rewrite query i/lub decyzja indeksu (**bez** cichego full reindeksu PKOBP) | **Done** (#233): D-127 bez reindeksu; AG-01 rewrite po 0 trafieniach; smoke id 3 |
 | **H4** | W5 polityka; W8 pomiar N× | Udział w aktualizacji scenariuszy/macierzy; N przebiegów `/v1/answer` | Macierz Ragger 1–10 po N runach; kryteria zaliczenia domknięte z właścicielem |
 
 #### Done vs zostaje (sync F5, 2026-12-01)

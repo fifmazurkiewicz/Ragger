@@ -22,7 +22,8 @@ zapytanie + grupy (+ opcjonalne pipeline D-123)
   ├─ kontekst LLM: top 5 + sekcja-rodzic (small-to-big, D-102)
   └─ google/gemini-3.8-flash ───────────► odpowiedź z cytatami [n] albo „nie wiem”
 
-Opcjonalnie (#235, D-126 — `pipeline.agent`, domyślnie wyłączone):
+Opcjonalne etapy (#235, D-126) — flagi w `pipeline.agent`, **domyślnie off**
+(SimplyBot bez `pipeline` ich nie włącza):
   AG-02 `search_loop` (sufficiency → refine, ≤3) · AG-03 `verify_grounding`
 ```
 

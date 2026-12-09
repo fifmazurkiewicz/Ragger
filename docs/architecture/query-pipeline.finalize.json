@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "dataflow",
   "quality": "showcase",
-  "startedAt": "2026-12-09T23:05:55.598Z",
+  "startedAt": "2026-12-09T23:11:01.426Z",
   "specification": {
     "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/dataflow-query-pipeline-20261210-000005/candidate.json",
-    "sha256": "292c4a53435a002b11cb03559ebde1bfedc79dd3b6526a611a81252186b92f4c",
-    "bytes": 7477
+    "sha256": "7ee282906fb941c8e903ac29b091a8f67e8547ccd29c844b84a90898c31fb415",
+    "bytes": 7540
   },
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
-    "sha256": "497eea48b9004995e501e343cbfe187adf5a2f1d2904d8a2afdea4445992e735",
-    "bytes": 763503
+    "sha256": "581122a5df8d64edb026a12d488a374ebe2d8ce36fdda96a2555df5a51235d4e",
+    "bytes": 763604
   },
   "stages": {
     "validate": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "292c4a53435a002b11cb03559ebde1bfedc79dd3b6526a611a81252186b92f4c",
-          "bytes": 7477
+          "sha256": "7ee282906fb941c8e903ac29b091a8f67e8547ccd29c844b84a90898c31fb415",
+          "bytes": 7540
         },
         "validation": {
           "checksPassed": 9,
@@ -56,7 +56,7 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 398,
+      "durationMs": 369,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
@@ -72,19 +72,19 @@
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "4dc2e5ff-3c8b-4962-8ffb-ddcccc2dc292",
+        "receiptId": "9ab2d0f8-b1c6-4752-af32-4bcf60008dc4",
         "ok": true,
         "command": "deliver",
         "type": "dataflow",
         "input": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/dataflow-query-pipeline-20261210-000005/candidate.json",
         "output": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
         "specification": {
-          "sha256": "292c4a53435a002b11cb03559ebde1bfedc79dd3b6526a611a81252186b92f4c",
-          "bytes": 7477
+          "sha256": "7ee282906fb941c8e903ac29b091a8f67e8547ccd29c844b84a90898c31fb415",
+          "bytes": 7540
         },
         "artifact": {
-          "sha256": "497eea48b9004995e501e343cbfe187adf5a2f1d2904d8a2afdea4445992e735",
-          "bytes": 763503
+          "sha256": "581122a5df8d64edb026a12d488a374ebe2d8ce36fdda96a2555df5a51235d4e",
+          "bytes": 763604
         },
         "validation": {
           "checksPassed": 9,
@@ -97,7 +97,7 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/fifmazurkiewicz/Ragger",
-          "revision": "08aae1d8dac6e2292512473d91a125af480c0e1b",
+          "revision": "635e9257680b0b357626cb6a8426c579e24bc836",
           "references": 12,
           "linkMode": "local-only"
         },
@@ -117,7 +117,7 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 112,
+      "durationMs": 119,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
@@ -129,8 +129,8 @@
         "ok": true,
         "file": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
         "artifact": {
-          "sha256": "497eea48b9004995e501e343cbfe187adf5a2f1d2904d8a2afdea4445992e735",
-          "bytes": 763503
+          "sha256": "581122a5df8d64edb026a12d488a374ebe2d8ce36fdda96a2555df5a51235d4e",
+          "bytes": 763604
         },
         "checks": [
           {
@@ -247,13 +247,13 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "4dc2e5ff-3c8b-4962-8ffb-ddcccc2dc292"
+        "deliveryReceiptId": "9ab2d0f8-b1c6-4752-af32-4bcf60008dc4"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1623,
+      "durationMs": 1695,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
@@ -271,11 +271,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "4dc2e5ff-3c8b-4962-8ffb-ddcccc2dc292",
+        "deliveryReceiptId": "9ab2d0f8-b1c6-4752-af32-4bcf60008dc4",
         "artifact": {
           "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
-          "sha256": "497eea48b9004995e501e343cbfe187adf5a2f1d2904d8a2afdea4445992e735",
-          "bytes": 763503
+          "sha256": "581122a5df8d64edb026a12d488a374ebe2d8ce36fdda96a2555df5a51235d4e",
+          "bytes": 763604
         },
         "state": {
           "detail": "read",
@@ -969,8 +969,8 @@
     "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-09T23:05:57.851Z",
-  "durationMs": 2252,
+  "finishedAt": "2026-12-09T23:11:03.722Z",
+  "durationMs": 2296,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

@@ -9,13 +9,13 @@
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "08aae1d8dac6e2292512473d91a125af480c0e1b"
+      "revision": "635e9257680b0b357626cb6a8426c579e24bc836"
     },
     "viewBox": [
       1080,
       640
     ],
-    "subtitle": "AG-01 → BM25 ‖ kNN → RRF → decider → Cohere → answer"
+    "subtitle": "AG-01 → BM25 ‖ kNN → RRF → decider → Cohere → answer · AG-02/03 opt-in"
   },
   "stages": [
     {
@@ -211,8 +211,8 @@
     {
       "id": "abstain",
       "type": "backend",
-      "label": "AG-02/03",
-      "sublabel": "pipeline.agent · D-126",
+      "label": "AG-02 / AG-03",
+      "sublabel": "agent.* · off by default",
       "stage": 4,
       "row": 2,
       "sources": [
@@ -220,11 +220,11 @@
           "path": "backend/src/ragger/contracts/search.py",
           "line": 101,
           "end_line": 143,
-          "label": "AgentSettings"
+          "label": "pipeline.agent D-126"
         }
       ],
       "width": 130,
-      "tag": "optional"
+      "tag": "opt-in"
     }
   ],
   "flows": [
@@ -309,8 +309,8 @@
       "dot": "emerald",
       "title": "Lejek na main (I/J)",
       "items": [
-        "Brak pipeline = SimplyBot (Drex Max); UI: Drex | Gemini decisions | none (D-123)",
-        "AG-01: zawsze µs; Haiku tylko voice lub 0 trafień po deciderze (D-124)",
+        "Brak pipeline = SimplyBot (Drex Max); UI: Drex | Gemini | none (D-123)",
+        "AG-01: zawsze µs; Haiku tylko voice lub 0 trafień (D-124); D-127 bez reindeksu EOG",
         "Warm-up/keepalive (#231) przy starcie procesu"
       ]
     },
@@ -318,9 +318,9 @@
       "dot": "amber",
       "title": "Jakość i ops",
       "items": [
-        "QA-17 CI: hit@5≥0,75 i recall@5≥0,75 (zatwierdzone 2026-12-09)",
+        "QA-17 CI: hit@5≥0,75 i recall@5≥0,75 (zatwierdzone)",
         "OPS-02 (#236): backup → restore → switch aliasu",
-        "AG-02/03 (#235, D-126): pipeline.agent opt-in, domyślnie off"
+        "AG-02/03 (#235, D-126): opcjonalne — pipeline.agent.search_loop / verify_grounding, domyślnie false"
       ]
     },
     {

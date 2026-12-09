@@ -7,13 +7,13 @@
   "quality": "showcase",
   "specification": {
     "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/dataflow-query-pipeline-20261210-000005/candidate.json",
-    "sha256": "292c4a53435a002b11cb03559ebde1bfedc79dd3b6526a611a81252186b92f4c",
-    "bytes": 7477
+    "sha256": "7ee282906fb941c8e903ac29b091a8f67e8547ccd29c844b84a90898c31fb415",
+    "bytes": 7540
   },
   "artifact": {
     "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
-    "sha256": "497eea48b9004995e501e343cbfe187adf5a2f1d2904d8a2afdea4445992e735",
-    "bytes": 763503
+    "sha256": "581122a5df8d64edb026a12d488a374ebe2d8ce36fdda96a2555df5a51235d4e",
+    "bytes": 763604
   },
   "gates": {
     "validate": "pass",
@@ -45,5 +45,5 @@
     "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 2252
+  "durationMs": 2296
 }

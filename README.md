@@ -12,8 +12,8 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
   ustawienia lejka per zapytanie (#234, D-123); snapshot/alias Qdrant (#236, OPS-02).
 - **Golden v1:** 94 zaakceptowane case'y PKO BP; bramka CI QA-17 (hit@5 ≥ 0,75,
   recall@5 ≥ 0,75, zatwierdzone); pełny bench QA-22 — właściciel.
-- **AG-01:** normalizacja zawsze (µs); Haiku bez reasoning tylko voice lub po 0 trafieniach (#233).
-- **AG-02 / AG-03:** na `main` (#235, D-126) — `pipeline.agent` opt-in, domyślnie wyłączone.
+- **AG-01:** normalizacja zawsze (µs); Haiku bez reasoning tylko voice lub po 0 trafieniach (#233, D-127 bez reindeksu „poza EOG”).
+- **AG-02 / AG-03:** na `main` (#235, D-126) — opcjonalne `pipeline.agent.search_loop` / `verify_grounding`, domyślnie off.
 
 ## Gdzie co jest
 
