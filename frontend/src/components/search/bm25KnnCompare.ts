@@ -57,7 +57,7 @@ export function rrfListContribution(rank: number | null | undefined): string | n
   return (1 / (60 + rank)).toFixed(4);
 }
 
-/** Mapa chunk_id → pozycja po fuzji RRF (do sekcji Drex/Cohere). */
-export function rrfRankByChunkId(rrf: TraceCandidate[]): Map<string, number> {
-  return new Map(rrf.map((c) => [c.chunk_id, c.rank]));
+/** Mapa chunk_id → kandydat RRF (pozycje źródłowe + rank po fuzji). */
+export function rrfByChunkId(rrf: TraceCandidate[]): Map<string, TraceCandidate> {
+  return new Map(rrf.map((c) => [c.chunk_id, c]));
 }

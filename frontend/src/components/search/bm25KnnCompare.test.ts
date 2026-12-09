@@ -3,8 +3,8 @@ import type { TraceCandidate } from "../../api/types";
 import {
   buildBm25KnnCompareRows,
   formatSourceRank,
+  rrfByChunkId,
   rrfListContribution,
-  rrfRankByChunkId,
   sortTraceByScoreDesc,
 } from "./bm25KnnCompare";
 
@@ -68,5 +68,5 @@ it("formats source ranks and RRF list contribution with k=60", () => {
   expect(formatSourceRank(undefined)).toBe("—");
   expect(rrfListContribution(1)).toBe((1 / 61).toFixed(4));
   expect(rrfListContribution(null)).toBeNull();
-  expect(rrfRankByChunkId([c("a", 2, 0.1)]).get("a")).toBe(2);
+  expect(rrfByChunkId([c("a", 2, 0.1)]).get("a")?.rank).toBe(2);
 });

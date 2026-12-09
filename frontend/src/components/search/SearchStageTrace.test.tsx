@@ -133,29 +133,48 @@ it("shows #BM25 and #kNN source ranks on RRF rows", () => {
   expect(lowCells[3]?.textContent).toBe("—");
 });
 
-it("shows #RRF position on Drex and Cohere rows", () => {
+it("shows #BM25 #kNN and #RRF on Drex and Cohere rows", () => {
   const { container } = render(<SearchStageTrace trace={trace} />);
   const drexDetails = Array.from(container.querySelectorAll("details")).find(
     (el) => el.querySelector("summary")?.textContent?.includes("Drex Max"),
   )!;
   fireEvent.click(drexDetails.querySelector("summary")!);
   expect(
+    within(drexDetails).getByRole("columnheader", { name: "#BM25" }),
+  ).toBeTruthy();
+  expect(
+    within(drexDetails).getByRole("columnheader", { name: "#kNN" }),
+  ).toBeTruthy();
+  expect(
     within(drexDetails).getByRole("columnheader", { name: "#RRF" }),
   ).toBeTruthy();
   const drexRows = within(drexDetails).getAllByRole("row").slice(1);
-  // score-sorted: z (0.1), a0 (0.03) — a0 ma RRF rank 1; z brak w RRF → —
+  // score-sorted: z (0.1), a0 (0.03) — cells: #, chunk, #BM25, #kNN, #RRF, P(tak)
   expect(within(drexRows[0]!).getAllByRole("cell")[2]?.textContent).toBe("—");
+  expect(within(drexRows[0]!).getAllByRole("cell")[3]?.textContent).toBe("—");
+  expect(within(drexRows[0]!).getAllByRole("cell")[4]?.textContent).toBe("—");
   expect(within(drexRows[1]!).getAllByRole("cell")[2]?.textContent).toBe("1");
+  expect(within(drexRows[1]!).getAllByRole("cell")[3]?.textContent).toBe("1");
+  expect(within(drexRows[1]!).getAllByRole("cell")[4]?.textContent).toBe("1");
 
   const cohereDetails = Array.from(container.querySelectorAll("details")).find(
     (el) => el.querySelector("summary")?.textContent?.includes("Cohere"),
   )!;
   fireEvent.click(cohereDetails.querySelector("summary")!);
   expect(
+    within(cohereDetails).getByRole("columnheader", { name: "#BM25" }),
+  ).toBeTruthy();
+  expect(
+    within(cohereDetails).getByRole("columnheader", { name: "#kNN" }),
+  ).toBeTruthy();
+  expect(
     within(cohereDetails).getByRole("columnheader", { name: "#RRF" }),
   ).toBeTruthy();
   const cohereRows = within(cohereDetails).getAllByRole("row").slice(1);
+  // a0: BM25=1, kNN=1, RRF=1
   expect(within(cohereRows[0]!).getAllByRole("cell")[2]?.textContent).toBe("1");
+  expect(within(cohereRows[0]!).getAllByRole("cell")[3]?.textContent).toBe("1");
+  expect(within(cohereRows[0]!).getAllByRole("cell")[4]?.textContent).toBe("1");
 });
 
 it("lists Drex rejected with P(tak) when provided", () => {
