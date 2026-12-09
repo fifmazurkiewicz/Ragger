@@ -78,7 +78,7 @@ def run(authenticated, minimum, rerank_score):  # noqa: F811
     class Pipeline:
         reranker = None if rerank_score is None else Reranker(rerank_score)
 
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([hit], [], [])
 
     generator = Generator()
@@ -169,7 +169,7 @@ def run_cited(authenticated, cited, minimum=0.5, *, stream_tokens=False):  # noq
     class Pipeline:
         reranker = TwoScores()
 
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval(hits, [], [])
 
     client.app.state.search = Pipeline()

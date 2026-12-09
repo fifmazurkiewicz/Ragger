@@ -18,6 +18,7 @@ export const STAGE_LABELS: Record<string, string> = {
   knn: "kNN",
   rrf: "RRF",
   drex: "Drex Max",
+  gemini_decisions: "Gemini decisions",
   rerank: "Cohere",
   router: "Router",
 };
@@ -66,6 +67,7 @@ export function buildFunnelRows(
   const bm25Knn = byStage.get("bm25_knn");
   const rrf = byStage.get("rrf");
   const drex = byStage.get("drex");
+  const gemini = byStage.get("gemini_decisions");
   const rerank = byStage.get("rerank");
   const router = byStage.get("router");
 
@@ -136,11 +138,34 @@ export function buildFunnelRows(
     });
   }
 
-  const afterDrex = drexSkipped
-    ? afterRrf
-    : drexVisible
-      ? (drex?.candidates ?? afterRrf)
-      : afterRrf;
+  const geminiSkipped = degraded.includes("gemini_decisions_skipped");
+  const geminiVisible =
+    geminiSkipped || gemini != null || timingsMs.gemini_decisions != null;
+  if (geminiVisible) {
+    push({
+      key: "gemini_decisions",
+      label: STAGE_LABELS.gemini_decisions,
+      candidatesIn: afterRrf,
+      candidatesOut: geminiSkipped ? null : (gemini?.candidates ?? afterRrf),
+      elapsedMs: geminiSkipped
+        ? null
+        : (timingsMs.gemini_decisions ?? gemini?.elapsed_ms ?? null),
+      skipped: geminiSkipped,
+      skipLabel: geminiSkipped
+        ? "pominięto: gemini_decisions_skipped"
+        : undefined,
+    });
+  }
+
+  const afterDrex = geminiVisible
+    ? geminiSkipped
+      ? afterRrf
+      : (gemini?.candidates ?? afterRrf)
+    : drexSkipped
+      ? afterRrf
+      : drexVisible
+        ? (drex?.candidates ?? afterRrf)
+        : afterRrf;
   const rerankSkipped = degraded.includes("rerank_skipped");
   const rerankVisible =
     rerankSkipped || rerank != null || timingsMs.rerank != null;

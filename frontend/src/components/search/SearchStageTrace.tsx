@@ -206,6 +206,7 @@ export function SearchStageTrace({
 }) {
   const rrf = trace.rrf ?? [];
   const drex = trace.drex ?? [];
+  const gemini = trace.gemini_decisions ?? [];
   const rerank = trace.rerank ?? [];
 
   return (
@@ -229,6 +230,11 @@ export function SearchStageTrace({
       {trace.drex_skipped ? (
         <p className="text-xs text-amber-900" role="status">
           Drex pominięty (tryb awaryjny).
+        </p>
+      ) : null}
+      {trace.gemini_decisions_skipped ? (
+        <p className="text-xs text-amber-900" role="status">
+          Gemini decisions pominięty (tryb awaryjny).
         </p>
       ) : null}
       {trace.rerank_skipped ? (
@@ -281,6 +287,24 @@ export function SearchStageTrace({
           }
         >
           <ScoreSortedTable label="Drex Max" rows={drex} showPYes />
+          <DrexRejectedTable items={drexRejected} />
+        </PersistentDetails>
+      ) : null}
+
+      {!trace.gemini_decisions_skipped && gemini.length > 0 ? (
+        <PersistentDetails
+          storageKey={DETAILS_STORAGE_KEYS.searchStage("gemini_decisions")}
+          className="rounded border border-slate-200 bg-white px-2 py-0.5"
+          summary={
+            <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+              Gemini decisions
+              <span className="ml-1 font-normal normal-case text-slate-500">
+                ({gemini.length})
+              </span>
+            </span>
+          }
+        >
+          <ScoreSortedTable label="Gemini decisions" rows={gemini} showPYes />
           <DrexRejectedTable items={drexRejected} />
         </PersistentDetails>
       ) : null}

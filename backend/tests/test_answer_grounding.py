@@ -29,7 +29,7 @@ def test_answer_calls_llm_when_salient_term_missing_from_fragments(authenticated
     class Pipeline:
         reranker = None
 
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([hit], [], [])
 
     generator = Generator()
@@ -59,7 +59,7 @@ def test_sorbet_typo_with_sepa_chunk_reaches_llm(authenticated):  # noqa: F811
     class Pipeline:
         reranker = None
 
-        async def retrieve(self, *args):
+        async def retrieve(self, *args, **kwargs):
             return Retrieval([hit], [], [])
 
     generator = Generator()

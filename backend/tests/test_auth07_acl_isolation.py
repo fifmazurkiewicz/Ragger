@@ -25,7 +25,7 @@ class Recorder:
     def __init__(self) -> None:
         self.calls: list[tuple[Principal, Scope | None]] = []
 
-    async def retrieve(self, query, principal, scope=None):
+    async def retrieve(self, query, principal, scope=None, **kwargs):
         self.calls.append((principal, scope))
         return Retrieval([], [], [])
 
@@ -112,7 +112,7 @@ def test_caller_cannot_claim_another_identity_in_the_body(two_callers, path):
     client, recorder, (key_a, _), _ = two_callers
 
     for extra in ({"owner_id": "local"}, {"scope": {"owner_id": "local"}}):
-        assert post(client, path, key_a, **extra).status_code == 400
+        assert post(client, path, key_a, **extra).status_code == 422
 
     assert recorder.calls == []
 

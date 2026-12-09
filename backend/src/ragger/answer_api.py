@@ -138,7 +138,11 @@ async def _answer(
             for role, text in messages
         ]
     search_body = SearchRequest(
-        query=body.query, scope=body.scope, top_k=body.top_k, history=history
+        query=body.query,
+        scope=body.scope,
+        top_k=body.top_k,
+        history=history,
+        pipeline=body.pipeline,
     )
     scope = validate_scope(search_body, principal, trace_id)
     if isinstance(scope, JSONResponse):
@@ -158,7 +162,12 @@ async def _answer(
             rewritten = None  # voice budget: keep the legacy rule-only gate
         search_body = search_body.model_copy(update={"history": []})
     if rewritten:
-        search_body = SearchRequest(query=rewritten, scope=body.scope, top_k=body.top_k)
+        search_body = SearchRequest(
+            query=rewritten,
+            scope=body.scope,
+            top_k=body.top_k,
+            pipeline=body.pipeline,
+        )
         request.state.query_prerewritten = True
     label = await _classify(
         request, rewritten or body.query, has_history=bool(history) and not rewritten

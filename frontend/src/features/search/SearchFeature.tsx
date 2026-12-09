@@ -14,11 +14,16 @@ import type { SearchFeedbackVote } from "./searchFeedbackStorage";
 import { TraceIdLine } from "../../components/langfuse/TraceIdLine";
 import type { AuthSession } from "../auth/useAuthSession";
 import { RetrievalAclContext } from "../auth/RetrievalAclContext";
+import { QueryPipelineSettingsPanel } from "./QueryPipelineSettingsPanel";
+import type { QueryPipelineSettings } from "./queryPipelineSettings";
+import { isPipelineValid } from "./queryPipelineSettings";
 
 export function SearchFeature({
   query,
   onQueryChange,
   onSearch,
+  queryPipeline,
+  onQueryPipelineChange,
   searchBusy,
   searchError,
   searchMockBanner,
@@ -48,6 +53,8 @@ export function SearchFeature({
   query: string;
   onQueryChange: (value: string) => void;
   onSearch: () => void;
+  queryPipeline: QueryPipelineSettings;
+  onQueryPipelineChange: (next: QueryPipelineSettings) => void;
   searchBusy: boolean;
   searchError: string | null;
   searchMockBanner: boolean;
@@ -88,6 +95,10 @@ export function SearchFeature({
       </p>
       <RetrievalAclContext auth={auth} />
       <div className="mt-4 flex flex-col gap-3">
+        <QueryPipelineSettingsPanel
+          settings={queryPipeline}
+          onChange={onQueryPipelineChange}
+        />
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex flex-1 flex-col gap-1">
             <label
@@ -107,7 +118,7 @@ export function SearchFeature({
           </div>
           <button
             type="button"
-            disabled={searchBusy}
+            disabled={searchBusy || !isPipelineValid(queryPipeline)}
             onClick={() => onSearch()}
             className="min-h-11 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
           >

@@ -33,6 +33,11 @@ import {
   answerArticleSurfaceClass,
   answerFragmentsEmptyHint,
 } from "../answer/answerAbstainPresentation";
+import { QueryPipelineSettingsPanel } from "../search/QueryPipelineSettingsPanel";
+import {
+  isPipelineValid,
+  type QueryPipelineSettings,
+} from "../search/queryPipelineSettings";
 
 function formatUpdatedAt(iso: string): string {
   try {
@@ -187,6 +192,8 @@ export function ChatAnswerFeature({
   query,
   onQueryChange,
   onAnswer,
+  queryPipeline,
+  onQueryPipelineChange,
   answerStreamTokens,
   onAnswerStreamTokensChange,
   answerBusy,
@@ -220,6 +227,8 @@ export function ChatAnswerFeature({
   query: string;
   onQueryChange: (value: string) => void;
   onAnswer: () => void;
+  queryPipeline: QueryPipelineSettings;
+  onQueryPipelineChange: (next: QueryPipelineSettings) => void;
   answerStreamTokens: boolean;
   onAnswerStreamTokensChange: (enabled: boolean) => void;
   answerBusy: boolean;
@@ -433,6 +442,10 @@ export function ChatAnswerFeature({
               Tryb diagnostyczny (ślad kandydatów IDX-07)
             </label>
           ) : null}
+          <QueryPipelineSettingsPanel
+            settings={queryPipeline}
+            onChange={onQueryPipelineChange}
+          />
           <form
             className="flex flex-col gap-3 sm:flex-row sm:items-end"
             onSubmit={(event) => {
@@ -458,7 +471,9 @@ export function ChatAnswerFeature({
             </label>
             <button
               type="submit"
-              disabled={answerBusy || !query.trim()}
+              disabled={
+                answerBusy || !query.trim() || !isPipelineValid(queryPipeline)
+              }
               className="min-h-11 shrink-0 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
             >
               {answerBusy ? "Odpowiadam…" : "Odpowiedz"}

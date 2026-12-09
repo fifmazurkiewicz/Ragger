@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ChatAnswerFeature } from "./ChatAnswerFeature";
 import type { AnswerPayload } from "../../api/types";
+import { DEFAULT_QUERY_PIPELINE } from "../search/queryPipelineSettings";
 
 const base = {
   auth: { status: "anonymous" as const, user: null },
@@ -17,6 +18,8 @@ const base = {
   query: "",
   onQueryChange: () => {},
   onAnswer: () => {},
+  queryPipeline: DEFAULT_QUERY_PIPELINE,
+  onQueryPipelineChange: () => {},
   answerStreamTokens: false,
   onAnswerStreamTokensChange: () => {},
   answerBusy: false,
