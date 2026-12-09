@@ -13,7 +13,7 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 - **Golden v1:** 94 zaakceptowane case'y PKO BP; bramka CI QA-17 (hit@5 ≥ 0,75,
   recall@5 ≥ 0,75, zatwierdzone); pełny bench QA-22 — właściciel.
 - **AG-01:** normalizacja zawsze (µs); Haiku bez reasoning tylko voice lub po 0 trafieniach (#233).
-- **AG-02 / AG-03:** opcjonalne (PR #235, opt-in) — nie w domyślnej ścieżce SimplyBota.
+- **AG-02 / AG-03:** na `main` (#235, D-126) — `pipeline.agent` opt-in, domyślnie wyłączone.
 
 ## Gdzie co jest
 
