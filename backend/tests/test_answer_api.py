@@ -49,8 +49,8 @@ def test_answer_streams_fragments_then_explicit_stub_abstention(
     "body,status",
     [
         ({"query": "q", "scope": {"group_ids": ["foreign"]}}, 403),
-            ({"query": ""}, 422),
-            ({"query": "q", "owner_id": "secret-synthetic"}, 422),
+        ({"query": ""}, 422),
+        ({"query": "q", "owner_id": "secret-synthetic"}, 422),
     ],
 )
 def test_answer_reuses_safe_scope_and_validation(authenticated, body, status):

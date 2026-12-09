@@ -320,16 +320,20 @@ async def search_events(
                 decision = await filter_with_drex(
                     decider_client, effective_query, fused
                 )
-                span["metadata"] = candidate_metadata(
-                    (c.chunk_id, decision.scores.get(c.chunk_id, c.score))
-                    for c in decision.survivors
-                ) | {
-                    "skipped": decision.skipped,
-                    "p_yes_values": list(decision.scores.values()),
-                    "decider": settings.decider if settings else "drex_max",
-                    "model": getattr(decider_client, "model", None),
-                    "cost": getattr(decider_client, "last_cost", None),
-                } | _pipeline_meta(settings)
+                span["metadata"] = (
+                    candidate_metadata(
+                        (c.chunk_id, decision.scores.get(c.chunk_id, c.score))
+                        for c in decision.survivors
+                    )
+                    | {
+                        "skipped": decision.skipped,
+                        "p_yes_values": list(decision.scores.values()),
+                        "decider": settings.decider if settings else "drex_max",
+                        "model": getattr(decider_client, "model", None),
+                        "cost": getattr(decider_client, "last_cost", None),
+                    }
+                    | _pipeline_meta(settings)
+                )
             decision_ms = decision.elapsed_ms
             yield (
                 "stage",
@@ -437,9 +441,7 @@ async def search_events(
                 if decision.skipped:
                     trace_payload.gemini_decisions_skipped = True
                 elif decision.scores:
-                    trace_payload.gemini_decisions = drex_trace(
-                        fused, decision.scores
-                    )
+                    trace_payload.gemini_decisions = drex_trace(fused, decision.scores)
             elif decider_client is not None and decision.skipped:
                 trace_payload.drex_skipped = True
             elif not decision.skipped and decision.scores:

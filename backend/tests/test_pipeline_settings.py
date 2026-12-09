@@ -48,9 +48,7 @@ def _app(tmp_path, provider, *, runtime_key="fake"):
 
 def test_pipeline_settings_require_retrieval_stage():
     with pytest.raises(ValueError, match="bm25 or knn"):
-        SearchPipelineSettings.model_validate(
-            {"stages": {"bm25": False, "knn": False}}
-        )
+        SearchPipelineSettings.model_validate({"stages": {"bm25": False, "knn": False}})
 
 
 def test_pipeline_allowlist_rejects_unknown_model():
@@ -189,9 +187,7 @@ def test_gemini_decisions_uses_allowlisted_model(server_url, tmp_path):
                 assert "gemini_decisions" in data["timings_ms"]
                 assert "drex" not in data["timings_ms"]
                 assert calls
-                assert all(
-                    c["model"] == "google/gemini-decision-1" for c in calls
-                )
+                assert all(c["model"] == "google/gemini-decision-1" for c in calls)
 
     asyncio.run(scenario())
 
