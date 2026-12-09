@@ -14,7 +14,7 @@
 | IR-04 | Minor | Fixed: `SEARCH_BUDGET_MS` constant + FE sync comment |
 | IR-05 | Minor | Fixed: progress/evidence sync |
 
-No blockers/majors. Soft budget, warm-up, QA-15 docs, no Track B/CORE-17/MCP.
+No blockers/majors. Soft budget, warm-up, QA-15 docs, no CORE-17/MCP.
 
 ## Verification
 

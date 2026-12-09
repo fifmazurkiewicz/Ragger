@@ -10,7 +10,7 @@ Wizja i rejestr decyzji: `docs/vision.md`. Pipeline, ewaluacja i Langfuse:
 
 ## MVP minimum (priorytet właściciela, 2026-11-30)
 
-Źródło: `/Users/Filip/dev/mvp_minimum.md`. Jedyny cel: zielone „działa lokalnie”. Poza MVP na teraz: linki Langfuse, drafty bench #8/#11, Track B, głos, kosmetyka UI.
+Źródło: `/Users/Filip/dev/mvp_minimum.md`. Jedyny cel: zielone „działa lokalnie”. Poza MVP na teraz: linki Langfuse, drafty bench #8/#11, głos, kosmetyka UI.
 Status „Done” tylko po przejściu smoke na żywym stosie (raport cursora); sam kod na `main` nie wystarcza.
 
 | # | Ścieżka | Status | Stan faktyczny (2026-11-30) |
@@ -35,7 +35,7 @@ Reguła aktualizacji: ścieżki 1–2 przechodzą na Done dopiero po smoke PASS 
 | E | SimplyBot → dokumenty z Raggera (ścieżka 4) | Blocked | Bot musi wysłać `Authorization: Bearer`; zależy od D, A i B |
 | F | Auth / klucze / ACL | Kod głównie Done | Test D-116 w CI zgłoszony jako flaky |
 | G | Jakość / golden / bench | Właściciel / Blocked | Przegląd golden (`ragger-bench review`) i pełne runy bench/router-eval wykonuje właściciel (Filip); agenci tego nie prowadzą. PR #8/#11 zamknięte bez merge (poza kolejką) |
-| H–J | Głos Track A, Track B, ewaluacja botów | Planned / częściowo | Po domknięciu tekstowego MVP |
+| H–J | Głos Track A, ewaluacja botów | Planned / częściowo | Po domknięciu tekstowego MVP |
 | K | Docs / kosmetyka | Nie priorytet | Tylko przy sync po merge |
 
 ### Kolejka właściciela po MVP minimum (2026-11-30)
@@ -51,7 +51,7 @@ Kolejność wskazana przez właściciela; stan na 2026-11-30 po merge #106–#10
 
 ### Faza I (2026-12-07) — latencja wyszukiwania + QA-15
 
-Decyzje właściciela: budżet 2 s **miękki** (flaga „przekroczono budżet”); skrócenie realnego czasu przez warm-up (modele, BM25, połączenia), batch Drex (już na `main`, #166), cache embeddingu zapytania, reuse HTTP. Track B / ontologia CORE-17 / MCP (API-05) — poza zakresem. Branch `feat/i-search-latency`. QA-15 = konfiguracja/dokumentacja dashboardu Langfuse.
+Decyzje właściciela: budżet 2 s **miękki** (flaga „przekroczono budżet”); skrócenie realnego czasu przez warm-up (modele, BM25, połączenia), batch Drex (już na `main`, #166), cache embeddingu zapytania, reuse HTTP. Ontologia CORE-17 / MCP (API-05) — poza zakresem. Branch `feat/i-search-latency`. QA-15 = konfiguracja/dokumentacja dashboardu Langfuse.
 
 Następne (stan 2026-12-01, po F1–F4 #193–#202): **priorytet właściciela — ukończenie produktu z SimplyBotem.** Upload per user / per grupa jest Done (F1: API `target` #194, UI wyboru miejsca #193, filtr katalogu `target=my|group` #195). **Dalej:** **SimplyBot F1** — upload PDF dla grupy `simplybot` przez `group_id=simplybot` wymaga klucza z zakresem `write` (`ragger-admin key create --scope write`; seed CLI wydaje tylko `read`). **AUTH-07** — tylko MCP (API-05). **ING-09 reszta R5** — `external_id` przy uploadzie, przywrócenie z kosza przez POST, historia w UI-08. Kalibracja progów (`ANSWER_MIN_RERANK_SCORE` na `must_abstain`, `ANSWER_VOICE_BUDGET_S`), **QA-22** / pełny bench — wyłącznie właściciel. **Nie:** reindeks / batch korpusu PKOBP; ElevenLabs w Raggerze. Ontologia produktów pod retrieval (wspólnie z SimplyBot CORE-17) = P1, nie bieżąca fala.
 
