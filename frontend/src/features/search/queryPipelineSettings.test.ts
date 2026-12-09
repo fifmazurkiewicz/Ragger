@@ -53,3 +53,23 @@ describe("queryPipelineSettings", () => {
     });
   });
 });
+
+describe("agent flags (AG-02/AG-03)", () => {
+  it("are off by default and absent from the request body", () => {
+    expect(readQueryPipelineSettings().agent).toEqual({
+      search_loop: false,
+      verify_grounding: false,
+    });
+    expect(toApiPipeline(DEFAULT_QUERY_PIPELINE)).not.toHaveProperty("agent");
+  });
+
+  it("are sent under pipeline.agent once switched on and survive reload", () => {
+    const on = {
+      ...DEFAULT_QUERY_PIPELINE,
+      agent: { search_loop: true, verify_grounding: false },
+    };
+    expect(toApiPipeline(on).agent).toEqual(on.agent);
+    saveQueryPipelineSettings(on);
+    expect(readQueryPipelineSettings().agent.search_loop).toBe(true);
+  });
+});

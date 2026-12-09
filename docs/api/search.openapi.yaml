@@ -263,8 +263,9 @@ components:
                 maxLength: 4000
         pipeline:
           $ref: '#/components/schemas/SearchPipelineSettings'
-          description: 'Opcjonalne nadpisania lejka (D-123). Brak pola = dotychczasowy
-            lejek SimplyBota (BM25+kNN+Drex Max+rerank). Niedozwolone wartości → 422.'
+          description: 'Opcjonalne nadpisania lejka (D-123) oraz faza J `agent` (D-126).
+            Brak pola = dotychczasowy lejek SimplyBota. Niedozwolone wartości → 422.
+            `agent` domyślnie wyłączony (bez zmiany kontraktu SimplyBota).'
     SearchPipelineSettings:
       type: object
       additionalProperties: false
@@ -300,6 +301,34 @@ components:
           - 'null'
           description: 'Tylko przy decider=gemini_decisions. Domyślnie google/gemini-decision-1.
             Allowlista Decisions-only: google/gemini-decision-1, liquid/d1.2, cloudflare/clef-flash.'
+        agent:
+          $ref: '#/components/schemas/AgentSettings'
+    AgentSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        search_loop:
+          type: boolean
+          default: false
+          description: AG-02 — szukaj → oceń wystarczalność (Drex Max noul) → doprecyzuj, maks. 3 kroki; kroki w trace.agent_loop
+        verify_grounding:
+          type: boolean
+          default: false
+          description: AG-03 — /v1/answer; zdania bez pokrycia w fragmentach usuwane, brak pokrycia = „Nie wiem."
+    AgentStepTrace:
+      type: object
+      additionalProperties: false
+      required: [step, query, hits, sufficient, elapsed_ms]
+      properties:
+        step: {type: integer, minimum: 1}
+        query: {type: string}
+        hits: {type: integer}
+        sufficiency:
+          type: [number, 'null']
+          description: P(tak) Drex Max noul, że trafienia łącznie wystarczają; null = sędzia niedostępny
+        sufficient: {type: boolean}
+        refined_query: {type: [string, 'null']}
+        elapsed_ms: {type: number}
     SearchResponse:
       type: object
       required:
@@ -948,6 +977,14 @@ components:
           oneOf:
           - $ref: '#/components/schemas/QueryRewriteTrace'
           - type: 'null'
+        agent_loop:
+          description: AG-02 (debug=true) — kroki pętli, gdy `agent.search_loop`
+          type: [array, 'null']
+          items:
+            $ref: '#/components/schemas/AgentStepTrace'
+        agent_loop_chosen_step:
+          type: [integer, 'null']
+          description: krok o najwyższej wystarczalności (remis → wcześniejszy)
       required:
       - bm25
       - knn

@@ -58,10 +58,10 @@ Progi QA-17 hit@5 ≥ 0,75 i recall@5 ≥ 0,75 — **zatwierdzone** przez właś
 
 ### Faza J (2026-12-09) — lejek porównywalny, eksperymenty, alias — **częściowo Done**
 
-Scalone: #233 (AG-01 + D-123 H3 bez reindeksu), #234 (ustawienia lejka / Gemini
-decisions, IDX-09), #236 (QA-10 dry-run/eksperymenty + OPS-02 alias), #237 (czyszczenie
-nieaktualnych wzmianek w docs). Otwarte: **PR #235** AG-02/AG-03 opt-in (rebase). Pełny sync
-Langfuse dataset i live restore na produkcji korpusu — właściciel / dostęp do projektu.
+Scalone: #233 (AG-01 + D-123 H3), #234 (ustawienia lejka / Gemini decisions, IDX-09),
+#235 (AG-02/AG-03 opt-in w `pipeline.agent`, D-126), #236 (QA-10 + OPS-02 alias),
+#237 (czyszczenie nieaktualnych wzmianek w docs). Zostaje: pomiar AG-02/03 i live
+sync Langfuse / restore na korpusie właściciela.
 
 Następne (stan 2026-12-09): **priorytet — SimplyBot + QA-22 właściciela.** Upload per
 user/grupa Done (F1 #193–#195). **Dalej:** klucz `write` dla SimplyBota; **AUTH-07**
@@ -346,8 +346,8 @@ Gotowe, gdy: Rozmowa z historią w UI, router odmawia pytań spoza zakresu, MCP 
 | RT-04 | Decomposition: LLM rozbija na maks. 3 podpytania, każde przez pełny pipeline (z własną klasą), odpowiedź w sekcjach, „nie wiem”/odmowa per część | Done | P1 · RT-03 (Q-24) · 2026-12-01: pełna implementacja scalona w PR #191 (`4dd226f`). `QuestionDecomposer` (#114) wpięty do `/v1/answer` dla klasy `decompose`: 2–3 samodzielne części, każda z klasyfikacją/bramką i pełnym scoped search (ACL, rewrite, BM25/kNN, RRF, Drex, rerank), progiem abstencji i generatorem. Bez rekurencji. 1 część/błąd dekomponera → stara ścieżka oryginalnego pytania. Historia: jeden rewrite przed routingiem, brak rewrite → dotychczasowa bramka regułowa. SSE `fragments → token* → answer → done`; `answer.sections` ma lokalne cytaty/abstencję, scalony tekst globalne cytaty zgodne z klientem; tokeny po walidacji każdej sekcji. Jedna tura rozmowy. Testy API offline ze stubami/MockTransport, bez live OpenRouter w CI. Retrieval failure → bezpieczny HTTP 503 przed SSE. Płatny benchmark trafności (RT-03/QA-22) pozostaje po stronie właściciela; do 3× pipeline |
 | RT-07 | (Pomysł, P2) Sugestia zakresu: Drex Max `choice` nad grupami i katalogami użytkownika → podpowiedź „szukaj w…” | Planned | P2 · RT-03 (D-73) |
 | AG-01 | Przepisanie zapytania (mowa → tekst, liczby słownie, parafrazy) | Done | P1 · QA-08 (D-124) · #233: normalizacja zawsze + Haiku bez reasoning tylko voice/0 trafień; pomiar golden `colloquial` = właściciel |
-| AG-02 | Pętla „szukaj → oceń wystarczalność (Drex Max `noul`) → doprecyzuj”, maks. 3 kroki | In progress | P1 · AG-01 · Faza J opt-in · PR #235 (rebase) |
-| AG-03 | Weryfikacja ugruntowania odpowiedzi (Drex Max `noul` per zdanie) | In progress | P1 · API-02 · Faza J opt-in · PR #235 (rebase) |
+| AG-02 | Pętla „szukaj → oceń wystarczalność (Drex Max `noul`) → doprecyzuj”, maks. 3 kroki | In progress | P1 · AG-01 · #235 na `main` — `pipeline.agent.search_loop` (domyślnie wył.), D-126; Done po pomiarze właściciela |
+| AG-03 | Weryfikacja ugruntowania odpowiedzi (Drex Max `noul` per zdanie) | In progress | P1 · API-02 · #235 na `main` — `pipeline.agent.verify_grounding` (domyślnie wył.), D-126; Done po pomiarze właściciela |
 | AG-04 | (P2) Graf encji i powiązań między dokumentami + wizualizacja w UI; ocena na pytaniach wieloskokowych | Planned | P2 · QA-16 (D-57) |
 | API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | Planned | P1 · API-02, AUTH-06 (D-13) |
 | UI-11 | Rozmowa głosowa w UI Raggera: własna implementacja (ElevenLabs STT/TTS, przerywanie) | Planned | P1 · UI-09 (D-90, D-103) |

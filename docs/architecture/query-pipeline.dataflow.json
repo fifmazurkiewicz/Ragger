@@ -9,7 +9,7 @@
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "3d0eca4b3d0b5ea664f5c00ef2a61e58de603336"
+      "revision": "08aae1d8dac6e2292512473d91a125af480c0e1b"
     },
     "viewBox": [
       1080,
@@ -211,16 +211,16 @@
     {
       "id": "abstain",
       "type": "backend",
-      "label": "AG-02/03 opt-in",
-      "sublabel": "PR #235 opt-in",
+      "label": "AG-02/03",
+      "sublabel": "pipeline.agent · D-126",
       "stage": 4,
       "row": 2,
       "sources": [
         {
-          "path": "docs/roadmap.md",
-          "line": 336,
-          "end_line": 338,
-          "label": "AG-02/AG-03"
+          "path": "backend/src/ragger/contracts/search.py",
+          "line": 101,
+          "end_line": 143,
+          "label": "AgentSettings"
         }
       ],
       "width": 130,
@@ -319,8 +319,8 @@
       "title": "Jakość i ops",
       "items": [
         "QA-17 CI: hit@5≥0,75 i recall@5≥0,75 (zatwierdzone 2026-12-09)",
-        "OPS-02 (#236): backup → restore → switch aliasu (docs/qdrant-restore.md)",
-        "AG-02/AG-03 opcjonalne (PR #235); domyślnie wyłączone"
+        "OPS-02 (#236): backup → restore → switch aliasu",
+        "AG-02/03 (#235, D-126): pipeline.agent opt-in, domyślnie off"
       ]
     },
     {

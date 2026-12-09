@@ -22,8 +22,8 @@ zapytanie + grupy (+ opcjonalne pipeline D-123)
   ├─ kontekst LLM: top 5 + sekcja-rodzic (small-to-big, D-102)
   └─ google/gemini-3.8-flash ───────────► odpowiedź z cytatami [n] albo „nie wiem”
 
-Opcjonalnie (PR #235, opt-in, poza domyślną ścieżką SimplyBota):
-  AG-02 pętla sufficiency · AG-03 grounding per zdanie
+Opcjonalnie (#235, D-126 — `pipeline.agent`, domyślnie wyłączone):
+  AG-02 `search_loop` (sufficiency → refine, ≤3) · AG-03 `verify_grounding`
 ```
 
 Warm-up przy starcie (#231): spaCy/BM25, ping Qdrant, OpenRouter, jeden mały embed.
