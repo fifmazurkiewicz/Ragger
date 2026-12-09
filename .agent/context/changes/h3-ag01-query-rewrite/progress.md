@@ -23,3 +23,9 @@
 - `pytest` 709 pass / 33 skip; ruff, mypy czyste. Testy: `test_query_text.py`, `test_ag01_query_normalize.py`.
 - Koszt smoke łącznie z v1: ≈ <0,03 USD (szacunek, nie z rachunku).
 - Nie zweryfikowano: pełny stos z nowym kodem (wiring tylko testy z fake), ścieżka `style=voice` end-to-end, wpływ na golden/bench (właściciel); case `colloquial` z grupy `banki-toip` — 403 dla mojego klucza.
+
+## 2026-12-09 — merge origin/main (#231 warm-up/keepalive)
+- Konflikty: `answer_api.py` (wzięto wersję main: `debug=debug`, keyword-only), `search_api.py` (pętla dwóch przebiegów AG-01 + `p_yes_values` i `total_ms`/budżet z main), kanban (przerenderowany).
+- Warm-up z #231 (`warmup.py`, `main.py`, `bm25.py`) nietknięty. `total_ms` obejmuje też ewentualny rewrite LLM.
+- Właściciel zatwierdził Haiku 5.5 bez rozumowania (D-124).
+- Testy po merge: 713 pass / 33 skip; ruff, mypy czyste.

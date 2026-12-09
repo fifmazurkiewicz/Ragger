@@ -105,7 +105,7 @@ async def answer(
     trace_id = uuid4().hex
     await start_trace(request, trace_id=trace_id, query=body.query, name="v1/answer")
     with bind_trace(request):
-        response = await _answer(body, request, principal, trace_id, debug)
+        response = await _answer(body, request, principal, trace_id, debug=debug)
     response.background = BackgroundTask(flush_trace, request)
     return response
 
@@ -115,6 +115,7 @@ async def _answer(
     request: Request,
     principal: Principal,
     trace_id: str,
+    *,
     debug: bool = False,
 ) -> Response:
     started = perf_counter()
@@ -263,6 +264,12 @@ async def _answer(
                 timings["ttlt_ms"] = client_ttlt_ms
             result = result.model_copy(update={"timings_ms": timings})
         result = _with_answer_timings(result, search_timings, request_started)
+        with observation("answer_outcome") as span:
+            span["metadata"] = {
+                "abstain": result.abstain,
+                "degraded": list(result.degraded),
+                "total_ms": result.timings_ms.get("total_ms"),
+            }
         if body.conversation_id is not None:
             try:
                 store.add_turn(

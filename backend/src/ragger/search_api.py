@@ -214,6 +214,10 @@ def validate_scope(
         return failure("invalid_scope", trace_id, 400)
 
 
+# Soft UI budget (flag only). Keep in sync with frontend funnelUtils.SEARCH_BUDGET_MS.
+SEARCH_BUDGET_MS = 2000
+
+
 async def search_events(
     pipeline: SearchPipeline | None,
     body: SearchRequest,
@@ -289,7 +293,11 @@ async def search_events(
                 span["metadata"] = candidate_metadata(
                     (c.chunk_id, drex_result.scores.get(c.chunk_id, c.score))
                     for c in drex_result.survivors
-                ) | {"skipped": drex_result.skipped}
+                ) | {
+                    "skipped": drex_result.skipped,
+                    # Full P(tak) list for QA-15 dashboards (survivors + rejected).
+                    "p_yes_values": list(drex_result.scores.values()),
+                }
             drex_ms = drex_result.elapsed_ms
             yield (
                 "stage",
@@ -404,6 +412,18 @@ async def search_events(
                 trace_payload.drex_skipped = True
             elif not drex_result.skipped and drex_result.scores:
                 trace_payload.drex = drex_trace(fused, drex_result.scores)
+        total_ms = (perf_counter() - start) * 1000
+        # Soft budget (UI flag only); export for QA-15 Langfuse dashboards.
+        with observation("search_outcome") as span:
+            span["metadata"] = {
+                "abstain": not fragments,
+                "degraded": list(degraded),
+                "budget_ms": SEARCH_BUDGET_MS,
+                "budget_exceeded": total_ms > SEARCH_BUDGET_MS,
+                "total_ms": total_ms,
+                "drex_skipped": drex_result.skipped,
+                "rerank_skipped": rerank.skipped,
+            }
         yield (
             "result",
             SearchResponse(
@@ -420,7 +440,7 @@ async def search_events(
                     "drex": drex_ms,
                     "rerank": rerank.elapsed_ms,
                     **({"rewrite": rewrite_ms} if rewrite_ms is not None else {}),
-                    "total": (perf_counter() - start) * 1000,
+                    "total": total_ms,
                 },
                 trace=trace_payload,
                 drex_rejected=list(drex_result.rejected)

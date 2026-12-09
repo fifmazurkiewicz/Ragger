@@ -49,6 +49,10 @@ Kolejność wskazana przez właściciela; stan na 2026-11-30 po merge #106–#10
 | Frontend | UI-02 Done #96 (+ nie-PDF #126, idempotency replay #130), UI-05 Done #112, UI-07 #98 (+ chunki w tabeli #130), UI-08 #101, UI-09 #103, UI-10 #105, UI-01 Done #140, UI-04 Done (MVP: użytkownicy i reset haseł) #150 | Done (wycinki); poza kolejką Planned: UI-11 |
 | Router (RT) | RT-01…03 Done (#106–#109); RT-04 Done (#191, `4dd226f`); RT-07 pomysł P2 | RT-04: pipeline per część, sekcje, lokalne cytaty/abstencja i SSE — zaimplementowane; pomiar live pozostaje właścicielowi |
 
+### Faza I (2026-12-07) — latencja wyszukiwania + QA-15
+
+Decyzje właściciela: budżet 2 s **miękki** (flaga „przekroczono budżet”); skrócenie realnego czasu przez warm-up (modele, BM25, połączenia), batch Drex (już na `main`, #166), cache embeddingu zapytania, reuse HTTP. Track B / ontologia CORE-17 / MCP (API-05) — poza zakresem. Branch `feat/i-search-latency`. QA-15 = konfiguracja/dokumentacja dashboardu Langfuse.
+
 Następne (stan 2026-12-01, po F1–F4 #193–#202): **priorytet właściciela — ukończenie produktu z SimplyBotem.** Upload per user / per grupa jest Done (F1: API `target` #194, UI wyboru miejsca #193, filtr katalogu `target=my|group` #195). **Dalej:** **SimplyBot F1** — upload PDF dla grupy `simplybot` przez `group_id=simplybot` wymaga klucza z zakresem `write` (`ragger-admin key create --scope write`; seed CLI wydaje tylko `read`). **AUTH-07** — tylko MCP (API-05). **ING-09 reszta R5** — `external_id` przy uploadzie, przywrócenie z kosza przez POST, historia w UI-08. Kalibracja progów (`ANSWER_MIN_RERANK_SCORE` na `must_abstain`, `ANSWER_VOICE_BUDGET_S`), **QA-22** / pełny bench — wyłącznie właściciel. **Nie:** reindeks / batch korpusu PKOBP; ElevenLabs w Raggerze. Ontologia produktów pod retrieval (wspólnie z SimplyBot CORE-17) = P1, nie bieżąca fala.
 
 ### TOiPA G1–G3 Done · start H (2026-12-02)
@@ -346,7 +350,7 @@ Gotowe, gdy: Werdykt nocnego benchmarku z sędziami LLM i pytaniami porównawczy
 | QA-12 | Promptfoo: provider HTTP Raggera, prompty `langfuse://`, asercje faktów i cytatów | Planned | P1 · QA-02, QA-10 |
 | QA-13 | Ocena online: LLM-sędzia na ~10% prawdziwych zapytań, score w Langfuse | Planned | P1 · QA-01, QA-11 |
 | QA-14 | Kolejki adnotacji: odpowiedzi z 👎, rozbieżni sędziowie, kandydaci do golden setu | Planned | MVP · UI-05, QA-01 |
-| QA-15 | Dashboard Langfuse: latencja i koszt per etap, fallbacki, rozkład P(tak), odsetek „nie wiem” | Planned | P1 · QA-01 |
+| QA-15 | Dashboard Langfuse: latencja i koszt per etap, fallbacki, rozkład P(tak), odsetek „nie wiem” | Done | P1 · QA-01 · 2026-12-07 Faza I thin (#231): receptura `docs/ops/langfuse-dashboard-qa15.md` + spany `search_outcome` / `answer_outcome` / `p_yes_values` (bez nowych sekretów); live smoke latencji PASS (p50 ~1,8 s; first BM25/kNN po warm-up 388 ms). Widgety Cloud UI — właściciel wg receptury |
 | QA-16 | Porównanie wariantów w benchmarku: 5 modeli decyzyjnych, bez filtra, `rerank-5-pro`, `text-embedding-3-large`, parametry RRF | Planned | P1 · QA-08 (D-46, D-48) |
 | QA-17 | Bramka w CI: podzbiór ~20 case'ów, metryki deterministyczne | Planned | P1 · QA-08, SH-06 |
 | QA-18 | Eksperyment: Basal lokalnie vs Drex Max | Planned | P1 · QA-16 (D-43) |
