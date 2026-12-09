@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "dataflow",
   "quality": "showcase",
-  "startedAt": "2026-12-06T14:52:49.186Z",
+  "startedAt": "2026-12-09T23:01:06.055Z",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.dataflow.json",
-    "sha256": "377a15cc528914fc798ba4ec7f480015692353bf8c9674c91770f6981efdbdb1",
-    "bytes": 7854
+    "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/dataflow-query-pipeline-20261210-000005/candidate.json",
+    "sha256": "0c23f16d634ffddbff4e8e9bf4198fb7e0d2917a66d59ac5072b47ef76ceba3f",
+    "bytes": 7470
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
-    "sha256": "f12c2d60e84cfa93c33c8b5f7ce63f14b03a1b210fae709cb5e2dad44ac44ad1",
-    "bytes": 764373
+    "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
+    "sha256": "5c161036c6f735a2d320f8847fece87a72d4b62429f613f82637092fb9e2bada",
+    "bytes": 763492
   },
   "stages": {
     "validate": {
@@ -27,12 +27,12 @@
         "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "dataflow",
-        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.dataflow.json",
-        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
+        "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/dataflow-query-pipeline-20261210-000005/candidate.json",
+        "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/Ragger/.worktrees/cursor",
+        "/Users/Filip/dev/Ragger/.worktrees/docs-sync",
         "--json"
       ],
       "receipt": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "377a15cc528914fc798ba4ec7f480015692353bf8c9674c91770f6981efdbdb1",
-          "bytes": 7854
+          "sha256": "0c23f16d634ffddbff4e8e9bf4198fb7e0d2917a66d59ac5072b47ef76ceba3f",
+          "bytes": 7470
         },
         "validation": {
           "checksPassed": 9,
@@ -56,35 +56,35 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 379,
+      "durationMs": 374,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "dataflow",
-        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.dataflow.json",
-        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
+        "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/dataflow-query-pipeline-20261210-000005/candidate.json",
+        "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/Ragger/.worktrees/cursor",
+        "/Users/Filip/dev/Ragger/.worktrees/docs-sync",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "40d40f36-697f-4c68-aed4-13d1e631064a",
+        "receiptId": "51c8387d-5ab2-41c0-8e84-fd06cfae2c89",
         "ok": true,
         "command": "deliver",
         "type": "dataflow",
-        "input": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.dataflow.json",
-        "output": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
+        "input": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/dataflow-query-pipeline-20261210-000005/candidate.json",
+        "output": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
         "specification": {
-          "sha256": "377a15cc528914fc798ba4ec7f480015692353bf8c9674c91770f6981efdbdb1",
-          "bytes": 7854
+          "sha256": "0c23f16d634ffddbff4e8e9bf4198fb7e0d2917a66d59ac5072b47ef76ceba3f",
+          "bytes": 7470
         },
         "artifact": {
-          "sha256": "f12c2d60e84cfa93c33c8b5f7ce63f14b03a1b210fae709cb5e2dad44ac44ad1",
-          "bytes": 764373
+          "sha256": "5c161036c6f735a2d320f8847fece87a72d4b62429f613f82637092fb9e2bada",
+          "bytes": 763492
         },
         "validation": {
           "checksPassed": 9,
@@ -97,8 +97,8 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/fifmazurkiewicz/Ragger",
-          "revision": "893f5afcf8a75b5feaf320496a9d1e732c2cd423",
-          "references": 14,
+          "revision": "3d0eca4b3d0b5ea664f5c00ef2a61e58de603336",
+          "references": 12,
           "linkMode": "local-only"
         },
         "update": {
@@ -117,20 +117,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 116,
+      "durationMs": 114,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
+        "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
+        "file": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
         "artifact": {
-          "sha256": "f12c2d60e84cfa93c33c8b5f7ce63f14b03a1b210fae709cb5e2dad44ac44ad1",
-          "bytes": 764373
+          "sha256": "5c161036c6f735a2d320f8847fece87a72d4b62429f613f82637092fb9e2bada",
+          "bytes": 763492
         },
         "checks": [
           {
@@ -203,7 +203,7 @@
             "minProjectedNodeTextPx": 6.027777777777779,
             "maxBends": 2,
             "routesOverSuggestedBends": 0,
-            "maxStretch": 1.13,
+            "maxStretch": 1,
             "routesOverSuggestedStretch": 0,
             "minSegmentPx": 42.5,
             "minInteriorSegmentPx": 114,
@@ -242,23 +242,23 @@
             },
             "minimumSourceTextPx": 7,
             "minimumProjectedTextPx": 6.027777777777779,
-            "semanticTextCount": 31
+            "semanticTextCount": 30
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "40d40f36-697f-4c68-aed4-13d1e631064a"
+        "deliveryReceiptId": "51c8387d-5ab2-41c0-8e84-fd06cfae2c89"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1004,
+      "durationMs": 1663,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
         "/Users/Filip/dev/Ragger/.worktrees/cursor/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
+        "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
         "--json",
         "--require-provenance"
       ],
@@ -271,11 +271,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "40d40f36-697f-4c68-aed4-13d1e631064a",
+        "deliveryReceiptId": "51c8387d-5ab2-41c0-8e84-fd06cfae2c89",
         "artifact": {
-          "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
-          "sha256": "f12c2d60e84cfa93c33c8b5f7ce63f14b03a1b210fae709cb5e2dad44ac44ad1",
-          "bytes": 764373
+          "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
+          "sha256": "5c161036c6f735a2d320f8847fece87a72d4b62429f613f82637092fb9e2bada",
+          "bytes": 763492
         },
         "state": {
           "detail": "read",
@@ -306,13 +306,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1289,
-              "diagramWidth": 1259,
+              "readerWidth": 1246,
+              "diagramWidth": 1216,
               "pageComposition": {
                 "bodyPaddingPx": 12,
-                "headerPx": 52,
+                "headerPx": 78,
                 "diagramChromePx": 78,
-                "svgPx": 746,
+                "svgPx": 721,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -320,7 +320,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -356,13 +356,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1346,
-              "diagramWidth": 1316,
+              "readerWidth": 1303,
+              "diagramWidth": 1273,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 60,
+                "headerPx": 86,
                 "diagramChromePx": 84,
-                "svgPx": 780,
+                "svgPx": 754,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -370,7 +370,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -406,13 +406,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1481,
-              "diagramWidth": 1451,
+              "readerWidth": 1438,
+              "diagramWidth": 1408,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 60,
+                "headerPx": 86,
                 "diagramChromePx": 84,
-                "svgPx": 860,
+                "svgPx": 834,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -420,7 +420,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -456,13 +456,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1876,
-              "diagramWidth": 1826,
+              "readerWidth": 1833,
+              "diagramWidth": 1783,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 68,
+                "headerPx": 94,
                 "diagramChromePx": 94,
-                "svgPx": 1082,
+                "svgPx": 1057,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -470,7 +470,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -559,13 +559,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1289,
-              "diagramWidth": 1259,
+              "readerWidth": 1246,
+              "diagramWidth": 1216,
               "pageComposition": {
                 "bodyPaddingPx": 12,
-                "headerPx": 52,
+                "headerPx": 78,
                 "diagramChromePx": 78,
-                "svgPx": 746,
+                "svgPx": 721,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -573,7 +573,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -609,13 +609,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1346,
-              "diagramWidth": 1316,
+              "readerWidth": 1303,
+              "diagramWidth": 1273,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 60,
+                "headerPx": 86,
                 "diagramChromePx": 84,
-                "svgPx": 780,
+                "svgPx": 754,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -623,7 +623,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -659,13 +659,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1481,
-              "diagramWidth": 1451,
+              "readerWidth": 1438,
+              "diagramWidth": 1408,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 60,
+                "headerPx": 86,
                 "diagramChromePx": 84,
-                "svgPx": 860,
+                "svgPx": 834,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -673,7 +673,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -709,13 +709,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1876,
-              "diagramWidth": 1826,
+              "readerWidth": 1833,
+              "diagramWidth": 1783,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 68,
+                "headerPx": 94,
                 "diagramChromePx": 94,
-                "svgPx": 1082,
+                "svgPx": 1057,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -723,7 +723,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -764,13 +764,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1289,
-              "diagramWidth": 1259,
+              "readerWidth": 1246,
+              "diagramWidth": 1216,
               "pageComposition": {
                 "bodyPaddingPx": 12,
-                "headerPx": 52,
+                "headerPx": 78,
                 "diagramChromePx": 78,
-                "svgPx": 746,
+                "svgPx": 721,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -778,7 +778,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -814,13 +814,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1346,
-              "diagramWidth": 1316,
+              "readerWidth": 1303,
+              "diagramWidth": 1273,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 60,
+                "headerPx": 86,
                 "diagramChromePx": 84,
-                "svgPx": 780,
+                "svgPx": 754,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -828,7 +828,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -864,13 +864,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1481,
-              "diagramWidth": 1451,
+              "readerWidth": 1438,
+              "diagramWidth": 1408,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 60,
+                "headerPx": 86,
                 "diagramChromePx": 84,
-                "svgPx": 860,
+                "svgPx": 834,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -878,7 +878,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -914,13 +914,13 @@
               "readerOverflow": null,
               "readerFit": null,
               "ok": true,
-              "readerWidth": 1876,
-              "diagramWidth": 1826,
+              "readerWidth": 1833,
+              "diagramWidth": 1783,
               "pageComposition": {
                 "bodyPaddingPx": 64,
-                "headerPx": 68,
+                "headerPx": 94,
                 "diagramChromePx": 94,
-                "svgPx": 1082,
+                "svgPx": 1057,
                 "cardsPx": 0,
                 "viewBoxHeight": 640
               },
@@ -928,7 +928,7 @@
               "minimumProjectedNodeTextPx": 7,
               "minimumProjectedNonEdgeTextPx": 7,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "UI · SimplyBot · bench",
+              "minimumProjectedNodeText": "UI · API · bench",
               "minimumProjectedNodeTextDetail": "context",
               "minimumProjectedNodeTextOwner": {
                 "kind": "node",
@@ -964,23 +964,23 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-06T14:52:50.782Z",
-  "durationMs": 1596,
+  "finishedAt": "2026-12-09T23:01:08.322Z",
+  "durationMs": 2266,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
-    "availableVersion": "3.3.4",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "availableVersion": "3.3.5",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
     "severity": "normal",
-    "checkedAt": "2026-12-06T14:52:22.603Z",
+    "checkedAt": "2026-12-09T22:32:02.399Z",
     "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.3.4. A previous check at 2026-12-06T14:52:22.603Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. The installed Skill has not changed; ask to snooze or ignore this reminder.",
-    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+    "noticeText": "Archify update: 3.0.1 → 3.3.5. A previous check at 2026-12-09T22:32:02.399Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   }
 }

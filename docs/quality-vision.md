@@ -1,27 +1,34 @@
 # Ragger — pipeline, ewaluacja etap po etapie i Langfuse
 
-Status: wizja po decyzjach do D-111 (2026-11-29; rejestr: `docs/vision.md`,
-otwarte pytania: `docs/open-questions.md`). Kolejność wdrożenia: przyrosty R0–R7
-(`docs/roadmap.md`, D-110) — R0: BM25 ‖ kNN → RRF i pomiar hit@k; R1: Drex Max +
-Cohere i lejek; R2: odpowiedź LLM i Langfuse. Diagram: `docs/architecture/query-pipeline.html`.
-Golden v1 = tylko PKO BP (D-98), więc bez pytań porównawczych między bankami.
+Status: sync 2026-12-09 po fazach I/J (rejestr: `docs/vision.md`). Diagram:
+`docs/architecture/query-pipeline.html`. Golden v1 = tylko PKO BP (D-98), 94 case'y.
 
-## 1. Pipeline zapytania (stan decyzji)
+## 1. Pipeline zapytania (stan na `main`)
 
 ```
-zapytanie + grupy
+zapytanie + grupy (+ opcjonalne pipeline D-123)
   │
-  ├─ router (bramka, MVP) ──► retrieve / clarify / refuse (sekcja 6)
+  ├─ router w /v1/answer (bramka) ──► retrieve / clarify / refuse / decompose (sekcja 6)
+  ├─ AG-01: normalizacja deterministyczna zawsze (µs)
+  │         Haiku 5.5 bez reasoning tylko: voice LUB 0 trafień po deciderze (D-124)
   │
-  ├─ BM25 (sparse, lematy spaCy)      top 50 ┐
-  ├─ kNN (dense, baai/bge-m3)         top 50 ┤  jedno zapytanie batch do Qdrant, filtr ACL
+  ├─ BM25 (sparse, lematy spaCy)      top 50 ┐  flagi stages.bm25/knn w pipeline
+  ├─ kNN (dense, baai/bge-m3)         top 50 ┤  ACL w Qdrant
   │                                          ▼
-  ├─ RRF w kodzie Raggera  ──────────────► top 30 kandydatów
-  ├─ Drex Max `noul` na kandydata ───────► wszyscy z P(tak) ≥ 0,75 (max 30)
-  ├─ Cohere rerank-5-fast na WSZYSTKICH ocalałych ─► ranking
-  ├─ kontekst LLM: top 5 po Cohere + sekcja-rodzic (small-to-big, D-102; sąsiedzi tylko jako wariant benchmarku)
+  ├─ RRF w kodzie Raggera  ──────────────► top 30
+  ├─ Decider `noul` (D-123): Drex Max (domyślnie) | Gemini decisions | none
+  │         P(tak) ≥ 0,75 · max 30; allowlista Gemini: gemini-decision-1, liquid/d1.2, clef-flash
+  ├─ Cohere `rerank-5-pro` na ocalałych ─► top 5
+  ├─ kontekst LLM: top 5 + sekcja-rodzic (small-to-big, D-102)
   └─ google/gemini-3.8-flash ───────────► odpowiedź z cytatami [n] albo „nie wiem”
+
+Opcjonalnie (PR #235, opt-in, poza domyślną ścieżką SimplyBota):
+  AG-02 pętla sufficiency · AG-03 grounding per zdanie
 ```
+
+Warm-up przy starcie (#231): spaCy/BM25, ping Qdrant, OpenRouter, jeden mały embed.
+Miękki budżet search 2 s (flaga, bez twardego cut). OPS-02: restore kolekcji przez
+alias (`docs/qdrant-restore.md`). QA-17 w CI: hit@5 ≥ 0,75 i recall@5 ≥ 0,75.
 
 Wszystkie modele idą przez OpenRouter, bez lokalnych modeli (D-44). Każdy etap
 zapisuje swoją listę kandydatów (ID, rank, score) w trace'ie, a ten trace
@@ -48,17 +55,16 @@ RRF(d) = Σ_listy  w_lista / (k + rank_lista(d))      rank liczony od 1, brak na
 - Parametry do strojenia w benchmarku: `k`, wagi list, limit list (50), wielkość
   wyjścia (30).
 
-### Drex Max → Cohere
+### Decider (Drex Max / Gemini) → Cohere
 
-- Drex Max dostaje stan „pytanie + 30 fragmentów (klucz = ID fragmentu)” i
-  30 pytań `noul` w jednym wywołaniu. Odpada wszystko z P(tak) < 0,75
-  (stały próg, D-77; benchmark raportuje, ile dowodów odpada).
-- **Cohere rankuje wszystkich, którzy przeszli przez Drex Max**, bez sztywnego
-  „top 10”. Gdy nie przejdzie nikt, Ragger odpowiada „nie wiem” bez wywołania
-  LLM (Q-25); zachowanie przy 1–4 ocalałych w Q-34.
-- Awarie: gdy Drex Max nie odpowie w budżecie czasu, pomijamy filtr (Cohere na
-  top 30). Gdy nie odpowie Cohere, używamy kolejności Drex Max albo RRF. Każdy
-  taki fallback jest oznaczony w trace'ie.
+- Decider dostaje stan „pytanie + 30 fragmentów (klucz = ID fragmentu)” i
+  pytania `noul` (batch). Odpada wszystko z P(tak) < 0,75 (D-77).
+  Domyślnie `nace-ai/drex-max`; w ustawieniach lejka (D-123) można wybrać
+  `google/gemini-decision-1` (Decisions API) albo wyłączyć filtr (`none`).
+- **Cohere `rerank-5-pro`** rankuje ocalałych → top 5. Gdy nie przejdzie nikt,
+  Ragger odpowiada „nie wiem” bez LLM (Q-25).
+- Awarie: timeout/brak klucza → `drex_skipped` / `gemini_decisions_skipped`
+  (Cohere na top 30 RRF). Cohere fail → kolejność decider/RRF + `rerank_skipped`.
 
 ## 2. Golden case
 

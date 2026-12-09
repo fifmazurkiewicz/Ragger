@@ -33,6 +33,18 @@ Poza pierwszą wersją: Excel, CSV, bazy SQL.
 Jakość, eksperymenty i routing (Langfuse, Promptfoo, golden set, router):
 [`docs/quality-vision.md`](quality-vision.md).
 
+## Skrót decyzji aktualnych (2026-12-09)
+
+| Temat | Stan |
+|---|---|
+| Lejek | AG-01 → BM25 ‖ kNN → RRF → **decider** (Drex Max domyślnie, Gemini decisions / none w UI, D-123) → Cohere → answer |
+| AG-01 | Normalizacja zawsze; Haiku bez reasoning tylko voice lub 0 trafień (D-124, #233) |
+| Warm-up | Przy starcie: spaCy/BM25, Qdrant, OpenRouter, 1 embed (#231) |
+| QA-17 | Bramka CI: hit@5 ≥ 0,75 i recall@5 ≥ 0,75 — **zatwierdzone** |
+| OPS-02 | Snapshot → restore na nową kolekcję → switch aliasu (#236) |
+| AG-02 / AG-03 | Opcjonalne (PR #235); poza domyślną ścieżką SimplyBota |
+| SimplyBot | `POST /v1/search` bez `pipeline` = dotychczasowy lejek (bez regresji) |
+
 ## Kluczowe decyzje
 
 Ta tabela jest kanonicznym rejestrem decyzji. Tablica roadmapy tylko ją

@@ -247,7 +247,7 @@ components:
           type: array
           maxItems: 5
           description: Ostatnie tury rozmowy do przepisania pytania (D-86); SimplyBot
-            może pominąć; R0 przyjmuje, ale nie przepisuje zapytania (router od R2).
+            może pominąć. Niepuste history → rewrite standalone (API-09 / AG-01).
           items:
             type: object
             required:
@@ -261,6 +261,45 @@ components:
               content:
                 type: string
                 maxLength: 4000
+        pipeline:
+          $ref: '#/components/schemas/SearchPipelineSettings'
+          description: 'Opcjonalne nadpisania lejka (D-123). Brak pola = dotychczasowy
+            lejek SimplyBota (BM25+kNN+Drex Max+rerank). Niedozwolone wartości → 422.'
+    SearchPipelineSettings:
+      type: object
+      additionalProperties: false
+      description: Ustawienia lejka per zapytanie (UI Search/Answer, localStorage).
+      properties:
+        stages:
+          type: object
+          additionalProperties: false
+          properties:
+            bm25:
+              type: boolean
+              default: true
+            knn:
+              type: boolean
+              default: true
+            drex:
+              type: boolean
+              default: true
+              description: Włącza etap filtra decyzyjnego (niezależnie od wybranego modelu).
+            rerank:
+              type: boolean
+              default: true
+        decider:
+          type: string
+          enum:
+          - drex_max
+          - gemini_decisions
+          - none
+          default: drex_max
+        gemini_model:
+          type:
+          - string
+          - 'null'
+          description: 'Tylko przy decider=gemini_decisions. Domyślnie google/gemini-decision-1.
+            Allowlista Decisions-only: google/gemini-decision-1, liquid/d1.2, cloudflare/clef-flash.'
     SearchResponse:
       type: object
       required:
@@ -301,6 +340,7 @@ components:
             - router_timeout
             - embedding_unavailable
             - drex_skipped
+            - gemini_decisions_skipped
             - rerank_skipped
         results:
           type: array
@@ -889,6 +929,13 @@ components:
         drex_skipped:
           type: boolean
           description: debug=true — filtr Drex pominięty (timeout, brak klucza, błąd API)
+        gemini_decisions:
+          items:
+            $ref: '#/components/schemas/TraceCandidate'
+          type: array
+        gemini_decisions_skipped:
+          type: boolean
+          description: debug=true — filtr Gemini decisions pominięty
         rerank:
           items:
             $ref: '#/components/schemas/TraceCandidate'

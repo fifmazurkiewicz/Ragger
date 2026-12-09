@@ -2,35 +2,33 @@
 
 Samodzielny serwis RAG: przyjmuje PDF-y, a na pytanie zwraca właściwe fragmenty
 z cytatami i odpowiedź opartą wyłącznie na nich albo jawne „nie wiem”. Wyszukiwanie
-hybrydowe (BM25 ‖ kNN w Qdrant → RRF → Drex Max → Cohere), wszystkie modele przez
-OpenRouter. Jakość mierzymy benchmarkiem na golden secie, etap po etapie.
+hybrydowe (AG-01 → BM25 ‖ kNN → RRF → decider Drex/Gemini → Cohere), wszystkie modele
+przez OpenRouter. Jakość mierzymy benchmarkiem na golden secie, etap po etapie.
 Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 
-## Stan (2026-11-29, gałąź `feat/golden-set-v1`)
+## Stan (2026-12-09, `main` po fazach I/J)
 
-- **Szkielet:** `backend/` (FastAPI, dziś tylko `GET /health`), `frontend/`
-  (React + Vite + Tailwind), `docker-compose.yml` (Qdrant v1.16.3 + backend +
-  frontend), CI w `.github/workflows/ci.yml`.
-- **Golden set:** `bench/` (`ragger-bench`): import korpusu, ekstrakcja Docling,
-  generator kandydatów, lokalny widok przeglądu, promocja i walidator.
-  Golden v1 = tylko PKO BP (119 PDF w `dane/PKOBP/`, poza gitem); dziś ROBOCZY —
-  100 kandydatów (`review_status: pending`) czeka na przegląd właściciela.
-- **Następny krok:** przyrost R0 — upload PDF → Docling → chunki → Qdrant →
-  `/v1/search` (BM25 ‖ kNN → RRF) → fragmenty w UI + hit@k na golden v1.
+- **Backend / UI / Docker / CI:** działający stos lokalny; warm-up i keepalive (#231);
+  ustawienia lejka per zapytanie (#234, D-123); snapshot/alias Qdrant (#236, OPS-02).
+- **Golden v1:** 94 zaakceptowane case'y PKO BP; bramka CI QA-17 (hit@5 ≥ 0,75,
+  recall@5 ≥ 0,75, zatwierdzone); pełny bench QA-22 — właściciel.
+- **AG-01:** normalizacja zawsze (µs); Haiku bez reasoning tylko voice lub po 0 trafieniach (#233).
+- **AG-02 / AG-03:** opcjonalne (PR #235, opt-in) — nie w domyślnej ścieżce SimplyBota.
 
 ## Gdzie co jest
 
 | Temat | Dokument |
 |---|---|
 | Uruchomienie (backend, frontend, bench, Docker) | [`docs/development.md`](docs/development.md), [`bench/README.md`](bench/README.md) |
-| Plan i przyrosty R0–R7, sprawy czekające na właściciela | [`docs/roadmap.md`](docs/roadmap.md), tablica [`docs/roadmap-kanban.html`](docs/roadmap-kanban.html) |
+| Plan i przyrosty, sprawy właściciela | [`docs/roadmap.md`](docs/roadmap.md), tablica [`docs/roadmap-kanban.html`](docs/roadmap-kanban.html) |
 | Wizja i rejestr decyzji | [`docs/vision.md`](docs/vision.md), [`docs/open-questions.md`](docs/open-questions.md) |
 | Pipeline, golden set, ewaluacja, Langfuse | [`docs/quality-vision.md`](docs/quality-vision.md) |
 | Stack, granice serwisu, budżet latencji | [`docs/adr/0001-stack-and-service-boundaries.md`](docs/adr/0001-stack-and-service-boundaries.md) (zaakceptowana, D-112) |
-| Kontrakt `/v1/search` (SimplyBot) | [`docs/api/search.openapi.yaml`](docs/api/search.openapi.yaml) (v1, zaakceptowany) |
+| Kontrakt `/v1/search` (SimplyBot) | [`docs/api/search.openapi.yaml`](docs/api/search.openapi.yaml) |
+| Odtwarzanie kolekcji Qdrant (alias) | [`docs/qdrant-restore.md`](docs/qdrant-restore.md) |
 | API indeksowania | [`docs/ingest-api.md`](docs/ingest-api.md) |
-| Diagramy | [`overview.html`](docs/architecture/overview.html) (stan dziś), [`r0-target.html`](docs/architecture/r0-target.html) (docelowy R0), [`query-pipeline.html`](docs/architecture/query-pipeline.html), [`golden-set.html`](docs/architecture/golden-set.html) |
-| Strategia testów (potwierdzona, D-116) | [`docs/testing-strategy.md`](docs/testing-strategy.md) |
+| Diagramy | [`overview.html`](docs/architecture/overview.html), [`query-pipeline.html`](docs/architecture/query-pipeline.html) (lejek I/J), [`golden-set.html`](docs/architecture/golden-set.html), [`r0-target.html`](docs/architecture/r0-target.html) |
+| Strategia testów (D-116) | [`docs/testing-strategy.md`](docs/testing-strategy.md) |
 
 ## Korpus
 
@@ -39,7 +37,7 @@ Dokumenty leżą w `dane/<Bank>/` (`manifest.yaml` + PDF-y) i nie trafiają do g
 korpus da się odtworzyć i zweryfikować (`ragger-bench extract` sprawdza sha256).
 
 Pierwszy klient: [SimplyBot](https://github.com/fifmazurkiewicz/SimplyBot),
-bankowy voicebot — używa tylko `POST /v1/search`.
+bankowy voicebot — używa tylko `POST /v1/search` (bez `pipeline` = dotychczasowy lejek).
 
 Standard pracy: agent-toolkit (`AGENTS.md`). Po `git pull` uruchom
 `agent-toolkit check`.
