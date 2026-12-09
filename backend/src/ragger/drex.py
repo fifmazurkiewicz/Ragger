@@ -77,10 +77,11 @@ class OpenRouterDrexNoul:
             }
         return questions
 
-    async def _score_batch(
-        self, query: str, batch: Sequence[FusedCandidate]
+    async def _decide(
+        self, query: str, questions: dict[str, dict[str, object]]
     ) -> dict[str, float]:
-        if not batch:
+        """One Decisions call; P(yes) per question id, or `DrexUnavailable`."""
+        if not questions:
             return {}
         try:
             with observation("drex_batch", generation=True) as generation:
@@ -91,7 +92,7 @@ class OpenRouterDrexNoul:
                     json={
                         "model": MODEL,
                         "state": {"query": query},
-                        "questions": self._questions_payload(query, batch),
+                        "questions": questions,
                     },
                     timeout=self.timeout,
                     follow_redirects=False,
@@ -103,8 +104,7 @@ class OpenRouterDrexNoul:
         except Exception:
             raise DrexUnavailable("drex_skipped") from None
         scores: dict[str, float] = {}
-        for candidate in batch:
-            key = candidate.chunk_id
+        for key in questions:
             entry = answers.get(key)
             if not isinstance(entry, dict):
                 raise DrexUnavailable("drex_skipped")
@@ -116,6 +116,27 @@ class OpenRouterDrexNoul:
                 raise DrexUnavailable("drex_skipped")
             scores[key] = p_yes
         return scores
+
+    async def judge(self, query: str, prompts: dict[str, str]) -> dict[str, float]:
+        """AG-02/AG-03: yes/no `noul` per id for free-form instructions."""
+        scores: dict[str, float] = {}
+        items = list(prompts.items())
+        for i in range(0, len(items), DECISIONS_MAX_QUESTIONS):
+            batch: dict[str, dict[str, object]] = {
+                key: {
+                    "type": "noul",
+                    "instructions": text,
+                    "criteria": _NOUL_CRITERIA,
+                }
+                for key, text in items[i : i + DECISIONS_MAX_QUESTIONS]
+            }
+            scores.update(await self._decide(query, batch))
+        return scores
+
+    async def _score_batch(
+        self, query: str, batch: Sequence[FusedCandidate]
+    ) -> dict[str, float]:
+        return await self._decide(query, self._questions_payload(query, batch))
 
     async def score_candidates(
         self, query: str, candidates: Sequence[FusedCandidate]

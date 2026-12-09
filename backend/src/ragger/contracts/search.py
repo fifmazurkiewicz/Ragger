@@ -49,6 +49,21 @@ class QueryRewriteTrace(BaseModel):
     over_budget: bool = False
 
 
+class AgentStepTrace(BaseModel):
+    """AG-02 debug view: one search -> judge -> refine step."""
+
+    model_config = ConfigDict(extra="forbid")
+    step: int = Field(ge=1)
+    query: str
+    hits: int = Field(ge=0)
+    # Drex Max `noul` P(yes) that the hits together suffice; None = judge unavailable.
+    sufficiency: FiniteFloat | None = None
+    sufficient: bool = False
+    # Query proposed for the next step (None on the last step / when it stops).
+    refined_query: str | None = None
+    elapsed_ms: FiniteFloat
+
+
 class SearchTrace(BaseModel):
     model_config = ConfigDict(extra="forbid")
     bm25: list[TraceCandidate]
@@ -59,6 +74,8 @@ class SearchTrace(BaseModel):
     rerank: list[TraceCandidate] | None = None
     rerank_skipped: bool = False
     query_rewrite: QueryRewriteTrace | None = None
+    agent_loop: list[AgentStepTrace] | None = None
+    agent_loop_chosen_step: int | None = None
 
 
 class SearchScope(BaseModel):
@@ -79,12 +96,25 @@ class HistoryTurn(BaseModel):
     content: str = Field(max_length=4000)
 
 
+class AgentSettings(BaseModel):
+    """Phase J opt-in agent steps; both off by default (no contract change).
+
+    `search_loop` (AG-02): search -> judge sufficiency -> refine, max 3 steps.
+    `verify_grounding` (AG-03): per-sentence grounding check of /v1/answer text.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+    search_loop: bool = False
+    verify_grounding: bool = False
+
+
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=1, max_length=2000)
     scope: SearchScope | None = None
     top_k: int = Field(default=5, ge=1, le=30, strict=True)
     history: list[HistoryTurn] = Field(default_factory=list, max_length=5)
+    agent: AgentSettings | None = None
 
     @field_validator("query")
     @classmethod

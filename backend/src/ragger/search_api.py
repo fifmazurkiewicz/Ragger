@@ -15,6 +15,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from starlette.background import BackgroundTask
 
+from ragger.agent import JUDGE_FRAGMENTS, MAX_STEPS, judge_sufficiency
 from ragger.auth.acl import (
     chunk_visible_to_search_principal,
     foreign_groups,
@@ -25,6 +26,7 @@ from ragger.config import Settings
 from ragger.contracts.chunks import Chunk, chunk_from_index_payload
 from ragger.contracts.index import IndexingError
 from ragger.contracts.search import (
+    AgentStepTrace,
     DrexStage,
     Error,
     Fragment,
@@ -38,7 +40,7 @@ from ragger.contracts.search import (
     TraceCandidate,
 )
 from ragger.db.store import LOCAL_OWNER
-from ragger.drex import drex_trace, filter_with_drex
+from ragger.drex import P_YES_THRESHOLD, drex_trace, filter_with_drex
 from ragger.langfuse_trace import flush_trace, observation, start_trace, traced_stream
 from ragger.qdrant import Principal, Scope
 from ragger.query_rewrite import OpenRouterQueryRewriter
@@ -264,7 +266,18 @@ async def search_events(
     try:
         if pipeline is None:
             raise RuntimeError("index_unavailable")
-        for attempt in range(2):
+        agent_loop = bool(
+            body.agent
+            and body.agent.search_loop
+            and hasattr(rewriter, "refine")
+            and rewriter is not None
+        )
+        # Question for judge/refiner: after AG-01 history/voice resolution.
+        agent_question = effective_query
+        agent_steps: list[AgentStepTrace] = []
+        agent_snaps: list[tuple[Any, ...]] = []
+        agent_ms = 0.0
+        for attempt in range(MAX_STEPS if agent_loop else 2):
             pass_start = perf_counter()
             retrieval = await pipeline.retrieve(effective_query, principal, scope)
             retrieved = perf_counter()
@@ -326,6 +339,70 @@ async def search_events(
                 ),
             )
             ranked = list(rerank.ranked)
+            if agent_loop:
+                # AG-02: judge sufficiency (Drex Max noul), then refine and retry.
+                t_agent = perf_counter()
+                hit_texts = [
+                    chunk_from_index_payload(c.point.payload).text
+                    for c in ranked[:JUDGE_FRAGMENTS]
+                ]
+                with observation("agent_step") as span:
+                    suff = (
+                        0.0
+                        if not ranked
+                        else await judge_sufficiency(drex, normalized_query, hit_texts)
+                    )
+                    sufficient = suff is not None and suff >= P_YES_THRESHOLD
+                    refined: str | None = None
+                    if suff is not None and not sufficient and attempt + 1 < MAX_STEPS:
+                        titles = [
+                            chunk_from_index_payload(c.point.payload).title
+                            for c in ranked
+                        ]
+                        refined = await rewriter.refine(  # type: ignore[union-attr]
+                            agent_question, effective_query, titles
+                        )
+                        if not refined or refined in {s.query for s in agent_steps} | {
+                            effective_query
+                        }:
+                            refined = None
+                    span["metadata"] = {
+                        "step": attempt + 1,
+                        "hits": len(ranked),
+                        "sufficiency": suff,
+                        "sufficient": sufficient,
+                        "refined": refined is not None,
+                    }
+                agent_ms += (perf_counter() - t_agent) * 1000
+                agent_steps.append(
+                    AgentStepTrace(
+                        step=attempt + 1,
+                        query=effective_query,
+                        hits=len(ranked),
+                        sufficiency=suff,
+                        sufficient=sufficient,
+                        refined_query=refined,
+                        elapsed_ms=(perf_counter() - pass_start) * 1000,
+                    )
+                )
+                agent_snaps.append(
+                    (
+                        retrieval,
+                        fused,
+                        drex_result,
+                        rerank,
+                        ranked,
+                        retrieval_ms,
+                        fusion_ms,
+                        effective_query,
+                        rewritten_query,
+                    )
+                )
+                if refined is None:
+                    break
+                effective_query = rewritten_query = refined
+                llm_reason = llm_reason or "weak_result"
+                continue
             if (
                 ranked
                 or attempt
@@ -340,6 +417,31 @@ async def search_events(
             if not standalone or standalone == effective_query:
                 break
             effective_query = rewritten_query = standalone
+        chosen_step: int | None = None
+        if agent_steps:
+            # Highest sufficiency wins; ties keep the earlier (less drifted) step.
+            best = max(
+                range(len(agent_steps)),
+                key=lambda i: (
+                    -1.0
+                    if agent_steps[i].sufficiency is None
+                    else agent_steps[i].sufficiency,
+                    -i,
+                ),
+            )
+            chosen_step = best + 1
+            (
+                retrieval,
+                fused,
+                drex_result,
+                rerank,
+                ranked,
+                retrieval_ms,
+                fusion_ms,
+                effective_query,
+                rewritten_query,
+            ) = agent_snaps[best]
+            drex_ms = drex_result.elapsed_ms
         rrf_rank = {c.chunk_id: i for i, c in enumerate(fused, 1)}
         fragments = []
         for rank, candidate in enumerate(ranked[: body.top_k], 1):
@@ -408,6 +510,9 @@ async def search_events(
                 elapsed_ms=rewrite_ms or 0.0,
                 over_budget=(rewrite_ms or 0.0) > rewrite_budget_s * 1000,
             )
+            if agent_steps:
+                trace_payload.agent_loop = agent_steps
+                trace_payload.agent_loop_chosen_step = chosen_step
             if drex is not None and drex_result.skipped:
                 trace_payload.drex_skipped = True
             elif not drex_result.skipped and drex_result.scores:
@@ -440,6 +545,7 @@ async def search_events(
                     "drex": drex_ms,
                     "rerank": rerank.elapsed_ms,
                     **({"rewrite": rewrite_ms} if rewrite_ms is not None else {}),
+                    **({"agent": agent_ms} if agent_steps else {}),
                     "total": total_ms,
                 },
                 trace=trace_payload,

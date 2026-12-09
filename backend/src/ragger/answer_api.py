@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import model_validator
 from starlette.background import BackgroundTask
 
+from ragger.agent import verify_grounding
 from ragger.answer_llm import (
     VOICE_PROMPT_NAME,
     AnswerComplete,
@@ -138,7 +139,11 @@ async def _answer(
             for role, text in messages
         ]
     search_body = SearchRequest(
-        query=body.query, scope=body.scope, top_k=body.top_k, history=history
+        query=body.query,
+        scope=body.scope,
+        top_k=body.top_k,
+        history=history,
+        agent=body.agent,
     )
     scope = validate_scope(search_body, principal, trace_id)
     if isinstance(scope, JSONResponse):
@@ -158,7 +163,9 @@ async def _answer(
             rewritten = None  # voice budget: keep the legacy rule-only gate
         search_body = search_body.model_copy(update={"history": []})
     if rewritten:
-        search_body = SearchRequest(query=rewritten, scope=body.scope, top_k=body.top_k)
+        search_body = SearchRequest(
+            query=rewritten, scope=body.scope, top_k=body.top_k, agent=body.agent
+        )
         request.state.query_prerewritten = True
     label = await _classify(
         request, rewritten or body.query, has_history=bool(history) and not rewritten
@@ -254,6 +261,20 @@ async def _answer(
         result = enforce_cited_evidence(
             result, fragments, request.app.state.ragger.settings.answer_min_rerank_score
         )
+        if body.agent is not None and body.agent.verify_grounding and not voice:
+            # AG-03: per-sentence grounding check (Drex Max noul), opt-in.
+            with observation("grounding") as span:
+                result = await verify_grounding(
+                    getattr(getattr(request.app.state, "search", None), "drex", None),
+                    body.query,
+                    result,
+                    fragments,
+                )
+                span["metadata"] = {
+                    "checked": result.grounding.checked if result.grounding else 0,
+                    "removed": len(result.grounding.removed) if result.grounding else 0,
+                    "skipped": "grounding_skipped" in result.degraded,
+                }
         if body.stream_tokens and (
             client_ttft_ms is not None or client_ttlt_ms is not None
         ):

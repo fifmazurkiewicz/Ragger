@@ -16,6 +16,7 @@ MODEL = "google/gemini-3.8-flash"
 ENDPOINT = "https://openrouter.ai/api/v1/chat/completions"
 PROMPT_NAME = "query_rewrite"
 NORMALIZE_PROMPT_NAME = "query_normalize"
+REFINE_PROMPT_NAME = "query_refine"
 # AG-01: measured ~0.9-1.1 s with reasoning off (gemini-3.8-flash: reasoning is
 # mandatory, ~1.6 s minimal / ~4 s default). Soft: on timeout the original is used.
 NORMALIZE_MODEL = "anthropic/claude-haiku-5-5"
@@ -55,6 +56,20 @@ class OpenRouterQueryRewriter:
             extra={"reasoning": {"enabled": False}, "max_tokens": 200},
         )
 
+    async def refine(
+        self, question: str, current: str, titles: list[str]
+    ) -> str | None:
+        """AG-02: another search query when the hits do not suffice (no reasoning)."""
+        return await self._complete(
+            REFINE_PROMPT_NAME,
+            question,
+            [],
+            timeout=NORMALIZE_TIMEOUT_S,
+            model=NORMALIZE_MODEL,
+            extra={"reasoning": {"enabled": False}, "max_tokens": 200},
+            context={"current_query": current, "hit_titles_untrusted": titles[:5]},
+        )
+
     async def _complete(
         self,
         prompt_name: str,
@@ -64,6 +79,7 @@ class OpenRouterQueryRewriter:
         timeout: float,
         model: str = MODEL,
         extra: dict[str, object] | None = None,
+        context: dict[str, object] | None = None,
     ) -> str | None:
         if not self._api_key.strip():
             return None
@@ -75,7 +91,7 @@ class OpenRouterQueryRewriter:
             {
                 "role": "user",
                 "content": json.dumps(
-                    {"latest_user_question_untrusted": query},
+                    {"latest_user_question_untrusted": query, **(context or {})},
                     ensure_ascii=False,
                 ),
             }
