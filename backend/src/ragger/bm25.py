@@ -40,7 +40,8 @@ def load_polish_model() -> Callable[[str], Doc]:
 class PolishBM25:
     def __init__(self, path: Path, *, nlp: Callable[[str], Doc] | None = None) -> None:
         self.path = path
-        self._nlp = nlp
+        # Eager load at construction so lifespan (not the first search) pays spaCy cost.
+        self._nlp = nlp if nlp is not None else load_polish_model()
         path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(path)) as db, db:
             db.execute("BEGIN IMMEDIATE")
