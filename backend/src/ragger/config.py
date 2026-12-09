@@ -57,6 +57,11 @@ class Settings(BaseSettings):
     # from request entry. Past it the answer frame degrades to `answer_timeout`.
     answer_voice_budget_s: float = Field(default=6.0, gt=0, le=30)
 
+    # AG-01: single-turn query normalisation before BM25/kNN. The budget is soft:
+    # a slower rewrite is logged and flagged in the debug trace, never aborted.
+    query_normalize_enabled: bool = True
+    query_rewrite_soft_budget_s: float = Field(default=1.5, gt=0, le=30)
+
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")
