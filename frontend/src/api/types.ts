@@ -166,6 +166,9 @@ export type StageEvent = {
   stage: "router" | "bm25_knn" | "rrf" | "drex" | "gemini_decisions" | "rerank";
   elapsed_ms: number;
   candidates: number;
+  status?: "ok" | "disabled" | "skipped" | "error" | "timeout" | null;
+  reason?: string | null;
+  model?: string | null;
 };
 
 export type AnswerSource = {

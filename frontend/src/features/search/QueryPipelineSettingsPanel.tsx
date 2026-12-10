@@ -7,6 +7,28 @@ import {
   isPipelineValid,
 } from "./queryPipelineSettings";
 
+const DECIDER_OPTIONS: { value: PipelineDecider; label: string }[] = [
+  { value: "drex_max", label: "Drex Max" },
+  { value: "gemini_decisions", label: "Gemini decisions" },
+  { value: "none", label: "brak (etap wyłączony)" },
+];
+
+function deciderModelHint(settings: QueryPipelineSettings): string {
+  if (settings.decider === "gemini_decisions") return settings.gemini_model;
+  if (settings.decider === "drex_max") return "Drex Max";
+  return "wyłączony";
+}
+
+function agentLegend(decider: PipelineDecider): string {
+  if (decider === "gemini_decisions") {
+    return "Agent (wolniejsze, dodatkowe wywołania Gemini decisions)";
+  }
+  if (decider === "none") {
+    return "Agent (wolniejsze; wymaga włączonego etapu decyzji)";
+  }
+  return "Agent (wolniejsze, dodatkowe wywołania Drex)";
+}
+
 export function QueryPipelineSettingsPanel({
   settings,
   onChange,
@@ -15,13 +37,18 @@ export function QueryPipelineSettingsPanel({
   onChange: (next: QueryPipelineSettings) => void;
 }) {
   const valid = isPipelineValid(settings);
-  const setStage = (
-    key: keyof QueryPipelineSettings["stages"],
-    value: boolean,
-  ) => {
+  const setStage = (key: "bm25" | "knn" | "rerank", value: boolean) => {
     onChange({
       ...settings,
       stages: { ...settings.stages, [key]: value },
+    });
+  };
+
+  const setDecider = (decider: PipelineDecider) => {
+    onChange({
+      ...settings,
+      decider,
+      stages: { ...settings.stages, drex: decider !== "none" },
     });
   };
 
@@ -44,7 +71,6 @@ export function QueryPipelineSettingsPanel({
             [
               ["bm25", "BM25"],
               ["knn", "kNN"],
-              ["drex", "Drex Max"],
               ["rerank", "Cohere rerank"],
             ] as const
           ).map(([key, label]) => (
@@ -60,25 +86,26 @@ export function QueryPipelineSettingsPanel({
           ))}
         </fieldset>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <fieldset className="space-y-2">
+          <legend className="text-xs font-semibold uppercase tracking-wide text-slate-600">
             Etap decyzji (filtr trafności)
-          </span>
-          <select
-            className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-            value={settings.decider}
-            onChange={(e) =>
-              onChange({
-                ...settings,
-                decider: e.target.value as PipelineDecider,
-              })
-            }
-          >
-            <option value="drex_max">Drex Max</option>
-            <option value="gemini_decisions">Gemini decisions</option>
-            <option value="none">brak</option>
-          </select>
-        </label>
+            <span className="ml-1 font-normal normal-case text-slate-500">
+              · {deciderModelHint(settings)}
+            </span>
+          </legend>
+          {DECIDER_OPTIONS.map(({ value, label }) => (
+            <label key={value} className="flex min-h-11 items-center gap-2">
+              <input
+                type="radio"
+                name="query-pipeline-decider"
+                className="size-4 border-slate-300"
+                checked={settings.decider === value}
+                onChange={() => setDecider(value)}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
 
         {settings.decider === "gemini_decisions" ? (
           <label className="flex flex-col gap-1">
@@ -107,7 +134,7 @@ export function QueryPipelineSettingsPanel({
 
         <fieldset className="space-y-2">
           <legend className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-            Agent (wolniejsze, dodatkowe wywołania Drex)
+            {agentLegend(settings.decider)}
           </legend>
           {(
             [

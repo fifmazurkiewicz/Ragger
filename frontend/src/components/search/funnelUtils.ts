@@ -1,4 +1,8 @@
 import type { StageEvent } from "../../api/types";
+import type {
+  PipelineDecider,
+  QueryPipelineSettings,
+} from "../../features/search/queryPipelineSettings";
 
 export const DREX_P_YES_THRESHOLD = 0.75;
 export const SEARCH_BUDGET_MS = 2000;
@@ -22,6 +26,26 @@ export const STAGE_LABELS: Record<string, string> = {
   rerank: "Cohere",
   router: "Router",
 };
+
+export type DecisionFunnelContext = {
+  decider: PipelineDecider;
+  geminiModel: string;
+};
+
+export function decisionStageLabel(
+  decider: PipelineDecider,
+  geminiModel: string,
+  event?: StageEvent | null,
+): string {
+  if (decider === "gemini_decisions") {
+    const model = event?.model ?? geminiModel;
+    return `Gemini · ${model}`;
+  }
+  if (decider === "drex_max") {
+    return event?.model ? `Drex Max · ${event.model}` : "Drex Max";
+  }
+  return "Etap decyzji";
+}
 
 export function formatCandidateFlow(
   candidatesIn: number | null,
@@ -58,10 +82,31 @@ export function rowNarration(row: FunnelRow): string {
   return parts.join(", ");
 }
 
+function decisionSkipLabel(
+  event: StageEvent | undefined,
+  degraded: string[],
+  decider: PipelineDecider,
+): string | undefined {
+  if (event?.reason) return event.reason;
+  if (event?.status === "disabled" || decider === "none") {
+    return "wyłączony w ustawieniach";
+  }
+  if (event?.status === "timeout") return "przekroczony budżet";
+  if (event?.status === "error") return "błąd dostawcy";
+  if (
+    degraded.includes("drex_skipped") ||
+    degraded.includes("gemini_decisions_skipped")
+  ) {
+    return "błąd dostawcy";
+  }
+  return undefined;
+}
+
 export function buildFunnelRows(
   stageEvents: StageEvent[],
   timingsMs: Record<string, number>,
   degraded: string[],
+  decision?: DecisionFunnelContext | null,
 ): FunnelRow[] {
   const byStage = new Map(stageEvents.map((e) => [e.stage, e]));
   const bm25Knn = byStage.get("bm25_knn");
@@ -122,50 +167,54 @@ export function buildFunnelRows(
     skipped: false,
   });
 
+  const decider: PipelineDecider =
+    decision?.decider ??
+    (gemini != null || degraded.includes("gemini_decisions_skipped")
+      ? "gemini_decisions"
+      : drex?.status === "disabled" && !degraded.includes("drex_skipped")
+        ? "none"
+        : "drex_max");
+  const geminiModel = decision?.geminiModel ?? "google/gemini-decision-1";
+  const decisionEvent =
+    decider === "gemini_decisions"
+      ? gemini
+      : decider === "none"
+        ? (drex ?? gemini)
+        : (drex ?? gemini);
+  const decisionKey =
+    decider === "gemini_decisions" ? "gemini_decisions" : "drex";
   const drexSkipped = degraded.includes("drex_skipped");
-  const drexVisible = drexSkipped || drex != null || timingsMs.drex != null;
-  if (drexVisible) {
-    push({
-      key: "drex",
-      label: STAGE_LABELS.drex,
-      candidatesIn: afterRrf,
-      candidatesOut: drexSkipped ? null : (drex?.candidates ?? afterRrf),
-      elapsedMs: drexSkipped
-        ? null
-        : (timingsMs.drex ?? drex?.elapsed_ms ?? null),
-      skipped: drexSkipped,
-      skipLabel: drexSkipped ? "pominięto: drex_skipped" : undefined,
-    });
-  }
-
   const geminiSkipped = degraded.includes("gemini_decisions_skipped");
-  const geminiVisible =
-    geminiSkipped || gemini != null || timingsMs.gemini_decisions != null;
-  if (geminiVisible) {
-    push({
-      key: "gemini_decisions",
-      label: STAGE_LABELS.gemini_decisions,
-      candidatesIn: afterRrf,
-      candidatesOut: geminiSkipped ? null : (gemini?.candidates ?? afterRrf),
-      elapsedMs: geminiSkipped
-        ? null
-        : (timingsMs.gemini_decisions ?? gemini?.elapsed_ms ?? null),
-      skipped: geminiSkipped,
-      skipLabel: geminiSkipped
-        ? "pominięto: gemini_decisions_skipped"
-        : undefined,
-    });
-  }
+  const decisionSkipped =
+    decider === "none" ||
+    decisionEvent?.status === "disabled" ||
+    decisionEvent?.status === "error" ||
+    decisionEvent?.status === "timeout" ||
+    decisionEvent?.status === "skipped" ||
+    (decider === "gemini_decisions" ? geminiSkipped : drexSkipped);
+  const skipLabel = decisionSkipLabel(decisionEvent, degraded, decider);
+  const decisionOut = decisionSkipped
+    ? null
+    : (decisionEvent?.candidates ?? afterRrf);
+  const decisionMs = decisionSkipped
+    ? decisionEvent?.status === "timeout" || decisionEvent?.status === "error"
+      ? (timingsMs[decisionKey] ?? decisionEvent?.elapsed_ms ?? null)
+      : null
+    : (timingsMs[decisionKey] ?? decisionEvent?.elapsed_ms ?? null);
 
-  const afterDrex = geminiVisible
-    ? geminiSkipped
-      ? afterRrf
-      : (gemini?.candidates ?? afterRrf)
-    : drexSkipped
-      ? afterRrf
-      : drexVisible
-        ? (drex?.candidates ?? afterRrf)
-        : afterRrf;
+  push({
+    key: decisionKey,
+    label: decisionStageLabel(decider, geminiModel, decisionEvent),
+    candidatesIn: afterRrf,
+    candidatesOut: decisionOut,
+    elapsedMs: decisionMs,
+    skipped: decisionSkipped,
+    skipLabel,
+  });
+
+  const afterDecision = decisionSkipped
+    ? afterRrf
+    : (decisionEvent?.candidates ?? afterRrf);
   const rerankSkipped = degraded.includes("rerank_skipped");
   const rerankVisible =
     rerankSkipped || rerank != null || timingsMs.rerank != null;
@@ -173,8 +222,10 @@ export function buildFunnelRows(
     push({
       key: "rerank",
       label: STAGE_LABELS.rerank,
-      candidatesIn: afterDrex,
-      candidatesOut: rerankSkipped ? null : (rerank?.candidates ?? afterDrex),
+      candidatesIn: afterDecision,
+      candidatesOut: rerankSkipped
+        ? null
+        : (rerank?.candidates ?? afterDecision),
       elapsedMs: rerankSkipped
         ? null
         : (timingsMs.rerank ?? rerank?.elapsed_ms ?? null),
@@ -229,4 +280,13 @@ export function funnelSummaryLine(
     parts.push(`tryb awaryjny (${labels})`);
   }
   return parts.join(" · ");
+}
+
+export function decisionContextFromSettings(
+  settings: QueryPipelineSettings,
+): DecisionFunnelContext {
+  return {
+    decider: settings.decider,
+    geminiModel: settings.gemini_model,
+  };
 }

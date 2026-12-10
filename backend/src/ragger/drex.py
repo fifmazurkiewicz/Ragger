@@ -46,6 +46,8 @@ class DrexFilterResult:
     scores: dict[str, float]
     skipped: bool
     elapsed_ms: float
+    """None | disabled | timeout | provider_error — powód pominięcia filtra."""
+    skip_reason: str | None = None
 
 
 class OpenRouterDrexNoul:
@@ -236,6 +238,7 @@ async def filter_with_drex(
             scores={},
             skipped=True,
             elapsed_ms=0.0,
+            skip_reason="disabled",
         )
     try:
         scores = await asyncio.wait_for(
@@ -250,6 +253,7 @@ async def filter_with_drex(
             scores={},
             skipped=True,
             elapsed_ms=elapsed,
+            skip_reason="timeout",
         )
     except DrexUnavailable:
         elapsed = (perf_counter() - start) * 1000
@@ -259,6 +263,7 @@ async def filter_with_drex(
             scores={},
             skipped=True,
             elapsed_ms=elapsed,
+            skip_reason="provider_error",
         )
     survivors, rejected = apply_drex_scores(fused, scores)
     elapsed = (perf_counter() - start) * 1000

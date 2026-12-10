@@ -240,6 +240,10 @@ class StageEvent(BaseModel):
     stage: Literal["bm25_knn", "rrf", "drex", "gemini_decisions", "rerank"]
     elapsed_ms: float = Field(ge=0)
     candidates: int = Field(ge=0)
+    # Opcjonalne — głównie etap decyzji (lejek / diagnostyka).
+    status: Literal["ok", "disabled", "skipped", "error", "timeout"] | None = None
+    reason: str | None = None
+    model: str | None = None
 
 
 class Error(BaseModel):

@@ -3,13 +3,17 @@ import type {
   SearchTrace,
   TraceCandidate,
 } from "../../api/types";
+import type { PipelineDecider } from "../../features/search/queryPipelineSettings";
 import { PersistentDetails } from "../ui/PersistentDetails";
 import { DETAILS_STORAGE_KEYS } from "../ui/detailsStorage";
 import {
   buildBm25KnnCompareRows,
+  resolveStageRanks,
+  rrfByChunkId,
   sortTraceByScoreDesc,
 } from "./bm25KnnCompare";
 import { ChunkContentDisclosure } from "./ChunkContentDisclosure";
+import { StageRankCells, StageRankHeaderCells } from "./StageRankMarks";
 
 function formatScore(value: number): string {
   return value < 1 ? value.toFixed(3) : value.toFixed(1);
@@ -19,10 +23,15 @@ function ScoreSortedTable({
   label,
   rows,
   showPYes,
+  rrfById,
+  showContribution,
 }: {
   label: string;
   rows: TraceCandidate[];
   showPYes?: boolean;
+  rrfById?: Map<string, TraceCandidate>;
+  /** Wkład RRF 1/(60+rank) przy #BM25/#kNN — tylko sekcja RRF. */
+  showContribution?: boolean;
 }) {
   const sorted = sortTraceByScoreDesc(rows);
   if (!sorted.length) {
@@ -46,6 +55,7 @@ function ScoreSortedTable({
             <th scope="col" className="px-2 py-1 font-medium">
               chunk
             </th>
+            <StageRankHeaderCells />
             {showPYes ? (
               <th scope="col" className="px-2 py-1 font-medium">
                 P(tak)
@@ -54,25 +64,32 @@ function ScoreSortedTable({
           </tr>
         </thead>
         <tbody>
-          {sorted.map((row, index) => (
-            <tr
-              key={`${label}-${row.chunk_id}-${row.rank}`}
-              className="border-t border-slate-100 align-top"
-            >
-              <td className="px-2 py-1 tabular-nums">{index + 1}</td>
-              <td className="px-2 py-1">
-                <ChunkContentDisclosure
-                  chunkId={row.chunk_id}
-                  scoreLabel={formatScore(row.score)}
-                />
-              </td>
-              {showPYes ? (
-                <td className="px-2 py-1 tabular-nums">
-                  {row.p_yes != null ? row.p_yes.toFixed(2) : "—"}
+          {sorted.map((row, index) => {
+            const marks = resolveStageRanks(row.chunk_id, row, rrfById);
+            return (
+              <tr
+                key={`${label}-${row.chunk_id}-${row.rank}`}
+                className="border-t border-slate-100 align-top"
+              >
+                <td className="px-2 py-1 tabular-nums">{index + 1}</td>
+                <td className="px-2 py-1">
+                  <ChunkContentDisclosure
+                    chunkId={row.chunk_id}
+                    scoreLabel={formatScore(row.score)}
+                  />
                 </td>
-              ) : null}
-            </tr>
-          ))}
+                <StageRankCells
+                  marks={marks}
+                  showContribution={showContribution}
+                />
+                {showPYes ? (
+                  <td className="px-2 py-1 tabular-nums">
+                    {row.p_yes != null ? row.p_yes.toFixed(2) : "—"}
+                  </td>
+                ) : null}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -150,46 +167,62 @@ function Bm25KnnCompareTable({
   );
 }
 
-function DrexRejectedTable({ items }: { items: DrexRejectedItem[] }) {
+function DrexRejectedTable({
+  items,
+  heading = "Odrzuceni na etapie decyzji",
+  rrfById,
+}: {
+  items: DrexRejectedItem[];
+  heading?: string;
+  rrfById?: Map<string, TraceCandidate>;
+}) {
   const sorted = [...items].sort((a, b) => b.p_yes - a.p_yes);
   if (!sorted.length) return null;
   return (
     <div className="mt-2 space-y-1">
       <p className="text-xs font-medium text-slate-700">
-        Odrzuceni na Drex ({sorted.length})
+        {heading} ({sorted.length})
       </p>
       <div className="overflow-x-auto rounded border border-amber-200 bg-amber-50/40">
         <table className="min-w-full text-left text-xs">
           <caption className="sr-only">
-            Chunki odrzucone przez Drex Max, malejąco po P(tak)
+            Chunki odrzucone na etapie decyzji, malejąco po P(tak)
           </caption>
           <thead className="bg-amber-50 text-[10px] uppercase text-amber-900">
             <tr>
               <th scope="col" className="px-2 py-1 font-medium">
                 chunk
               </th>
+              <StageRankHeaderCells className="px-2 py-1 font-medium" />
               <th scope="col" className="px-2 py-1 font-medium">
                 P(tak)
               </th>
             </tr>
           </thead>
           <tbody>
-            {sorted.map((item) => (
-              <tr
-                key={`rej-${item.chunk_id}`}
-                className="border-t border-amber-100 align-top"
-              >
-                <td className="px-2 py-1">
-                  <ChunkContentDisclosure
-                    chunkId={item.chunk_id}
-                    scoreLabel={item.source.label}
+            {sorted.map((item) => {
+              const marks = resolveStageRanks(item.chunk_id, null, rrfById);
+              return (
+                <tr
+                  key={`rej-${item.chunk_id}`}
+                  className="border-t border-amber-100 align-top"
+                >
+                  <td className="px-2 py-1">
+                    <ChunkContentDisclosure
+                      chunkId={item.chunk_id}
+                      scoreLabel={item.source.label}
+                    />
+                  </td>
+                  <StageRankCells
+                    marks={marks}
+                    className="px-2 py-1 tabular-nums text-amber-950"
                   />
-                </td>
-                <td className="px-2 py-1 tabular-nums">
-                  {item.p_yes.toFixed(2)}
-                </td>
-              </tr>
-            ))}
+                  <td className="px-2 py-1 tabular-nums">
+                    {item.p_yes.toFixed(2)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -200,14 +233,21 @@ function DrexRejectedTable({ items }: { items: DrexRejectedItem[] }) {
 export function SearchStageTrace({
   trace,
   drexRejected = [],
+  decider = "drex_max",
 }: {
   trace: SearchTrace;
   drexRejected?: DrexRejectedItem[];
+  decider?: PipelineDecider;
 }) {
   const rrf = trace.rrf ?? [];
   const drex = trace.drex ?? [];
   const gemini = trace.gemini_decisions ?? [];
   const rerank = trace.rerank ?? [];
+  const rrfLookup = rrfByChunkId(rrf);
+  const rejectionHeading =
+    decider === "gemini_decisions"
+      ? "Odrzuceni na etapie decyzji (Gemini)"
+      : "Odrzuceni na etapie decyzji";
 
   return (
     <section
@@ -270,7 +310,12 @@ export function SearchStageTrace({
           </span>
         }
       >
-        <ScoreSortedTable label="RRF" rows={rrf} />
+        <ScoreSortedTable
+          label="RRF"
+          rows={rrf}
+          rrfById={rrfLookup}
+          showContribution
+        />
       </PersistentDetails>
 
       {!trace.drex_skipped && drex.length > 0 ? (
@@ -286,8 +331,17 @@ export function SearchStageTrace({
             </span>
           }
         >
-          <ScoreSortedTable label="Drex Max" rows={drex} showPYes />
-          <DrexRejectedTable items={drexRejected} />
+          <ScoreSortedTable
+            label="Drex Max"
+            rows={drex}
+            showPYes
+            rrfById={rrfLookup}
+          />
+          <DrexRejectedTable
+            items={drexRejected}
+            heading={rejectionHeading}
+            rrfById={rrfLookup}
+          />
         </PersistentDetails>
       ) : null}
 
@@ -304,8 +358,17 @@ export function SearchStageTrace({
             </span>
           }
         >
-          <ScoreSortedTable label="Gemini decisions" rows={gemini} showPYes />
-          <DrexRejectedTable items={drexRejected} />
+          <ScoreSortedTable
+            label="Gemini decisions"
+            rows={gemini}
+            showPYes
+            rrfById={rrfLookup}
+          />
+          <DrexRejectedTable
+            items={drexRejected}
+            heading={rejectionHeading}
+            rrfById={rrfLookup}
+          />
         </PersistentDetails>
       ) : null}
 
@@ -322,7 +385,11 @@ export function SearchStageTrace({
             </span>
           }
         >
-          <ScoreSortedTable label="Cohere rerank" rows={rerank} />
+          <ScoreSortedTable
+            label="Cohere rerank"
+            rows={rerank}
+            rrfById={rrfLookup}
+          />
         </PersistentDetails>
       ) : null}
     </section>

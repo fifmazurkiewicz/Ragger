@@ -46,6 +46,29 @@ def _app(tmp_path, provider, *, runtime_key="fake"):
     return app, index
 
 
+def test_resolve_decider_ignores_stages_drex_checkbox():
+    """decider is the sole on/off switch — stages.drex must not block Gemini."""
+    from types import SimpleNamespace
+
+    from ragger.search_api import _resolve_decider
+
+    pipe = SimpleNamespace(drex=OpenRouterDrexNoul(httpx.AsyncClient(), "k"))
+    cfg = SearchPipelineSettings.model_validate(
+        {
+            "decider": "gemini_decisions",
+            "stages": {"bm25": True, "knn": True, "drex": False, "rerank": True},
+        }
+    )
+    client, stage = _resolve_decider(pipe, cfg)
+    assert stage == "gemini_decisions"
+    assert client is not None
+    assert client.model == DEFAULT_GEMINI_DECISION_MODEL
+    off = SearchPipelineSettings.model_validate(
+        {"decider": "none", "stages": {"drex": True}}
+    )
+    assert _resolve_decider(pipe, off) == (None, None)
+
+
 def test_pipeline_settings_require_retrieval_stage():
     with pytest.raises(ValueError, match="bm25 or knn"):
         SearchPipelineSettings.model_validate({"stages": {"bm25": False, "knn": False}})

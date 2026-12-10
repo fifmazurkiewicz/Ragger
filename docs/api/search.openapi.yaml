@@ -507,6 +507,7 @@ components:
           - bm25_knn
           - rrf
           - drex
+          - gemini_decisions
           - rerank
         elapsed_ms:
           type: number
@@ -514,6 +515,28 @@ components:
         candidates:
           type: integer
           minimum: 0
+        status:
+          description: Status etapu decyzji (opcjonalne dla innych etapów)
+          type:
+          - string
+          - 'null'
+          enum:
+          - ok
+          - disabled
+          - skipped
+          - error
+          - timeout
+          - null
+        reason:
+          description: Powód pominięcia/wyłączenia, np. „wyłączony w ustawieniach”
+          type:
+          - string
+          - 'null'
+        model:
+          description: Id modelu decidera (np. google/gemini-decision-1)
+          type:
+          - string
+          - 'null'
     Error:
       type: object
       required:

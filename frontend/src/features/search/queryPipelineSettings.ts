@@ -38,8 +38,13 @@ export function isPipelineValid(settings: QueryPipelineSettings): boolean {
 
 /** Body fragment for /v1/search and /v1/answer. */
 export function toApiPipeline(settings: QueryPipelineSettings) {
+  // stages.drex = włączony etap decyzji — synchronicznie z decider (jedno źródło prawdy).
+  const stages = {
+    ...settings.stages,
+    drex: settings.decider !== "none",
+  };
   return {
-    stages: { ...settings.stages },
+    stages,
     decider: settings.decider,
     ...(settings.decider === "gemini_decisions"
       ? { gemini_model: settings.gemini_model }
@@ -61,18 +66,18 @@ export function readQueryPipelineSettings(): QueryPipelineSettings {
         agent: { ...DEFAULT_QUERY_PIPELINE.agent },
       };
     const parsed = JSON.parse(raw) as Partial<QueryPipelineSettings>;
-    const stages = {
-      bm25: parsed.stages?.bm25 ?? true,
-      knn: parsed.stages?.knn ?? true,
-      drex: parsed.stages?.drex ?? true,
-      rerank: parsed.stages?.rerank ?? true,
-    };
     const decider: PipelineDecider =
       parsed.decider === "gemini_decisions" ||
       parsed.decider === "none" ||
       parsed.decider === "drex_max"
         ? parsed.decider
         : "drex_max";
+    const stages = {
+      bm25: parsed.stages?.bm25 ?? true,
+      knn: parsed.stages?.knn ?? true,
+      drex: decider !== "none",
+      rerank: parsed.stages?.rerank ?? true,
+    };
     const gemini_model = GEMINI_DECISION_MODELS.includes(
       parsed.gemini_model as GeminiDecisionModel,
     )

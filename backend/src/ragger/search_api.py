@@ -244,10 +244,9 @@ def _resolve_decider(
     pipeline: SearchPipeline,
     settings: SearchPipelineSettings | None,
 ) -> tuple[OpenRouterDrexNoul | None, Literal["drex", "gemini_decisions"] | None]:
-    """Return (client, stage_name) for the decision filter, or (None, None) to skip."""
-    stages_on = settings.stages.drex if settings is not None else True
+    """Return (client, stage_name). On/off is `decider` only."""
     decider = settings.decider if settings is not None else "drex_max"
-    if not stages_on or decider == "none":
+    if decider == "none":
         return None, None
     base = getattr(pipeline, "drex", None)
     if decider == "drex_max":
@@ -268,6 +267,25 @@ def _resolve_decider(
             observation_name="gemini_decisions_batch",
         ),
         "gemini_decisions",
+    )
+
+
+def _decision_stage_event(
+    *,
+    stage: Literal["drex", "gemini_decisions"],
+    candidates: int,
+    elapsed_ms: float,
+    status: Literal["ok", "disabled", "skipped", "error", "timeout"],
+    reason: str | None,
+    model: str | None,
+) -> StageEvent:
+    return StageEvent(
+        stage=stage,
+        elapsed_ms=elapsed_ms,
+        candidates=candidates,
+        status=status,
+        reason=reason,
+        model=model,
     )
 
 
@@ -363,9 +381,31 @@ async def search_events(
                 StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
             )
             decider_client, stage_name = _resolve_decider(pipeline, settings)
+            decider_choice = settings.decider if settings is not None else "drex_max"
+            decision_model = (
+                (
+                    settings.gemini_model
+                    if settings and settings.gemini_model
+                    else DEFAULT_GEMINI_DECISION_MODEL
+                )
+                if decider_choice == "gemini_decisions"
+                else getattr(decider_client, "model", None) or "noul/drex-max"
+            )
             if stage_name is None:
                 decision = await filter_with_drex(None, effective_query, fused)
                 decision_ms = 0.0
+                # Zawsze wiersz w lejku: brak = wyłączony w ustawieniach.
+                yield (
+                    "stage",
+                    _decision_stage_event(
+                        stage="drex",
+                        candidates=len(fused),
+                        elapsed_ms=0.0,
+                        status="disabled",
+                        reason="wyłączony w ustawieniach",
+                        model=None,
+                    ),
+                )
             else:
                 with observation(stage_name) as span:
                     decision = await filter_with_drex(
@@ -378,20 +418,39 @@ async def search_events(
                         )
                         | {
                             "skipped": decision.skipped,
+                            "skip_reason": decision.skip_reason,
                             "p_yes_values": list(decision.scores.values()),
-                            "decider": settings.decider if settings else "drex_max",
+                            "decider": decider_choice,
                             "model": getattr(decider_client, "model", None),
                             "cost": getattr(decider_client, "last_cost", None),
                         }
                         | _pipeline_meta(settings)
                     )
                 decision_ms = decision.elapsed_ms
+                if decision.skipped:
+                    if decision.skip_reason == "timeout":
+                        status: Literal[
+                            "ok", "disabled", "skipped", "error", "timeout"
+                        ] = "timeout"
+                        reason = "przekroczony budżet"
+                    else:
+                        # Brak klienta / API przy wybranym deciderze → błąd dostawcy.
+                        status = "error"
+                        reason = "błąd dostawcy"
+                else:
+                    status = "ok"
+                    reason = None
                 yield (
                     "stage",
-                    StageEvent(
+                    _decision_stage_event(
                         stage=stage_name,
-                        elapsed_ms=decision_ms,
                         candidates=len(decision.survivors),
+                        elapsed_ms=decision_ms,
+                        status=status,
+                        reason=reason,
+                        model=decision_model
+                        if stage_name == "gemini_decisions"
+                        else getattr(decider_client, "model", None),
                     ),
                 )
             with observation("rerank") as span:

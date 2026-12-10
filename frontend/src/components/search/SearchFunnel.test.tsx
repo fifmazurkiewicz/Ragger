@@ -79,25 +79,95 @@ it("marks skipped stages with text, not color alone", () => {
       stageEvents={[
         { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
         { stage: "rrf", elapsed_ms: 3, candidates: 30 },
+        {
+          stage: "drex",
+          elapsed_ms: 0,
+          candidates: 30,
+          status: "error",
+          reason: "błąd dostawcy",
+        },
       ]}
       timingsMs={{ bm25_knn: 41, rrf: 3, total: 44 }}
       degraded={["drex_skipped", "rerank_skipped"]}
       degradedLabels={degradedLabels}
       drexRejected={[]}
       diagnosticMode
+      decision={{
+        decider: "drex_max",
+        geminiModel: "google/gemini-decision-1",
+      }}
     />,
   );
 
   fireEvent.click(container.querySelector("summary")!);
-  expect(
-    screen.getAllByText(/pominięto: drex_skipped/i).length,
-  ).toBeGreaterThan(0);
+  expect(screen.getAllByText(/błąd dostawcy/i).length).toBeGreaterThan(0);
   expect(
     screen.getAllByText(/pominięto: rerank_skipped/i).length,
   ).toBeGreaterThan(0);
 });
 
-it("lists drex rejections in diagnostic mode", () => {
+it("always shows decision row for Gemini with model name", () => {
+  const { container } = render(
+    <SearchFunnel
+      stageEvents={[
+        { stage: "bm25_knn", elapsed_ms: 10, candidates: 20 },
+        { stage: "rrf", elapsed_ms: 2, candidates: 20 },
+        {
+          stage: "gemini_decisions",
+          elapsed_ms: 100,
+          candidates: 8,
+          status: "ok",
+          model: "google/gemini-decision-1",
+        },
+      ]}
+      timingsMs={{ total: 200, gemini_decisions: 100 }}
+      degraded={[]}
+      degradedLabels={degradedLabels}
+      drexRejected={[]}
+      diagnosticMode={false}
+      decision={{
+        decider: "gemini_decisions",
+        geminiModel: "google/gemini-decision-1",
+      }}
+    />,
+  );
+  fireEvent.click(container.querySelector("summary")!);
+  expect(
+    screen.getByRole("rowheader", {
+      name: /Gemini · google\/gemini-decision-1/i,
+    }),
+  ).toBeTruthy();
+});
+
+it("shows disabled decision reason when decider is none", () => {
+  const { container } = render(
+    <SearchFunnel
+      stageEvents={[
+        { stage: "bm25_knn", elapsed_ms: 10, candidates: 20 },
+        { stage: "rrf", elapsed_ms: 2, candidates: 20 },
+        {
+          stage: "drex",
+          elapsed_ms: 0,
+          candidates: 20,
+          status: "disabled",
+          reason: "wyłączony w ustawieniach",
+        },
+      ]}
+      timingsMs={{ total: 20 }}
+      degraded={[]}
+      degradedLabels={degradedLabels}
+      drexRejected={[]}
+      diagnosticMode={false}
+      decision={{ decider: "none", geminiModel: "google/gemini-decision-1" }}
+    />,
+  );
+  fireEvent.click(container.querySelector("summary")!);
+  expect(
+    screen.getAllByText(/wyłączony w ustawieniach/i).length,
+  ).toBeGreaterThan(0);
+});
+
+it("lists decision rejections in diagnostic mode", () => {
   const { container } = render(
     <SearchFunnel
       stageEvents={[
@@ -117,11 +187,15 @@ it("lists drex rejections in diagnostic mode", () => {
         },
       ]}
       diagnosticMode
+      decision={{
+        decider: "drex_max",
+        geminiModel: "google/gemini-decision-1",
+      }}
     />,
   );
 
   fireEvent.click(container.querySelector("summary")!);
-  fireEvent.click(screen.getByText(/Odrzuceni na Drex Max/));
+  fireEvent.click(screen.getByText(/Odrzuceni na etapie decyzji/));
   expect(screen.getByText(/TOiP, s. 9/)).toBeTruthy();
   expect(screen.getByText(/P\(tak\) 0\.41/)).toBeTruthy();
 });

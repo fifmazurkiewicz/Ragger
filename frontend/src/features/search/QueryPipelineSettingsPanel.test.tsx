@@ -43,4 +43,35 @@ describe("QueryPipelineSettingsPanel", () => {
     fireEvent.change(select, { target: { value: "liquid/d1.2" } });
     expect(onChange).toHaveBeenCalled();
   });
+
+  it("uses radio for decider and syncs stages.drex — no Drex Max checkbox", () => {
+    const onChange = vi.fn();
+    render(
+      <QueryPipelineSettingsPanel
+        settings={DEFAULT_QUERY_PIPELINE}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByText("Ustawienia zapytania"));
+    expect(screen.queryByRole("checkbox", { name: /^Drex Max$/i })).toBeNull();
+    expect(
+      screen.getByRole("radio", { name: /Gemini decisions/i }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /Gemini decisions/i }));
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        decider: "gemini_decisions",
+        stages: expect.objectContaining({ drex: true }),
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("radio", { name: /brak \(etap wyłączony\)/i }),
+    );
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        decider: "none",
+        stages: expect.objectContaining({ drex: false }),
+      }),
+    );
+  });
 });

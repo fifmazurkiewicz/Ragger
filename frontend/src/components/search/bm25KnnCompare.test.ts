@@ -2,6 +2,9 @@ import { expect, it } from "vitest";
 import type { TraceCandidate } from "../../api/types";
 import {
   buildBm25KnnCompareRows,
+  formatSourceRank,
+  rrfByChunkId,
+  rrfListContribution,
   sortTraceByScoreDesc,
 } from "./bm25KnnCompare";
 
@@ -57,4 +60,13 @@ it("sorts RRF/Drex candidates by score descending", () => {
     c("mid", 2, 0.03),
   ]);
   expect(sorted.map((r) => r.chunk_id)).toEqual(["high", "mid", "low"]);
+});
+
+it("formats source ranks and RRF list contribution with k=60", () => {
+  expect(formatSourceRank(1)).toBe("1");
+  expect(formatSourceRank(null)).toBe("—");
+  expect(formatSourceRank(undefined)).toBe("—");
+  expect(rrfListContribution(1)).toBe((1 / 61).toFixed(4));
+  expect(rrfListContribution(null)).toBeNull();
+  expect(rrfByChunkId([c("a", 2, 0.1)]).get("a")?.rank).toBe(2);
 });
