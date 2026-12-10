@@ -246,7 +246,7 @@ class StageEvent(BaseModel):
     status: Literal["ok", "disabled", "skipped", "error", "timeout"] | None = None
     reason: str | None = None
     model: str | None = None
-    # D-127: soft 5 s budget exceeded (result used) / seconds waited on a 429 retry.
+    # D-128: soft 5 s budget exceeded (result used) / seconds waited on a 429 retry.
     soft_budget_exceeded: bool | None = None
     retry_after_s: float | None = None
 

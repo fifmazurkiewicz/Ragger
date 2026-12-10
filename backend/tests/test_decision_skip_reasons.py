@@ -196,7 +196,7 @@ def test_gemini_skip_reason_reaches_stage_event_and_debug_trace(tmp_path, monkey
     assert SECRET not in response.text
 
 
-# ---- D-127: soft 5 s budget, hard limit, one 429 retry ---------------------------
+# ---- D-128: soft 5 s budget, hard limit, one 429 retry ---------------------------
 
 
 def _scripted(statuses, *, delay=0.0):

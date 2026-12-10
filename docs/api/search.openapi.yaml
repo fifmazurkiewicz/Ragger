@@ -515,6 +515,12 @@ components:
         candidates:
           type: integer
           minimum: 0
+        soft_budget_exceeded:
+          type: [boolean, 'null']
+          description: D-128 — etap decyzji przekroczył miękki budżet 5 s (wynik użyty)
+        retry_after_s:
+          type: [number, 'null']
+          description: D-128 — sekundy odczekane przed jednym ponowieniem po HTTP 429
         status:
           description: Status etapu decyzji (opcjonalne dla innych etapów)
           type:

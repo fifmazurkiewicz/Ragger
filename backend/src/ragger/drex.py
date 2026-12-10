@@ -28,7 +28,7 @@ P_YES_THRESHOLD = 0.75
 MAX_CANDIDATES = 30
 # OpenRouter Decisions API allows at most 16 questions per request.
 DECISIONS_MAX_QUESTIONS = 16
-# Decision stage (Drex Max and Gemini decisions), D-127: the 5 s budget is SOFT (the
+# Decision stage (Drex Max and Gemini decisions), D-128: the 5 s budget is SOFT (the
 # stage is flagged "over budget" but its result is awaited and used); only the hard
 # safety limit skips the stage (reason `timeout`). Configurable: DECISION_HARD_LIMIT_S.
 DECISION_SOFT_BUDGET_MS = 5000.0
@@ -103,7 +103,7 @@ class DrexFilterResult:
     elapsed_ms: float
     """None | disabled | timeout | kod z `DrexUnavailable.reason` (http_429, ...)."""
     skip_reason: str | None = None
-    # D-127: soft budget flag (result used) and the one 429 retry (seconds waited).
+    # D-128: soft budget flag (result used) and the one 429 retry (seconds waited).
     soft_budget_exceeded: bool = False
     retry_after_s: float | None = None
 
@@ -150,7 +150,7 @@ class OpenRouterDrexNoul:
         self, questions: dict[str, dict[str, object]], query: str
     ) -> httpx.Response:
         """POST; on 429 with a retry hint wait it out and retry ONCE if it fits the
-        hard limit (D-127). Otherwise the 429 surfaces as `http_429`."""
+        hard limit (D-128). Otherwise the 429 surfaces as `http_429`."""
         call = _CALL.get()
 
         async def send() -> httpx.Response:

@@ -12,3 +12,10 @@
 
 ## Koszt
 ≈ 0,01 USD (kilkadziesiąt wywołań po ułamki centa; ≤ 0,05 USD).
+
+## Decyzja właściciela 2026-12-10: miękki budżet etapu decyzji (D-128)
+- 5 s = budżet miękki dla Drex Max i Gemini decisions (flaga `soft_budget_exceeded`, wynik używany); twardy limit 15 s (`DECISION_HARD_LIMIT_S`) → pominięcie `timeout`.
+- 429 z podpowiedzią (Retry-After / „retry in Ns”, ≤ 30 s): odczekaj i ponów raz, jeśli mieści się w twardym limicie; inaczej `http_429`. Stan ponowienia przez ContextVar (współbieżne partie, brak zmiany sygnatur).
+- UI: notatka w wierszu etapu („przekroczono miękki budżet 5 s; limit dostawcy, ponowiono po 5 s”).
+- Testy: 7 s→użyty+flaga, 429→200, 429→429, 429 bez podpowiedzi, podpowiedź poza limitem, >15 s→timeout, event stage z flagami; frontend: wiersz z flagą.
+- Wpływ: wolny dostawca wydłuża zapytanie do 15 s zamiast cichej degradacji; SimplyBot (budżet 2 s miękki, SEARCH_BUDGET_MS) widzi to jako przekroczenie budżetu.
