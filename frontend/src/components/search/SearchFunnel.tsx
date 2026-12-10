@@ -164,6 +164,11 @@ function FunnelTableRow({
               {row.skipLabel}
             </span>
           ) : null}
+          {row.note ? (
+            <span className="mt-0.5 block text-xs font-normal text-amber-800 no-underline">
+              {row.note}
+            </span>
+          ) : null}
         </th>
         <td className="px-3 py-2 text-slate-700">
           <span>{flow}</span>

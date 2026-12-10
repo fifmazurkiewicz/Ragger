@@ -239,7 +239,7 @@ def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
     from ragger.search import Retrieval
     from ragger.search_api import search_events
 
-    monkeypatch.setattr("ragger.drex.DREX_BUDGET_MS", 1)
+    monkeypatch.setattr("ragger.drex.DECISION_HARD_LIMIT_MS", 1)
     items = [candidate(str(i)) for i in range(8)]
     calls = []
     cancelled = []

@@ -111,8 +111,8 @@ def test_missing_api_key_reason():
     assert asyncio.run(go()).skip_reason == "no_api_key"
 
 
-def test_budget_timeout_reason_and_log(monkeypatch, caplog):
-    monkeypatch.setattr(drex_mod, "DREX_BUDGET_MS", 20.0)
+def test_hard_limit_timeout_reason_and_log(monkeypatch, caplog):
+    monkeypatch.setattr(drex_mod, "DECISION_HARD_LIMIT_MS", 20.0)
 
     async def slow(request):  # noqa: ANN001
         await asyncio.sleep(0.5)
@@ -133,9 +133,9 @@ def test_cost_budget_reason(monkeypatch):
 @pytest.mark.parametrize(
     ("code", "text"),
     [
-        ("http_429", "limit zapytań dostawcy (HTTP 429)"),
+        ("http_429", "limit dostawcy (HTTP 429)"),
         ("http_500", "błąd dostawcy (HTTP 500)"),
-        ("timeout", "przekroczony budżet 5 s"),
+        ("timeout", "przekroczony twardy limit 15 s"),
         ("reasoning_tokens", "model zwrócił tokeny rozumowania (niedozwolone)"),
         ("bad_answer", "niepełna odpowiedź dostawcy"),
         ("no_api_key", "brak klucza API"),
@@ -187,10 +187,130 @@ def test_gemini_skip_reason_reaches_stage_event_and_debug_trace(tmp_path, monkey
     ]
     gemini = next(s for s in stages if s["stage"] == "gemini_decisions")
     assert gemini["status"] == "error"
-    assert gemini["reason"] == "limit zapytań dostawcy (HTTP 429)"
+    assert gemini["reason"] == "limit dostawcy (HTTP 429)"
     result = json.loads(
         next(f for f in frames if f.startswith("event: result")).split("data: ", 1)[1]
     )
     assert result["trace"]["decision_skip_reason"] == "http_429"
     assert "gemini_decisions_skipped" in result["degraded"]
     assert SECRET not in response.text
+
+
+# ---- D-127: soft 5 s budget, hard limit, one 429 retry ---------------------------
+
+
+def _scripted(statuses, *, delay=0.0):
+    """Handler answering `statuses` in order (429 carries a "retry in" hint)."""
+    calls: list[int] = []
+
+    async def handler(request):  # noqa: ANN001
+        calls.append(1)
+        if delay:
+            await asyncio.sleep(delay)
+        status = statuses[min(len(calls), len(statuses)) - 1]
+        if status == 429:
+            return httpx.Response(
+                429, text='{"error":"Rate limit. Please retry in 0.05s."}'
+            )
+        return httpx.Response(200, json=_ok_body(request))
+
+    return handler, calls
+
+
+def test_slow_answer_past_soft_budget_is_used_and_flagged(monkeypatch):
+    monkeypatch.setattr(drex_mod, "DECISION_SOFT_BUDGET_MS", 30.0)  # "5 s", scaled
+    handler, _ = _scripted([200], delay=0.12)  # "7 s": past soft, before hard
+    result = _run(handler)
+    assert not result.skipped and result.skip_reason is None
+    assert result.soft_budget_exceeded is True
+    assert len(result.scores) == 3 and len(result.survivors) == 3
+
+
+def test_fast_answer_is_not_flagged():
+    handler, _ = _scripted([200])
+    assert _run(handler).soft_budget_exceeded is False
+
+
+def test_429_then_200_retries_once_and_reports_the_wait():
+    handler, calls = _scripted([429, 200])
+    result = _run(handler)
+    assert not result.skipped and len(calls) == 2
+    assert result.retry_after_s == pytest.approx(0.05)
+
+
+def test_429_twice_is_skipped_as_provider_limit_after_one_retry(caplog):
+    handler, calls = _scripted([429, 429, 200])
+    with caplog.at_level(logging.WARNING, logger="ragger.drex"):
+        result = _run(handler)
+    assert result.skipped and result.skip_reason == "http_429"
+    assert len(calls) == 2  # exactly one retry
+    assert result.retry_after_s == pytest.approx(0.05)
+
+
+def test_429_without_a_retry_hint_is_not_retried():
+    calls = []
+
+    def handler(request):  # noqa: ANN001
+        calls.append(1)
+        return httpx.Response(429, text="slow down")
+
+    result = _run(handler)
+    assert result.skip_reason == "http_429" and len(calls) == 1
+
+
+def test_429_hint_that_does_not_fit_the_hard_limit_is_not_waited(monkeypatch):
+    monkeypatch.setattr(drex_mod, "DECISION_HARD_LIMIT_MS", 40.0)
+    handler, calls = _scripted([429, 200])  # hint 0.05 s > 0.04 s limit
+    result = _run(handler)
+    assert result.skip_reason == "http_429" and len(calls) == 1
+
+
+def test_past_the_hard_limit_is_skipped_as_timeout(monkeypatch):
+    monkeypatch.setattr(drex_mod, "DECISION_HARD_LIMIT_MS", 40.0)  # "15 s", scaled
+    handler, _ = _scripted([200], delay=0.3)
+    result = _run(handler)
+    assert result.skipped and result.skip_reason == "timeout"
+    assert result.soft_budget_exceeded is True and len(result.survivors) == 3
+
+
+def test_stage_event_carries_soft_budget_flag_and_retry(tmp_path, monkeypatch):
+    import json
+
+    from fastapi.testclient import TestClient
+
+    from ragger.main import create_app
+    from ragger.search import Retrieval
+
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setattr(drex_mod, "DECISION_SOFT_BUDGET_MS", 30.0)
+    handler, _ = _scripted([429, 200], delay=0.05)
+
+    class Pipeline:
+        reranker = None
+
+        def __init__(self, client):  # noqa: ANN001
+            self.drex = OpenRouterDrexNoul(client, "k")
+
+        async def retrieve(self, *args, **_):  # noqa: ANN002
+            return Retrieval([candidate("a").point], [], [])
+
+    with TestClient(create_app()) as client:
+        from conftest import open_ingest_without_bearer
+
+        open_ingest_without_bearer(client)
+        client.app.state.search = Pipeline(
+            httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        )
+        response = client.post(
+            "/v1/search",
+            json={"query": QUERY, "pipeline": {"decider": "drex_max"}},
+            headers={"Accept": "text/event-stream"},
+        )
+    stages = [
+        json.loads(f.split("data: ", 1)[1])
+        for f in response.text.split("\n\n")
+        if f.startswith("event: stage")
+    ]
+    drex = next(s for s in stages if s["stage"] == "drex")
+    assert drex["status"] == "ok" and drex["soft_budget_exceeded"] is True
+    assert drex["retry_after_s"] == pytest.approx(0.05)

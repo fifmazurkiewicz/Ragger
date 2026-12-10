@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     query_normalize_enabled: bool = True
     query_rewrite_soft_budget_s: float = Field(default=1.5, gt=0, le=30)
 
+    # D-127: decision stage (Drex Max / Gemini decisions). 5 s is a soft budget (flag
+    # only); this hard limit is the only point where the stage is skipped (timeout).
+    decision_hard_limit_s: float = Field(default=15.0, gt=0, le=120)
+
     qdrant_collection_alias: str | None = None
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
