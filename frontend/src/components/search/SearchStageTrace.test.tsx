@@ -111,7 +111,7 @@ it("sorts RRF by score descending when expanded", () => {
   expect(lowIdx).toBeGreaterThan(highIdx);
 });
 
-it("shows #BM25 and #kNN source ranks on RRF rows", () => {
+it("shows #BM25 #kNN and #RRF on RRF rows", () => {
   const { container } = render(<SearchStageTrace trace={trace} />);
   const details = Array.from(container.querySelectorAll("details")).find((el) =>
     el.querySelector("summary")?.textContent?.includes("RRF"),
@@ -123,14 +123,19 @@ it("shows #BM25 and #kNN source ranks on RRF rows", () => {
   expect(
     within(details).getByRole("columnheader", { name: "#kNN" }),
   ).toBeTruthy();
+  expect(
+    within(details).getByRole("columnheader", { name: "#RRF" }),
+  ).toBeTruthy();
   const rows = within(details).getAllByRole("row").slice(1);
-  // score-sorted: high, a0, low — cells: #, chunk, #BM25, #kNN
+  // score-sorted: high, a0, low — cells: #, chunk, #BM25, #kNN, #RRF
   const highCells = within(rows[0]!).getAllByRole("cell");
   expect(highCells[2]?.textContent).toBe("—");
   expect(highCells[3]?.textContent).toMatch(/^2/);
+  expect(highCells[4]?.textContent).toBe("3");
   const lowCells = within(rows[2]!).getAllByRole("cell");
   expect(lowCells[2]?.textContent).toMatch(/^4/);
   expect(lowCells[3]?.textContent).toBe("—");
+  expect(lowCells[4]?.textContent).toBe("2");
 });
 
 it("shows #BM25 #kNN and #RRF on Drex and Cohere rows", () => {
@@ -177,11 +182,17 @@ it("shows #BM25 #kNN and #RRF on Drex and Cohere rows", () => {
   expect(within(cohereRows[0]!).getAllByRole("cell")[4]?.textContent).toBe("1");
 });
 
-it("lists Drex rejected with P(tak) when provided", () => {
+it("lists rejected decision chunks with #BM25 #kNN #RRF", () => {
   const { container } = render(
     <SearchStageTrace
       trace={trace}
       drexRejected={[
+        {
+          chunk_id: "a0",
+          source: { label: "Doc, s. 1" },
+          page: 1,
+          p_yes: 0.2,
+        },
         {
           chunk_id: "rej1",
           source: { label: "Doc, s. 2" },
@@ -196,6 +207,22 @@ it("lists Drex rejected with P(tak) when provided", () => {
   )!;
   fireEvent.click(details.querySelector("summary")!);
   expect(within(details).getByText(/Odrzuceni na etapie decyzji/)).toBeTruthy();
+  const rejectedTable = within(details)
+    .getByText(/Odrzuceni na etapie decyzji/)
+    .closest("div")!;
+  expect(
+    within(rejectedTable).getAllByRole("columnheader", { name: "#BM25" })
+      .length,
+  ).toBeGreaterThan(0);
+  const rejRows = within(rejectedTable).getAllByRole("row").slice(1);
+  // a0 first (higher p_yes): BM25=1, kNN=1, RRF=1, P=0.20
+  expect(within(rejRows[0]!).getAllByRole("cell")[1]?.textContent).toBe("1");
+  expect(within(rejRows[0]!).getAllByRole("cell")[2]?.textContent).toBe("1");
+  expect(within(rejRows[0]!).getAllByRole("cell")[3]?.textContent).toBe("1");
+  // rej1 outside RRF → —
+  expect(within(rejRows[1]!).getAllByRole("cell")[1]?.textContent).toBe("—");
+  expect(within(rejRows[1]!).getAllByRole("cell")[2]?.textContent).toBe("—");
+  expect(within(rejRows[1]!).getAllByRole("cell")[3]?.textContent).toBe("—");
   expect(within(details).getByText("0.12")).toBeTruthy();
 });
 
