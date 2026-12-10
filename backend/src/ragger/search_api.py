@@ -45,6 +45,7 @@ from ragger.db.store import LOCAL_OWNER
 from ragger.drex import (
     P_YES_THRESHOLD,
     OpenRouterDrexNoul,
+    describe_skip_reason,
     drex_trace,
     filter_with_drex,
 )
@@ -278,6 +279,8 @@ def _decision_stage_event(
     status: Literal["ok", "disabled", "skipped", "error", "timeout"],
     reason: str | None,
     model: str | None,
+    soft_budget_exceeded: bool | None = None,
+    retry_after_s: float | None = None,
 ) -> StageEvent:
     return StageEvent(
         stage=stage,
@@ -286,6 +289,8 @@ def _decision_stage_event(
         status=status,
         reason=reason,
         model=model,
+        soft_budget_exceeded=soft_budget_exceeded,
+        retry_after_s=retry_after_s,
     )
 
 
@@ -301,6 +306,7 @@ async def search_events(
     llm_upfront: bool = False,
     llm_fallback: bool = False,
     rewrite_budget_s: float = 1.5,
+    decision_hard_limit_s: float | None = None,
 ) -> AsyncIterator[tuple[str, BaseModel]]:
     start = perf_counter()
     # AG-01 (1): deterministic normalisation, always, microseconds.
@@ -409,7 +415,10 @@ async def search_events(
             else:
                 with observation(stage_name) as span:
                     decision = await filter_with_drex(
-                        decider_client, effective_query, fused
+                        decider_client,
+                        effective_query,
+                        fused,
+                        hard_limit_s=decision_hard_limit_s,
                     )
                     span["metadata"] = (
                         candidate_metadata(
@@ -419,6 +428,8 @@ async def search_events(
                         | {
                             "skipped": decision.skipped,
                             "skip_reason": decision.skip_reason,
+                            "soft_budget_exceeded": decision.soft_budget_exceeded,
+                            "retry_after_s": decision.retry_after_s,
                             "p_yes_values": list(decision.scores.values()),
                             "decider": decider_choice,
                             "model": getattr(decider_client, "model", None),
@@ -428,15 +439,12 @@ async def search_events(
                     )
                 decision_ms = decision.elapsed_ms
                 if decision.skipped:
-                    if decision.skip_reason == "timeout":
-                        status: Literal[
-                            "ok", "disabled", "skipped", "error", "timeout"
-                        ] = "timeout"
-                        reason = "przekroczony budżet"
-                    else:
-                        # Brak klienta / API przy wybranym deciderze → błąd dostawcy.
-                        status = "error"
-                        reason = "błąd dostawcy"
+                    status: Literal["ok", "disabled", "skipped", "error", "timeout"] = (
+                        "timeout" if decision.skip_reason == "timeout" else "error"
+                    )
+                    reason = describe_skip_reason(
+                        decision.skip_reason, decision_hard_limit_s or 15.0
+                    )
                 else:
                     status = "ok"
                     reason = None
@@ -451,6 +459,8 @@ async def search_events(
                         model=decision_model
                         if stage_name == "gemini_decisions"
                         else getattr(decider_client, "model", None),
+                        soft_budget_exceeded=decision.soft_budget_exceeded,
+                        retry_after_s=decision.retry_after_s,
                     ),
                 )
             with observation("rerank") as span:
@@ -664,6 +674,8 @@ async def search_events(
             if agent_steps:
                 trace_payload.agent_loop = agent_steps
                 trace_payload.agent_loop_chosen_step = chosen_step
+            if decision.skipped and decision.skip_reason:
+                trace_payload.decision_skip_reason = decision.skip_reason
             if stage_name == "gemini_decisions":
                 if decision.skipped:
                     trace_payload.gemini_decisions_skipped = True
@@ -820,6 +832,7 @@ async def search(
             and not getattr(request.state, "query_prerewritten", False)
             and hasattr(rewriter, "normalize"),
             rewrite_budget_s=settings.query_rewrite_soft_budget_s,
+            decision_hard_limit_s=settings.decision_hard_limit_s,
         ),
     )
     if media == "text/event-stream":

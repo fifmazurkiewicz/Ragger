@@ -6,6 +6,7 @@ import {
   DREX_P_YES_THRESHOLD,
   SEARCH_BUDGET_MS,
   buildFunnelRows,
+  decisionSkipNotes,
   formatCandidateFlow,
   formatElapsed,
   funnelSummaryLine,
@@ -35,6 +36,7 @@ export function SearchFunnel({
   if (stageEvents.length === 0 && degraded.length === 0) return null;
 
   const totalMs = typeof timingsMs.total === "number" ? timingsMs.total : null;
+  const skipNotes = decisionSkipNotes(stageEvents);
   const rows = buildFunnelRows(stageEvents, timingsMs, degraded, decision);
   const summary = funnelSummaryLine(rows, totalMs, degraded, degradedLabels);
   const budgetExceeded = totalMs != null && totalMs > SEARCH_BUDGET_MS;
@@ -52,6 +54,11 @@ export function SearchFunnel({
         >
           <span className="font-medium">Tryb awaryjny rankingu: </span>
           {degraded.map((d) => degradedLabels[d] ?? d).join(" · ")}
+          {skipNotes.map((note) => (
+            <span key={note} className="block text-xs text-amber-800">
+              {note}
+            </span>
+          ))}
         </div>
       ) : null}
 
@@ -155,6 +162,11 @@ function FunnelTableRow({
           {row.skipped && row.skipLabel ? (
             <span className="mt-0.5 block text-xs font-normal text-amber-800 no-underline">
               {row.skipLabel}
+            </span>
+          ) : null}
+          {row.note ? (
+            <span className="mt-0.5 block text-xs font-normal text-amber-800 no-underline">
+              {row.note}
             </span>
           ) : null}
         </th>

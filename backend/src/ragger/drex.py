@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
+import re
 from collections.abc import Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass
 from time import perf_counter
 from typing import TYPE_CHECKING
@@ -18,14 +21,21 @@ from ragger.langfuse_trace import observation, provider_fields
 if TYPE_CHECKING:
     from ragger.search import FusedCandidate
 
+_LOG = logging.getLogger(__name__)
 MODEL = "nace-ai/drex-max"
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 P_YES_THRESHOLD = 0.75
 MAX_CANDIDATES = 30
 # OpenRouter Decisions API allows at most 16 questions per request.
 DECISIONS_MAX_QUESTIONS = 16
-# OpenRouter Decisions on up to 30 chunks often needs >1 s; owner budget = 5 s.
-DREX_BUDGET_MS = 5000.0
+# Decision stage (Drex Max and Gemini decisions), D-128: the 5 s budget is SOFT (the
+# stage is flagged "over budget" but its result is awaited and used); only the hard
+# safety limit skips the stage (reason `timeout`). Configurable: DECISION_HARD_LIMIT_S.
+DECISION_SOFT_BUDGET_MS = 5000.0
+DECISION_HARD_LIMIT_MS = 15000.0
+# Retry-After style hints above this are not worth waiting for (and rarely fit).
+_RETRY_AFTER_MAX_S = 30.0
+_RETRY_IN = re.compile(r"retry in (\d+(?:\.\d+)?)\s*s", re.IGNORECASE)
 # Soft per-request cost cap for decision filters (Drex / Gemini).
 DECISION_COST_BUDGET_USD = 0.05
 
@@ -36,7 +46,52 @@ _NOUL_CRITERIA = {
 
 
 class DrexUnavailable(Exception):
-    """Paid boundary skipped; search should fall back without filtering."""
+    """Paid boundary skipped; search should fall back without filtering.
+
+    `reason` is a short machine code (no provider text, no query): `no_api_key`,
+    `http_<status>`, `timeout`, `network`, `invalid_json`, `reasoning_tokens`,
+    `bad_answer`, `cost_budget`."""
+
+    def __init__(self, reason: str = "provider_error") -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _failure_reason(exc: BaseException) -> str:
+    if isinstance(exc, DrexUnavailable):
+        return exc.reason
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"http_{exc.response.status_code}"
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    if isinstance(exc, httpx.HTTPError):
+        return "network"
+    if isinstance(exc, ValueError):  # response.json() on a non-JSON body
+        return "invalid_json"
+    return "provider_error"
+
+
+@dataclass
+class _Call:
+    """Per-filter call state shared with concurrent batches (via ContextVar)."""
+
+    deadline: float
+    retry_after_s: float | None = None
+
+
+_CALL: ContextVar[_Call | None] = ContextVar("decision_call", default=None)
+
+
+def _retry_hint_s(response: httpx.Response) -> float | None:
+    """Seconds the provider asks us to wait (Retry-After or "retry in 5s")."""
+    header = response.headers.get("retry-after")
+    if header:
+        try:
+            return float(header)
+        except ValueError:
+            pass
+    match = _RETRY_IN.search(response.text[:2000])
+    return float(match.group(1)) if match else None
 
 
 @dataclass(frozen=True)
@@ -46,8 +101,11 @@ class DrexFilterResult:
     scores: dict[str, float]
     skipped: bool
     elapsed_ms: float
-    """None | disabled | timeout | provider_error — powód pominięcia filtra."""
+    """None | disabled | timeout | kod z `DrexUnavailable.reason` (http_429, ...)."""
     skip_reason: str | None = None
+    # D-128: soft budget flag (result used) and the one 429 retry (seconds waited).
+    soft_budget_exceeded: bool = False
+    retry_after_s: float | None = None
 
 
 class OpenRouterDrexNoul:
@@ -88,6 +146,48 @@ class OpenRouterDrexNoul:
             }
         return questions
 
+    async def _post(
+        self, questions: dict[str, dict[str, object]], query: str
+    ) -> httpx.Response:
+        """POST; on 429 with a retry hint wait it out and retry ONCE if it fits the
+        hard limit (D-128). Otherwise the 429 surfaces as `http_429`."""
+        call = _CALL.get()
+
+        async def send() -> httpx.Response:
+            return await self._client.post(
+                ENDPOINT,
+                headers={"Authorization": f"Bearer {self._api_key}"},
+                json={
+                    "model": self.model,
+                    "state": {"query": query},
+                    "questions": questions,
+                },
+                timeout=self.timeout,
+                follow_redirects=False,
+            )
+
+        response = await send()
+        if response.status_code != 429:
+            return response
+        wait = _retry_hint_s(response)
+        deadline = (
+            call.deadline if call else perf_counter() + (DECISION_HARD_LIMIT_MS / 1000)
+        )
+        if (
+            wait is None
+            or wait < 0
+            or wait > _RETRY_AFTER_MAX_S
+            or perf_counter() + wait >= deadline
+        ):
+            return response
+        _LOG.warning(
+            "decision_retry model=%s reason=http_429 wait_s=%g", self.model, wait
+        )
+        await asyncio.sleep(wait)
+        if call is not None:
+            call.retry_after_s = max(call.retry_after_s or 0.0, wait)
+        return await send()
+
     async def _decide(
         self, query: str, questions: dict[str, dict[str, object]]
     ) -> dict[str, float]:
@@ -97,17 +197,7 @@ class OpenRouterDrexNoul:
         try:
             with observation(self.observation_name, generation=True) as generation:
                 generation["model"] = self.model
-                response = await self._client.post(
-                    ENDPOINT,
-                    headers={"Authorization": f"Bearer {self._api_key}"},
-                    json={
-                        "model": self.model,
-                        "state": {"query": query},
-                        "questions": questions,
-                    },
-                    timeout=self.timeout,
-                    follow_redirects=False,
-                )
+                response = await self._post(questions, query)
                 response.raise_for_status()
                 payload = response.json()
                 # Decisions models must not bill/emit reasoning tokens.
@@ -117,25 +207,32 @@ class OpenRouterDrexNoul:
                         "output_tokens_details"
                     )
                     if isinstance(details, dict) and details.get("reasoning_tokens"):
-                        raise DrexUnavailable("drex_skipped")
+                        raise DrexUnavailable("reasoning_tokens")
                 generation.update(provider_fields(payload))
                 cost = usage.get("cost") if isinstance(usage, dict) else None
                 if isinstance(cost, (int, float)) and math.isfinite(float(cost)):
                     self.last_cost = (self.last_cost or 0.0) + float(cost)
                 answers = payload.get("answers") or {}
-        except Exception:
-            raise DrexUnavailable("drex_skipped") from None
+        except Exception as exc:
+            reason = _failure_reason(exc)
+            # Reason code only: never provider text, query or chunk content.
+            _LOG.warning("decision_unavailable model=%s reason=%s", self.model, reason)
+            raise DrexUnavailable(reason) from None
         scores: dict[str, float] = {}
         for key in questions:
-            entry = answers.get(key)
-            if not isinstance(entry, dict):
-                raise DrexUnavailable("drex_skipped")
-            raw = entry.get("noul")
+            entry = answers.get(key) if isinstance(answers, dict) else None
+            raw = entry.get("noul") if isinstance(entry, dict) else None
             if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-                raise DrexUnavailable("drex_skipped")
+                _LOG.warning(
+                    "decision_unavailable model=%s reason=bad_answer", self.model
+                )
+                raise DrexUnavailable("bad_answer")
             p_yes = float(raw)
             if not math.isfinite(p_yes):
-                raise DrexUnavailable("drex_skipped")
+                _LOG.warning(
+                    "decision_unavailable model=%s reason=bad_answer", self.model
+                )
+                raise DrexUnavailable("bad_answer")
             scores[key] = p_yes
         return scores
 
@@ -164,7 +261,7 @@ class OpenRouterDrexNoul:
         self, query: str, candidates: Sequence[FusedCandidate]
     ) -> dict[str, float]:
         if not self._api_key:
-            raise DrexUnavailable("drex_skipped")
+            raise DrexUnavailable("no_api_key")
         if not candidates:
             return {}
         self.last_cost = None
@@ -180,8 +277,30 @@ class OpenRouterDrexNoul:
         for part in batch_scores:
             scores.update(part)
         if self.last_cost is not None and self.last_cost > DECISION_COST_BUDGET_USD:
-            raise DrexUnavailable("drex_skipped")
+            _LOG.warning("decision_unavailable model=%s reason=cost_budget", self.model)
+            raise DrexUnavailable("cost_budget")
         return scores
+
+
+def describe_skip_reason(
+    code: str | None, hard_limit_s: float = DECISION_HARD_LIMIT_MS / 1000
+) -> str:
+    """Human-readable (PL) reason for the UI; derived from the machine code only."""
+    if code == "timeout":
+        return f"przekroczony twardy limit {hard_limit_s:g} s"
+    if code == "no_api_key":
+        return "brak klucza API"
+    if code == "http_429":
+        return "limit dostawcy (HTTP 429)"
+    if code and code.startswith("http_"):
+        return f"błąd dostawcy (HTTP {code[5:]})"
+    return {
+        "network": "błąd sieci",
+        "invalid_json": "niepoprawna odpowiedź dostawcy (JSON)",
+        "reasoning_tokens": "model zwrócił tokeny rozumowania (niedozwolone)",
+        "bad_answer": "niepełna odpowiedź dostawcy",
+        "cost_budget": "przekroczony budżet kosztu",
+    }.get(code or "", "błąd dostawcy")
 
 
 def drex_trace(
@@ -229,6 +348,8 @@ async def filter_with_drex(
     drex: OpenRouterDrexNoul | None,
     query: str,
     fused: list[FusedCandidate],
+    *,
+    hard_limit_s: float | None = None,
 ) -> DrexFilterResult:
     start = perf_counter()
     if drex is None:
@@ -240,12 +361,21 @@ async def filter_with_drex(
             elapsed_ms=0.0,
             skip_reason="disabled",
         )
+    limit_s = (
+        hard_limit_s if hard_limit_s is not None else DECISION_HARD_LIMIT_MS / 1000
+    )
+    call = _Call(deadline=start + limit_s)
+    token = _CALL.set(call)
     try:
         scores = await asyncio.wait_for(
-            drex.score_candidates(query, fused),
-            timeout=DREX_BUDGET_MS / 1000,
+            drex.score_candidates(query, fused), timeout=limit_s
         )
     except TimeoutError:
+        _LOG.warning(
+            "decision_unavailable model=%s reason=timeout hard_limit_s=%g",
+            getattr(drex, "model", None),
+            limit_s,
+        )
         elapsed = (perf_counter() - start) * 1000
         return DrexFilterResult(
             survivors=tuple(fused),
@@ -254,8 +384,10 @@ async def filter_with_drex(
             skipped=True,
             elapsed_ms=elapsed,
             skip_reason="timeout",
+            soft_budget_exceeded=True,
+            retry_after_s=call.retry_after_s,
         )
-    except DrexUnavailable:
+    except DrexUnavailable as exc:
         elapsed = (perf_counter() - start) * 1000
         return DrexFilterResult(
             survivors=tuple(fused),
@@ -263,8 +395,12 @@ async def filter_with_drex(
             scores={},
             skipped=True,
             elapsed_ms=elapsed,
-            skip_reason="provider_error",
+            skip_reason=exc.reason,
+            soft_budget_exceeded=elapsed > DECISION_SOFT_BUDGET_MS,
+            retry_after_s=call.retry_after_s,
         )
+    finally:
+        _CALL.reset(token)
     survivors, rejected = apply_drex_scores(fused, scores)
     elapsed = (perf_counter() - start) * 1000
     return DrexFilterResult(
@@ -273,4 +409,6 @@ async def filter_with_drex(
         scores=scores,
         skipped=False,
         elapsed_ms=elapsed,
+        soft_budget_exceeded=elapsed > DECISION_SOFT_BUDGET_MS,
+        retry_after_s=call.retry_after_s,
     )

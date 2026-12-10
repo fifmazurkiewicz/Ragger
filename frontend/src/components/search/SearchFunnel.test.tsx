@@ -199,3 +199,85 @@ it("lists decision rejections in diagnostic mode", () => {
   expect(screen.getByText(/TOiP, s. 9/)).toBeTruthy();
   expect(screen.getByText(/P\(tak\) 0\.41/)).toBeTruthy();
 });
+
+it("names the reason in the fallback banner when Gemini decisions is skipped", () => {
+  render(
+    <SearchFunnel
+      stageEvents={[
+        { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
+        { stage: "rrf", elapsed_ms: 3, candidates: 30 },
+        {
+          stage: "gemini_decisions",
+          elapsed_ms: 5000,
+          candidates: 30,
+          status: "timeout",
+          reason: "przekroczony budżet 5 s",
+        },
+        { stage: "rerank", elapsed_ms: 210, candidates: 5 },
+      ]}
+      timingsMs={{ total: 5300 }}
+      degraded={["gemini_decisions_skipped"]}
+      degradedLabels={{
+        gemini_decisions_skipped: "Gemini decisions pominięty",
+      }}
+      drexRejected={[]}
+      diagnosticMode={false}
+    />,
+  );
+  expect(
+    screen.getByText("Gemini decisions pominięty: przekroczony budżet 5 s"),
+  ).toBeTruthy();
+});
+
+it("shows no reason note when nothing was skipped", () => {
+  render(
+    <SearchFunnel
+      stageEvents={[
+        { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
+        { stage: "drex", elapsed_ms: 388, candidates: 11, status: "ok" },
+      ]}
+      timingsMs={{ total: 500 }}
+      degraded={[]}
+      degradedLabels={degradedLabels}
+      drexRejected={[]}
+      diagnosticMode={false}
+    />,
+  );
+  expect(screen.queryByText(/pominięty:/)).toBeNull();
+});
+
+it("flags the soft 5 s budget and the 429 retry on a decision row that succeeded", () => {
+  render(
+    <SearchFunnel
+      stageEvents={[
+        { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
+        { stage: "rrf", elapsed_ms: 3, candidates: 30 },
+        {
+          stage: "gemini_decisions",
+          elapsed_ms: 12000,
+          candidates: 9,
+          status: "ok",
+          soft_budget_exceeded: true,
+          retry_after_s: 5,
+        },
+        { stage: "rerank", elapsed_ms: 210, candidates: 5 },
+      ]}
+      timingsMs={{ gemini_decisions: 12000, total: 12500 }}
+      degraded={[]}
+      degradedLabels={degradedLabels}
+      drexRejected={[]}
+      diagnosticMode={false}
+      decision={{
+        decider: "gemini_decisions",
+        geminiModel: "google/gemini-decision-1",
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByText(/Jak to znaleziono/));
+  expect(
+    screen.getByText(
+      "przekroczono miękki budżet 5 s; limit dostawcy, ponowiono po 5 s",
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByText(/Tryb awaryjny rankingu/)).toBeNull();
+});

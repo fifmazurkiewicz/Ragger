@@ -137,7 +137,7 @@ def test_filter_budget_timeout_falls_back(monkeypatch):
         return httpx.Response(200, json={"answers": {}})
 
     async def run():
-        monkeypatch.setattr("ragger.drex.DREX_BUDGET_MS", 10.0)
+        monkeypatch.setattr("ragger.drex.DECISION_HARD_LIMIT_MS", 10.0)
         async with httpx.AsyncClient(
             transport=httpx.MockTransport(slow_handle)
         ) as client:

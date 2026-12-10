@@ -515,6 +515,12 @@ components:
         candidates:
           type: integer
           minimum: 0
+        soft_budget_exceeded:
+          type: [boolean, 'null']
+          description: D-128 — etap decyzji przekroczył miękki budżet 5 s (wynik użyty)
+        retry_after_s:
+          type: [number, 'null']
+          description: D-128 — sekundy odczekane przed jednym ponowieniem po HTTP 429
         status:
           description: Status etapu decyzji (opcjonalne dla innych etapów)
           type:
@@ -1005,6 +1011,9 @@ components:
           type: [array, 'null']
           items:
             $ref: '#/components/schemas/AgentStepTrace'
+        decision_skip_reason:
+          type: [string, 'null']
+          description: debug=true — kod powodu pominięcia etapu decyzji (http_429, timeout, no_api_key, reasoning_tokens, bad_answer, ...); bez treści dostawcy
         agent_loop_chosen_step:
           type: [integer, 'null']
           description: krok o najwyższej wystarczalności (remis → wcześniejszy)

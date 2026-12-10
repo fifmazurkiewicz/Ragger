@@ -15,6 +15,8 @@ export type FunnelRow = {
   elapsedMs: number | null;
   skipped: boolean;
   skipLabel?: string;
+  /** Soft-budget flag / retry info; shown also when the stage succeeded. */
+  note?: string;
 };
 
 export const STAGE_LABELS: Record<string, string> = {
@@ -79,7 +81,23 @@ export function rowNarration(row: FunnelRow): string {
   if (flow !== "—") parts.push(flow + " kandydatów");
   const time = formatElapsed(row.elapsedMs);
   if (time !== "—") parts.push(time);
+  if (row.note) parts.push(row.note);
   return parts.join(", ");
+}
+
+export const DECISION_SOFT_BUDGET_S = 5;
+
+function decisionNote(event: StageEvent | undefined): string | undefined {
+  const parts: string[] = [];
+  if (event?.soft_budget_exceeded) {
+    parts.push(`przekroczono miękki budżet ${DECISION_SOFT_BUDGET_S} s`);
+  }
+  if (event?.retry_after_s != null && event.retry_after_s > 0) {
+    parts.push(
+      `limit dostawcy, ponowiono po ${Math.round(event.retry_after_s * 10) / 10} s`,
+    );
+  }
+  return parts.length > 0 ? parts.join("; ") : undefined;
 }
 
 function decisionSkipLabel(
@@ -210,6 +228,7 @@ export function buildFunnelRows(
     elapsedMs: decisionMs,
     skipped: decisionSkipped,
     skipLabel,
+    note: decisionNote(decisionEvent),
   });
 
   const afterDecision = decisionSkipped
@@ -289,4 +308,19 @@ export function decisionContextFromSettings(
     decider: settings.decider,
     geminiModel: settings.gemini_model,
   };
+}
+
+/** Banner detail: why a decision stage fell back, e.g. "Gemini decisions pominięty: …". */
+export function decisionSkipNotes(events: StageEvent[]): string[] {
+  return events
+    .filter(
+      (e) =>
+        (e.stage === "drex" || e.stage === "gemini_decisions") &&
+        (e.status === "error" || e.status === "timeout") &&
+        Boolean(e.reason),
+    )
+    .map(
+      (e) =>
+        `${e.stage === "gemini_decisions" ? "Gemini decisions" : "Drex Max"} pominięty: ${e.reason}`,
+    );
 }

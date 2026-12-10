@@ -135,4 +135,5 @@ def test_debug_trace_has_all_candidates_positions_without_content():
         "query_rewrite": None,
         "agent_loop": None,
         "agent_loop_chosen_step": None,
+        "decision_skip_reason": None,
     }

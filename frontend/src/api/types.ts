@@ -169,6 +169,10 @@ export type StageEvent = {
   status?: "ok" | "disabled" | "skipped" | "error" | "timeout" | null;
   reason?: string | null;
   model?: string | null;
+  /** D-128: decision stage passed the soft 5 s budget (result still used). */
+  soft_budget_exceeded?: boolean | null;
+  /** D-128: seconds waited before the single retry after a provider 429. */
+  retry_after_s?: number | null;
 };
 
 export type AnswerSource = {
