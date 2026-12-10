@@ -199,3 +199,49 @@ it("lists decision rejections in diagnostic mode", () => {
   expect(screen.getByText(/TOiP, s. 9/)).toBeTruthy();
   expect(screen.getByText(/P\(tak\) 0\.41/)).toBeTruthy();
 });
+
+it("names the reason in the fallback banner when Gemini decisions is skipped", () => {
+  render(
+    <SearchFunnel
+      stageEvents={[
+        { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
+        { stage: "rrf", elapsed_ms: 3, candidates: 30 },
+        {
+          stage: "gemini_decisions",
+          elapsed_ms: 5000,
+          candidates: 30,
+          status: "timeout",
+          reason: "przekroczony budżet 5 s",
+        },
+        { stage: "rerank", elapsed_ms: 210, candidates: 5 },
+      ]}
+      timingsMs={{ total: 5300 }}
+      degraded={["gemini_decisions_skipped"]}
+      degradedLabels={{
+        gemini_decisions_skipped: "Gemini decisions pominięty",
+      }}
+      drexRejected={[]}
+      diagnosticMode={false}
+    />,
+  );
+  expect(
+    screen.getByText("Gemini decisions pominięty: przekroczony budżet 5 s"),
+  ).toBeTruthy();
+});
+
+it("shows no reason note when nothing was skipped", () => {
+  render(
+    <SearchFunnel
+      stageEvents={[
+        { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
+        { stage: "drex", elapsed_ms: 388, candidates: 11, status: "ok" },
+      ]}
+      timingsMs={{ total: 500 }}
+      degraded={[]}
+      degradedLabels={degradedLabels}
+      drexRejected={[]}
+      diagnosticMode={false}
+    />,
+  );
+  expect(screen.queryByText(/pominięty:/)).toBeNull();
+});

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ from ragger.langfuse_trace import observation, provider_fields
 if TYPE_CHECKING:
     from ragger.search import FusedCandidate
 
+_LOG = logging.getLogger(__name__)
 MODEL = "nace-ai/drex-max"
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 P_YES_THRESHOLD = 0.75
@@ -36,7 +38,29 @@ _NOUL_CRITERIA = {
 
 
 class DrexUnavailable(Exception):
-    """Paid boundary skipped; search should fall back without filtering."""
+    """Paid boundary skipped; search should fall back without filtering.
+
+    `reason` is a short machine code (no provider text, no query): `no_api_key`,
+    `http_<status>`, `timeout`, `network`, `invalid_json`, `reasoning_tokens`,
+    `bad_answer`, `cost_budget`."""
+
+    def __init__(self, reason: str = "provider_error") -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _failure_reason(exc: BaseException) -> str:
+    if isinstance(exc, DrexUnavailable):
+        return exc.reason
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"http_{exc.response.status_code}"
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    if isinstance(exc, httpx.HTTPError):
+        return "network"
+    if isinstance(exc, ValueError):  # response.json() on a non-JSON body
+        return "invalid_json"
+    return "provider_error"
 
 
 @dataclass(frozen=True)
@@ -46,7 +70,7 @@ class DrexFilterResult:
     scores: dict[str, float]
     skipped: bool
     elapsed_ms: float
-    """None | disabled | timeout | provider_error — powód pominięcia filtra."""
+    """None | disabled | timeout | kod z `DrexUnavailable.reason` (http_429, ...)."""
     skip_reason: str | None = None
 
 
@@ -117,25 +141,32 @@ class OpenRouterDrexNoul:
                         "output_tokens_details"
                     )
                     if isinstance(details, dict) and details.get("reasoning_tokens"):
-                        raise DrexUnavailable("drex_skipped")
+                        raise DrexUnavailable("reasoning_tokens")
                 generation.update(provider_fields(payload))
                 cost = usage.get("cost") if isinstance(usage, dict) else None
                 if isinstance(cost, (int, float)) and math.isfinite(float(cost)):
                     self.last_cost = (self.last_cost or 0.0) + float(cost)
                 answers = payload.get("answers") or {}
-        except Exception:
-            raise DrexUnavailable("drex_skipped") from None
+        except Exception as exc:
+            reason = _failure_reason(exc)
+            # Reason code only: never provider text, query or chunk content.
+            _LOG.warning("decision_unavailable model=%s reason=%s", self.model, reason)
+            raise DrexUnavailable(reason) from None
         scores: dict[str, float] = {}
         for key in questions:
-            entry = answers.get(key)
-            if not isinstance(entry, dict):
-                raise DrexUnavailable("drex_skipped")
-            raw = entry.get("noul")
+            entry = answers.get(key) if isinstance(answers, dict) else None
+            raw = entry.get("noul") if isinstance(entry, dict) else None
             if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-                raise DrexUnavailable("drex_skipped")
+                _LOG.warning(
+                    "decision_unavailable model=%s reason=bad_answer", self.model
+                )
+                raise DrexUnavailable("bad_answer")
             p_yes = float(raw)
             if not math.isfinite(p_yes):
-                raise DrexUnavailable("drex_skipped")
+                _LOG.warning(
+                    "decision_unavailable model=%s reason=bad_answer", self.model
+                )
+                raise DrexUnavailable("bad_answer")
             scores[key] = p_yes
         return scores
 
@@ -164,7 +195,7 @@ class OpenRouterDrexNoul:
         self, query: str, candidates: Sequence[FusedCandidate]
     ) -> dict[str, float]:
         if not self._api_key:
-            raise DrexUnavailable("drex_skipped")
+            raise DrexUnavailable("no_api_key")
         if not candidates:
             return {}
         self.last_cost = None
@@ -180,8 +211,28 @@ class OpenRouterDrexNoul:
         for part in batch_scores:
             scores.update(part)
         if self.last_cost is not None and self.last_cost > DECISION_COST_BUDGET_USD:
-            raise DrexUnavailable("drex_skipped")
+            _LOG.warning("decision_unavailable model=%s reason=cost_budget", self.model)
+            raise DrexUnavailable("cost_budget")
         return scores
+
+
+def describe_skip_reason(code: str | None) -> str:
+    """Human-readable (PL) reason for the UI; derived from the machine code only."""
+    if code == "timeout":
+        return f"przekroczony budżet {DREX_BUDGET_MS / 1000:g} s"
+    if code == "no_api_key":
+        return "brak klucza API"
+    if code == "http_429":
+        return "limit zapytań dostawcy (HTTP 429)"
+    if code and code.startswith("http_"):
+        return f"błąd dostawcy (HTTP {code[5:]})"
+    return {
+        "network": "błąd sieci",
+        "invalid_json": "niepoprawna odpowiedź dostawcy (JSON)",
+        "reasoning_tokens": "model zwrócił tokeny rozumowania (niedozwolone)",
+        "bad_answer": "niepełna odpowiedź dostawcy",
+        "cost_budget": "przekroczony budżet kosztu",
+    }.get(code or "", "błąd dostawcy")
 
 
 def drex_trace(
@@ -246,6 +297,11 @@ async def filter_with_drex(
             timeout=DREX_BUDGET_MS / 1000,
         )
     except TimeoutError:
+        _LOG.warning(
+            "decision_unavailable model=%s reason=timeout budget_ms=%d",
+            getattr(drex, "model", None),
+            DREX_BUDGET_MS,
+        )
         elapsed = (perf_counter() - start) * 1000
         return DrexFilterResult(
             survivors=tuple(fused),
@@ -255,7 +311,7 @@ async def filter_with_drex(
             elapsed_ms=elapsed,
             skip_reason="timeout",
         )
-    except DrexUnavailable:
+    except DrexUnavailable as exc:
         elapsed = (perf_counter() - start) * 1000
         return DrexFilterResult(
             survivors=tuple(fused),
@@ -263,7 +319,7 @@ async def filter_with_drex(
             scores={},
             skipped=True,
             elapsed_ms=elapsed,
-            skip_reason="provider_error",
+            skip_reason=exc.reason,
         )
     survivors, rejected = apply_drex_scores(fused, scores)
     elapsed = (perf_counter() - start) * 1000

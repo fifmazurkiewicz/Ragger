@@ -78,6 +78,8 @@ class SearchTrace(BaseModel):
     query_rewrite: QueryRewriteTrace | None = None
     agent_loop: list[AgentStepTrace] | None = None
     agent_loop_chosen_step: int | None = None
+    # Machine code why the decision stage was skipped (http_429, timeout, ...).
+    decision_skip_reason: str | None = None
 
 
 class SearchScope(BaseModel):

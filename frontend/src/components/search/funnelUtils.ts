@@ -290,3 +290,18 @@ export function decisionContextFromSettings(
     geminiModel: settings.gemini_model,
   };
 }
+
+/** Banner detail: why a decision stage fell back, e.g. "Gemini decisions pominięty: …". */
+export function decisionSkipNotes(events: StageEvent[]): string[] {
+  return events
+    .filter(
+      (e) =>
+        (e.stage === "drex" || e.stage === "gemini_decisions") &&
+        (e.status === "error" || e.status === "timeout") &&
+        Boolean(e.reason),
+    )
+    .map(
+      (e) =>
+        `${e.stage === "gemini_decisions" ? "Gemini decisions" : "Drex Max"} pominięty: ${e.reason}`,
+    );
+}

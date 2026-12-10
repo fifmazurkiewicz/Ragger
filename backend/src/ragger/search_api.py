@@ -45,6 +45,7 @@ from ragger.db.store import LOCAL_OWNER
 from ragger.drex import (
     P_YES_THRESHOLD,
     OpenRouterDrexNoul,
+    describe_skip_reason,
     drex_trace,
     filter_with_drex,
 )
@@ -428,15 +429,10 @@ async def search_events(
                     )
                 decision_ms = decision.elapsed_ms
                 if decision.skipped:
-                    if decision.skip_reason == "timeout":
-                        status: Literal[
-                            "ok", "disabled", "skipped", "error", "timeout"
-                        ] = "timeout"
-                        reason = "przekroczony budżet"
-                    else:
-                        # Brak klienta / API przy wybranym deciderze → błąd dostawcy.
-                        status = "error"
-                        reason = "błąd dostawcy"
+                    status: Literal["ok", "disabled", "skipped", "error", "timeout"] = (
+                        "timeout" if decision.skip_reason == "timeout" else "error"
+                    )
+                    reason = describe_skip_reason(decision.skip_reason)
                 else:
                     status = "ok"
                     reason = None
@@ -664,6 +660,8 @@ async def search_events(
             if agent_steps:
                 trace_payload.agent_loop = agent_steps
                 trace_payload.agent_loop_chosen_step = chosen_step
+            if decision.skipped and decision.skip_reason:
+                trace_payload.decision_skip_reason = decision.skip_reason
             if stage_name == "gemini_decisions":
                 if decision.skipped:
                     trace_payload.gemini_decisions_skipped = True
