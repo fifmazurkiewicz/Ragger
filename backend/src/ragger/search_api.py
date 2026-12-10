@@ -244,7 +244,7 @@ def _resolve_decider(
     pipeline: SearchPipeline,
     settings: SearchPipelineSettings | None,
 ) -> tuple[OpenRouterDrexNoul | None, Literal["drex", "gemini_decisions"] | None]:
-    """Return (client, stage_name). `decider` is the sole on/off switch (ignore stages.drex)."""
+    """Return (client, stage_name). On/off is `decider` only."""
     decider = settings.decider if settings is not None else "drex_max"
     if decider == "none":
         return None, None

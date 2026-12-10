@@ -36,7 +36,11 @@ it("resolveStageRanks uses RRF map for #RRF and does not leak stage-local rank",
   ).toEqual({ bm25Rank: 1, knnRank: 4, rrfRank: 2 });
   // chunk poza RRF przy podanej mapie → #RRF „—”
   expect(
-    resolveStageRanks("missing", { rank: 7, bm25: undefined, knn: undefined }, byId),
+    resolveStageRanks(
+      "missing",
+      { rank: 7, bm25: undefined, knn: undefined },
+      byId,
+    ),
   ).toEqual({
     bm25Rank: null,
     knnRank: null,

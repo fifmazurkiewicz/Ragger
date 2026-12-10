@@ -52,13 +52,17 @@ export function formatSourceRank(rank: number | null | undefined): string {
 }
 
 /** Wkład RRF z jednej listy: 1/(k+rank), k=60 jak w backendzie. */
-export function rrfListContribution(rank: number | null | undefined): string | null {
+export function rrfListContribution(
+  rank: number | null | undefined,
+): string | null {
   if (rank == null) return null;
   return (1 / (60 + rank)).toFixed(4);
 }
 
 /** Mapa chunk_id → kandydat RRF (pozycje źródłowe + rank po fuzji). */
-export function rrfByChunkId(rrf: TraceCandidate[]): Map<string, TraceCandidate> {
+export function rrfByChunkId(
+  rrf: TraceCandidate[],
+): Map<string, TraceCandidate> {
   return new Map(rrf.map((c) => [c.chunk_id, c]));
 }
 
@@ -86,7 +90,6 @@ export function resolveStageRanks(
   return {
     bm25Rank: rankOf(row?.bm25) ?? rankOf(fromRrf?.bm25),
     knnRank: rankOf(row?.knn) ?? rankOf(fromRrf?.knn),
-    rrfRank:
-      fromRrf?.rank ?? (rrfById == null ? (row?.rank ?? null) : null),
+    rrfRank: fromRrf?.rank ?? (rrfById == null ? (row?.rank ?? null) : null),
   };
 }

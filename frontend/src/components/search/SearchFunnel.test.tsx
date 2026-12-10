@@ -92,7 +92,10 @@ it("marks skipped stages with text, not color alone", () => {
       degradedLabels={degradedLabels}
       drexRejected={[]}
       diagnosticMode
-      decision={{ decider: "drex_max", geminiModel: "google/gemini-decision-1" }}
+      decision={{
+        decider: "drex_max",
+        geminiModel: "google/gemini-decision-1",
+      }}
     />,
   );
 
@@ -184,7 +187,10 @@ it("lists decision rejections in diagnostic mode", () => {
         },
       ]}
       diagnosticMode
-      decision={{ decider: "drex_max", geminiModel: "google/gemini-decision-1" }}
+      decision={{
+        decider: "drex_max",
+        geminiModel: "google/gemini-decision-1",
+      }}
     />,
   );
 

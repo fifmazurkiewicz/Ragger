@@ -93,7 +93,10 @@ function decisionSkipLabel(
   }
   if (event?.status === "timeout") return "przekroczony budżet";
   if (event?.status === "error") return "błąd dostawcy";
-  if (degraded.includes("drex_skipped") || degraded.includes("gemini_decisions_skipped")) {
+  if (
+    degraded.includes("drex_skipped") ||
+    degraded.includes("gemini_decisions_skipped")
+  ) {
     return "błąd dostawcy";
   }
   return undefined;
@@ -164,7 +167,8 @@ export function buildFunnelRows(
     skipped: false,
   });
 
-  const decider: PipelineDecider = decision?.decider ??
+  const decider: PipelineDecider =
+    decision?.decider ??
     (gemini != null || degraded.includes("gemini_decisions_skipped")
       ? "gemini_decisions"
       : drex?.status === "disabled" && !degraded.includes("drex_skipped")
@@ -175,8 +179,8 @@ export function buildFunnelRows(
     decider === "gemini_decisions"
       ? gemini
       : decider === "none"
-        ? drex ?? gemini
-        : drex ?? gemini;
+        ? (drex ?? gemini)
+        : (drex ?? gemini);
   const decisionKey =
     decider === "gemini_decisions" ? "gemini_decisions" : "drex";
   const drexSkipped = degraded.includes("drex_skipped");
@@ -219,7 +223,9 @@ export function buildFunnelRows(
       key: "rerank",
       label: STAGE_LABELS.rerank,
       candidatesIn: afterDecision,
-      candidatesOut: rerankSkipped ? null : (rerank?.candidates ?? afterDecision),
+      candidatesOut: rerankSkipped
+        ? null
+        : (rerank?.candidates ?? afterDecision),
       elapsedMs: rerankSkipped
         ? null
         : (timingsMs.rerank ?? rerank?.elapsed_ms ?? null),
