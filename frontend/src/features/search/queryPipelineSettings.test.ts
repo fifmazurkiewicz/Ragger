@@ -52,6 +52,23 @@ describe("queryPipelineSettings", () => {
       gemini_model: "google/gemini-decision-1",
     });
   });
+
+  it("toApiPipeline syncs stages.drex with decider (single source of truth)", () => {
+    expect(
+      toApiPipeline({
+        ...DEFAULT_QUERY_PIPELINE,
+        decider: "gemini_decisions",
+        stages: { bm25: true, knn: true, drex: false, rerank: true },
+      }).stages.drex,
+    ).toBe(true);
+    expect(
+      toApiPipeline({
+        ...DEFAULT_QUERY_PIPELINE,
+        decider: "none",
+        stages: { bm25: true, knn: true, drex: true, rerank: true },
+      }).stages.drex,
+    ).toBe(false);
+  });
 });
 
 describe("agent flags (AG-02/AG-03)", () => {

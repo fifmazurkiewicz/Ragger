@@ -195,7 +195,7 @@ it("lists Drex rejected with P(tak) when provided", () => {
     el.querySelector("summary")?.textContent?.includes("Drex Max"),
   )!;
   fireEvent.click(details.querySelector("summary")!);
-  expect(within(details).getByText(/Odrzuceni na Drex/)).toBeTruthy();
+  expect(within(details).getByText(/Odrzuceni na etapie decyzji/)).toBeTruthy();
   expect(within(details).getByText("0.12")).toBeTruthy();
 });
 

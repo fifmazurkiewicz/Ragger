@@ -148,7 +148,8 @@ export function SearchFeature({
             onChange={(e) => onDiagnosticModeChange(e.target.checked)}
             className="size-4 rounded border-slate-300"
           />
-          Tryb diagnostyczny (pełny lejek, ślad kandydatów, odrzuceni na Drex)
+          Tryb diagnostyczny (pełny lejek, ślad kandydatów, odrzuceni na etapie
+          decyzji)
         </label>
       </div>
       {searchBusy ? (
@@ -179,11 +180,16 @@ export function SearchFeature({
         degradedLabels={DEGRADED_LABELS}
         drexRejected={searchDrexRejected}
         diagnosticMode={diagnosticMode}
+        decision={{
+          decider: queryPipeline.decider,
+          geminiModel: queryPipeline.gemini_model,
+        }}
       />
       {diagnosticMode && searchTrace ? (
         <SearchStageTrace
           trace={searchTrace}
           drexRejected={searchDrexRejected}
+          decider={queryPipeline.decider}
         />
       ) : null}
       {traceId ? (

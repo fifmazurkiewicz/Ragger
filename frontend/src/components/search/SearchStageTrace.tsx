@@ -4,6 +4,7 @@ import type {
   StagePos,
   TraceCandidate,
 } from "../../api/types";
+import type { PipelineDecider } from "../../features/search/queryPipelineSettings";
 import { PersistentDetails } from "../ui/PersistentDetails";
 import { DETAILS_STORAGE_KEYS } from "../ui/detailsStorage";
 import {
@@ -221,18 +222,24 @@ function Bm25KnnCompareTable({
   );
 }
 
-function DrexRejectedTable({ items }: { items: DrexRejectedItem[] }) {
+function DrexRejectedTable({
+  items,
+  heading = "Odrzuceni na etapie decyzji",
+}: {
+  items: DrexRejectedItem[];
+  heading?: string;
+}) {
   const sorted = [...items].sort((a, b) => b.p_yes - a.p_yes);
   if (!sorted.length) return null;
   return (
     <div className="mt-2 space-y-1">
       <p className="text-xs font-medium text-slate-700">
-        Odrzuceni na Drex ({sorted.length})
+        {heading} ({sorted.length})
       </p>
       <div className="overflow-x-auto rounded border border-amber-200 bg-amber-50/40">
         <table className="min-w-full text-left text-xs">
           <caption className="sr-only">
-            Chunki odrzucone przez Drex Max, malejąco po P(tak)
+            Chunki odrzucone na etapie decyzji, malejąco po P(tak)
           </caption>
           <thead className="bg-amber-50 text-[10px] uppercase text-amber-900">
             <tr>
@@ -271,15 +278,21 @@ function DrexRejectedTable({ items }: { items: DrexRejectedItem[] }) {
 export function SearchStageTrace({
   trace,
   drexRejected = [],
+  decider = "drex_max",
 }: {
   trace: SearchTrace;
   drexRejected?: DrexRejectedItem[];
+  decider?: PipelineDecider;
 }) {
   const rrf = trace.rrf ?? [];
   const drex = trace.drex ?? [];
   const gemini = trace.gemini_decisions ?? [];
   const rerank = trace.rerank ?? [];
   const rrfLookup = rrfByChunkId(rrf);
+  const rejectionHeading =
+    decider === "gemini_decisions"
+      ? "Odrzuceni na etapie decyzji (Gemini)"
+      : "Odrzuceni na etapie decyzji";
 
   return (
     <section
@@ -366,7 +379,10 @@ export function SearchStageTrace({
             showRrfRank
             rrfById={rrfLookup}
           />
-          <DrexRejectedTable items={drexRejected} />
+          <DrexRejectedTable
+            items={drexRejected}
+            heading={rejectionHeading}
+          />
         </PersistentDetails>
       ) : null}
 
@@ -391,7 +407,10 @@ export function SearchStageTrace({
             showRrfRank
             rrfById={rrfLookup}
           />
-          <DrexRejectedTable items={drexRejected} />
+          <DrexRejectedTable
+            items={drexRejected}
+            heading={rejectionHeading}
+          />
         </PersistentDetails>
       ) : null}
 
