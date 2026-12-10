@@ -18,7 +18,7 @@ from ragger.search import SearchPipeline
 
 @pytest.mark.integration
 @pytest.mark.parametrize("degraded", [False, True])
-def test_top50_acl_and_embedding_fallback(server_url, tmp_path, degraded):
+def test_retrieval_top_k_acl_and_embedding_fallback(server_url, tmp_path, degraded):
     async def scenario():
         client = AsyncQdrantClient(url=server_url)
         name = "test_" + uuid4().hex
@@ -51,9 +51,10 @@ def test_top50_acl_and_embedding_fallback(server_url, tmp_path, degraded):
                     "text", Principal(owner_id="alice", group_ids=("team-a",))
                 )
                 allowed = {str(c.chunk_id) for c in own + [shared]}
-                assert len(lists.bm25) == 50
+                assert pipeline.retrieval_top_k == 30
+                assert len(lists.bm25) == 30
                 assert {str(p.id) for p in lists.bm25} <= allowed
-                assert len(lists.knn) == (0 if degraded else 50)
+                assert len(lists.knn) == (0 if degraded else 30)
                 assert {str(p.id) for p in lists.knn} <= allowed
                 assert lists.degraded == (["embedding_unavailable"] if degraded else [])
                 empty = await pipeline.retrieve(

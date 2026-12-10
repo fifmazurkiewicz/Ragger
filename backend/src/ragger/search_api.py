@@ -374,6 +374,8 @@ async def search_events(
                     stage="bm25_knn",
                     elapsed_ms=retrieval_ms,
                     candidates=len({str(p.id) for p in retrieval.bm25 + retrieval.knn}),
+                    bm25_candidates=len(retrieval.bm25),
+                    knn_candidates=len(retrieval.knn),
                 ),
             )
             with observation("rrf") as span:

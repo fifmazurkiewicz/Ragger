@@ -200,7 +200,7 @@ inne błędne wejście → 400 bez odbijania danych; niedostępny indeks → 503
 
 **Lejek:** AG-01 (normalizacja zawsze; Haiku 5.5 bez reasoning tylko dla
 `style=voice` albo po 0 trafieniach; D-127: rewrite po 0 trafieniach zamiast
-reindeksu „poza EOG”) → BM25 ‖ kNN (top 50, ACL) → RRF (k=60 → top 30)
+reindeksu „poza EOG”) → BM25 ‖ kNN (top 30, ACL, D-129) → RRF (k=60 → top 30)
 → decider `noul` (domyślnie Drex Max; opcjonalnie Gemini decisions / none przez
 pole `pipeline`, D-123) → Cohere `rerank-5-pro` → top 5. `top_k` 1..30 (domyślnie 5),
 wyjście i tak max 5 po reranku. Brak `pipeline` = dotychczasowy SimplyBot.

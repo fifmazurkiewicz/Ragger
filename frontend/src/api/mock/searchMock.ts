@@ -164,7 +164,13 @@ export function buildMockSearchSseFrames(
   const frames: MockSseFrame[] = [
     {
       event: "stage",
-      data: { stage: "bm25_knn", elapsed_ms: 41, candidates: _meta.afterRrf },
+      data: {
+        stage: "bm25_knn",
+        elapsed_ms: 41,
+        candidates: _meta.afterRrf,
+        bm25_candidates: _meta.afterRrf,
+        knn_candidates: _meta.afterRrf,
+      },
     },
     {
       event: "stage",

@@ -79,6 +79,7 @@ async def _build_chunk_indexer(
             embeddings,
             drex,
             OpenRouterRerank(http, api_key),
+            retrieval_top_k=settings.retrieval_top_k,
         )
         return indexer, True, search
     except Exception:

@@ -80,7 +80,7 @@
       "id": "knn",
       "type": "database",
       "label": "kNN (dense)",
-      "sublabel": "bge-m3 · top 50",
+      "sublabel": "bge-m3 · top 30",
       "stage": 1,
       "row": 0,
       "tag": "R0",
@@ -98,7 +98,7 @@
       "id": "bm25",
       "type": "database",
       "label": "BM25 (sparse)",
-      "sublabel": "spaCy · top 50",
+      "sublabel": "spaCy · top 30",
       "stage": 1,
       "row": 2,
       "tag": "R0",
@@ -236,14 +236,14 @@
       "id": "knn-rrf",
       "from": "knn",
       "to": "rrf",
-      "label": "top 50",
+      "label": "top 30",
       "variant": "emphasis"
     },
     {
       "id": "bm25-rrf",
       "from": "bm25",
       "to": "rrf",
-      "label": "top 50",
+      "label": "top 30",
       "variant": "emphasis"
     },
     {
