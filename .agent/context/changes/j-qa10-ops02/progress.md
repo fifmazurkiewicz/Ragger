@@ -7,4 +7,4 @@ PR #236: pierwszy CI zatrzymał backend i backend-ingest na E501. Format poprawi
 
 W drugim CI bramka sieci w testach zablokowała połączenie Qdrant: test nie miał znacznika integration. Naprawiono oznaczenie i użyto wspólnej fixture server_url. Eksperyment używa endpointu OTLP v4 (wycofanie dataset-run-items w Cloud), odrębnego trace i backend_trace_id w metadanych.
 
-2026-12-09 (cursor, przejęcie po limicie codex): dokończono merge `origin/main` (#234) — `vision.md` zachowuje D-123 H3, D-123 lejek (#234) i D-125 (QA-10/OPS-02); kanban z `render_roadmap_kanban.py`. QA-17: progi hit@5/recall@5 ≥ 0,75 **zatwierdzone** przez właściciela → Done w roadmap. Bez wzmianek Track B.
+2026-12-09 (cursor, przejęcie po limicie codex): dokończono merge `origin/main` (#234) — `vision.md`: D-127 H3 (dawniej mylnie D-123), D-123 lejek (#234) i D-125 (QA-10/OPS-02); kanban z `render_roadmap_kanban.py`. QA-17: progi hit@5/recall@5 ≥ 0,75 **zatwierdzone** przez właściciela → Done w roadmap.

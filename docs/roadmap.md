@@ -49,11 +49,24 @@ Kolejność wskazana przez właściciela; stan na 2026-11-30 po merge #106–#10
 | Frontend | UI-02 Done #96 (+ nie-PDF #126, idempotency replay #130), UI-05 Done #112, UI-07 #98 (+ chunki w tabeli #130), UI-08 #101, UI-09 #103, UI-10 #105, UI-01 Done #140, UI-04 Done (MVP: użytkownicy i reset haseł) #150 | Done (wycinki); poza kolejką Planned: UI-11 |
 | Router (RT) | RT-01…03 Done (#106–#109); RT-04 Done (#191, `4dd226f`); RT-07 pomysł P2 | RT-04: pipeline per część, sekcje, lokalne cytaty/abstencja i SSE — zaimplementowane; pomiar live pozostaje właścicielowi |
 
-### Faza I (2026-12-07) — latencja wyszukiwania + QA-15
+### Faza I (2026-12-07…09) — latencja, QA-15, bramka golden — **Done na `main`**
 
-Decyzje właściciela: budżet 2 s **miękki** (flaga „przekroczono budżet”); skrócenie realnego czasu przez warm-up (modele, BM25, połączenia), batch Drex (już na `main`, #166), cache embeddingu zapytania, reuse HTTP. Ontologia CORE-17 / MCP (API-05) — poza zakresem. Branch `feat/i-search-latency`. QA-15 = konfiguracja/dokumentacja dashboardu Langfuse.
+Scalone: #231 (warm-up/keepalive + QA-15 receptura Langfuse), #232 (QA-17 bramka
+offline + QA-19 raport dowodów), #229 (zwijane Search/Answer). Budżet 2 s **miękki**.
+Progi QA-17 hit@5 ≥ 0,75 i recall@5 ≥ 0,75 — **zatwierdzone** przez właściciela
+2026-12-09. Ontologia CORE-17 / MCP (API-05) — poza zakresem.
 
-Następne (stan 2026-12-01, po F1–F4 #193–#202): **priorytet właściciela — ukończenie produktu z SimplyBotem.** Upload per user / per grupa jest Done (F1: API `target` #194, UI wyboru miejsca #193, filtr katalogu `target=my|group` #195). **Dalej:** **SimplyBot F1** — upload PDF dla grupy `simplybot` przez `group_id=simplybot` wymaga klucza z zakresem `write` (`ragger-admin key create --scope write`; seed CLI wydaje tylko `read`). **AUTH-07** — tylko MCP (API-05). **ING-09 reszta R5** — `external_id` przy uploadzie, przywrócenie z kosza przez POST, historia w UI-08. Kalibracja progów (`ANSWER_MIN_RERANK_SCORE` na `must_abstain`, `ANSWER_VOICE_BUDGET_S`), **QA-22** / pełny bench — wyłącznie właściciel. **Nie:** reindeks / batch korpusu PKOBP; ElevenLabs w Raggerze. Ontologia produktów pod retrieval (wspólnie z SimplyBot CORE-17) = P1, nie bieżąca fala.
+### Faza J (2026-12-09) — lejek porównywalny, eksperymenty, alias — **częściowo Done**
+
+Scalone: #233 (AG-01 + D-127 „poza EOG”), #234 (ustawienia lejka / Gemini decisions,
+D-123, IDX-09), #235 (AG-02/AG-03 opt-in w `pipeline.agent`, D-126), #236 (QA-10 +
+OPS-02 alias), #237 (czyszczenie nieaktualnych wzmianek w docs). Zostaje: pomiar
+AG-02/03 i live sync Langfuse / restore na korpusie właściciela.
+
+Następne (stan 2026-12-09): **priorytet — SimplyBot + QA-22 właściciela.** Upload per
+user/grupa Done (F1 #193–#195). **Dalej:** klucz `write` dla SimplyBota; **AUTH-07**
+tylko MCP (API-05); ING-09 reszta R5 (`external_id`, historia UI-08); kalibracja progów
+abstencji/głosu; **nie** pełny reindeks PKOBP.
 
 ### TOiPA G1–G3 Done · start H (2026-12-02)
 
@@ -68,7 +81,7 @@ po F1–F5 i G1–G3. Ontologia / pełny reindeks PKOBP poza H.
 | **H0** | Sync Archify + dokumentacja | Diagramy Archify; docs (roadmap, ACL/API/voice, eval) | Diagramy/docs zgodne z `main` po G3; walidacja Archify pass |
 | **H1** | W1 trafność; W3 paritet z bot-core | Wsparcie #213 (tytuł dokumentu w kontekście); regresja id z macierzy TOiPA przy zmianach answer/search | SimplyBot H1 nie pada na lukę Raggera; clarify bez kwot trzyma |
 | **H2** | W6/W7 (głównie SB; tu kontrakt stream) | Utrzymać kontrakt: final `answer` rozstrzyga vs `stream_tokens` (F4-REV-02) | Smoke Answer UI bez mylącego podglądu kwot |
-| **H3** | W4 retrieval „poza EOG” | Id 3: 0 fragmentów → rewrite query i/lub decyzja indeksu (**bez** cichego full reindeksu PKOBP) | Id 3: hity albo świadoma odmowa + zapis decyzji · **2026-12-07 In progress:** przyczyna = Drex odrzuca trafione chunki (słownictwo), decyzja D-123: bez reindeksu, rewrite AG-01 jako fallback po 0 trafień; Done po scaleniu PR |
+| **H3** | W4 retrieval „poza EOG” | Id 3: 0 fragmentów → rewrite query i/lub decyzja indeksu (**bez** cichego full reindeksu PKOBP) | **Done** (#233): D-127 bez reindeksu; AG-01 rewrite po 0 trafieniach; smoke id 3 |
 | **H4** | W5 polityka; W8 pomiar N× | Udział w aktualizacji scenariuszy/macierzy; N przebiegów `/v1/answer` | Macierz Ragger 1–10 po N runach; kryteria zaliczenia domknięte z właścicielem |
 
 #### Done vs zostaje (sync F5, 2026-12-01)
@@ -86,9 +99,9 @@ i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
 „nie wiem”. Każdy etap jest mierzony na golden secie. Lokalna pokazówka, a
 wszystkie modele idą przez OpenRouter.
 
-**Pipeline MVP:** BM25 (lematy spaCy) ‖ kNN (`baai/bge-m3`) → RRF (k=60) → top 30
-→ Drex Max `noul` (próg) → Cohere `rerank-5-fast` na wszystkich ocalałych → top 5
-→ `google/gemini-3.8-flash` z cytatami.
+**Pipeline na `main`:** AG-01 → BM25 (spaCy) ‖ kNN (`baai/bge-m3`) → RRF (k=60) → top 30
+→ decider `noul` (Drex Max domyślnie; Gemini decisions / none w `pipeline`) →
+Cohere `rerank-5-pro` → top 5 → `google/gemini-3.8-flash` z cytatami.
 
 Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`. W kolumnie
 zależności `MVP` / `P1` oznacza zakres (D-19).
@@ -107,7 +120,7 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 | R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry poza zakresem, OPS-01) | In progress | R1 |
 | R3 | Kontrakt `/v1/search` dla SimplyBota: stabilne OpenAPI + SSE + klucz API przypisany do grupy (SimplyBot S4 zależy od R3) | Done | R1 · 2026-11-30: API-11, API-01, AUTH-01, AUTH-06 na `main`; users/memberships → R4 |
 | R4 | Konta i grupy: logowanie, admin, grupy i członkostwo w UI | In progress | R3 · 2026-12-01: AUTH-02 (#141), UI-01 (#140), AUTH-03 (#146), UI-04 (#150), AUTH-05 Done (#154 API, #157 UI, #161 ACL sesji search/answer, #170 ingest/katalog/upload) — konta, logowanie, zmiana własnego hasła, admin zakłada użytkowników, resetuje hasła i przypisuje członków do grup (API + UI), członek indeksuje w swoich grupach; AUTH-07 Done thin (#159: izolacja kluczy w search/answer). **Zostaje z AUTH-07 tylko MCP** (API-05 Planned); ACL katalogu `GET /v1/documents` i `/v1/answer` na prawdziwym Qdrant domknięte (#189, `de57a9e`) |
-| R5 | Dokumenty jako produkt: API indeksowania, katalog, wersje, kosz, ślad ingestu, profile chunkowania | In progress | R4 · 2026-12-01: API-03, API-06, API-07, ING-08…11, UI-02, UI-07, UI-08, UI-10 Done (wycinki; `target` F1 #193–#195); zostają ING-07 (profile chunkowania), OPS-02, `external_id` przy uploadzie i historia wersji w UI-08 |
+| R5 | Dokumenty jako produkt: API indeksowania, katalog, wersje, kosz, ślad ingestu, profile chunkowania | In progress | R4 · 2026-12-01: API-03, API-06, API-07, ING-08…11, UI-02, UI-07, UI-08, UI-10 Done; OPS-02 CLI/alias na `main` (#236); zostają ING-07, `external_id`, historia UI-08 |
 | R6 | Czat, router, agentic, MCP, głos | Planned | R2, R4 |
 | R7 | Jakość pogłębiona i kolejne banki: RAGAS/DeepEval, Langfuse datasets, Promptfoo, bramka CI, porównania między bankami | Planned | R2 |
 | R8 | GUARDRAILS (odłożone): injection w PDF, XSS w widokach z treścią dokumentów | Planned | R2 |
@@ -253,7 +266,7 @@ Gotowe, gdy: To samo zapytanie przechodzi przez Drex Max i Cohere, a bench pokaz
 | IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | Done | 👤 cursor · MVP · IDX-04 (D-47, D-48, D-50) · 2026-11-30: PR #26 scalony (`85b6c93`), CI zielone |
 | IDX-06 | Cohere `rerank-5-fast` na wszystkich kandydatach, którzy przeszli Drex Max | Done | 👤 codex · MVP · IDX-05 (D-45, D-50) · 2026-11-30: PR #31 scalony (`1bffb15`), CI zielone |
 | IDX-08 | Budżety czasu i fallbacki: bez Drex Max → Cohere na top 30; bez Cohere → kolejność Drex Max/RRF; oznaczenie w trace'ie | Done | 👤 cursor · MVP · IDX-06 · 2026-11-30: PR #30 scalony (`98b27ee`) — budżet 900 ms Drex Max, pass-through i `trace.drex_skipped`; gałęzie z Cohere (fallback Cohere top 30, bez Cohere → kolejność Drex/RRF) dopina IDX-06 (PR #31 scalony) |
-| IDX-09 | Ustawienia lejka przed zapytaniem (D-123): panel UI + opcjonalne `pipeline` (etapy, decider Drex/Gemini/brak, allowlista modeli Decisions); Langfuse metadata; porównanie Drex vs Gemini | In progress | 👤 cursor · P1 · IDX-05, UI-03 · 2026-12-09: branch `feat/search-pipeline-settings`; katalog OpenRouter decisions 2026-12-09 — `google/gemini-decision-1` (istnieje; bez zamiennika; modele decyzyjne bez rozumowania z definicji) |
+| IDX-09 | Ustawienia lejka przed zapytaniem (D-123): panel UI + opcjonalne `pipeline` (etapy, decider Drex/Gemini/brak, allowlista modeli Decisions); Langfuse metadata; porównanie Drex vs Gemini | Done | P1 · IDX-05, UI-03 · 2026-12-09: PR #234 scalony; domyślnie `google/gemini-decision-1`; modele decyzyjne bez rozumowania z definicji |
 | QA-06 | `ragger bench`: ślad dowodu na każdym etapie (`hit_*`, `rank_*`, `p_drex`, `hit_context`, `cited`) + lejek | Done | 👤 claude · MVP · QA-05, IDX-07 · 2026-11-30: PR #33 scalony (`368042d`) — `hit_*` w `golden-smoke-1pct`; pełny lejek i metryki per etap (QA-07) w zamkniętym PR #8 (poza kolejką; pełny bench = właściciel) |
 | QA-07 | Metryki deterministyczne per etap: hit@1/5/10, recall@k, MRR, nDCG@10, precyzja filtra Drex Max, latencja, koszt | Done | 👤 claude · MVP · QA-06 · 2026-11-30: PR #36 scalony (`6898342`) — hit@k, MRR, nDCG w `golden-smoke-1pct`; pełne metryki per etap (precyzja filtra Drex, latencja, koszt, lejek) w zamkniętym PR #8 (poza kolejką; pełny bench = właściciel) |
 | UI-13 | Lejek etapów w UI wyszukiwania: kto odpadł na Drex Max (P(tak)), pozycja po Cohere, fallbacki | Done | 👤 cursor · R1 · IDX-07, IDX-06 · 2026-11-30: PR #56 scalony (`83709cd`) — badge'e etapów (BM25, kNN, RRF, Drex, Cohere) z `stages` w Search |
@@ -317,7 +330,7 @@ Gotowe, gdy: Nowa wersja dokumentu podmienia chunki bez przestoju, a usunięty d
 | UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Done | MVP · ING-08, UI-07 (D-53) · MVP thin · 2026-11-30: PR #101 scalony (`54cb70f`) — panel „Ślad ingestu” (`GET /v1/documents/{id}/ingest`: kroki, czasy, metryki, ostrzeżenia), lista chunków z podglądem pełnego tekstu i szacowanymi tokenami. Poza wycinkiem: Markdown Docling z podświetleniem chunka, lematy z API, historia wersji (ING-09) |
 | UI-10 | UI chunkowania: strategie dokumentu obok siebie, statystyki, wyniki benchmarku; wybór profilu głównego | Done | MVP · ING-07, UI-08 (D-101) · MVP thin · 2026-11-30: PR #105 scalony (`529221a`) — panel „Chunkowanie dokumentu”: karty strategii (D-101), profil główny tylko lokalnie (`localStorage`), statystyki z załadowanych chunków i ze śladu ingestu. Poza wycinkiem: realne warianty obok siebie (ING-07), wyniki benchmarku per profil, API wyboru profilu |
 | QA-19 | Golden set a zmiany dokumentów: przy usunięciu lub nowej wersji sprawdzenie `expected_evidence` (cytat nadal na stronie?) i oznaczenie case'ów do przeglądu | Done | MVP · QA-05, ING-09 (D-55, D-56)  · raport CLI po zdarzeniu, automatyczny przy zmianie manifestu w CI; smoke offline PASS |
-| OPS-02 | Snapshoty kolekcji Qdrant i aliasy do podmiany bez przestoju | In progress | Faza J · CLI i test izolowanej kolekcji · P1 · IDX-01 |
+| OPS-02 | Snapshoty kolekcji Qdrant i aliasy do podmiany bez przestoju | Done | Faza J · #236 · CLI `ragger.qdrant_ops` + test integration · P1 · IDX-01 · runbook `docs/qdrant-restore.md` |
 
 ### R6 — przyrost / R6
 
@@ -332,9 +345,9 @@ Gotowe, gdy: Rozmowa z historią w UI, router odmawia pytań spoza zakresu, MCP 
 | RT-03 | Trafność routera w benchmarku na `query_class` z golden setu | Done | MVP · RT-01, QA-06 · 2026-11-30: PR #108 scalony (`7b25d38`) — `ragger-bench router-eval <predykcje.json>` (offline: accuracy, precision/recall/F1 per klasa, macierz pomyłek, lista błędów, `--min-accuracy`) + roboczy zbiór `bench/golden/router-v1.yaml` (24 pytania, 6 na klasę, do przeglądu właściciela). Golden-v1 nie nadaje się do tej oceny: wszystkie 40 przypadków ma `query_class: retrieve`. Brakuje: przeglądu etykiet i rozszerzenia do ≥80, sondy produkującej predykcje z realnego routera (płatne wywołania Drex Max — uruchamia właściciel) oraz pierwszego pomiaru · MVP thin · PR #108 scalony (`7b25d38`); pomiar na żywym backendzie (`ragger-bench router` + sekcja Router w `run`, PR #109, `a94c72c`) jest na `main`, ale niewykonany na realnym Drex. Zostaje: przegląd etykiet `router-v1` i rozszerzenie do ≥80, pierwszy pomiar na realnym Drex (płatny) — **właściciel, nie praca agentów**; `decompose` nie jest odróżnialny na `/v1/answer` (backend zwraca `retrieve`) · przegląd etykiet `router-v1` również po stronie właściciela |
 | RT-04 | Decomposition: LLM rozbija na maks. 3 podpytania, każde przez pełny pipeline (z własną klasą), odpowiedź w sekcjach, „nie wiem”/odmowa per część | Done | P1 · RT-03 (Q-24) · 2026-12-01: pełna implementacja scalona w PR #191 (`4dd226f`). `QuestionDecomposer` (#114) wpięty do `/v1/answer` dla klasy `decompose`: 2–3 samodzielne części, każda z klasyfikacją/bramką i pełnym scoped search (ACL, rewrite, BM25/kNN, RRF, Drex, rerank), progiem abstencji i generatorem. Bez rekurencji. 1 część/błąd dekomponera → stara ścieżka oryginalnego pytania. Historia: jeden rewrite przed routingiem, brak rewrite → dotychczasowa bramka regułowa. SSE `fragments → token* → answer → done`; `answer.sections` ma lokalne cytaty/abstencję, scalony tekst globalne cytaty zgodne z klientem; tokeny po walidacji każdej sekcji. Jedna tura rozmowy. Testy API offline ze stubami/MockTransport, bez live OpenRouter w CI. Retrieval failure → bezpieczny HTTP 503 przed SSE. Płatny benchmark trafności (RT-03/QA-22) pozostaje po stronie właściciela; do 3× pipeline |
 | RT-07 | (Pomysł, P2) Sugestia zakresu: Drex Max `choice` nad grupami i katalogami użytkownika → podpowiedź „szukaj w…” | Planned | P2 · RT-03 (D-73) |
-| AG-01 | Przepisanie zapytania (mowa → tekst, liczby słownie, parafrazy) | In progress | P1 · QA-08 (D-15) · 2026-12-07: PR w toku (`feat/h3-ag01-query-rewrite`) — deterministyczna normalizacja zawsze (µs) + LLM (`normalize`, Haiku ~1 s) tylko dla głosu lub po 0 trafień (drugi przebieg), miękki budżet 1,5 s, `trace.query_rewrite` {oryginał, normalizacja, `llm_used`, powód} (D-124); smoke ~1%: id 3 pass 2 po rewrite = trafienia. Done po scaleniu i akceptacji właściciela (pomiar golden `colloquial` = właściciel) |
-| AG-02 | Pętla „szukaj → oceń wystarczalność (Drex Max `noul`) → doprecyzuj”, maks. 3 kroki | In progress | P1 · AG-01 · 2026-12-09: PR w toku (`feat/j-ag02-ag03`) — flaga `pipeline.agent.search_loop` (domyślnie wył.), kroki w `trace.agent_loop`, D-126; testy z fake, **smoke na żywo i pomiar trafność/latencja niewykonane** (brak klucza; skrypt `backend/scripts/smoke_agent_ag02_ag03.py`); przełączniki w panelu ustawień zapytania (`pipeline.agent`). Done po pomiarze właściciela |
-| AG-03 | Weryfikacja ugruntowania odpowiedzi (Drex Max `noul` per zdanie) | In progress | P1 · API-02 · 2026-12-09: PR w toku (`feat/j-ag02-ag03`) — flaga `pipeline.agent.verify_grounding` (domyślnie wył.), `answer.grounding`, D-126; smoke/pomiar do zrobienia (przełącznik w panelu) |
+| AG-01 | Przepisanie zapytania (mowa → tekst, liczby słownie, parafrazy) | Done | P1 · QA-08 (D-124) · #233: normalizacja zawsze + Haiku bez reasoning tylko voice/0 trafień; pomiar golden `colloquial` = właściciel |
+| AG-02 | Pętla „szukaj → oceń wystarczalność (Drex Max `noul`) → doprecyzuj”, maks. 3 kroki | In progress | P1 · AG-01 · #235 na `main` — `pipeline.agent.search_loop` (domyślnie wył.), D-126; Done po pomiarze właściciela |
+| AG-03 | Weryfikacja ugruntowania odpowiedzi (Drex Max `noul` per zdanie) | In progress | P1 · API-02 · #235 na `main` — `pipeline.agent.verify_grounding` (domyślnie wył.), D-126; Done po pomiarze właściciela |
 | AG-04 | (P2) Graf encji i powiązań między dokumentami + wizualizacja w UI; ocena na pytaniach wieloskokowych | Planned | P2 · QA-16 (D-57) |
 | API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | Planned | P1 · API-02, AUTH-06 (D-13) |
 | UI-11 | Rozmowa głosowa w UI Raggera: własna implementacja (ElevenLabs STT/TTS, przerywanie) | Planned | P1 · UI-09 (D-90, D-103) |
@@ -346,7 +359,7 @@ Gotowe, gdy: Werdykt nocnego benchmarku z sędziami LLM i pytaniami porównawczy
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | QA-09 | RAGAS + DeepEval: metryki kontekstowe na każdej liście kandydatów i metryki odpowiedzi; pełny przebieg ręcznie lub nocą | Planned | MVP · QA-06 |
-| QA-10 | Sync golden setu: repo → dataset Langfuse; każdy przebieg = eksperyment z nazwą konfiguracji | In progress | Faza J · CLI i dry-run; sync wymaga dostępu do projektu · MVP · QA-01, QA-03 |
+| QA-10 | Sync golden setu: repo → dataset Langfuse; każdy przebieg = eksperyment z nazwą konfiguracji | In progress | Faza J · #236: CLI + dry-run + OTLP experiments na `main`; live sync wymaga kluczy Langfuse właściciela · MVP · QA-01, QA-03 |
 | QA-11 | Kalibracja sędziów LLM na 20 ręcznie ocenionych case'ach | Planned | MVP · QA-09 |
 | QA-12 | Promptfoo: provider HTTP Raggera, prompty `langfuse://`, asercje faktów i cytatów | Planned | P1 · QA-02, QA-10 |
 | QA-13 | Ocena online: LLM-sędzia na ~10% prawdziwych zapytań, score w Langfuse | Planned | P1 · QA-01, QA-11 |

@@ -3,7 +3,7 @@
 ## Diagnoza H3 (2026-12-07, Debug Search na żywym :8000, tylko odczyt)
 - Pytanie id 3: BM25 50 / kNN 50 / RRF 30 kandydatów — **Drex odrzucił 30/30** (P(yes) ≤ 0,52 < 0,75) → `abstain`, 0 fragmentów.
 - Wiersz z odpowiedzią („3% od wartości transakcji min. 10 zł", wypłata za granicą poza EOG) jest w chunkach (`05-dzial-i…` s.2, RRF poz. 19–27). Przyczyna: słownictwo („poza EOG" vs „na terytorium innego niż Polska kraju EOG"), nie brak w indeksie.
-- Decyzja D-123: bez reindeksu PKOBP; brak wpisu w open-questions (reindeks niepotrzebny).
+- Decyzja D-127 (dawniej mylnie D-123): bez reindeksu PKOBP; brak wpisu w open-questions (reindeks niepotrzebny).
 
 ## AG-01 — zrobione (v2, follow-up właściciela: LLM poza ścieżką krytyczną)
 - v1 (LLM na każdym search, +3,5 s) odrzucone — sprzeczne z celem latencji (#231).

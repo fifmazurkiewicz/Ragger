@@ -2,35 +2,36 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "Ragger — pipeline zapytania (answer · voice F3 · abstain F4)",
+    "title": "Ragger — lejek wyszukiwania (main po fazach I/J)",
     "output": "docs/architecture/query-pipeline.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "893f5afcf8a75b5feaf320496a9d1e732c2cd423"
+      "revision": "2d30168ec797ffec0b8a25506b0b9e7794189408"
     },
     "viewBox": [
       1080,
       640
-    ]
+    ],
+    "subtitle": "kolejność kodu: RRF → decider (Drex/Gemini) → Cohere → answer"
   },
   "stages": [
     {
-      "label": "Wejście i router"
+      "label": "Wejście · AG-01"
     },
     {
-      "label": "Retrieval (Qdrant)"
+      "label": "Retrieval"
     },
     {
-      "label": "Fuzja"
+      "label": "Fuzja RRF"
     },
     {
-      "label": "Filtr i rerank"
+      "label": "Decider"
     },
     {
-      "label": "Wyjście"
+      "label": "Cohere · API"
     }
   ],
   "nodes": [
@@ -38,39 +39,39 @@
       "id": "query",
       "type": "external",
       "label": "Zapytanie + grupy",
-      "sublabel": "UI · SimplyBot · bench",
+      "sublabel": "UI · API · bench",
       "stage": 0,
       "row": 0,
       "sources": [
         {
-          "path": "docs/quality-vision.md",
-          "line": 8,
-          "end_line": 12,
-          "label": "wejście"
+          "path": "backend/src/ragger/contracts/search.py",
+          "line": 132,
+          "end_line": 138,
+          "label": "SearchRequest + pipeline"
         }
       ],
       "width": 130
     },
     {
-      "id": "router",
-      "type": "security",
-      "label": "Router (bramka)",
-      "sublabel": "Drex choice + reguły",
+      "id": "ag01",
+      "type": "backend",
+      "label": "AG-01 normalize",
+      "sublabel": "µs · Haiku voice/0 hit",
       "stage": 0,
       "row": 1,
-      "tag": "RT-01…04",
+      "tag": "D-124",
       "sources": [
         {
-          "path": "docs/quality-vision.md",
-          "line": 168,
-          "end_line": 185,
-          "label": "router §6"
+          "path": "backend/src/ragger/search_api.py",
+          "line": 281,
+          "end_line": 313,
+          "label": "normalize + LLM"
         },
         {
-          "path": "backend/src/ragger/answer_api.py",
-          "line": 91,
-          "end_line": 160,
-          "label": "bramka + voice bez fan-out"
+          "path": "backend/src/ragger/query_rewrite.py",
+          "line": 47,
+          "end_line": 56,
+          "label": "Haiku off"
         }
       ],
       "width": 130
@@ -79,16 +80,16 @@
       "id": "knn",
       "type": "database",
       "label": "kNN (dense)",
-      "sublabel": "bge-m3 (OpenRouter) · top 50",
+      "sublabel": "bge-m3 · top 50",
       "stage": 1,
-      "row": 1,
+      "row": 0,
       "tag": "R0",
       "sources": [
         {
-          "path": "docs/quality-vision.md",
-          "line": 13,
-          "end_line": 15,
-          "label": "batch Qdrant"
+          "path": "backend/src/ragger/search.py",
+          "line": 92,
+          "end_line": 111,
+          "label": "dense"
         }
       ],
       "width": 130
@@ -97,16 +98,16 @@
       "id": "bm25",
       "type": "database",
       "label": "BM25 (sparse)",
-      "sublabel": "lematy spaCy · top 50",
+      "sublabel": "spaCy · top 50",
       "stage": 1,
       "row": 2,
       "tag": "R0",
       "sources": [
         {
-          "path": "docs/quality-vision.md",
-          "line": 13,
-          "end_line": 15,
-          "label": "batch Qdrant"
+          "path": "backend/src/ragger/search.py",
+          "line": 74,
+          "end_line": 90,
+          "label": "sparse"
         }
       ],
       "width": 130
@@ -121,10 +122,10 @@
       "tag": "R0",
       "sources": [
         {
-          "path": "docs/quality-vision.md",
-          "line": 27,
-          "end_line": 46,
-          "label": "RRF"
+          "path": "backend/src/ragger/search_api.py",
+          "line": 336,
+          "end_line": 345,
+          "label": "fuse"
         }
       ],
       "width": 130
@@ -133,34 +134,40 @@
       "id": "cohere",
       "type": "cloud",
       "label": "Cohere rerank",
-      "sublabel": "rerank-v5.0-fast · top 5",
-      "stage": 3,
-      "row": 0,
+      "sublabel": "rerank-5-pro · top 5",
+      "stage": 4,
+      "row": 1,
       "tag": "IDX-06",
       "sources": [
         {
           "path": "backend/src/ragger/rerank.py",
-          "line": 1,
-          "end_line": 94,
-          "label": "Cohere i fallback"
+          "line": 19,
+          "end_line": 45,
+          "label": "MODEL"
         }
       ],
       "width": 130
     },
     {
-      "id": "drex",
+      "id": "decider",
       "type": "security",
-      "label": "Drex Max noul",
-      "sublabel": "P(tak) ≥ 0,75 · max 30",
+      "label": "Decider noul",
+      "sublabel": "Drex | Gemini · D-123",
       "stage": 3,
       "row": 1,
-      "tag": "R1",
+      "tag": "pipeline",
       "sources": [
         {
-          "path": "docs/quality-vision.md",
-          "line": 48,
-          "end_line": 58,
-          "label": "Drex → Cohere"
+          "path": "backend/src/ragger/search_api.py",
+          "line": 236,
+          "end_line": 264,
+          "label": "_resolve_decider"
+        },
+        {
+          "path": "backend/src/ragger/contracts/search.py",
+          "line": 106,
+          "end_line": 129,
+          "label": "pipeline.decider"
         }
       ],
       "width": 130
@@ -169,39 +176,27 @@
       "id": "answer",
       "type": "cloud",
       "label": "/v1/answer",
-      "sublabel": "text|voice · cytaty [n]",
+      "sublabel": "Gemini Flash · cytaty",
       "stage": 4,
       "row": 0,
-      "tag": "API-02 · F3/F4",
+      "tag": "API-02",
       "sources": [
         {
           "path": "backend/src/ragger/answer_llm.py",
-          "line": 164,
-          "end_line": 173,
-          "label": "AnswerPayload · degraded"
-        },
-        {
-          "path": "backend/src/ragger/answer_api.py",
-          "line": 91,
-          "end_line": 120,
-          "label": "style voice + budżet"
-        },
-        {
-          "path": "docs/api/voice-channel.md",
-          "line": 25,
-          "end_line": 68,
-          "label": "kontrakt voice / stream_tokens"
+          "line": 20,
+          "end_line": 29,
+          "label": "MODEL"
         }
       ],
       "width": 130
     },
     {
-      "id": "search",
+      "id": "search_out",
       "type": "backend",
       "label": "/v1/search",
-      "sublabel": "fragmenty + trace_id",
+      "sublabel": "fragmenty · SSE · trace",
       "stage": 4,
-      "row": 1,
+      "row": 2,
       "tag": "SimplyBot",
       "sources": [
         {
@@ -212,51 +207,27 @@
         }
       ],
       "width": 130
-    },
-    {
-      "id": "abstain",
-      "type": "backend",
-      "label": "Nie wiem / dopytanie",
-      "sublabel": "abstain · F4",
-      "stage": 4,
-      "row": 2,
-      "sources": [
-        {
-          "path": "docs/quality-vision.md",
-          "line": 52,
-          "end_line": 55,
-          "label": "0 ocalałych"
-        },
-        {
-          "path": "backend/src/ragger/answer_api.py",
-          "line": 399,
-          "end_line": 414,
-          "label": "enforce_cited_evidence F4"
-        }
-      ],
-      "width": 130
     }
   ],
   "flows": [
     {
-      "id": "query-router",
+      "id": "q-ag01",
       "from": "query",
-      "to": "router",
-      "label": "klasa zapytania",
-      "variant": "default",
-      "labelDy": 25
-    },
-    {
-      "id": "router-knn",
-      "from": "router",
-      "to": "knn",
-      "label": "tekst",
+      "to": "ag01",
+      "label": "normalize",
       "variant": "emphasis",
-      "route": "straight"
+      "labelDy": 22
     },
     {
-      "id": "router-bm25",
-      "from": "router",
+      "id": "ag01-knn",
+      "from": "ag01",
+      "to": "knn",
+      "label": "embed",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ag01-bm25",
+      "from": "ag01",
       "to": "bm25",
       "label": "lematy",
       "variant": "emphasis"
@@ -265,45 +236,31 @@
       "id": "knn-rrf",
       "from": "knn",
       "to": "rrf",
-      "label": "pozycje kNN",
-      "variant": "emphasis",
-      "route": "straight"
+      "label": "top 50",
+      "variant": "emphasis"
     },
     {
       "id": "bm25-rrf",
       "from": "bm25",
       "to": "rrf",
-      "label": "pozycje BM25",
+      "label": "top 50",
       "variant": "emphasis"
     },
     {
-      "id": "rrf-drex",
+      "id": "rrf-decider",
       "from": "rrf",
-      "to": "drex",
+      "to": "decider",
       "label": "top 30",
       "variant": "emphasis",
       "route": "straight"
     },
     {
-      "id": "drex-cohere",
-      "from": "drex",
+      "id": "decider-cohere",
+      "from": "decider",
       "to": "cohere",
-      "label": "ocaleli (≥1)",
-      "variant": "emphasis"
-    },
-    {
-      "id": "drex-abstain",
-      "from": "drex",
-      "to": "abstain",
-      "label": "0 ocalałych",
-      "variant": "dashed"
-    },
-    {
-      "id": "cohere-search",
-      "from": "cohere",
-      "to": "search",
-      "label": "ranking",
-      "variant": "emphasis"
+      "label": "P≥0,75",
+      "variant": "emphasis",
+      "route": "straight"
     },
     {
       "id": "cohere-answer",
@@ -311,41 +268,43 @@
       "to": "answer",
       "label": "top 5",
       "variant": "default",
-      "route": "straight"
+      "labelDy": -22
     },
     {
-      "id": "router-abstain",
-      "from": "router",
-      "to": "abstain",
-      "label": "clarify / refuse",
-      "variant": "dashed",
-      "route": "bottom-channel"
+      "id": "cohere-search",
+      "from": "cohere",
+      "to": "search_out",
+      "label": "ranking",
+      "variant": "emphasis",
+      "labelDy": 28
     }
   ],
   "cards": [
     {
       "dot": "emerald",
-      "title": "Retrieval (Done)",
+      "title": "Kolejność = kod",
       "items": [
-        "BM25 i kNN: ACL przed top 50; RRF top 30; Drex → Cohere top 5",
-        "Sesja: prywatny + grupy; klucz API: tylko grupy (docs/acl.md)"
+        "search_events: RRF → _resolve_decider (Drex/Gemini/none) → Cohere",
+        "AG-01 przed retrieval; AG-02/03 tylko pipeline.agent.* (D-126), domyślnie off",
+        "Brak pipeline = SimplyBot (Drex Max)"
       ]
     },
     {
       "dot": "amber",
-      "title": "IDX-06 — fallback Cohere",
+      "title": "Jakość i ops",
       "items": [
-        "Brak klucza / błąd / timeout → kolejność Drex lub RRF, top 5",
-        "rerank_skipped w degraded i trace; SSE stage rerank"
+        "QA-17 CI: hit@5≥0,75 i recall@5≥0,75",
+        "OPS-02 alias (#236); warm-up (#231)",
+        "D-127: bez reindeksu „poza EOG” — AG-01 rewrite"
       ]
     },
     {
       "dot": "violet",
-      "title": "Answer · F3/F4 · G1–G3",
+      "title": "Fallbacki",
       "items": [
-        "style=voice: prompt answer_voice, budżet ANSWER_VOICE_BUDGET_S, bez RT-04",
-        "F4: sprzeczne → dopytanie; słabe cytaty → Nie wiem (ANSWER_MIN_RERANK_SCORE)",
-        "stream_tokens = podgląd; ramka answer rozstrzyga (F4-REV-02)"
+        "Decider fail → drex_skipped / gemini_decisions_skipped",
+        "Cohere fail → rerank_skipped",
+        "Miękki budżet search 2 s"
       ]
     }
   ]

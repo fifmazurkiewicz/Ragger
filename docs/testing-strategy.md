@@ -31,6 +31,8 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 | Rozkład kandydatów bez `abstain` | niski | średnie | test planu kwot + przegląd właściciela | golden-set-v1 G7 |
 | Utrata stanu przeglądu kandydatów | wysoki | niskie | behawioralne (zapis atomowy, blokada, świeży odczyt) — bez zmian | golden-set-v1 G4 |
 | Widok przeglądu dostępny spoza localhost (bind, Host, Origin) | wysoki | niskie | behawioralne | golden-set-v1 G6 |
+| Niedozwolony `pipeline` (model spoza allowlisty, bm25+knn off) przepuszcza zapytanie | średni | średnie | kontrakt 422 — `test_pipeline_settings.py` | D-123, #234 |
+| Bramka QA-17 zielona przy spadku hit@5/recall@5 poniżej 0,75 | wysoki | średnie | CI `quality_gate` na 20 ID; progi zatwierdzone | QA-17, #232 |
 
 Odłożone do ścieżki **GUARDRAILS** (GR, poza R0; D-117): injection w treści PDF
 (ING-06 → GR) i XSS w widoku przeglądu (GR-01). Obecne zabezpieczenia (treść PDF jako
@@ -46,17 +48,15 @@ błędów — projekt startuje, więc prawdopodobieństwa są założeniami.
 
 ## 3. Obecny profil testów
 
-- `bench/`: pytest (`cd bench && uv run pytest`, 87 testów), ruff, mypy strict. Testy
-  jednostkowe i integracyjne na plikach tymczasowych; serwer przeglądu testowany
-  przez prawdziwe żądania HTTP na losowym porcie.
-- `backend/`: pytest (39 testów, w tym kontrakty, `/health`, ustawienia i real Qdrant), ruff, mypy strict, `uv build`.
-- `frontend/`: vitest (6 testów `App`), eslint, prettier, `tsc`, `vite build`.
-- IDX-01/AUTH-04: integracyjne testy prawdziwego Qdrant v1.16.3
-  (`QDRANT_TEST_URL`, marker `integration`), ACL dense/sparse, scope abuse,
-  provisioning/mismatch, upsert/retry/visibility. CI wymaga real service container.
-  End-to-end ingest → `/v1/search` pozostaje dalszą częścią R0.
-- CI: jeden workflow (gitleaks, backend, frontend, bench); workflow_dispatch działa
-  (np. run 46236315002 success, 2026-11-29). Backend ma service container Qdrant.
+- `bench/`: pytest, ruff, mypy strict; bramka **QA-17** w CI
+  (`ragger_bench.quality_gate --min-hit 0.75 --min-recall 0.75`, progi zatwierdzone
+  2026-12-09); smoke offline fazy I; pełny golden QA-22 — właściciel.
+- `backend/`: pytest (700+), ruff, mypy strict; marker `integration` +
+  `QDRANT_TEST_URL` (loopback) dla Qdrant, w tym OPS-02 restore/alias.
+- `frontend/`: vitest, eslint, prettier, `tsc`, `vite build`; panel ustawień lejka
+  (pipeline D-123).
+- CI: gitleaks, backend (+ Qdrant service), backend-ingest, frontend, bench.
+  Sieć poza loopbackiem zablokowana w testach (`conftest.block_network`).
 
 ## 4. Fazy QA
 
