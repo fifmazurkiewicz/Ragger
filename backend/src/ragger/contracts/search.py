@@ -249,6 +249,9 @@ class StageEvent(BaseModel):
     # D-128: soft 5 s budget exceeded (result used) / seconds waited on a 429 retry.
     soft_budget_exceeded: bool | None = None
     retry_after_s: float | None = None
+    # D-129: osobne liczby list przed fuzją (stage=bm25_knn); lejek UI.
+    bm25_candidates: int | None = Field(default=None, ge=0)
+    knn_candidates: int | None = Field(default=None, ge=0)
 
 
 class Error(BaseModel):

@@ -1,4 +1,4 @@
-"""R0 retrieval: ACL is applied by Qdrant before each top-50 selection."""
+"""R0 retrieval: ACL is applied by Qdrant before each top-k selection."""
 
 from __future__ import annotations
 
@@ -19,6 +19,9 @@ from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
 if TYPE_CHECKING:
     from ragger.drex import OpenRouterDrexNoul
     from ragger.rerank import OpenRouterRerank
+
+# D-129 default; Settings.retrieval_top_k / RETRIEVAL_TOP_K override via SearchPipeline.
+DEFAULT_RETRIEVAL_TOP_K = 30
 
 
 def candidate_metadata(ranking: Iterable[tuple[str, float]]) -> dict[str, object]:
@@ -47,12 +50,15 @@ class SearchPipeline:
         embeddings: OpenRouterEmbeddings,
         drex: OpenRouterDrexNoul | None = None,
         reranker: OpenRouterRerank | None = None,
+        *,
+        retrieval_top_k: int = DEFAULT_RETRIEVAL_TOP_K,
     ):
         self.index = index
         self.bm25 = bm25
         self.embeddings = embeddings
         self.drex = drex
         self.reranker = reranker
+        self.retrieval_top_k = retrieval_top_k
 
     async def retrieve(
         self,
@@ -70,6 +76,7 @@ class SearchPipeline:
             raise IndexingError("index_unavailable")
         if not bm25_enabled and not knn_enabled:
             raise IndexingError("index_unavailable")
+        limit = self.retrieval_top_k
 
         async def sparse() -> list[m.ScoredPoint]:
             with observation("bm25") as span:
@@ -82,7 +89,7 @@ class SearchPipeline:
                     scope=scope,
                     vector=vector,
                     using="sparse",
-                    limit=50,
+                    limit=limit,
                 )
                 span["metadata"] = candidate_metadata(
                     (str(p.id), p.score) for p in points
@@ -103,7 +110,7 @@ class SearchPipeline:
                     scope=scope,
                     vector=vector,
                     using="dense",
-                    limit=50,
+                    limit=limit,
                 )
                 span["metadata"] = candidate_metadata(
                     (str(p.id), p.score) for p in points

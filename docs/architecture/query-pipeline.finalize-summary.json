@@ -6,13 +6,13 @@
   "type": "dataflow",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/dataflow-query-pipeline-20261210-001143/candidate.json",
-    "sha256": "943abd2db30e6d44c81eabf0082b77c69baee9fa6fdd0121a892e879fd096a79",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.dataflow.json",
+    "sha256": "79f6e87c6278737d3e6171fe4c30e3a53d4df7dd932f1de1c7709115137dbb43",
     "bytes": 6820
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.html",
-    "sha256": "96266f067b1723a1525531432ac3ede6973bc2934fc0375d98340621dd9c97b4",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
+    "sha256": "a80e8aaebd543b157912ae1b5578b3b40c59f63ab3966db6652574ff1a95a66e",
     "bytes": 761105
   },
   "gates": {
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/query-pipeline.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,5 +45,5 @@
     "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
   },
   "visualReview": "not-requested",
-  "durationMs": 2329
+  "durationMs": 1736
 }

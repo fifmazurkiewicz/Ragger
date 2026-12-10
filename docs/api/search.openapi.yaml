@@ -543,6 +543,14 @@ components:
           type:
           - string
           - 'null'
+        bm25_candidates:
+          description: D-129 — liczba kandydatów BM25 (stage=bm25_knn)
+          type: [integer, 'null']
+          minimum: 0
+        knn_candidates:
+          description: D-129 — liczba kandydatów kNN (stage=bm25_knn)
+          type: [integer, 'null']
+          minimum: 0
     Error:
       type: object
       required:

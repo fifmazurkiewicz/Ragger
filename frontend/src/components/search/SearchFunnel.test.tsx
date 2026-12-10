@@ -73,6 +73,32 @@ it("shows funnel table with stage names when expanded", () => {
   expect(screen.getByRole("row", { name: /Drex Max.*30 → 11/i })).toBeTruthy();
 });
 
+it("shows separate BM25 and kNN candidate counts from stage event", () => {
+  const { container } = render(
+    <SearchFunnel
+      stageEvents={[
+        {
+          stage: "bm25_knn",
+          elapsed_ms: 40,
+          candidates: 45,
+          bm25_candidates: 28,
+          knn_candidates: 30,
+        },
+        { stage: "rrf", elapsed_ms: 2, candidates: 30 },
+      ]}
+      timingsMs={{ bm25_knn: 40, rrf: 2, total: 50 }}
+      degraded={[]}
+      degradedLabels={degradedLabels}
+      drexRejected={[]}
+      diagnosticMode={false}
+    />,
+  );
+  fireEvent.click(container.querySelector("summary")!);
+  expect(screen.getByRole("row", { name: /BM25.*28/i })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /kNN.*30/i })).toBeTruthy();
+  expect(screen.getByRole("row", { name: /RRF.*45 → 30/i })).toBeTruthy();
+});
+
 it("marks skipped stages with text, not color alone", () => {
   const { container } = render(
     <SearchFunnel

@@ -173,6 +173,9 @@ export type StageEvent = {
   soft_budget_exceeded?: boolean | null;
   /** D-128: seconds waited before the single retry after a provider 429. */
   retry_after_s?: number | null;
+  /** D-129: osobne liczby list przed RRF (stage=bm25_knn). */
+  bm25_candidates?: number | null;
+  knn_candidates?: number | null;
 };
 
 export type AnswerSource = {

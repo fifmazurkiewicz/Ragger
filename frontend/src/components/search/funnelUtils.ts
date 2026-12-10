@@ -148,26 +148,27 @@ export function buildFunnelRows(
     });
   }
 
+  // `candidates` = unia BM25∪kNN; osobne liczby list (D-129) gdy backend je wyśle.
   const pool = bm25Knn?.candidates ?? rrf?.candidates ?? null;
+  const bm25Out = bm25Knn?.bm25_candidates ?? null;
+  const knnOut = bm25Knn?.knn_candidates ?? null;
   const bm25Ms = timingsMs.bm25_knn ?? bm25Knn?.elapsed_ms ?? null;
 
   push({
     key: "bm25",
     label: STAGE_LABELS.bm25,
     candidatesIn: null,
-    candidatesOut: pool,
+    candidatesOut: bm25Out ?? pool,
     elapsedMs: bm25Ms,
-    skipped: degraded.includes("embedding_unavailable"),
-    skipLabel: degraded.includes("embedding_unavailable")
-      ? "bez kNN (embedding_unavailable)"
-      : undefined,
+    skipped: false,
   });
 
   push({
     key: "knn",
     label: STAGE_LABELS.knn,
-    candidatesIn: pool,
-    candidatesOut: pool,
+    candidatesIn: null,
+    candidatesOut:
+      knnOut ?? (degraded.includes("embedding_unavailable") ? 0 : pool),
     elapsedMs: degraded.includes("embedding_unavailable") ? null : bm25Ms,
     skipped: degraded.includes("embedding_unavailable"),
     skipLabel: degraded.includes("embedding_unavailable")

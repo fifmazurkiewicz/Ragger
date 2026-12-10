@@ -66,6 +66,9 @@ class Settings(BaseSettings):
     # only); this hard limit is the only point where the stage is skipped (timeout).
     decision_hard_limit_s: float = Field(default=15.0, gt=0, le=120)
 
+    # D-129: per-list retrieval depth for BM25 and kNN before RRF (was 50).
+    retrieval_top_k: int = Field(default=30, ge=1, le=100)
+
     qdrant_collection_alias: str | None = None
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.

@@ -12,8 +12,8 @@ zapytanie + grupy (+ opcjonalne pipeline D-123)
   ├─ AG-01: normalizacja deterministyczna zawsze (µs)
   │         Haiku 5.5 bez reasoning tylko: voice LUB 0 trafień po deciderze (D-124)
   │
-  ├─ BM25 (sparse, lematy spaCy)      top 50 ┐  flagi stages.bm25/knn w pipeline
-  ├─ kNN (dense, baai/bge-m3)         top 50 ┤  ACL w Qdrant
+  ├─ BM25 (sparse, lematy spaCy)      top 30 ┐  flagi stages.bm25/knn; D-129
+  ├─ kNN (dense, baai/bge-m3)         top 30 ┤  ACL w Qdrant
   │                                          ▼
   ├─ RRF w kodzie Raggera  ──────────────► top 30
   ├─ Decider `noul` (D-123): Drex Max (domyślnie) | Gemini decisions | none
