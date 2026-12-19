@@ -33,6 +33,10 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 | Widok przeglądu dostępny spoza localhost (bind, Host, Origin) | wysoki | niskie | behawioralne | golden-set-v1 G6 |
 | Niedozwolony `pipeline` (model spoza allowlisty, bm25+knn off) przepuszcza zapytanie | średni | średnie | kontrakt 422 — `test_pipeline_settings.py` | D-123, #234 |
 | Bramka QA-17 zielona przy spadku hit@5/recall@5 poniżej 0,75 | wysoki | średnie | CI `quality_gate` na 20 ID; progi zatwierdzone | QA-17, #232 |
+| Laboratorium pokazuje niezweryfikowaną różnicę (`reliable=false`) jako zwycięstwo konfiguracji — właściciel zmienia domyślne chunk/`top_k` na szumie | wysoki | średnie | behawioralne UI: porównanie z `reliable=false` jest oznaczone i nie ma etykiety „lepsze/gorsze” | RG-experiments-ui, `docs/eval/experiments-lab.md` §5 i §9 |
+| Laboratorium wczytuje nieznany schemat albo uszkodzony JSON i rysuje wykresy z niepełnych danych | średni | średnie | behawioralne UI: `experiment-run.v2` i zły JSON → czytelny błąd, brak tabeli wyników | RG-experiments-ui, `docs/eval/experiments-lab.md` §7 |
+| Ekran laboratorium startuje płatny przebieg bez zgody na pokazaną kwotę albo przy przekroczonym limicie (abuse kosztu) | wysoki | średnie | behawioralne UI: bez potwierdzenia kwoty brak CLI `--approve-cost-usd`; przy szacunku > limitu stan „przekroczony limit” i zablokowane potwierdzenie; UI nie woła runnera | RG-experiments-ui, `docs/eval/experiments-lab.md` §6 |
+| Drill-down laboratorium pokazuje treść fragmentu bez `GET /v1/chunks/{id}` albo z pominięciem ACL klienta | wysoki | niskie | behawioralne UI: klik identyfikatora woła istniejące `getChunkContent`; błąd API zostaje komunikatem, bez treści z pliku wyniku | RG-experiments-ui, D-122, `docs/eval/experiments-lab.md` §6 |
 
 Odłożone do ścieżki **GUARDRAILS** (GR, poza R0; D-117): injection w treści PDF
 (ING-06 → GR) i XSS w widoku przeglądu (GR-01). Obecne zabezpieczenia (treść PDF jako

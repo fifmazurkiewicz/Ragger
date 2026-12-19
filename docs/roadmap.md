@@ -68,6 +68,9 @@ user/grupa Done (F1 #193–#195). **Dalej:** klucz `write` dla SimplyBota; **AUT
 tylko MCP (API-05); ING-09 reszta R5 (`external_id`, historia UI-08); kalibracja progów
 abstencji/głosu; **nie** pełny reindeks PKOBP.
 
+Ekran Laboratorium (`RG-experiments-ui`) czyta `experiment-run.v1` i nie startuje
+płatnego przebiegu; UI-06 (werdykt benchmarku) zostaje Planned.
+
 ### TOiPA G1–G3 Done · start H (2026-12-02)
 
 **G1–G3 Done.** Raport: SimplyBot `docs/eval/toipa-g1-g2-report.html` + lokalny
