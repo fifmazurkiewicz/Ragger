@@ -26,7 +26,7 @@ a{color:var(--ink)}
 .timeline li::before{content:"";position:absolute;left:-5px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .timeline .when{display:block;color:var(--muted);font:11px ui-monospace,Menlo,monospace}
 #mermaid-box{overflow:auto}#mermaid-fallback{white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:6px}
-.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:start}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:stretch}
 .board.hide-wontdo{grid-template-columns:repeat(5,minmax(0,1fr))}
 .board.only-accepted{grid-template-columns:1fr}
 @media (max-width:1100px){.board,.board.hide-wontdo,.board.only-accepted{grid-template-columns:1fr}}
@@ -100,7 +100,7 @@ footer{margin-top:24px;color:var(--muted);font-size:12px}
     <button type="button" data-priority="P1" aria-pressed="false">P1</button>
     <button type="button" data-priority="P2" aria-pressed="false">P2</button>
   </div>
-  <div class="filters" role="group" aria-label="Kolumna Won't do">
+  <div class="filters" role="group" aria-label="Filtr kolumn">
     <button type="button" id="toggle-wontdo" aria-pressed="true">Won't do</button>
     <button type="button" id="toggle-accepted" aria-pressed="false">Pokaż tylko zaakceptowane</button>
   </div>
@@ -1072,7 +1072,7 @@ function depWarning(card){
   });
   const late = deps.filter((id) => {
     const dep = data.cards.find((c) => c.id === id);
-    return dep && dep.phase !== "wontdo" && RANK[card.phase] < RANK[dep.phase];
+    return dep && dep.phase !== "wontdo" && dep.phase !== "accepted" && RANK[card.phase] < RANK[dep.phase];
   });
   const parts = [];
   if (blocked.length) parts.push(`Zależność w Won't do: ${blocked.join(", ")}`);
@@ -1235,14 +1235,27 @@ function bindBoard(){
   });
   $("board").addEventListener("dragstart", (ev) => {
     const card = ev.target.closest(".card"); if (!card) return;
-    dragId = card.dataset.id; ev.dataTransfer.setData("text/plain", dragId);
+    dragId = card.dataset.id;
+    ev.dataTransfer.effectAllowed = "move";
+    ev.dataTransfer.setData("text/plain", dragId);
   });
-  $("board").addEventListener("dragover", (ev) => { if (ev.target.closest(".col")) ev.preventDefault(); });
+  const allowDrop = (ev) => {
+    if (!ev.target.closest(".col") && ev.target !== $("board")) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = "move";
+  };
+  $("board").addEventListener("dragenter", allowDrop);
+  $("board").addEventListener("dragover", allowDrop);
   $("board").addEventListener("dragend", () => { dragId = null; });
   $("board").addEventListener("drop", (ev) => {
-    const col = ev.target.closest(".col"); if (!col || !dragId) return;
+    const col = ev.target.closest(".col") || [...$("board").querySelectorAll(".col")].find((item) => {
+      const box = item.getBoundingClientRect();
+      return ev.clientX >= box.left && ev.clientX <= box.right && ev.clientY >= box.top && ev.clientY <= box.bottom;
+    });
+    const id = dragId || ev.dataTransfer.getData("text/plain");
+    if (!col || !id) return;
     ev.preventDefault();
-    const card = data.cards.find((c) => c.id === dragId); if (!card) return;
+    const card = data.cards.find((c) => c.id === id); if (!card) return;
     const over = ev.target.closest(".card");
     rememberMove(card, col.dataset.phase);
     const list = cardsIn(card.phase).filter((c) => c.id !== card.id);
@@ -1360,6 +1373,7 @@ $("import-file").addEventListener("change", async (ev) => {
     const parsed = JSON.parse(await file.text());
     if (!looksLikeBoard(parsed)) throw new Error("niepoprawny kształt JSON");
     if (parsed.cards.some((c) => !String(c.business || "").trim() || !String(c.technical || "").trim())) throw new Error("karta wymaga niepustego opisu biznesowego i technicznego");
+    if (parsed.cards.some((c) => !COLS.includes(c.phase) || ("from_phase" in c && !FROM.has(c.from_phase)))) throw new Error("karta ma niepoprawną fazę albo from_phase");
     data = parsed;
     data.cards.forEach((c, i) => { if (typeof c.order !== "number") c.order = i; });
     reindex(); applyChrome(); markDirty(); renderStatus("business"); renderBoard(); showTab(true);

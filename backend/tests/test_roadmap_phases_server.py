@@ -292,6 +292,8 @@ def test_shipped_phases_html_has_accepted_column() -> None:
     assert "from_phase" in html
     assert "Pokaż tylko zaakceptowane" in html
     assert "Wrócić kartę do" in html
+    assert 'effectAllowed = "move"' in html
+    assert 'getData("text/plain")' in html
 
 
 def test_unknown_get_is_not_found(phases_files: Path) -> None:
