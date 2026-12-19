@@ -33,6 +33,7 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 | Widok przeglądu dostępny spoza localhost (bind, Host, Origin) | wysoki | niskie | behawioralne | golden-set-v1 G6 |
 | Niedozwolony `pipeline` (model spoza allowlisty, bm25+knn off) przepuszcza zapytanie | średni | średnie | kontrakt 422 — `test_pipeline_settings.py` | D-123, #234 |
 | Bramka QA-17 zielona przy spadku hit@5/recall@5 poniżej 0,75 | wysoki | średnie | CI `quality_gate` na 20 ID; progi zatwierdzone | QA-17, #232 |
+| Przełącznik katalogu miesza dokumenty prywatne z grupowymi albo pusta lista nie mówi, że nic nie ma | średni | średnie | behawioralne UI: `GET /v1/documents?target=my\|group`, widoczne tytuły i pusty stan | RG-ui-catalog-target-filter, `docs/ingest-api.md` |
 
 Odłożone do ścieżki **GUARDRAILS** (GR, poza R0; D-117): injection w treści PDF
 (ING-06 → GR) i XSS w widoku przeglądu (GR-01). Obecne zabezpieczenia (treść PDF jako

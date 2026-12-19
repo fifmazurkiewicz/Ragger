@@ -1343,3 +1343,89 @@ it("shows index_unavailable on failed ingest job", async () => {
   });
   expect(await screen.findByText(/Indeks niedostępny \(503\)/)).toBeTruthy();
 });
+
+function catalogSummary(docId: string, title: string, groupIds: string[] = []) {
+  return {
+    document: {
+      doc_id: docId,
+      filename: `${docId}.pdf`,
+      title,
+      content_hash: "a".repeat(64),
+      owner_id: "local",
+      group_ids: groupIds,
+      storage_key: `docs/${docId}.pdf`,
+      created_at: "2026-11-30T12:00:00Z",
+      deleted_at: null,
+    },
+    ingest_status: "completed",
+    job_id: `job-${docId}`,
+    version: 1,
+  };
+}
+
+it("filters catalog by my and group and shows the empty state", async () => {
+  const requested: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      const method = init?.method ?? "GET";
+      if (
+        method === "GET" &&
+        (url === "/v1/documents" || url.startsWith("/v1/documents?"))
+      ) {
+        requested.push(url);
+        const target = new URL(url, "http://local.test").searchParams.get(
+          "target",
+        );
+        if (target === "my") {
+          return Promise.resolve(
+            catalogListJson([catalogSummary("doc-my", "Prywatny regulamin")]),
+          );
+        }
+        if (target === "group") {
+          return Promise.resolve(catalogListJson([]));
+        }
+        return Promise.resolve(
+          catalogListJson([
+            catalogSummary("doc-my", "Prywatny regulamin"),
+            catalogSummary("doc-hr", "Regulamin HR", ["g-hr"]),
+          ]),
+        );
+      }
+      const ingest = maybeDocumentIngest(url);
+      if (ingest) return Promise.resolve(ingest);
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
+  expect(await screen.findByText("Prywatny regulamin")).toBeTruthy();
+  expect(screen.getByText("Regulamin HR")).toBeTruthy();
+
+  const catalogScope = screen.getByRole("radiogroup", {
+    name: "Zakres listy katalogu",
+  });
+  fireEvent.click(
+    within(catalogScope).getByRole("radio", { name: /mój katalog/i }),
+  );
+  await waitFor(() => {
+    expect(requested.some((url) => url.includes("target=my"))).toBe(true);
+    expect(screen.queryByText("Regulamin HR")).toBeNull();
+  });
+  expect(screen.getByText("Prywatny regulamin")).toBeTruthy();
+
+  fireEvent.click(
+    within(catalogScope).getByRole("radio", { name: /dokumenty grup/i }),
+  );
+  await waitFor(() => {
+    expect(requested.some((url) => url.includes("target=group"))).toBe(true);
+    expect(screen.queryByText("Prywatny regulamin")).toBeNull();
+  });
+  expect(screen.getByText("Brak dokumentów — wgraj PDF powyżej.")).toBeTruthy();
+});
