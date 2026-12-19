@@ -382,7 +382,7 @@ Gotowe, gdy: spreparowany PDF z instrukcjami nie zmienia odpowiedzi ani wyników
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Done | MVP thin: koperta JSON `*_untrusted` w `/v1/answer` (pełny GR D-117 osobno); PR #81, #80, #82; markdowny obraz lub link ze schematem w odpowiedzi LLM jest neutralizowany po stronie serwera (obraz usuwany, `[etykieta](url)` → `etykieta`, cytaty `[n]` zostają; PR #125 scalony (`2a27f46`), kanał wycieku przy prompt injection). Pozostaje GR: Drex `noul` (wymaga pomiaru), XSS w widokach (GR-01) |
-| GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Planned | GR · odłożone (D-117); dziś: `textContent`, CSP, test API w `bench` |
+| GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Partial | RG-xss-csp: CSP i nagłówki (`frontend/vite/csp.ts`, dev i preview) + testy wrogiego HTML w `PlainText`; reszta GR odłożona (D-117); test API w `bench` |
 
 ## Komentarze
 
