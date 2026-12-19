@@ -20,6 +20,7 @@ SESSION_COOKIE = "ragger_session"
 _STATUS = {
     "invalid_key": 401,
     "revoked": 401,
+    "expired": 401,
     "insufficient_scope": 403,
     "rate_limited": 429,
 }
@@ -63,7 +64,7 @@ def require_api_key(scope: Scope) -> Callable[..., Principal]:
             # Unknown and revoked keys look the same to the caller.
             code = (
                 "invalid_api_key"
-                if exc.code in ("invalid_key", "revoked")
+                if exc.code in ("invalid_key", "revoked", "expired")
                 else exc.code
             )
             headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else {}
@@ -112,7 +113,7 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
         except AuthError as exc:
             code = (
                 "invalid_api_key"
-                if exc.code in ("invalid_key", "revoked")
+                if exc.code in ("invalid_key", "revoked", "expired")
                 else exc.code
             )
             headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else {}
