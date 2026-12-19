@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Annotated
+from uuid import uuid4
 
 from fastapi import HTTPException, Request, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -47,6 +48,27 @@ def session_principal(request: Request) -> Principal | None:
     )
 
 
+def _auth_failure(exc: AuthError) -> HTTPException:
+    """RG-ERROR-CONTRACT: unknown, revoked and expired keys look the same; every
+    failure carries `trace_id` / `X-Trace-Id`, 429 also `Retry-After`."""
+    code = (
+        "invalid_api_key"
+        if exc.code in ("invalid_key", "revoked", "expired")
+        else exc.code
+    )
+    trace_id = uuid4().hex
+    headers = {"X-Trace-Id": trace_id}
+    if exc.retry_after:
+        headers["Retry-After"] = str(exc.retry_after)
+    if _STATUS[exc.code] == 401:
+        headers["WWW-Authenticate"] = "Bearer"
+    return HTTPException(
+        status_code=_STATUS[exc.code],
+        detail={"error": code, "detail": code, "trace_id": trace_id},
+        headers=headers,
+    )
+
+
 def require_api_key(scope: Scope) -> Callable[..., Principal]:
     def dependency(
         request: Request,
@@ -60,20 +82,7 @@ def require_api_key(scope: Scope) -> Callable[..., Principal]:
             client = request.client.host if request.client else "unknown"
             return service.authenticate(key, scope, client)
         except AuthError as exc:
-            # Unknown and revoked keys look the same to the caller.
-            code = (
-                "invalid_api_key"
-                if exc.code in ("invalid_key", "revoked")
-                else exc.code
-            )
-            headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else {}
-            if _STATUS[exc.code] == 401:
-                headers["WWW-Authenticate"] = "Bearer"
-            raise HTTPException(
-                status_code=_STATUS[exc.code],
-                detail={"error": code, "detail": code},
-                headers=headers,
-            ) from None
+            raise _auth_failure(exc) from None
 
     return dependency
 
@@ -110,18 +119,6 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
             client = request.client.host if request.client else "unknown"
             return service.authenticate(key, scope, client)
         except AuthError as exc:
-            code = (
-                "invalid_api_key"
-                if exc.code in ("invalid_key", "revoked")
-                else exc.code
-            )
-            headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else {}
-            if _STATUS[exc.code] == 401:
-                headers["WWW-Authenticate"] = "Bearer"
-            raise HTTPException(
-                status_code=_STATUS[exc.code],
-                detail={"error": code, "detail": code},
-                headers=headers,
-            ) from None
+            raise _auth_failure(exc) from None
 
     return dependency
