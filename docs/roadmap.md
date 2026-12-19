@@ -109,6 +109,19 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 `API` API · `UI` frontend · `QA` jakość i ewaluacja · `RT` router (P1) ·
 `AG` agentic (P1) · `OPS` utrzymanie.
 
+## Fazy F1–F3 (decyzje właściciela 2026-12-19)
+
+Opis kart (title/technical/business/depends_on): `docs/roadmap-phases.json` w worktree `cursor-board` (tablica koordynatora, tylko odczyt). Kontrakt
+współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową wersją (`docs/api/versioning.md`).
+
+| Faza | Karta | Priorytet | Status | Zależności |
+|---|---|---|---|---|
+| F1 | RG-contract-v1 — zamrożony `/v1`, polityka wersji/deprekacji, test zmian łamiących w CI | P0 | In progress (PR) | — |
+| F1 | RG-CLIENT-IDENTITY — klient z wieloma kluczami, zakresami, ważnością, rotacją, audytem | P0 | Planned | RG-contract-v1 |
+| F1 | RG-CITATION-SCHEMA — stałe pola cytatu (`content_hash` jako wersja; `source.label` tylko do wyświetlania) | P0 | In progress (PR) | RG-contract-v1 |
+| F1 | RG-experiments-lab-design — projekt laboratorium eksperymentów (rozmiar fragmentów, liczba dokumentów) → `docs/eval/experiments-lab.md` | P1 | Planned | — |
+| F1 | RG-client-onboarding | — | Planned | RG-CLIENT-IDENTITY |
+
 ## Kamienie milowe
 
 Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruchamialny end-to-end i prowadzący do wersji docelowej, bez prac poziomych na zapas. Zastępują dawne R-M0…R-M6; ID zadań bez zmian.

@@ -186,6 +186,7 @@ def _fragments() -> list[Fragment]:
                     "doc_id": c["doc_id"],
                     "title": c["title"],
                     "page": c["page"],
+                    "content_hash": c["content_hash"],
                     "text": c["text"],
                     "score": 0.9,
                     "source": {"label": "x"},
