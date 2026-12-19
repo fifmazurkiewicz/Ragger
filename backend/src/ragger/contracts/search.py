@@ -192,8 +192,15 @@ class Stages(BaseModel):
 
 
 class Source(BaseModel):
+    # Display text only ("Title, s. 4"). Clients must not parse it: the citation data
+    # are the structured Fragment fields (title, page, page_end, section, content_hash).
     label: str
     url: str | None = None
+
+
+def source_for(title: str, page: int) -> Source:
+    """The one place that formats the display label of a cited source."""
+    return Source(label=f"{title}, s. {page}")
 
 
 class Fragment(BaseModel):
@@ -204,6 +211,9 @@ class Fragment(BaseModel):
     page: int = Field(ge=1)
     page_end: int | None = None
     section: str | None = None
+    # SHA-256 of `text`: the version of the cited passage; changes when the document
+    # is re-ingested with different content (RG-CITATION-SCHEMA).
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     text: str
     score: FiniteFloat
     source: Source
