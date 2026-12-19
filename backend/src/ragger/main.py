@@ -46,6 +46,7 @@ from ragger.rerank import OpenRouterRerank
 from ragger.router import DrexRouter
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
+from ragger.spend import SpendMiddleware
 from ragger.warmup import shared_http_client, warmup_search_stack
 
 
@@ -136,7 +137,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         restore_logging = install_log_redaction(state.settings)
         pepper = settings.ragger_api_key_pepper.get_secret_value()
         app.state.api_keys = (
-            ApiKeyService(settings.sqlite_path(), pepper) if pepper else None
+            ApiKeyService(
+                settings.sqlite_path(),
+                pepper,
+                daily_cost_budget_usd=settings.ragger_daily_cost_budget_usd,
+            )
+            if pepper
+            else None
         )
         if app.state.api_keys is not None:
             ensure_env_api_key(
@@ -179,6 +186,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     application = FastAPI(title="Ragger", lifespan=lifespan)
+    application.add_middleware(SpendMiddleware)
     application.include_router(ingest_router)
     application.include_router(records_router)
     application.include_router(conversations_router)
