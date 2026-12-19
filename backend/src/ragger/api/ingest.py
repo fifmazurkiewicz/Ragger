@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from ragger.api.deps import app_state
-from ragger.api.errors import ErrorBody, api_error
+from ragger.api.errors import GENERIC_CODES, ErrorBody, api_error
 from ragger.api.job_view import job_status_for_api
 from ragger.app_state import AppState
 from ragger.auth.acl import (
@@ -861,5 +861,8 @@ def starlette_http_exception_handler(
         return JSONResponse(status_code=exc.status_code, content=detail)
     return JSONResponse(
         status_code=exc.status_code,
-        content=ErrorBody(error="error", detail=str(detail)).model_dump(),
+        content=ErrorBody(
+            error=GENERIC_CODES.get(exc.status_code, "error"), detail=str(detail)
+        ).model_dump(),
+        headers=exc.headers,
     )
