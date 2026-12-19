@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 1.0.0
+  version: 1.1.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -238,6 +238,12 @@ components:
               items:
                 type: string
               maxItems: 200
+            metadata:
+              type: object
+              maxProperties: 4
+              description: 'RG-METADATA-FILTERS (1.1.0): filtr po metadanych dokumentu nadanych przez właściciela korpusu. Dozwolone klucze: `product`, `doc_type`; wartość to slug `^[a-z0-9][a-z0-9_.-]{0,63}$`. Zawęża wyniki (AND z ACL i resztą `scope`), nigdy nie rozszerza dostępu. Nieznany klucz lub zła wartość = 400 `invalid_scope`.'
+              additionalProperties:
+                type: string
         top_k:
           type: integer
           minimum: 1

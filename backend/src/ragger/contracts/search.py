@@ -86,6 +86,8 @@ class SearchScope(BaseModel):
     model_config = ConfigDict(extra="forbid")
     group_ids: list[str] | None = Field(default=None, max_length=50)
     doc_ids: list[str] | None = Field(default=None, max_length=200)
+    # RG-METADATA-FILTERS: {"product": "slug"}; zawęża wyniki, ACL pozostaje nadrzędny.
+    metadata: dict[str, str] | None = Field(default=None, max_length=4)
 
     @field_validator("group_ids")
     @classmethod

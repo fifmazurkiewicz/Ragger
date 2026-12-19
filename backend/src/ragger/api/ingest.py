@@ -34,6 +34,7 @@ from ragger.auth.keys import Principal
 from ragger.contracts.chunks import Chunk
 from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
 from ragger.db.store import LOCAL_OWNER, utc_now
+from ragger.doc_metadata import MetadataError, parse_metadata_json
 from ragger.ingest.trash import purge_document, restore_document, soft_delete_document
 from ragger.storage import (
     remove_pdf,
@@ -490,19 +491,25 @@ async def upload_documents(
     files: Annotated[list[UploadFile] | None, File(alias="files[]")] = None,
     target: Annotated[str | None, Form(max_length=2000)] = None,
     group_id: Annotated[str | None, Form(max_length=200)] = None,
+    metadata: Annotated[str | None, Form(max_length=1000)] = None,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> UploadResponse | Response:
     if not files:
         raise api_error(422, "validation_error", "files[] is required")
     groups = _upload_groups(principal, target, group_id)
+    doc_metadata = _upload_metadata(metadata)
     if idempotency_key is None:
-        return await _process_upload(state, files, groups=groups)
+        return await _process_upload(state, files, groups=groups, metadata=doc_metadata)
     if not _IDEMPOTENCY_KEY.fullmatch(idempotency_key):
         raise api_error(
             422, "validation_error", "Idempotency-Key must be 1-255 printable ASCII"
         )
     owner_key = f"{principal.kind}:{principal.id}"
     fingerprint = await _fingerprint(files)
+    if metadata is not None:
+        fingerprint = hashlib.sha256(
+            f"{fingerprint}|{json.dumps(doc_metadata, sort_keys=True)}".encode()
+        ).hexdigest()
     if target is not None or group_id is not None:
         # Same files to another place is a different request; untargeted keys keep
         # their pre-target fingerprint.
@@ -525,7 +532,9 @@ async def upload_documents(
                 media_type="application/json",
                 headers={"Idempotency-Replayed": "true"},
             )
-        result = await _process_upload(state, files, groups=groups)
+        result = await _process_upload(
+            state, files, groups=groups, metadata=doc_metadata
+        )
         state.store.save_idempotent(
             owner_key, idempotency_key, fingerprint, result.model_dump_json()
         )
@@ -545,8 +554,21 @@ async def _fingerprint(files: list[UploadFile]) -> str:
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
 
+def _upload_metadata(raw: str | None) -> dict[str, str]:
+    if raw is None:
+        return {}
+    try:
+        return parse_metadata_json(raw)
+    except MetadataError as exc:
+        raise api_error(422, "validation_error", f"metadata: {exc}") from None
+
+
 async def _process_upload(
-    state: AppState, files: list[UploadFile], *, groups: list[str]
+    state: AppState,
+    files: list[UploadFile],
+    *,
+    groups: list[str],
+    metadata: dict[str, str] | None = None,
 ) -> UploadResponse:
     batch_id = uuid4()
     items: list[QueuedItem | RejectedItem | UnchangedItem] = []
@@ -611,6 +633,8 @@ async def _process_upload(
                 items.append(UnchangedItem(filename=filename, doc_id=same_name))
                 continue
             job_id, version, replaces_version = result
+            if metadata:
+                state.store.set_document_metadata(same_name, metadata)
             items.append(
                 QueuedItem(
                     filename=filename,
@@ -636,6 +660,7 @@ async def _process_upload(
                 storage_key=storage_key_for(doc_id),
                 created_at=utc_now(),
                 group_ids=groups,
+                metadata=metadata,
             )
             await state.worker.enqueue(job_id)
         except Exception:

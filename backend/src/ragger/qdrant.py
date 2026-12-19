@@ -46,6 +46,8 @@ class Scope(BaseModel):
     owner_id: str | None = None
     group_ids: tuple[str, ...] | None = None
     doc_ids: tuple[UUID, ...] | None = None
+    # RG-METADATA-FILTERS: zawęża po metadanych dokumentu; nie dodaje dostępu.
+    metadata: Mapping[str, str] | None = None
 
 
 def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Filter:
@@ -82,6 +84,13 @@ def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Fil
                         key=key, match=m.MatchAny(any=[str(v) for v in values])
                     )
                 )
+    if scope is not None and scope.metadata:
+        for name, value in sorted(scope.metadata.items()):
+            required.append(
+                m.FieldCondition(
+                    key=f"metadata.{name}", match=m.MatchValue(value=value)
+                )
+            )
     required.append(
         m.FieldCondition(key="group_ids", values_count=m.ValuesCount(gte=0))
     )
@@ -291,6 +300,29 @@ class QdrantIndex:
                 result = await self._client.set_payload(
                     self.collection_name,
                     {"group_ids": groups},
+                    points=m.Filter(
+                        must=[
+                            m.FieldCondition(
+                                key="doc_id", match=m.MatchValue(value=str(doc_id))
+                            )
+                        ]
+                    ),
+                    wait=True,
+                )
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+        if result.status != m.UpdateStatus.COMPLETED:
+            raise IndexingError("index_unavailable")
+
+    async def set_document_metadata(
+        self, doc_id: UUID, metadata: Mapping[str, str]
+    ) -> None:
+        """Attach owner-assigned metadata to a document's chunks (payload only)."""
+        async with self._write_lock:
+            try:
+                result = await self._client.set_payload(
+                    self.collection_name,
+                    {"metadata": dict(metadata)},
                     points=m.Filter(
                         must=[
                             m.FieldCondition(
