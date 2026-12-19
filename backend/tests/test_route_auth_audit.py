@@ -49,6 +49,7 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("POST", "/v1/search"): READ,
     ("GET", "/v1/chunks/{chunk_id}"): READ,
     ("POST", "/v1/answer"): READ,
+    ("POST", "/mcp"): READ,
     ("GET", "/v1/conversations"): READ,
     ("POST", "/v1/conversations"): READ,
     ("GET", "/v1/conversations/{conversation_id}"): READ,

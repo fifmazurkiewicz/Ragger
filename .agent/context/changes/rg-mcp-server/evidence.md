@@ -16,6 +16,12 @@ po przywróceniu pass.
 Skupione bramki: Ruff pass, mypy pass, 32 passed / 2 skipped dla MCP,
 search auth i answer API.
 
+Pełne bramki: Ruff check pass, format check 156 plików, mypy `src` 68 plików,
+pytest 779 passed / 36 skipped, `uv build` sdist + wheel pass. Pierwszy pełny
+pytest wykrył niesklasyfikowaną trasę `/mcp`; po dodaniu do audytu `read` pełny
+przebieg jest zielony. `mypy src tests` nie jest bramką repo i ujawnił istniejące
+błędy typowania historycznych testów; właściwa komenda CI to `mypy src`.
+
 ## Diagram
 
 `docs/architecture/mcp-boundary.architecture.json` →
