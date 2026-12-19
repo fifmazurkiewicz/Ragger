@@ -187,4 +187,8 @@ def test_expired_key_gets_same_401_as_unknown_key_over_http(admin):
         headers={"Authorization": "Bearer rgr_" + "0" * 16 + ".nope"},
     )
     assert expired.status_code == unknown.status_code == 401
-    assert expired.json() == unknown.json()
+
+    def shape(response):  # trace_id is unique per request
+        return {k: v for k, v in response.json().items() if k != "trace_id"}
+
+    assert shape(expired) == shape(unknown)
