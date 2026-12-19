@@ -60,6 +60,9 @@
        },
        "text": {
         "type": "string"
+       },
+       "title": {
+        "type": "string"
        }
       },
       "required": [
@@ -1032,6 +1035,9 @@
            "type": "object"
           },
           "text": {
+           "type": "string"
+          },
+          "title": {
            "type": "string"
           }
          },
