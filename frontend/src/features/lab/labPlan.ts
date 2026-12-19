@@ -3,6 +3,7 @@ export const DEFAULT_TOP_KS = [1, 3, 5, 8, 12, 20] as const;
 export const BASE_CHUNK = 1500;
 export const BASE_TOP_K = 5;
 export const DEFAULT_MAX_COST_USD = 0.5;
+export const DEFAULT_UNIT_COST_USD = 0.003;
 
 export type LabPlanConfig = { chunk_max_chars: number; top_k: number };
 

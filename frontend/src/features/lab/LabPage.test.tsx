@@ -86,10 +86,7 @@ it("requires cost confirmation and never starts a paid run from the UI", async (
   const fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   render(<LabPage />);
-  fireEvent.change(screen.getByLabelText(/koszt jednostkowy/i), {
-    target: { value: "0.002" },
-  });
-  expect(screen.getAllByText(/1[,.]71/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/2[,.]565/).length).toBeGreaterThan(0);
   expect(screen.getByRole("status").textContent).toMatch(/przekroczony limit/i);
   expect(
     (

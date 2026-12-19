@@ -9,6 +9,7 @@ import {
   DEFAULT_CHUNKS,
   DEFAULT_MAX_COST_USD,
   DEFAULT_TOP_KS,
+  DEFAULT_UNIT_COST_USD,
   estimateLabPlan,
   formatUsd,
   parseIntList,
@@ -55,7 +56,7 @@ export function LabPage() {
   const [phase, setPhase] = useState<"retrieval" | "answer">("retrieval");
   const [subset, setSubset] = useState("all");
   const [repeats, setRepeats] = useState(1);
-  const [unitCost, setUnitCost] = useState("");
+  const [unitCost, setUnitCost] = useState(String(DEFAULT_UNIT_COST_USD));
   const [maxCost, setMaxCost] = useState(String(DEFAULT_MAX_COST_USD));
   const [approvedUsd, setApprovedUsd] = useState<number | null>(null);
 
@@ -240,7 +241,7 @@ export function LabPage() {
             Pełna siatka
           </label>
           <label className="grid gap-1 text-sm">
-            Koszt jednostkowy (USD, z próby)
+            Koszt jednostkowy (USD, domyślnie 0,003 jak dry-run)
             <input
               className="min-h-11 rounded-lg border border-slate-300 px-3"
               inputMode="decimal"
@@ -306,7 +307,7 @@ export function LabPage() {
           <p className="text-sm text-slate-800">
             Zatwierdzono {formatUsd(approvedUsd)} USD. Uruchom lokalnie:{" "}
             <code className="text-xs">
-              {`ragger-bench lab --chunks ${chunkValues.join(",")} --top-ks ${topKValues.join(",")} --phase ${phase} --subset ${subset} --repeats ${repeats}${grid ? " --grid" : ""} --max-cost-usd ${formatUsd(maxCostUsd)} --unit-cost-usd ${unitCost} --approve-cost-usd ${formatUsd(approvedUsd)} --qdrant-url http://127.0.0.1:16333`}
+              {`ragger-bench lab --chunks ${chunkValues.join(",")} --top-ks ${topKValues.join(",")} --phase ${phase} --subset ${subset} --repeats ${repeats}${grid ? " --grid" : ""} --max-cost-usd ${formatUsd(maxCostUsd)} --unit-cost-usd ${unitCost} --approve-cost-usd ${formatUsd(approvedUsd)} --qdrant-url http://127.0.0.1:26333`}
             </code>
           </p>
         ) : null}

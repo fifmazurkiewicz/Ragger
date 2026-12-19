@@ -1,8 +1,21 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseExperimentRun } from "./experimentRun";
 import { LAB_FIXTURE } from "./labFixture";
 
 describe("parseExperimentRun", () => {
+  it("accepts the documented example file", () => {
+    const text = readFileSync(
+      resolve(__dirname, "../../../../docs/eval/experiments-lab-example.json"),
+      "utf8",
+    );
+    const parsed = parseExperimentRun(text);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.run.schema).toBe("experiment-run.v1");
+  });
+
   it("accepts experiment-run.v1 and keeps run id", () => {
     const parsed = parseExperimentRun(JSON.stringify(LAB_FIXTURE));
     expect(parsed.ok).toBe(true);
