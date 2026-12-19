@@ -324,7 +324,15 @@ async def search_events(
     async def llm_rewrite(coro: Awaitable[str | None]) -> str | None:
         nonlocal rewrite_ms
         t0 = perf_counter()
-        result = await coro
+        # Luka w śladzie: przepisanie zapytania (LLM) było niewidoczne w Langfuse.
+        # Tylko metadane — bez treści zapytania.
+        with observation("query_rewrite") as span:
+            result = await coro
+            span["metadata"] = {
+                "reason": llm_reason,
+                "rewritten": bool(result),
+                "budget_s": rewrite_budget_s,
+            }
         rewrite_ms = (rewrite_ms or 0.0) + (perf_counter() - t0) * 1000
         if rewrite_ms > rewrite_budget_s * 1000:
             # Soft budget: flag only, the finished rewrite is still used.
