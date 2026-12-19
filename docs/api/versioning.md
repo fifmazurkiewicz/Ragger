@@ -10,6 +10,8 @@ ADR 0002). Klient wie z góry o każdej zmianie.
 |---|---|
 | `docs/api/search.openapi.yaml` | Opis kontraktu dla ludzi i dla SimplyBota (kopiowany do pinu). |
 | `docs/api/v1-baseline.json` | Zamrożona, maszynowa migawka schematów żądań/odpowiedzi trzech operacji, w tym `/v1/answer` (SSE: `fragments`, `token`, `answer`, `done`). |
+| `docs/api/sse-snapshot.json` | Migawka zdarzeń SSE `/v1/search` (kolejność zdarzeń i klucze ramek, tryb normalny i awaryjny). SimplyBot kopiuje ją do swojego testu; klucz z migawki nie może zniknąć, nowe są dozwolone. Odświeżenie: `RAGGER_UPDATE_SSE_SNAPSHOT=1 uv run pytest tests/test_contract_responses.py`. |
+| `backend/tests/test_contract_responses.py` | Żywe odpowiedzi `/v1/search` (JSON, SSE, błędy, tryby awaryjne) walidowane względem `search.openapi.yaml`. |
 | `backend/tests/test_v1_compat.py` | Test w CI: OpenAPI z FastAPI vs baseline. Zmiana łamiąca = czerwone CI. |
 
 ## Reguły
