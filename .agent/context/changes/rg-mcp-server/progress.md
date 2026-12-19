@@ -4,5 +4,5 @@
 - [x] Ryzyka i decyzje zapisane.
 - [x] TDD adaptera i izolacji.
 - [x] Dokumentacja kontraktu i decyzja D-130.
-- [ ] Diagram granicy MCP.
+- [x] Diagram granicy MCP (Archify validate/deliver/check/browser-check pass).
 - [ ] Weryfikacja, review, draft PR.

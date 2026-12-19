@@ -15,3 +15,10 @@ po przywróceniu pass.
 
 Skupione bramki: Ruff pass, mypy pass, 32 passed / 2 skipped dla MCP,
 search auth i answer API.
+
+## Diagram
+
+`docs/architecture/mcp-boundary.architecture.json` →
+`docs/architecture/mcp-boundary.html`: Archify showcase validate, deliver, strict
+check i browser-check pass. Bez ręcznego przeglądu percepcyjnego; automat wskazał
+jeden czytelny, lecz trzyzakrętowy odcinek MCP → answer jako rekomendację oględzin.

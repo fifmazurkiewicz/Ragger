@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ragger MCP authorization boundary",
+    "locale": "en",
+    "output": "docs/architecture/mcp-boundary.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/Ragger.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "499217670c8f90c8de72563ba7fe7af8c99c2cea"
+    }
+  },
+  "components": [
+    {
+      "id": "assistant",
+      "type": "external",
+      "label": "AI assistant",
+      "sublabel": "MCP Streamable HTTP client",
+      "pos": [40, 260],
+      "size": [150, 70],
+      "sources": [{"path": "docs/api/mcp.md", "line": 1, "end_line": 13}]
+    },
+    {
+      "id": "mcp",
+      "type": "backend",
+      "label": "POST /mcp",
+      "sublabel": "JSON-RPC · search / answer",
+      "pos": [280, 260],
+      "size": [170, 70],
+      "sources": [{"path": "backend/src/ragger/mcp_api.py", "line": 93, "end_line": 148}]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Bearer read gate",
+      "sublabel": "ApiKeyService + rate limit",
+      "pos": [280, 90],
+      "size": [170, 70],
+      "sources": [{"path": "backend/src/ragger/auth/deps.py", "line": 50, "end_line": 76}]
+    },
+    {
+      "id": "search",
+      "type": "backend",
+      "label": "search handler",
+      "sublabel": "scope validation + retrieval",
+      "pos": [550, 210],
+      "size": [170, 70],
+      "sources": [{"path": "backend/src/ragger/search_api.py", "line": 793, "end_line": 839}]
+    },
+    {
+      "id": "answer",
+      "type": "backend",
+      "label": "answer handler",
+      "sublabel": "grounded SSE answer",
+      "pos": [550, 350],
+      "size": [170, 70],
+      "sources": [{"path": "backend/src/ragger/answer_api.py", "line": 100, "end_line": 145}]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "Ragger process · one principal and ACL policy",
+      "wraps": ["mcp", "auth", "search", "answer"],
+      "pad": 28
+    }
+  ],
+  "connections": [
+    {
+      "id": "assistant-mcp",
+      "from": "assistant",
+      "to": "mcp",
+      "label": "Bearer + JSON-RPC",
+      "variant": "emphasis"
+    },
+    {
+      "id": "mcp-auth",
+      "from": "mcp",
+      "to": "auth",
+      "label": "authenticate read scope",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "mcp-search",
+      "from": "mcp",
+      "to": "search",
+      "label": "same principal + SearchRequest",
+      "labelAt": [500, 202]
+    },
+    {
+      "id": "mcp-answer",
+      "from": "mcp",
+      "to": "answer",
+      "label": "same principal + AnswerRequest",
+      "fromSide": "bottom",
+      "toSide": "left"
+    },
+    {
+      "id": "answer-search",
+      "from": "answer",
+      "to": "search",
+      "label": "authorized retrieval",
+      "variant": "dashed",
+      "fromSide": "top",
+      "toSide": "bottom"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Isolation invariant",
+      "items": [
+        "Identity never comes from tool arguments",
+        "scope can only narrow Bearer groups",
+        "foreign groups fail before retrieval or answer generation"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Thin adapter",
+      "items": [
+        "No second retrieval or answer pipeline",
+        "REST and MCP share tracing, failures and ACL",
+        "Stateless transport: no server-side MCP session"
+      ]
+    }
+  ]
+}
