@@ -111,7 +111,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 
 ## Fazy F1–F3 (decyzje właściciela 2026-12-19)
 
-Opis kart (title/technical/business/depends_on): `docs/roadmap-phases.json` (tablica koordynatora). Kontrakt
+Opis kart (title/technical/business/depends_on): `docs/roadmap-phases.json` w worktree `cursor-board` (tablica koordynatora, tylko odczyt). Kontrakt
 współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową wersją (`docs/api/versioning.md`).
 
 | Faza | Karta | Priorytet | Status | Zależności |
