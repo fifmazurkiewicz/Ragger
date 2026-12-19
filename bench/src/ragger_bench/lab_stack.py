@@ -23,7 +23,8 @@ from .ingest import IngestError, build_doc_id_map, upload_corpus, wait_jobs
 from .lab import BackendHandle, percentile
 from .models import ManifestEntry
 
-SHARED_PORTS = frozenset({8000, 5175, 6333, 6334})
+# shared Raggers (8000/5175/6333) and the isolated cursor stack (16333/18000/15173)
+SHARED_PORTS = frozenset({8000, 5175, 6333, 6334, 16333, 18000, 15173})
 
 
 class StackError(RuntimeError):
@@ -35,7 +36,7 @@ def assert_own_ports(*, backend_port: int, qdrant_url: str) -> None:
     if backend_port in SHARED_PORTS or qdrant_port in SHARED_PORTS:
         raise StackError(
             f"porty {sorted(SHARED_PORTS)} należą do współdzielonego Raggera — "
-            "użyj własnego backendu i własnego Qdrant (np. 16333)"
+            "użyj własnego backendu i własnego Qdrant (np. 26333)"
         )
 
 
@@ -78,10 +79,12 @@ class LabStack:
         base_port: int,
         env_file: Path | None,
         keep: bool = False,
+        rerank_top_n: int = 5,
     ) -> None:
         self.repo_root, self.corpus_dir, self.manifest = repo_root, corpus_dir, manifest
         self.qdrant_url, self.run_id, self.base_port = qdrant_url, run_id, base_port
         self.env_file, self.keep = env_file, keep
+        self.rerank_top_n = rerank_top_n
         self._n = 0
         assert_own_ports(backend_port=base_port, qdrant_url=qdrant_url)
 
@@ -97,6 +100,11 @@ class LabStack:
             "CHUNK_MAX_TEXT_CHARS": str(chunk_max_chars),
             "QDRANT_COLLECTION": collection,
             "QDRANT_URL": self.qdrant_url,
+            # the rerank stage keeps at most this many results (default 5)
+            "RERANK_TOP_N": str(self.rerank_top_n),
+            # own throwaway stack: local open mode (R0), no keys from the env file
+            "RAGGER_API_KEY_PEPPER": "",
+            "RAGGER_API_KEY": "",
         }
         cmd = ["uv", "run", "--project", str(self.repo_root / "backend"), "--group", "ingest"]
         if self.env_file is not None:

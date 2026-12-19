@@ -80,7 +80,7 @@ async def _build_chunk_indexer(
             indexer.bm25,
             embeddings,
             drex,
-            OpenRouterRerank(http, api_key),
+            OpenRouterRerank(http, api_key, settings.rerank_top_n),
             retrieval_top_k=settings.retrieval_top_k,
         )
         return indexer, True, search

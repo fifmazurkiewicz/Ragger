@@ -91,8 +91,13 @@ runner dopisuje to ostrzeżenie do `warnings`.
 - Domyślny limit przebiegu: `--max-cost-usd 0.50`; limit dobowy laboratorium: 2,00 USD; księga wydatków
   `bench/golden/lab-spend.yaml` (jak `spend.yaml`, aktualizowana po **każdym** płatnym wywołaniu); przerwanie
   *przed* wywołaniem, które mogłoby przekroczyć limit (`budget.aborted=true`, wynik częściowy zapisany).
-- `--dry-run` drukuje plan: liczbę konfiguracji, wywołań i **oszacowanie z cennika zmierzonego na 1 przypadku**
-  (jednostkowy koszt wywołania nie jest tu zgadywany — runner mierzy go próbą ≤ 0,05 USD).
+- **Skąd koszt (zmiana po implementacji):** backend nie zwraca kosztu wywołań, a licznik zużycia konta dostawcy
+  (`/api/v1/key`) jest opóźniony i wlicza ruch innych sesji — dlatego **budżet egzekwuje konserwatywne
+  oszacowanie** (`wywołania × unit_cost_usd`, domyślnie 0,003 USD za wyszukiwanie; wywołanie `answer` waży 4×).
+  Wynik ma `budget.cost_basis`, `unit_cost_usd` i informacyjne `measured_account_delta_usd`; `--strict-meter`
+  każe egzekwować licznik konta (zawyża). Koszt nie jest więc „zmierzony per konfiguracja”, tylko policzony.
+- `--dry-run` drukuje plan: liczbę konfiguracji, wywołań i oszacowanie; `--trial` robi próbę (baza, 2 przypadki,
+  limit 0,05 USD).
 - **Faza `retrieval`** wywołuje embedding, Drex Max i Cohere (płatne, ale małe), **faza `answer`** dodatkowo LLM
   odpowiedzi — dlatego tylko `lab-core` × 2–3 konfiguracje.
 - Start przebiegu wymaga jawnej zgody człowieka na pokazany koszt (UI: przycisk potwierdzenia z kwotą; CLI:
@@ -138,11 +143,58 @@ zmiana schematu = nowa wartość `schema` (`experiment-run.v2`), UI odrzuca niez
 
 | ID | Wymaganie |
 |---|---|
+> **Stan implementacji (RG-experiments-runner):** B-1…B-5 wdrożone (`CHUNK_MAX_TEXT_CHARS`, `QDRANT_COLLECTION`,
+> `ragger-bench lab`, `lab.py`/`lab_stack.py`/`lab_cli.py`, testy `bench/tests/test_lab.py`). Backend lab startuje
+> **na własnym porcie** (domyślnie od 28000) z **własnym Qdrant** (`--qdrant-url`; porty 6333/8000/5175 oraz stacku
+> cursora 16333/18000/15173 są odrzucane), z własnym katalogiem danych i bez kluczy (tryb lokalny R0); po przebiegu
+> kolekcje i dane są usuwane (`--keep` je zostawia). Wspólny `corpus/doc_id_map.yaml` nie jest zapisywany.
+> Domyślny decider Drex Max zwracał 2026-12-19 HTTP 404 od dostawcy (`decision_skip_reason=http_404`), więc cały
+> lejek był `degraded` i wypadał z agregatów — przebiegi używają jawnie `--pipeline '{"decider":"gemini_decisions"}'`
+> (zapisane w `params.pipeline`).
+>
+> Użycie: `uv run --env-file <env> ragger-bench lab --subset lab-core --max-cases 12 --pipeline '{"decider":"gemini_decisions"}' --approve-cost-usd 0.45 --qdrant-url http://127.0.0.1:26333 --env-file <env>`
+> (`--max-cases` równomiernie zawęża podzbiór; `--dry-run` / `--trial` bez zgody kosztowej).
+
 | B-1 | Parametr maksymalnego rozmiaru chunka tekstowego (ustawienie `CHUNK_MAX_TEXT_CHARS`, domyślnie 1500, w `.env.example` i docs) zamiast stałej; ta sama wartość wpływa na `chunk_id` tylko przez treść, więc reindeks do osobnej kolekcji nie koliduje z produkcyjną. |
 | B-2 | Osobna kolekcja eksperymentalna na konfigurację chunka (`ragger_exp_<run>_<chunk>`); **nie** dotykać aliasu produkcyjnego (OPS-02) ani współdzielonego Raggera (8000/6333); sprzątanie kolekcji po przebiegu lub flaga `--keep`. |
 | B-3 | `ragger-bench lab` (`--chunks`, `--top-ks`, `--phase`, `--subset`, `--max-cost-usd`, `--approve-cost-usd`, `--dry-run`, `--out`) generuje plik `experiment-run.v1`. |
 | B-4 | Mapowanie trafień po cytacie (istniejące `match.py`), bez zależności od `chunk_id`. |
 | B-5 | Testy offline na `fake_api.py`: schemat wyniku, przerwanie budżetem, wykluczanie `degraded`, sparowane przedziały. |
+
+**B-6 (dodane po pierwszym przebiegu):** rerank Cohere miał na sztywno `top_n = min(5, …)`; ustawienie `RERANK_TOP_N`
+(domyślnie 5 = zachowanie opublikowane, 1…30) pozwala badać `top_k` > 5. Runner ustawia je automatycznie na
+największy `top_k` planu i zapisuje w wyniku jako `backend.rerank_top_n`.
+
+## 8a. Pierwszy przebieg (2026-12-19) i co z niego wynika
+
+Dane: `bench/reports/lab/20261219T223047Z.json` (9 konfiguracji OAT: chunk 600/1000/1500/2200 przy `top_k=5` oraz
+`top_k` 1/3/5/8/12/20 przy chunku 1500) i `…T224955Z.json` (`top_k` 5/12/20 z `RERANK_TOP_N=20`). Podzbiór:
+`lab-core` zawężony do **12 pytań** (`--max-cases 12`; 9 ocenianych, 3 abstain), decider `gemini_decisions`,
+oszacowany koszt 0,351 + 0,117 USD (licznik konta pokazał mniej: 0,21 + 0,04 USD, informacyjnie).
+
+| Konfiguracja | chunków w indeksie | hit@k | recall@k | MRR | kontekst (zn.) | p50 ms |
+|---|---|---|---|---|---|---|
+| chunk 600, k=5 | 2281 | 0,89 | 0,83 | 0,83 | 1956 | 1099 |
+| chunk 1000, k=5 | 1473 | 1,00 | 0,94 | 0,87 | 2496 | 1116 |
+| **chunk 1500, k=5 (baza)** | 1081 | 1,00 | 0,94 | 0,89 | 2924 | 613 |
+| chunk 2200, k=5 | 872 | 1,00 | 0,94 | 0,81 | 3617 | 1197 |
+| chunk 1500, k=1 | 1081 | 0,89 | 0,83 | 0,83 | 1233 | 1031 |
+| chunk 1500, k=3 | 1081 | 1,00 | 0,94 | 0,89 | 2556 | 622 |
+| chunk 1500, k=8 / 12 / 20 | 1081 | 1,00 | 0,94 | 0,89 | 2924 | 648–731 |
+
+**Czego to NIE dowodzi:** n = 9 ocenianych przypadków, wszystkie porównania `reliable=false`; różnice w jakości to 1
+przypadek. Czasy są zaszumione (konfiguracje idą po kolei rosnącym chunkiem, backend i dostawca są współdzielone z
+innym ruchem; 1 powtórzenie). Wnioski o jakości wymagają pełnych 74 przypadków, a o czasach ≥ 3 powtórzeń.
+
+**Co jest już pewne (mechanika, nie statystyka):**
+1. **`top_k` > 5 nic nie zmienia przy deciderze.** Etap decyzji (próg P(tak) ≥ 0,75) przepuszcza 0–5 fragmentów
+   (w próbie: 3× 0, 3× 1, 4× 2, 1× 4, 1× 5), więc `top_k` rzadko jest ograniczeniem, a wynik jest ≤ 5 niezależnie od
+   `RERANK_TOP_N`. Pytanie H2 dla większych `top_k` wymaga przebiegu z `{"decider":"none"}` (wtedy `top_k` ogranicza
+   wynik) — **do zatwierdzenia kosztu** (≈ 0,12 USD oszac. na 3 konfiguracje × 12 pytań).
+2. **Rozmiar chunka zmienia indeks 2,6×** (872 → 2281 chunków przy 2200 → 600 zn.) i kontekst (1,9k → 3,6k zn.);
+   chunk 600 stracił jedno trafienie (hit 0,89), chunk 2200 miał najgorszy MRR (0,81) — oba to różnice jednego przypadku.
+3. **Domyślny decider Drex Max zwracał HTTP 404 od dostawcy** (`decision_skip_reason=http_404`): cały lejek był
+   `degraded`. To problem środowiska/dostawcy poza tą kartą — wart zgłoszenia właścicielowi.
 
 ## 9. Wymagania dla UI (cursor)
 

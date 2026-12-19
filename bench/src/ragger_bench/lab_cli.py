@@ -18,6 +18,7 @@ from .lab import (
     plan_configs,
     run_lab,
     select_subset,
+    spread,
 )
 from .lab_stack import LabStack, assert_own_ports
 from .runner import git_head_commit, load_golden_cases
@@ -25,6 +26,8 @@ from .store import Paths, load_manifest, record_spend
 
 TRIAL_CAP_USD = 0.05
 DEFAULT_MAX_COST_USD = 0.50
+# conservative per search: rerank ~0.002 + decision + embedding
+DEFAULT_UNIT_COST_USD = 0.003
 LEDGER = "lab-spend.yaml"
 
 
@@ -57,6 +60,17 @@ def add_parser(sub: argparse._SubParsersAction) -> None:  # type: ignore[type-ar
         default=None,
         help="koszt jednego wywołania (z --trial); bez niego koszt nieznany",
     )
+    lab.add_argument(
+        "--max-cases",
+        type=int,
+        default=None,
+        help="co najwyżej N przypadków (równomiernie z podzbioru)",
+    )
+    lab.add_argument(
+        "--strict-meter",
+        action="store_true",
+        help="budżet wg licznika konta dostawcy (zawyża: liczy ruch innych sesji)",
+    )
     lab.add_argument("--dry-run", action="store_true")
     lab.add_argument(
         "--trial",
@@ -64,10 +78,10 @@ def add_parser(sub: argparse._SubParsersAction) -> None:  # type: ignore[type-ar
         help=f"próba kosztu: baza, 2 przypadki, limit {TRIAL_CAP_USD} USD",
     )
     lab.add_argument(
-        "--qdrant-url", default=None, help="WŁASNY Qdrant (nie 6333), np. http://127.0.0.1:16333"
+        "--qdrant-url", default=None, help="WŁASNY Qdrant (nie 6333), np. http://127.0.0.1:26333"
     )
     lab.add_argument(
-        "--base-port", type=int, default=18090, help="pierwszy port własnych backendów"
+        "--base-port", type=int, default=28000, help="pierwszy port własnych backendów"
     )
     lab.add_argument(
         "--env-file", type=Path, default=None, help="plik env dla backendu (nie jest czytany tutaj)"
@@ -118,7 +132,7 @@ def cmd_lab(args: argparse.Namespace, paths: Paths) -> int:
     golden = Path(args.golden)
     golden = golden if golden.is_absolute() else paths.root / golden
     version, all_cases = load_golden_cases(golden)
-    cases = select_subset(all_cases, args.subset)
+    cases = spread(select_subset(all_cases, args.subset), args.max_cases)
     configs = plan_configs(
         args.chunks or (600, 1000, 1500, 2200), args.top_ks or (1, 3, 5, 8, 12, 20), grid=args.grid
     )
@@ -126,7 +140,8 @@ def cmd_lab(args: argparse.Namespace, paths: Paths) -> int:
         configs = [c for c in configs if (c.chunk_max_chars, c.top_k) == (1500, 5)]
         scored = [c for c in cases if not c.must_abstain][:2]
         cases = scored
-    plan = _estimate(len(configs), len(cases), args.repeats, args.phase, args.unit_cost_usd)
+    unit = args.unit_cost_usd if args.unit_cost_usd is not None else DEFAULT_UNIT_COST_USD
+    plan = _estimate(len(configs), len(cases), args.repeats, args.phase, unit)
     print(
         json.dumps(
             {
@@ -150,9 +165,6 @@ def cmd_lab(args: argparse.Namespace, paths: Paths) -> int:
                 file=sys.stderr,
             )
             return 2
-        if args.unit_cost_usd is None:
-            print("✗ brak --unit-cost-usd: najpierw --trial", file=sys.stderr)
-            return 2
         if plan["estimated_usd"] and float(plan["estimated_usd"]) > args.approve_cost_usd:  # type: ignore[arg-type]
             print(
                 f"✗ szacunek {plan['estimated_usd']} USD > zgoda {args.approve_cost_usd} USD",
@@ -166,8 +178,9 @@ def cmd_lab(args: argparse.Namespace, paths: Paths) -> int:
     assert_own_ports(backend_port=args.base_port, qdrant_url=args.qdrant_url)
 
     meter = OpenRouterMeter()
-    unit = args.unit_cost_usd if args.unit_cost_usd is not None else TRIAL_CAP_USD / 10
-    budget = Budget(max_cost_usd=cap, unit_cost_usd=unit if not args.trial else 0.0, meter=meter, measured_every=1)
+    budget = Budget(
+        max_cost_usd=cap, unit_cost_usd=unit, meter=meter, strict_meter=args.strict_meter
+    )
     manifest = load_manifest(paths.manifest)
     needed = {ev.doc for c in cases for ev in c.expected_evidence}
     rows = [e for e in manifest.documents if e.id in needed]
@@ -186,6 +199,9 @@ def cmd_lab(args: argparse.Namespace, paths: Paths) -> int:
         created_at=dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     )
     out_dir = args.out or paths.reports_dir / "lab"
+    # the lab studies top_k above the default 5, so the rerank stage must keep that many
+    rerank_top_n = min(30, max(5, *(c.top_k for c in configs)))
+    run.rerank_top_n = rerank_top_n
     stack = LabStack(
         repo_root=paths.root.parent,
         corpus_dir=paths.corpus_dir,
@@ -195,6 +211,7 @@ def cmd_lab(args: argparse.Namespace, paths: Paths) -> int:
         base_port=args.base_port,
         env_file=args.env_file,
         keep=args.keep,
+        rerank_top_n=rerank_top_n,
     )
     payload = run_lab(
         run=run,
@@ -216,10 +233,13 @@ def cmd_lab(args: argparse.Namespace, paths: Paths) -> int:
             "calls": calls,
             "cost_usd": spent,
             "note": "trial" if args.trial else f"lab {args.phase} {args.subset}",
-            "unit_cost_usd": round(spent / calls, 6) if calls else None,
+            "unit_cost_usd": unit,
+            "measured_account_delta_usd": payload["budget"]["measured_account_delta_usd"],
         },
     )
     print(f"Wynik: {out_dir / (run_id + '.json')}\nWydano: {spent} USD ({calls} wywołań)")
-    if args.trial and calls:
-        print(f"Koszt jednostkowy ≈ {spent / calls:.6f} USD/wywołanie → --unit-cost-usd")
+    print(
+        "Licznik konta (informacyjnie, opóźniony, z ruchem innych sesji): "
+        f"{payload['budget']['measured_account_delta_usd']} USD"
+    )
     return 1 if payload["budget"]["aborted"] else 0
