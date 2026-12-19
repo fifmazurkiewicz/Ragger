@@ -383,7 +383,7 @@ async def search_events(
                 ),
             )
             with observation("rrf") as span:
-                fused = fuse(retrieval)
+                fused = fuse(retrieval, effective_query)
                 span["metadata"] = candidate_metadata(
                     (c.chunk_id, c.score) for c in fused
                 )
