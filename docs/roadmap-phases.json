@@ -156,7 +156,9 @@
       "order": 0,
       "refs": [
         "vision.md"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-contract-tests",
@@ -174,8 +176,10 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 1,
-      "refs": []
+      "order": 3,
+      "refs": [],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-write-key-records",
@@ -194,10 +198,12 @@
         "ragger-claude",
         "ragger-cursor"
       ],
-      "order": 2,
+      "order": 6,
       "refs": [
         "docs/acl.md"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-multi-client-isolation",
@@ -215,10 +221,12 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 3,
+      "order": 7,
       "refs": [
         "ragger.security"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-smoke-upload-qdrant-ui",
@@ -234,10 +242,12 @@
       "proposed_by": [
         "ragger-cursor"
       ],
-      "order": 4,
+      "order": 5,
       "refs": [
         "docs/roadmap.md"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-ERROR-CONTRACT",
@@ -255,11 +265,13 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 5,
+      "order": 1,
       "refs": [
         "Retry-After",
         "X-Trace-Id"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-CITATION-SCHEMA",
@@ -277,8 +289,10 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 6,
-      "refs": []
+      "order": 2,
+      "refs": [],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-CLIENT-IDENTITY",
@@ -296,8 +310,10 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 7,
-      "refs": []
+      "order": 4,
+      "refs": [],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-client-onboarding",
@@ -319,7 +335,9 @@
       "refs": [
         "docs/ingest-api.md",
         "voice-channel.md"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-admin-keys-ui",
@@ -337,8 +355,10 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 9,
-      "refs": []
+      "order": 10,
+      "refs": [],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-ui-catalog-target-filter",
@@ -354,10 +374,12 @@
       "proposed_by": [
         "ragger-cursor"
       ],
-      "order": 10,
+      "order": 9,
       "refs": [
         "#195"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-mcp-server",
@@ -380,7 +402,9 @@
       "refs": [
         "API-05",
         "AUTH-07"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-bench-full-golden",
@@ -399,12 +423,14 @@
         "ragger-claude",
         "ragger-cursor"
       ],
-      "order": 12,
+      "order": 4,
       "refs": [
         "QA-22",
         "D-129",
         "golden-v1"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-METADATA-FILTERS",
@@ -423,8 +449,10 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 13,
-      "refs": []
+      "order": 6,
+      "refs": [],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-QUERY-CONTEXT",
@@ -442,8 +470,10 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 14,
-      "refs": []
+      "order": 5,
+      "refs": [],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-variant-comparison",
@@ -461,12 +491,14 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 15,
+      "order": 8,
       "refs": [
         "QA-16",
         "QA-18",
         "QA-10"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-agent-measure",
@@ -484,12 +516,14 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 16,
+      "order": 12,
       "refs": [
         "AG-02",
         "AG-03",
         "D-xx"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-abstain-calibration",
@@ -507,10 +541,12 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 17,
+      "order": 11,
       "refs": [
         "ANSWER_MIN_RERANK_SCORE"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-chunk-page-provenance",
@@ -526,17 +562,19 @@
       "proposed_by": [
         "ragger-cursor"
       ],
-      "order": 18,
+      "order": 10,
       "refs": [
         "ING-03",
         "test_chunking_unit.py"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-acl-integration-flaky",
       "app": "ragger",
       "title": "Naprawić losowo zawodzący test uprawnień",
-      "phase": "F2",
+      "phase": "wontdo",
       "business": "Testy nie ukrywają błędów w rozdziale danych klientów.",
       "technical": "Przejrzeć marker integration, izolację kolekcji i ponowienia testu; rozważyć rozdział szybkich i wolnych testów.",
       "agent": "codex",
@@ -546,10 +584,13 @@
       "proposed_by": [
         "ragger-cursor"
       ],
-      "order": 19,
+      "order": 0,
       "refs": [
         "D-116"
-      ]
+      ],
+      "from_phase": "F2",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-qa10-langfuse-live",
@@ -565,12 +606,14 @@
       "proposed_by": [
         "ragger-cursor"
       ],
-      "order": 20,
+      "order": 0,
       "refs": [
         "QA-10",
         "QA-08",
         "#236"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-EVIDENCE-RANKING",
@@ -588,10 +631,12 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 21,
+      "order": 9,
       "refs": [
         "FEES_SEARCH_K"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-eval-ragas-judges",
@@ -609,11 +654,13 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 22,
+      "order": 14,
       "refs": [
         "QA-09",
         "QA-11"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-chunk-profiles",
@@ -626,16 +673,19 @@
       "priority": "P2",
       "size": "L",
       "depends_on": [
-        "RG-bench-full-golden"
+        "RG-bench-full-golden",
+        "RG-experiments-runner"
       ],
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 23,
+      "order": 7,
       "refs": [
         "ING-07",
         "OPS-02"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-golden-v2-banks",
@@ -653,10 +703,12 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 24,
+      "order": 16,
       "refs": [
         "QA-21"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-benchmark-verdict-ui",
@@ -669,15 +721,18 @@
       "priority": "P2",
       "size": "M",
       "depends_on": [
-        "RG-bench-full-golden"
+        "RG-bench-full-golden",
+        "RG-experiments-ui"
       ],
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 25,
+      "order": 13,
       "refs": [
         "UI-06"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-qa12-promptfoo-contract",
@@ -695,10 +750,12 @@
       "proposed_by": [
         "ragger-cursor"
       ],
-      "order": 26,
+      "order": 17,
       "refs": [
         "QA-12"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-langfuse-span-gaps",
@@ -714,12 +771,14 @@
       "proposed_by": [
         "ragger-cursor"
       ],
-      "order": 27,
+      "order": 15,
       "refs": [
         "QA-01",
         "QA-02",
         "IDX-09"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-rate-limits-quotas",
@@ -740,10 +799,12 @@
         "ragger-claude",
         "ragger-codex"
       ],
-      "order": 28,
+      "order": 0,
       "refs": [
         "Retry-After"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-sentry-monitoring",
@@ -760,17 +821,19 @@
         "ragger-claude",
         "ragger-cursor"
       ],
-      "order": 29,
+      "order": 2,
       "refs": [
         "OPS-01",
         "ADR"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-slo-alerts",
       "app": "ragger",
       "title": "Cele szybkości i powiadomienia",
-      "phase": "F3",
+      "phase": "wontdo",
       "business": "Wiadomo, ile kosztuje zapytanie i czy dotrzymujemy czasu.",
       "technical": "Zdefiniować cele (p95 search ≤ 2 s, TTFT ≤ 2,5 s), dashboardy i alerty błędów, 429 i trybów awaryjnych.",
       "agent": "claude",
@@ -785,10 +848,13 @@
         "ragger-claude",
         "ragger-codex"
       ],
-      "order": 30,
+      "order": 5,
       "refs": [
         "QA-15"
-      ]
+      ],
+      "from_phase": "F3",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-xss-csp",
@@ -804,11 +870,13 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 31,
+      "order": 3,
       "refs": [
         "GR-01",
         "CSP"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-CONTRACT-GOVERNANCE",
@@ -827,16 +895,18 @@
       "proposed_by": [
         "ragger-codex"
       ],
-      "order": 32,
+      "order": 1,
       "refs": [
         "SB-ragger-client-isolation"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-state-postgres",
       "app": "ragger",
       "title": "Bezpieczniejsze miejsce na dane",
-      "phase": "F3",
+      "phase": "wontdo",
       "business": "Ragger działa na kilku serwerach i nie gubi danych.",
       "technical": "Przygotować ADR i migracje SQLite→Postgres oraz magazyn PDF poza dyskiem efemerycznym; wymaga zgody właściciela.",
       "agent": "claude",
@@ -848,17 +918,20 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 33,
+      "order": 4,
       "refs": [
         "D-04",
         "ADR"
-      ]
+      ],
+      "from_phase": "F3",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-restore-runbook",
       "app": "ragger",
       "title": "Przećwiczyć odtwarzanie po awarii",
-      "phase": "F3",
+      "phase": "wontdo",
       "business": "Po awarii dane wracają w znanym czasie.",
       "technical": "Przećwiczyć odtworzenie snapshotu Qdrant na osobnej kolekcji z przełączeniem aliasu; wymagać re-benchmarku przed zmianą modelu.",
       "agent": "cursor",
@@ -870,17 +943,20 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 34,
+      "order": 3,
       "refs": [
         "OPS-02",
         "OPS-03"
-      ]
+      ],
+      "from_phase": "F3",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-docker-image-slim",
       "app": "ragger",
       "title": "Mniejsza paczka wdrożeniowa",
-      "phase": "F3",
+      "phase": "wontdo",
       "business": "Niższy koszt i krótszy czas wdrożeń.",
       "technical": "Zastosować multi-stage Docker i wynieść cache HF poza warstwy aplikacji; przejrzeć zależności ingestu, mierzyć rozmiar.",
       "agent": "codex",
@@ -890,16 +966,19 @@
       "proposed_by": [
         "ragger-cursor"
       ],
-      "order": 35,
+      "order": 2,
       "refs": [
         "REV-03"
-      ]
+      ],
+      "from_phase": "F3",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-ci-docker-build-gate",
       "app": "ragger",
       "title": "Regularnie sprawdzać budowanie paczki",
-      "phase": "F3",
+      "phase": "wontdo",
       "business": "Błąd w paczce wdrożeniowej wychodzi przed produkcją.",
       "technical": "Dodać zadanie ręczne lub nocne budujące backend/Dockerfile i zapisujące rozmiar obrazu w logu CI.",
       "agent": "cursor",
@@ -911,14 +990,17 @@
       "proposed_by": [
         "ragger-cursor"
       ],
-      "order": 36,
-      "refs": []
+      "order": 1,
+      "refs": [],
+      "from_phase": "F3",
+      "decision": "rejected",
+      "decided": "2026-12-19"
     },
     {
       "id": "RG-flaky-tests-cleanup",
       "app": "ragger",
       "title": "Naprawić losowo padające testy",
-      "phase": "backlog",
+      "phase": "F3",
       "business": "Zielony wynik testów jest wiarygodny, bez losowych blokad.",
       "technical": "Naprawić testy App.test.tsx i D-116, usunąć zależność od zegara i ujednolicić timeouty bez osłabiania asercji.",
       "agent": "cursor",
@@ -928,10 +1010,81 @@
       "proposed_by": [
         "ragger-claude"
       ],
-      "order": 37,
+      "order": 4,
       "refs": [
         "D-116"
-      ]
+      ],
+      "decision": "accepted",
+      "decided": "2026-12-19"
+    },
+    {
+      "id": "RG-experiments-lab-design",
+      "title": "Zaplanuj laboratorium eksperymentów",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "S",
+      "business": "Właściciel widzi, jak ustawienia wpływają na szybkość i jakość.",
+      "technical": "Projekt eksperymentów: parametry (rozmiar fragmentu, liczba wyszukiwanych dokumentów), metryki, zbiór pytań, limity kosztu, format wyników.",
+      "depends_on": [],
+      "refs": [
+        "prośba właściciela 2026-12-19"
+      ],
+      "app": "ragger",
+      "phase": "F2",
+      "decision": "accepted",
+      "decided": "2026-12-19",
+      "proposed_by": [
+        "koordynator (prośba właściciela)"
+      ],
+      "order": 1
+    },
+    {
+      "id": "RG-experiments-runner",
+      "title": "Uruchamiaj eksperymenty na ustawieniach",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "L",
+      "business": "Decyzje o ustawieniach opieramy na pomiarach, nie na przeczuciu.",
+      "technical": "Runner przebiegów: siatka parametrów (top_k, chunk size przez osobne kolekcje), latencja per etap, trafność i jakość odpowiedzi, budżet kosztu, zapis wyników.",
+      "depends_on": [
+        "RG-experiments-lab-design"
+      ],
+      "refs": [
+        "QA-16",
+        "QA-18",
+        "ING-07"
+      ],
+      "app": "ragger",
+      "phase": "F2",
+      "decision": "accepted",
+      "decided": "2026-12-19",
+      "proposed_by": [
+        "koordynator (prośba właściciela)"
+      ],
+      "order": 2
+    },
+    {
+      "id": "RG-experiments-ui",
+      "title": "Ekran wyników eksperymentów z wykresami",
+      "agent": "cursor",
+      "priority": "P1",
+      "size": "M",
+      "business": "Jednym spojrzeniem widać kompromis szybkości, jakości i kosztu.",
+      "technical": "Widok w UI Raggera: lista przebiegów, wykresy jakość/latencja/koszt względem parametru, porównanie wariantów, start z podglądem kosztu i zgodą.",
+      "depends_on": [
+        "RG-experiments-runner"
+      ],
+      "refs": [
+        "UI-06"
+      ],
+      "app": "ragger",
+      "phase": "F2",
+      "decision": "accepted",
+      "decided": "2026-12-19",
+      "proposed_by": [
+        "koordynator (prośba właściciela)"
+      ],
+      "order": 3
     }
   ]
 }
