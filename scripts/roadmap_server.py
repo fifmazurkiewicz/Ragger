@@ -31,7 +31,8 @@ MAX_PHASES_BYTES = 512_000
 SECTION = "## Komentarze"
 PHASES_JSON = board.ROOT / "docs" / "roadmap-phases.json"
 PHASES_HTML = board.ROOT / "docs" / "roadmap-phases.html"
-PHASE_IDS = {"F1", "F2", "F3", "backlog", "wontdo"}
+PHASE_IDS = {"F1", "F2", "F3", "backlog", "accepted", "wontdo"}
+FROM_PHASE_IDS = {"F1", "F2", "F3", "backlog"}
 AGENTS = {"claude", "codex", "cursor"}
 PRIORITIES = {"P0", "P1", "P2"}
 SIZES = {"S", "M", "L"}
@@ -183,6 +184,8 @@ def validate_phases(data: object) -> dict:
         refs = card.get("refs", [])
         if not isinstance(refs, list) or any(not isinstance(r, str) for r in refs):
             raise ValueError(f"refs karty {cid} musi być listą tekstów")
+        if "from_phase" in card and card.get("from_phase") not in FROM_PHASE_IDS:
+            raise ValueError(f"niepoprawne from_phase karty {cid}")
     prefixes = [cid.split("-", 1)[0] for cid in seen_cards if "-" in cid]
     own = max(set(prefixes), key=prefixes.count) if prefixes else ""
     for card in cards:

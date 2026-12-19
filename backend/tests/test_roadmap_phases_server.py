@@ -260,6 +260,40 @@ def test_post_phases_rejects_invalid_refs_without_write(phases_files: Path) -> N
     assert phases_files.read_text(encoding="utf-8") == before
 
 
+def test_post_phases_accepts_accepted_and_from_phase(phases_files: Path) -> None:
+    payload = _valid_payload()
+    payload["cards"][0]["phase"] = "accepted"
+    payload["cards"][0]["from_phase"] = "F2"
+    handler = DummyHandler("POST", "/phases", json.dumps(payload).encode())
+    handler.do_POST()
+    assert handler.code == 200
+    saved = json.loads(phases_files.read_text(encoding="utf-8"))
+    assert saved["cards"][0]["phase"] == "accepted"
+    assert saved["cards"][0]["from_phase"] == "F2"
+
+
+@pytest.mark.parametrize("from_phase", ["accepted", "wontdo", "done", "", 1])
+def test_post_phases_rejects_invalid_from_phase_without_write(
+    phases_files: Path, from_phase: object
+) -> None:
+    before = phases_files.read_text(encoding="utf-8")
+    bad = _valid_payload()
+    bad["cards"][0]["phase"] = "accepted"
+    bad["cards"][0]["from_phase"] = from_phase
+    handler = DummyHandler("POST", "/phases", json.dumps(bad).encode())
+    handler.do_POST()
+    assert handler.code == 400
+    assert phases_files.read_text(encoding="utf-8") == before
+
+
+def test_shipped_phases_html_has_accepted_column() -> None:
+    html = (ROOT / "docs" / "roadmap-phases.html").read_text(encoding="utf-8")
+    assert 'COLS = ["backlog","F1","F2","F3","accepted","wontdo"]' in html
+    assert "from_phase" in html
+    assert "Pokaż tylko zaakceptowane" in html
+    assert "Wrócić kartę do" in html
+
+
 def test_unknown_get_is_not_found(phases_files: Path) -> None:
     handler = DummyHandler("GET", "/nope")
     handler.do_GET()
