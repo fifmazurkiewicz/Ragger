@@ -32,6 +32,7 @@ DEFAULT_TOP_KS = (1, 3, 5, 8, 12, 20)
 BASE_CHUNK, BASE_TOP_K = 1500, 5
 LAB_CORE_SIZE = 30
 MIN_PAIRS = 30
+ANSWER_WEIGHT = 4.0  # an answer call (LLM) costs several searches
 
 
 # --- planning ---------------------------------------------------------------------
@@ -64,6 +65,15 @@ def plan_configs(
     for pair in pairs:
         seen.setdefault(pair, None)
     return [LabConfig(c, k) for c, k in seen]
+
+
+def spread(cases: list[GoldenCase], limit: int | None) -> list[GoldenCase]:
+    """At most `limit` cases, evenly spaced over the id-sorted list (deterministic)."""
+    ordered = sorted(cases, key=lambda c: c.id)
+    if limit is None or limit >= len(ordered):
+        return ordered
+    step = len(ordered) / limit
+    return [ordered[int(i * step)] for i in range(limit)]
 
 
 def select_subset(cases: list[GoldenCase], name: str, *, seed: int = 0) -> list[GoldenCase]:
@@ -103,30 +113,40 @@ class CostMeter(Protocol):
 
 @dataclass
 class Budget:
-    """Aborts *before* a call that could exceed the limit. `meter` measures real spend
-    (provider usage delta); `unit_cost_usd` x calls is the conservative projection."""
+    """Aborts *before* a call that could exceed the limit.
+
+    Enforcement uses a conservative estimate (weighted calls x `unit_cost_usd`): the
+    provider's account counter lags and includes other sessions' traffic, so it is only
+    *reported* (`measured_account_delta_usd`) unless `strict_meter` is set."""
 
     max_cost_usd: float
     unit_cost_usd: float = 0.0
     meter: CostMeter | None = None
+    strict_meter: bool = False
     calls: int = 0
-    measured_every: int = 10
+    weighted: float = 0.0
     _measured: float = 0.0
 
     def spent(self) -> float:
-        return max(self.calls * self.unit_cost_usd, self._measured)
+        estimate = self.weighted * self.unit_cost_usd
+        return max(estimate, self._measured if self.strict_meter else 0.0)
 
-    def before_call(self) -> None:
-        if self.meter is not None and self.calls % self.measured_every == 0:
+    def before_call(self, weight: float = 1.0) -> None:
+        if self.meter is not None and self.strict_meter:
             self._measured = self.meter.spent_usd()
-        if self.spent() + self.unit_cost_usd > self.max_cost_usd:
+        if self.spent() + weight * self.unit_cost_usd > self.max_cost_usd:
             raise BudgetExceeded(f"limit {self.max_cost_usd:.2f} USD: wydano {self.spent():.4f}")
         self.calls += 1
+        self.weighted += weight
 
     def final(self) -> float:
-        if self.meter is not None:
-            self._measured = self.meter.spent_usd()
         return round(self.spent(), 6)
+
+    def measured_delta(self) -> float | None:
+        if self.meter is None:
+            return None
+        self._measured = self.meter.spent_usd()
+        return round(self._measured, 6)
 
 
 # --- statistics -------------------------------------------------------------------
@@ -285,7 +305,7 @@ def run_answer_case(
     }
     if pipeline is not None:
         body["pipeline"] = pipeline
-    budget.before_call()
+    budget.before_call(ANSWER_WEIGHT)
     started = time.perf_counter()
     ttft: float | None = None
     chunks: list[str] = []
@@ -415,6 +435,7 @@ class LabRun:
     aborted: str | None = None
     created_at: str = ""
     top_k_mode: str = "separate_calls"
+    rerank_top_n: int = 5
 
     def payload(self, hits: dict[str, dict[str, float]]) -> dict[str, Any]:
         return {
@@ -424,6 +445,7 @@ class LabRun:
             "git_sha": self.git_sha,
             "phase": self.phase,
             "top_k_mode": self.top_k_mode,
+            "backend": {"rerank_top_n": self.rerank_top_n},
             "golden": {
                 "file": self.golden_file,
                 "version": self.golden_version,
@@ -435,6 +457,9 @@ class LabRun:
             "budget": {
                 "max_cost_usd": self.budget.max_cost_usd,
                 "spent_usd": self.budget.final(),
+                "cost_basis": "estimate: weighted calls x unit_cost_usd",
+                "unit_cost_usd": self.budget.unit_cost_usd,
+                "measured_account_delta_usd": self.budget.measured_delta(),
                 "calls": self.budget.calls,
                 "aborted": self.aborted is not None,
                 "abort_reason": self.aborted,

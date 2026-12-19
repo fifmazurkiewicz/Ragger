@@ -58,3 +58,40 @@ def test_settings_validate_chunk_size_and_collection(monkeypatch):
         with pytest.raises(ValidationError):
             Settings()
         monkeypatch.undo()
+
+
+def test_rerank_keeps_top_n_results_and_defaults_to_five():
+    """B-6: the lab can study top_k > 5; the published default stays 5."""
+    import asyncio
+
+    import httpx
+    from test_drex import candidate
+
+    from ragger.rerank import OpenRouterRerank, rerank_candidates
+
+    sent: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json
+
+        body = json.loads(request.content)
+        sent.append(body["top_n"])
+        rows = [
+            {"index": i, "relevance_score": 1 - i / 100} for i in range(body["top_n"])
+        ]
+        return httpx.Response(200, json={"results": rows})
+
+    cands = [candidate(str(i)) for i in range(12)]
+
+    async def run(top_n: int | None):
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            r = (
+                OpenRouterRerank(http, "k")
+                if top_n is None
+                else OpenRouterRerank(http, "k", top_n)
+            )
+            return await rerank_candidates(r, "q", cands)  # type: ignore[arg-type]
+
+    assert len(asyncio.run(run(None)).ranked) == 5
+    assert len(asyncio.run(run(10)).ranked) == 10 and sent == [5, 10]
+    assert Settings().rerank_top_n == 5

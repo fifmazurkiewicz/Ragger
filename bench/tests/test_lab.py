@@ -87,14 +87,30 @@ def test_budget_aborts_before_the_call_that_would_exceed_the_limit():
     assert budget.calls == 2 and budget.final() == 0.04
 
 
-def test_measured_spend_can_stop_a_run_even_when_the_estimate_is_low():
+def test_account_counter_is_reported_but_enforces_only_when_strict():
     class Meter:
         def spent_usd(self) -> float:
-            return 0.5
+            return 0.5  # other sessions' traffic also lands on the shared account
 
-    budget = Budget(max_cost_usd=0.1, unit_cost_usd=0.0001, meter=Meter(), measured_every=1)
+    lax = Budget(max_cost_usd=0.1, unit_cost_usd=0.001, meter=Meter())
+    lax.before_call()  # the estimate alone decides
+    assert lax.final() == 0.001 and lax.measured_delta() == 0.5
+    strict = Budget(max_cost_usd=0.1, unit_cost_usd=0.001, meter=Meter(), strict_meter=True)
     with pytest.raises(BudgetExceeded):
-        budget.before_call()
+        strict.before_call()
+
+
+def test_an_answer_call_weighs_more_than_a_search():
+    budget = Budget(max_cost_usd=0.1, unit_cost_usd=0.01)
+    budget.before_call(lab.ANSWER_WEIGHT)
+    assert budget.final() == 0.04 and budget.calls == 1
+
+
+def test_spread_is_even_deterministic_and_bounded():
+    many = cases(40)
+    pick = lab.spread(many, 8)
+    assert len(pick) == 8 and pick == lab.spread(many, 8)
+    assert lab.spread(many, None) == lab.spread(many, 1000) == sorted(many, key=lambda c: c.id)
 
 
 # --- statistics -------------------------------------------------------------------
@@ -147,13 +163,15 @@ def test_degraded_and_failed_cases_are_excluded_from_aggregates():
     [
         (8000, "http://127.0.0.1:18333"),
         (5175, "http://127.0.0.1:18333"),
-        (18090, "http://127.0.0.1:6333"),
+        (28000, "http://127.0.0.1:6333"),
+        (28000, "http://127.0.0.1:16333"),  # isolated cursor stack
+        (18000, "http://127.0.0.1:26333"),
     ],
 )
 def test_shared_stack_ports_are_refused(backend, qdrant):
     with pytest.raises(StackError):
         assert_own_ports(backend_port=backend, qdrant_url=qdrant)
-    assert_own_ports(backend_port=18090, qdrant_url="http://127.0.0.1:16333")
+    assert_own_ports(backend_port=28000, qdrant_url="http://127.0.0.1:26333")
 
 
 def test_cli_dry_run_plans_but_a_paid_run_needs_approval_and_own_qdrant(capsys, tmp_path):
