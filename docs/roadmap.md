@@ -349,7 +349,7 @@ Gotowe, gdy: Rozmowa z historią w UI, router odmawia pytań spoza zakresu, MCP 
 | AG-02 | Pętla „szukaj → oceń wystarczalność (Drex Max `noul`) → doprecyzuj”, maks. 3 kroki | In progress | P1 · AG-01 · #235 na `main` — `pipeline.agent.search_loop` (domyślnie wył.), D-126; Done po pomiarze właściciela |
 | AG-03 | Weryfikacja ugruntowania odpowiedzi (Drex Max `noul` per zdanie) | In progress | P1 · API-02 · #235 na `main` — `pipeline.agent.verify_grounding` (domyślnie wył.), D-126; Done po pomiarze właściciela |
 | AG-04 | (P2) Graf encji i powiązań między dokumentami + wizualizacja w UI; ocena na pytaniach wieloskokowych | Planned | P2 · QA-16 (D-57) |
-| API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | Planned | P1 · API-02, AUTH-06 (D-13) |
+| API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | In review | P1 · `RG-mcp-server`: bezstanowy `POST /mcp`, Bearer read-scope, wspólne handlery i ACL; draft PR · API-02, AUTH-06, D-130 |
 | UI-11 | Rozmowa głosowa w UI Raggera: własna implementacja (ElevenLabs STT/TTS, przerywanie) | Planned | P1 · UI-09 (D-90, D-103) |
 
 ### R7 — przyrost / R7

@@ -40,6 +40,7 @@ from ragger.indexing import TextChunkIndexer
 from ragger.ingest.trash import purge_expired_trash
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
+from ragger.mcp_api import router as mcp_router
 from ragger.prompt_loader import PromptLoader
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.rerank import OpenRouterRerank
@@ -184,6 +185,7 @@ def create_app() -> FastAPI:
     application.include_router(conversations_router)
     application.include_router(search_router)
     application.include_router(answer_router)
+    application.include_router(mcp_router)
     application.include_router(auth_router)
     application.include_router(admin_login_router)
     application.include_router(admin_router)
