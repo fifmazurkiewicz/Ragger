@@ -359,7 +359,7 @@ Gotowe, gdy: Werdykt nocnego benchmarku z sędziami LLM i pytaniami porównawczy
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | QA-09 | RAGAS + DeepEval: metryki kontekstowe na każdej liście kandydatów i metryki odpowiedzi; pełny przebieg ręcznie lub nocą | Planned | MVP · QA-06 |
-| QA-10 | Sync golden setu: repo → dataset Langfuse; każdy przebieg = eksperyment z nazwą konfiguracji | In progress | Faza J · #236: CLI + dry-run + OTLP experiments na `main`; live sync wymaga kluczy Langfuse właściciela · MVP · QA-01, QA-03 |
+| QA-10 | Sync golden setu: repo → dataset Langfuse; każdy przebieg = eksperyment z nazwą konfiguracji | In progress | Faza J · #236: CLI + dry-run + OTLP experiments na `main`; RG-qa10-langfuse-live: powtarzalna receptura 1 case + automatyczne porównanie QA-08 (`docs/eval/langfuse-live-smoke.md`); odbiór live wymaga kluczy Langfuse właściciela · MVP · QA-01, QA-03 |
 | QA-11 | Kalibracja sędziów LLM na 20 ręcznie ocenionych case'ach | Planned | MVP · QA-09 |
 | QA-12 | Promptfoo: provider HTTP Raggera, prompty `langfuse://`, asercje faktów i cytatów | Planned | P1 · QA-02, QA-10 |
 | QA-13 | Ocena online: LLM-sędzia na ~10% prawdziwych zapytań, score w Langfuse | Planned | P1 · QA-01, QA-11 |
