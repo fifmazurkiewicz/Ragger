@@ -62,6 +62,8 @@ async def _build_chunk_indexer(
     indexer = TextChunkIndexer(
         client, embeddings, PolishBM25(settings.resolved_bm25_dictionary_path())
     )
+    if settings.qdrant_collection:
+        indexer.collection_name = settings.qdrant_collection
     if settings.qdrant_collection_alias:
         indexer.collection_name = settings.qdrant_collection_alias
     search: SearchPipeline | None = None

@@ -70,6 +70,13 @@ class Settings(BaseSettings):
     retrieval_top_k: int = Field(default=30, ge=1, le=100)
 
     qdrant_collection_alias: str | None = None
+    # RG-experiments-runner (B-2): own collection for an experiment backend, so a lab
+    # run never touches the shared one. Unset = the contract collection.
+    qdrant_collection: str | None = Field(
+        default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$"
+    )
+    # RG-experiments-runner (B-1): max characters of one text chunk (tables unaffected).
+    chunk_max_text_chars: int = Field(default=1500, ge=200, le=8000)
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")

@@ -507,7 +507,16 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="N",
         help="roboczy set: pierwszych N poprawnych kandydatów, oznaczony jako niezweryfikowany",
     )
+    from .lab_cli import add_parser as add_lab_parser
+
+    add_lab_parser(sub)
     return p
+
+
+def _lab(args: argparse.Namespace, paths: Paths) -> int:
+    from .lab_cli import cmd_lab
+
+    return cmd_lab(args, paths)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -525,6 +534,7 @@ def main(argv: list[str] | None = None) -> int:
         "router": cmd_router,
         "compare": cmd_compare,
         "router-eval": cmd_router_eval,
+        "lab": _lab,
     }
     try:
         return handlers[args.cmd](args, paths)
