@@ -1,0 +1,794 @@
+{
+  "app": "ragger",
+  "generated": "2026-12-19",
+  "status": {
+    "business": "**Ragger to niezależny serwis RAG / wyszukiwarka semantyczna.** Użytkownik wrzuca PDF-y (korpus startowy: TOiP polskich banków), a Ragger zwraca właściwe fragmenty z cytatami oraz odpowiedź opartą wyłącznie na nich albo jawne „Nie wiem” / dopytanie. Jakość jest mierzona na golden secie (golden-v1: 94 przypadki, w tym 20 abstain), a nie „na oko”.\n\n**Dla kogo:** (1) użytkownik UI — upload do swojego katalogu lub grupy, Search, Answer (czat, cytaty, głos jako odczyt); (2) admin — użytkownicy, grupy, reset haseł, wszystkie dokumenty; (3) aplikacje-klienci przez API z kluczem Bearer o zakresie `read`/`write` i listą grup — pierwszą jest SimplyBot (voicebot bankowy), który korzysta z Raggera wyłącznie jako wyszukiwarki/RAG przez `/v1/search` i `/v1/answer` (także `style: voice` z budżetem czasu).\n\n**Co działa dziś (main, 2026-12-10):** pełny lejek upload → Docling → chunki → Qdrant → `/v1/search` i `/v1/answer` (SSE) z ACL egzekwowanym w filtrze Qdrant; katalog dokumentów z wersjami, dedupem, koszem i purge; klucze API; router/dekompozycja pytań wieloczęściowych (RT-04); AG-01 przepisanie zapytania; opt-in AG-02 (pętla wyszukiwania) i AG-03 (weryfikacja ugruntowania); ustawienia lejka przed zapytaniem (`pipeline`: BM25/kNN/decider/rerank, Gemini decisions); Langfuse (spany per etap, koszty, prompty); bramka jakości w CI (QA-17). **Czego jeszcze nie ma:** potwierdzonego pełnego przebiegu bench na golden-v1 (QA-22, właściciel), Sentry/monitoringu błędów (OPS-01 poza zakresem — jawna luka produkcyjna), serwera MCP (API-05), ingestu Excel/CSV/SQL. Ragger jest dziś lokalną pokazówką (D-17), nie usługą publiczną.",
+    "technical": "**Stos:** backend Python 3.12 + FastAPI (uv, ruff, mypy, pytest), frontend React + Vite + Tailwind (vitest, eslint, prettier), metadane w SQLite (users, groups, documents, jobs, api_keys, conversations), wektory w Qdrant (named vectors `dense` bge-m3 1024 + `sparse` BM25 na lematach spaCy), ingest Docling bez OCR w kolejce w procesie (2 joby równolegle), wszystkie modele przez OpenRouter, Langfuse Cloud do trace'ów/eksperymentów, docker-compose (qdrant + backend + frontend). Wdrożenie: tylko lokalnie (ADR 0001 — domyślny stack Vercel/Render/Supabase nie obowiązuje).\n\n**Lejek (main):** AG-01 (normalizacja, Haiku bez reasoning tylko dla voice lub 0 trafień) → BM25 ‖ kNN (każda lista max 30, `RETRIEVAL_TOP_K`, D-129) → RRF (k=60, wagi 1/1) → top 30 → decider `noul` (Drex Max domyślnie; Gemini decisions / none przez `pipeline`; próg P(tak) 0,75; D-128: 5 s to budżet miękki, 15 s twardy limit, jedno ponowienie po HTTP 429) → Cohere `rerank-5-pro` → top 5 → `google/gemini-3.8-flash` z cytatami. Fallbacki: bez decidera → rerank na top 30; bez rerankera → kolejność decidera/RRF. Budżet `/v1/search` dla SimplyBota: p95 ≤ 2 s (miękki, flaga zamiast przerwania; D-111), TTFT `/v1/answer` ≤ 2,5 s.\n\n**Jakość i testy:** ~84 pliki testów backendu (ostatnio 773 pass / 36 skip, w tym integracyjne na prawdziwym Qdrant), ~262 testy frontendu, CI GitHub Actions: backend, backend-ingest, bench, frontend, gitleaks. Bramka QA-17 (offline FTS5, 20 case'ów): hit@5 = 0,950, recall@5 = 0,950 przy progach ≥ 0,75. Eval TOiPA G1–G3 (macierz /v1/answer ×10, tryb voice). Smoke 1% (golden-smoke-1pct) działa; pełny bench na golden-v1 niepotwierdzony.\n\n**Znane problemy / długi:** brak pełnego pomiaru na golden-v1 (QA-22) i pomiaru AG-02/03 (zostają w trakcie); wpływ zejścia z 50 do 30 kandydatów (D-129) na recall niezmierzony na żywym indeksie; flaky test frontendu `App.test.tsx` (stale chunk) w CI; brak Sentry (OPS-01); `POST /v1/records` zapisuje dokumenty bez grup pod właścicielem `local`, a `external_id` jest globalny — luka znana w `docs/acl.md`; klucz `write` dla SimplyBota nie jest wydany przez seed (seed wydaje `read`); kalibracja progów abstencji i budżetu voice czeka na pomiar na żywym providerze; GR-01 (XSS z treści PDF) odłożone (D-117); tryb lokalny R0 jest otwarty (jeden właściciel).",
+    "architecture": "**Komponenty:** UI (React) z sesją cookie `ragger_session` oraz klienci aplikacyjni (SimplyBot, w przyszłości MCP) z `Authorization: Bearer`. Backend FastAPI wystawia `/v1/search`, `/v1/answer`, `/v1/documents`, `/v1/jobs`, panel admina. Reguła dostępu jest jedna (`docs/acl.md`, `auth/acl.py`): sesja widzi katalog prywatny + grupy członkostw, klucz API tylko swoje grupy; `scope` tylko zawęża; cudzy dokument = 404, cudza grupa = 403 przed retrievalem.\n\n**Przepływ zapytania:** żądanie → uwierzytelnienie i ACL → (opcjonalnie) router/dekompozycja → AG-01 → równolegle BM25 (sparse) i kNN (dense) w Qdrant z filtrem ACL → RRF w kodzie Raggera → decider `noul` (Drex Max / Gemini decisions) → Cohere rerank → top 5 → generacja odpowiedzi z cytatami (SSE: fragments → answer → done) albo „Nie wiem” / dopytanie; opcjonalnie pętla AG-02 i weryfikacja AG-03. Każdy etap emituje zdarzenie `stage` (czas, liczba kandydatów, powód pominięcia) i span w Langfuse.\n\n**Przepływ ingestu:** upload PDF → job w SQLite → Docling → chunking strukturalny (sekcje, tabele bez rozcinania) → embeddingi OpenRouter + lematy spaCy → upsert do Qdrant z polami ACL; wersje i dedup w obrębie miejsca.\n\n**Granice:** Ragger odpowiada za dokumenty, uprawnienia, wyszukiwanie i odpowiedź z cytatami; poza nim są intencje bankowe, dialog i STT/TTS (SimplyBot, Gemini Live). Kontrakt dla klienta: `docs/api/search.openapi.yaml`, `ingest.openapi.yaml`, `voice-channel.md`; `POST /v1/search` bez `pipeline` = stały lejek (brak regresji klienta).",
+    "architecture_mermaid": "flowchart LR\n  UI[\"UI React\\n(sesja cookie)\"] --> API\n  SB[\"SimplyBot\\n(Bearer, grupy klucza)\"] --> API\n  MCP[\"MCP (planowane)\"] -.-> API\n  subgraph Ragger[\"Ragger (localhost, docker-compose)\"]\n    API[\"FastAPI\\n/v1/search /v1/answer /v1/documents\"] --> ACL[\"ACL\\n(sesja vs klucz)\"]\n    ACL --> RT[\"Router / dekompozycja\"]\n    RT --> AG1[\"AG-01 rewrite\"]\n    AG1 --> BM[\"BM25 (sparse)\"]\n    AG1 --> KNN[\"kNN (dense bge-m3)\"]\n    BM --> RRF[\"RRF k=60 -> top 30\"]\n    KNN --> RRF\n    RRF --> DEC[\"Decider noul\\nDrex Max / Gemini\"]\n    DEC --> RR[\"Cohere rerank -> top 5\"]\n    RR --> LLM[\"Gemini Flash\\nodpowiedz z cytatami\"]\n    LLM --> VER[\"AG-03 weryfikacja\\n(opt-in)\"]\n    API --> ING[\"Ingest: Docling -> chunki\"]\n    ING --> QD[(\"Qdrant\")]\n    BM --- QD\n    KNN --- QD\n    API --- DB[(\"SQLite\\nusers, groups, docs, jobs, keys\")]\n  end\n  Ragger --> OR[\"OpenRouter\\n(modele)\"]\n  Ragger --> LF[\"Langfuse\\n(trace, eksperymenty)\"]\n  BENCH[\"ragger-bench\\n(golden-v1, bramka QA-17)\"] --> API",
+    "done": [
+      {
+        "what": "Upload PDF -> Docling -> chunki -> Qdrant -> /v1/search (BM25 + kNN -> RRF) oraz /v1/answer z cytatami (SSE)",
+        "ref": "PR #70 (smoke PASS /v1/answer)",
+        "date": "2026-11-30"
+      },
+      {
+        "what": "Wycinki ingestu: ostrzeżenia, kosz i purge, wersje/dedup, ślad ingestu (ING-06/08/09/10/11)",
+        "ref": "PR #74, #77, #79, #81, #171, #194",
+        "date": "2026-12-01"
+      },
+      {
+        "what": "Klucze API (Bearer) z zakresem read/write i grupami, audyt tras, Idempotency-Key",
+        "ref": "PR #89, #90, #127, #131",
+        "date": "2026-12-01"
+      },
+      {
+        "what": "Router zapytań i pełna dekompozycja pytań w /v1/answer (RT-01…04)",
+        "ref": "PR #106-#109, #191",
+        "date": "2026-12-01"
+      },
+      {
+        "what": "Jedna reguła ACL dla sesji i klucza + upload per użytkownik/grupa (F1/F2)",
+        "ref": "PR #193-#197, docs/acl.md",
+        "date": "2026-12-01"
+      },
+      {
+        "what": "Tura głosowa /v1/answer (style=voice, budżet czasu) + kontrakt kanału voice",
+        "ref": "PR #200, docs/api/voice-channel.md",
+        "date": "2026-12-01"
+      },
+      {
+        "what": "Abstencja: dopytanie przy sprzecznych fragmentach, Nie wiem przy słabych cytatach (F4)",
+        "ref": "PR #185, #202",
+        "date": "2026-12-01"
+      },
+      {
+        "what": "Eval TOiPA G1–G3: macierz /v1/answer ×10, UX nudge i tryb voice",
+        "ref": "PR #205-#221",
+        "date": "2026-12-01"
+      },
+      {
+        "what": "Golden-v1 zweryfikowany: 94 case'y, w tym 20 abstain (QA-04)",
+        "ref": "PR #227",
+        "date": "2026-12-06"
+      },
+      {
+        "what": "Spany etapów, koszty OpenRoutera i wersje promptów w Langfuse (QA-01)",
+        "ref": "PR #228",
+        "date": "2026-12-06"
+      },
+      {
+        "what": "Faza I: warm-up/keepalive (latencja), receptura Langfuse QA-15, bramka QA-17 w CI i raport dowodów QA-19",
+        "ref": "PR #231, #232",
+        "date": "2026-12-09"
+      },
+      {
+        "what": "AG-01 przepisanie zapytania + decyzja „poza EOG” bez reindeksu (D-124, D-127)",
+        "ref": "PR #233",
+        "date": "2026-12-09"
+      },
+      {
+        "what": "Ustawienia lejka przed zapytaniem (pipeline) i Gemini decisions jako decider (D-123)",
+        "ref": "PR #234",
+        "date": "2026-12-09"
+      },
+      {
+        "what": "AG-02 pętla wyszukiwania i AG-03 weryfikacja ugruntowania, opt-in, domyślnie wył. (D-126)",
+        "ref": "PR #235",
+        "date": "2026-12-09"
+      },
+      {
+        "what": "QA-10 eksperymenty golden-v1 w Langfuse (dry-run, OTLP) i OPS-02 odtwarzanie kolekcji przez alias",
+        "ref": "PR #236",
+        "date": "2026-12-09"
+      },
+      {
+        "what": "Powód pominięcia etapu decyzji widoczny w logu, trace i UI; miękki budżet 5 s, twardy 15 s, jedno ponowienie po HTTP 429 (D-128)",
+        "ref": "PR #240",
+        "date": "2026-12-10"
+      },
+      {
+        "what": "BM25 i kNN: max 30 kandydatów na listę, osobne liczniki w lejku UI (D-129)",
+        "ref": "PR #241",
+        "date": "2026-12-10"
+      }
+    ]
+  },
+  "phases": [
+    {
+      "id": "F1",
+      "name": "Granica i kontrakt: Ragger jako niezależna usługa",
+      "goal_business": "SimplyBot (i każdy kolejny klient) korzysta z Raggera wyłącznie przez stabilny, wersjonowany kontrakt API z własnym kluczem i grupą; zmiana po stronie Raggera nie psuje klienta, a izolacja danych między klientami jest udowodniona testami.",
+      "goal_technical": "Zamrożony i wersjonowany kontrakt (OpenAPI + testy kontraktowe po obu stronach), klucz `write` dla klientów, domknięcie luki `POST /v1/records` (grupy, `external_id` per klucz), kody błędów i degradacje opisane w kontrakcie, polityka deprecjacji; opcjonalnie MCP (API-05) jako drugi kanał o tym samym ACL."
+    },
+    {
+      "id": "F2",
+      "name": "Jakość i skalowanie funkcji",
+      "goal_business": "Mierzalnie lepsze odpowiedzi na pytania bankowe: potwierdzona jakość lejka na pełnym golden-v1, rozstrzygnięte warianty (decider, rerank, embeddingi, chunking), kalibrowana abstencja i drugi bank w korpusie.",
+      "goal_technical": "Pełny bench QA-22 i porównania QA-16/QA-18 na eksperymentach Langfuse, pomiar AG-02/AG-03 i decyzja o ich włączeniu, RAGAS/DeepEval i kalibracja sędziów (QA-09/QA-11), profile chunkowania ING-07, golden v2 z pytaniami porównawczymi (QA-21), UI-06 z werdyktem benchmarku."
+    },
+    {
+      "id": "F3",
+      "name": "Produkcyjność: SLO, koszty, bezpieczeństwo, operacje",
+      "goal_business": "Ragger może działać jako usługa dla realnych klientów: znane SLO i koszt na zapytanie, błędy widoczne zanim zgłosi je użytkownik, bezpieczne dane i powtarzalne wdrożenie z odtwarzaniem po awarii.",
+      "goal_technical": "Sentry (OPS-01, po decyzji właściciela) z allowlistą metadanych, SLO i alerty latencji/kosztu z Langfuse (p95 ≤ 2 s, TTFT ≤ 2,5 s), limity i rate limiting per klucz, GR-01 (XSS/CSP), migracja SQLite -> Postgres i trwały magazyn plików przy wielu instancjach, runbook odtwarzania Qdrant (OPS-02), re-benchmark przed zmianą modelu/promptu (OPS-03), ocena online 10% (QA-13)."
+    }
+  ],
+  "cards": [
+    {
+      "id": "RG-contract-v1",
+      "app": "ragger",
+      "title": "Wersjonowany kontrakt API dla klientów (v1 freeze)",
+      "phase": "F1",
+      "business": "SimplyBot i kolejni klienci mogą polegać na stabilnym kontrakcie i wiedzą z wyprzedzeniem o zmianach.",
+      "technical": "Spisać i zamrozić kontrakt `/v1/search` i `/v1/answer` (pola, kody błędów, `degraded`, `pipeline` opcjonalne, SSE, voice) w OpenAPI + dokumencie polityki zmian i deprecjacji; decyzja w vision.md. Ustanowić kanoniczne OpenAPI dla `/v1/search` z semver kontraktu, nagłówkiem lub media type wersji, polityką deprecjacji i testem breaking-change w CI. Doprecyzować limit wyników, bo opis OpenAPI mówi o maksymalnie 5, podczas gdy model dopuszcza `top_k` do 30 i SimplyBot pobiera 10 dla opłat.",
+      "agent": "claude",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-claude",
+        "ragger-codex"
+      ],
+      "order": 0
+    },
+    {
+      "id": "RG-contract-tests",
+      "app": "ragger",
+      "title": "Testy kontraktowe /v1/search i /v1/answer (schema + degradacje)",
+      "phase": "F1",
+      "business": "Zmiana w Raggerze, która łamie klienta, jest wykrywana w CI, zanim trafi na main.",
+      "technical": "Testy walidujące odpowiedzi względem OpenAPI (w tym ścieżki degraded: brak decidera, timeout, 429, embedding_unavailable) oraz migawka eventów SSE; dane do współdzielenia z testem po stronie SimplyBota.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [
+        "RG-contract-v1"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 1
+    },
+    {
+      "id": "RG-write-key-records",
+      "app": "ragger",
+      "title": "Klucz write dla klienta + domknięcie luki POST /v1/records",
+      "phase": "F1",
+      "business": "Klient może bezpiecznie zapisywać własne rekordy, a jego dane nie mieszają się z danymi innych klientów.",
+      "technical": "Wydawanie klucza `write` z grupą klienta, `POST /v1/records` zapisuje wyłącznie do grup klucza, `external_id` unikalny per klucz/grupa; test abuse: klucz A nie nadpisuje ani nie odczytuje rekordów klucza B; aktualizacja docs/acl.md. Seed/ADMIN: wydanie klucza `write` scoped do grupy bota; dokumentacja w `docs/acl.md` + przykład `Authorization` dla ingest; test abuse (cudza grupa → 403). Stan: roadmap wspomina klucz `write` jako „dalej”.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [
+        "RG-smoke-upload-qdrant-ui"
+      ],
+      "proposed_by": [
+        "ragger-claude",
+        "ragger-cursor"
+      ],
+      "order": 2
+    },
+    {
+      "id": "RG-multi-client-isolation",
+      "app": "ragger",
+      "title": "Test izolacji wielu klientów i grup (search, answer, katalog)",
+      "phase": "F1",
+      "business": "Dowód, że dane jednego klienta nigdy nie wyciekną do innego — warunek, by Ragger był usługą dla wielu aplikacji.",
+      "technical": "Integracyjne testy na prawdziwym Qdrant: dwa klucze, dwie grupy, wspólny dokument i dokument prywatny; weryfikacja search/answer/katalog/jobs, 403 `forbidden_group` vs 404, brak wycieku w logach `ragger.security`.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [
+        "RG-write-key-records"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 3
+    },
+    {
+      "id": "RG-smoke-upload-qdrant-ui",
+      "app": "ragger",
+      "title": "Smoke ścieżki 1: upload PDF → ingest → fragmenty w UI",
+      "phase": "F1",
+      "business": "Potwierdza obietnicę produktu „wrzucam PDF i widzę go w Raggerze”, bez której SimplyBot nie ma dokumentów do cytowań.",
+      "technical": "Procedura smoke na żywym compose (Qdrant + backend + frontend): upload, job SSE, `GET /v1/documents/{id}/chunks`, widok Dokumenty; raport PASS/FAIL do roadmapy (ścieżka 1 nadal „czeka na smoke” w `docs/roadmap.md`).",
+      "agent": "cursor",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-cursor"
+      ],
+      "order": 4
+    },
+    {
+      "id": "RG-ERROR-CONTRACT",
+      "app": "ragger",
+      "title": "Ujednolicić taksonomię błędów, retry i degradacji",
+      "phase": "F1",
+      "business": "SimplyBot odróżnia brak wiedzy od przeciążenia, błędu konfiguracji i odmowy dostępu, dzięki czemu komunikuje właściwy stan użytkownikowi.",
+      "technical": "Udokumentować i testować zamknięty katalog kodów dla 400/401/403/406/422/429/503, `Retry-After`, `X-Trace-Id` i pola `degraded`. Usunąć rozjazdy nazw typu `invalid_key`/`invalid_api_key` oraz określić, które błędy są retryable i czy 429 zużywa budżet klienta.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [
+        "RG-contract-v1"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 5
+    },
+    {
+      "id": "RG-CITATION-SCHEMA",
+      "app": "ragger",
+      "title": "Ustabilizować metadane fragmentów i cytatów",
+      "phase": "F1",
+      "business": "SimplyBot może pokazać wiarygodne źródło i lokalizator bez parsowania etykiety generowanej przez Raggera.",
+      "technical": "Oznaczyć jako stabilne i wymagane: `document_id`, `chunk_id`, tytuł, typ dokumentu, strona/zakres stron, sekcja, locator, wersja dokumentu, source URL/label oraz wynik i jego skalę. Nie kodować strony wyłącznie w `source.label`; określić trwałość identyfikatorów między reindeksami i wersjami dokumentu.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [
+        "RG-contract-v1"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 6
+    },
+    {
+      "id": "RG-CLIENT-IDENTITY",
+      "app": "ragger",
+      "title": "Sformalizować klienta, grupy i cykl życia kluczy API",
+      "phase": "F1",
+      "business": "Każda aplikacja-klient ma izolowane dane, limity i audyt, bez współdzielenia sekretu lub ręcznych wyjątków.",
+      "technical": "Zdefiniować zasób klienta/aplikacji, wiele kluczy per klient, zakresy read/write, grupy, ownera, daty ważności, rotację z grace period i audyt. Dopisać kontrakt administracyjny oraz testy izolacji; klucz aplikacji nadal nie może uzyskiwać dostępu do prywatnych katalogów użytkowników.",
+      "agent": "claude",
+      "priority": "P0",
+      "size": "L",
+      "depends_on": [
+        "RG-contract-v1"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 7
+    },
+    {
+      "id": "RG-client-onboarding",
+      "app": "ragger",
+      "title": "Przewodnik wdrożenia klienta (klucze, grupy, limity, przykłady)",
+      "phase": "F1",
+      "business": "Nowy klient podłącza się do Raggera samodzielnie, bez pomocy twórców.",
+      "technical": "Dokument krok po kroku: wydanie klucza w panelu admina, wybór grup, przykładowe wywołania search/answer/voice, obsługa degradacji i budżetów (2 s miękki, 429), checklista; przegląd spójności z docs/ingest-api.md i voice-channel.md.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [
+        "RG-contract-v1"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 8
+    },
+    {
+      "id": "RG-admin-keys-ui",
+      "app": "ragger",
+      "title": "UI: zarządzanie kluczami API i grupami klienta",
+      "phase": "F1",
+      "business": "Admin wydaje, rotuje i unieważnia klucze klientów bez pracy w terminalu.",
+      "technical": "Widok w panelu admina: lista kluczy (zakres, grupy, ostatnie użycie, bez ponownego pokazywania sekretu), wydanie/unieważnienie, ostrzeżenia o zakresie `write`; testy vitest i dostępność (klawiatura, etykiety).",
+      "agent": "cursor",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [
+        "RG-write-key-records"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 9
+    },
+    {
+      "id": "RG-ui-catalog-target-filter",
+      "app": "ragger",
+      "title": "UI katalogu: filtr „moje / grupa” (API już jest)",
+      "phase": "F1",
+      "business": "Użytkownik widzi właściwy katalog dokumentów bez mieszania prywatnych i grupowych.",
+      "technical": "Podpięcie `GET /v1/documents?target=my|group` w widoku Dokumenty (F1 #195 API Done); testy Vitest na przełącznik i pusty stan.",
+      "agent": "cursor",
+      "priority": "P1",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-cursor"
+      ],
+      "order": 10
+    },
+    {
+      "id": "RG-mcp-server",
+      "app": "ragger",
+      "title": "Serwer MCP (search, answer) z tym samym ACL (API-05 + AUTH-07)",
+      "phase": "F1",
+      "business": "Agenci AI mogą korzystać z Raggera jako narzędzia, bez osobnej implementacji uprawnień.",
+      "technical": "Streamable HTTP, narzędzia `search` i `answer` wołające istniejące handlery z kluczem Bearer; test izolacji ACL przez MCP (AUTH-07); poza zakresem: ontologia.",
+      "agent": "codex",
+      "priority": "P2",
+      "size": "L",
+      "depends_on": [
+        "RG-contract-v1",
+        "RG-multi-client-isolation"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 11
+    },
+    {
+      "id": "RG-bench-full-golden",
+      "app": "ragger",
+      "title": "Pełny bench golden-v1 (QA-22) i raport bazowy per etap",
+      "phase": "F2",
+      "business": "Po raz pierwszy wiadomo, jak dobry jest lejek na całym zestawie 94 pytań, a nie na próbce i 20 case'ach bramki.",
+      "technical": "Uruchomienie `ragger-bench run` na żywym stosie (właściciel — płatne), raport hit@1/5/10, recall@k, MRR dla BM25/kNN/RRF/decidera/rerank; analiza wpływu D-129 (30 vs 50) i zapis wyniku bazowego w repo. Wsparcie procesu: checklist w docs, `ragger-bench review` / validate, szablon raportu; nie zastępuje runów właściciela (poza budżetem agentów).",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [
+        "RG-qa10-langfuse-live"
+      ],
+      "proposed_by": [
+        "ragger-claude",
+        "ragger-cursor"
+      ],
+      "order": 12
+    },
+    {
+      "id": "RG-METADATA-FILTERS",
+      "app": "ragger",
+      "title": "Dodać neutralne filtry metadanych korpusu",
+      "phase": "F2",
+      "business": "Klient może zawęzić pytanie do produktu lub rodzaju taryfy bez znajomości nazw plików i identyfikatorów wewnętrznych indeksu.",
+      "technical": "Rozszerzyć ingest o wersjonowane metadane domenowe nadawane przez właściciela korpusu oraz `/v1/search.scope` o allowlistowane filtry exact/set. ACL pozostaje nadrzędne. To zastępuje w SimplyBocie `doc_ids`, sprawdzanie prefiksu `doc_id` i zależność od slugów dokumentów, bez wbudowywania bankowej ontologii w Raggera.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "L",
+      "depends_on": [
+        "RG-CITATION-SCHEMA",
+        "RG-CLIENT-IDENTITY"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 13
+    },
+    {
+      "id": "RG-QUERY-CONTEXT",
+      "app": "ragger",
+      "title": "Przejąć neutralne przepisywanie zapytania i kontekst rozmowy",
+      "phase": "F2",
+      "business": "Krótkie pytania następcze działają jednakowo dla SimplyBota i innych klientów Raggera.",
+      "technical": "Ustalić kontrakt `history` i neutralnego `context`/`terms`, limit danych oraz zachowanie fallbacku, a rewrite wykonać raz w Raggerze i zwrócić `rewritten_query`. Obecnie SimplyBot ma własny model rewrite i fallback doklejający nazwę produktu, mimo że Ragger już obsługuje historię i rewrite, co grozi podwójną transformacją i różną jakością.",
+      "agent": "claude",
+      "priority": "P0",
+      "size": "L",
+      "depends_on": [
+        "RG-contract-v1"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 14
+    },
+    {
+      "id": "RG-variant-comparison",
+      "app": "ragger",
+      "title": "Porównanie wariantów lejka w Langfuse (QA-16/QA-18)",
+      "phase": "F2",
+      "business": "Wybór modeli i parametrów na podstawie liczb: najlepsza jakość za rozsądny koszt i czas.",
+      "technical": "Nazwane konfiguracje: 5 deciderów (Drex Max, Gemini decisions, liquid/d1.2, clef-flash, brak), rerank-5-pro vs brak, embeddingi, parametry RRF i top-k; eksperymenty QA-10; werdykt i decyzja w vision.md.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "L",
+      "depends_on": [
+        "RG-bench-full-golden"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 15
+    },
+    {
+      "id": "RG-agent-measure",
+      "app": "ragger",
+      "title": "Pomiar AG-02 (pętla) i AG-03 (weryfikacja) oraz decyzja o włączeniu",
+      "phase": "F2",
+      "business": "Ustalenie, czy dłuższe wyszukiwanie i weryfikacja zdań realnie zmniejszają błędne odpowiedzi — i czy warto za to płacić czasem i kosztem.",
+      "technical": "Porównanie flag `pipeline.agent` na golden-v1 (hit, abstain, grounding, koszt, czas); skrypt smoke_agent_ag02_ag03 jako punkt startu; wynik i ewentualna zmiana domyślnych flag jako decyzja D-xx.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [
+        "RG-bench-full-golden"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 16
+    },
+    {
+      "id": "RG-abstain-calibration",
+      "app": "ragger",
+      "title": "Kalibracja progów abstencji i dopytania na must_abstain",
+      "phase": "F2",
+      "business": "Mniej zmyślonych odpowiedzi i mniej niepotrzebnego „Nie wiem” w rozmowie z klientem banku.",
+      "technical": "Strojenie `ANSWER_MIN_RERANK_SCORE` i progu P(tak) 0,75 na 20 przypadkach abstain + pozostałych; raport krzywej precision/recall abstencji; test regresji progów.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [
+        "RG-bench-full-golden"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 17
+    },
+    {
+      "id": "RG-chunk-page-provenance",
+      "app": "ragger",
+      "title": "Dług ING-03: strona cytatu z proweniencji Docling",
+      "phase": "F2",
+      "business": "Link do PDF i cytat wskazują właściwą stronę — kluczowe dla zaufania do RAG.",
+      "technical": "Zastąpić heurystykę `_page_span` na `pages` markdown metadanymi z elementów Docling (`prov`); testy jednostkowe już w CI (`test_chunking_unit.py`) rozszerzyć o przypadki wielostronicowe; korpus PKO opcjonalnie lokalnie.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "L",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-cursor"
+      ],
+      "order": 18
+    },
+    {
+      "id": "RG-acl-integration-flaky",
+      "app": "ragger",
+      "title": "Stabilizacja testów integracyjnych ACL (D-116)",
+      "phase": "F2",
+      "business": "CI nie maskuje regresji izolacji dokumentów fałszywymi zielonymi buildami.",
+      "technical": "Roadmap: test D-116 zgłoszony jako flaky; przejrzeć marker `integration` + `QDRANT_TEST_URL`, izolację kolekcji, retry policy; ewentualny split szybki kontrakt / wolny Qdrant.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-cursor"
+      ],
+      "order": 19
+    },
+    {
+      "id": "RG-qa10-langfuse-live",
+      "app": "ragger",
+      "title": "Domknięcie QA-10: live sync golden → Langfuse experiments",
+      "phase": "F2",
+      "business": "Porównanie przebiegów bench w UI Langfuse bez ręcznego kopiowania wyników.",
+      "technical": "QA-10 In progress (#236 CLI/dry-run na `main`); live sync wymaga kluczy właściciela — receptura w docs, idempotentny `ragger-bench`/alias, weryfikacja jednego eksperymentu vs baseline QA-08.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-cursor"
+      ],
+      "order": 20
+    },
+    {
+      "id": "RG-EVIDENCE-RANKING",
+      "app": "ragger",
+      "title": "Wspierać ranking po cechach żądanego dowodu",
+      "phase": "F2",
+      "business": "Pytania o konkretną opłatę zwracają właściwy wiersz taryfy w standardowym top-k, bez kosztownego pobierania nadmiarowych wyników.",
+      "technical": "Dodać neutralny sygnał `evidence_terms` lub profil wyszukiwania oraz testy tabel, aby fragment zawierający wszystkie wymagane pojęcia i wartość był rankowany wyżej. Zastępuje SimplyBotowe `FEES_SEARCH_K=10`, regexy `_DETAIL_EVIDENCE`, lokalne `prefer_detail_hits` i ponowne przycinanie do 3.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "L",
+      "depends_on": [
+        "RG-METADATA-FILTERS"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 21
+    },
+    {
+      "id": "RG-eval-ragas-judges",
+      "app": "ragger",
+      "title": "RAGAS + DeepEval i kalibracja sędziów LLM (QA-09/QA-11)",
+      "phase": "F2",
+      "business": "Automatyczna ocena trafności i ugruntowania odpowiedzi, której można zaufać, bo sędzia został skalibrowany na ocenach człowieka.",
+      "technical": "Metryki kontekstowe na listach kandydatów i metryki odpowiedzi, wyniki jako scores w Langfuse, kalibracja na 20 ręcznie ocenionych przypadkach, uruchamianie ręczne/nocne.",
+      "agent": "codex",
+      "priority": "P2",
+      "size": "L",
+      "depends_on": [
+        "RG-bench-full-golden"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 22
+    },
+    {
+      "id": "RG-chunk-profiles",
+      "app": "ragger",
+      "title": "Profile chunkowania i contextual retrieval (ING-07)",
+      "phase": "F2",
+      "business": "Lepsze trafianie w tabele opłat i taryf, które są najtrudniejsze dla wyszukiwania.",
+      "technical": "Warianty: struktura + small-to-big (domyślny), stały rozmiar, kontekst LLM; osobne kolekcje przez alias (OPS-02) i porównanie na golden-v1; bez cichego reindeksu produkcyjnego.",
+      "agent": "codex",
+      "priority": "P2",
+      "size": "L",
+      "depends_on": [
+        "RG-bench-full-golden"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 23
+    },
+    {
+      "id": "RG-golden-v2-banks",
+      "app": "ragger",
+      "title": "Drugi bank w korpusie i golden v2 z pytaniami porównawczymi (QA-21)",
+      "phase": "F2",
+      "business": "Ragger odpowiada też na pytania „który bank jest tańszy”, co jest typowe dla klientów.",
+      "technical": "Import drugiego banku do `dane/<Bank>/`, generacja i weryfikacja pytań `kind: comparison`, rozszerzenie dekompozycji i golden v2; przegląd właściciela.",
+      "agent": "claude",
+      "priority": "P2",
+      "size": "L",
+      "depends_on": [
+        "RG-bench-full-golden"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 24
+    },
+    {
+      "id": "RG-benchmark-verdict-ui",
+      "app": "ragger",
+      "title": "UI: widok werdyktu benchmarku (lejek per etap, regresje) — UI-06",
+      "phase": "F2",
+      "business": "Właściciel widzi w jednym miejscu, co poprawiło się lub pogorszyło po zmianie lejka.",
+      "technical": "Widok ostatniego raportu bench: tabela per etap, case'y z regresją, link do Langfuse; komponenty zgodne z istniejącym UI, testy vitest.",
+      "agent": "cursor",
+      "priority": "P2",
+      "size": "M",
+      "depends_on": [
+        "RG-bench-full-golden"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 25
+    },
+    {
+      "id": "RG-qa12-promptfoo-contract",
+      "app": "ragger",
+      "title": "Promptfoo na HTTP Raggera (QA-12)",
+      "phase": "F2",
+      "business": "Automatyczne asercje cytatów i faktów na kontrakcie `/v1/answer` przed regresją jakości.",
+      "technical": "Provider HTTP + prompty `langfuse://`; zestaw startowy z golden smoke / TOiPA macierzy; uruchomienie lokalne i opcjonalny job CI bez płatnych runów na każdy PR.",
+      "agent": "claude",
+      "priority": "P2",
+      "size": "M",
+      "depends_on": [
+        "RG-qa10-langfuse-live"
+      ],
+      "proposed_by": [
+        "ragger-cursor"
+      ],
+      "order": 26
+    },
+    {
+      "id": "RG-langfuse-span-gaps",
+      "app": "ragger",
+      "title": "Langfuse: sesje, drex_noul i spany etapów (luki QA-01/02)",
+      "phase": "F2",
+      "business": "Debug jednego zapytania od uploadu do odpowiedzi w jednym trace bez dziur.",
+      "technical": "Roadmap: QA-01 Done z wyjątkami (sesja wieloturowa, pełna treść fragmentów, drex_noul tylko stub); podpiąć Drex prompt, spany per etap zgodnie z `quality-vision.md`, metadata pipeline (IDX-09).",
+      "agent": "codex",
+      "priority": "P2",
+      "size": "L",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-cursor"
+      ],
+      "order": 27
+    },
+    {
+      "id": "RG-rate-limits-quotas",
+      "app": "ragger",
+      "title": "Limity i kwoty per klucz API (rate limit, budżet kosztu)",
+      "phase": "F3",
+      "business": "Jeden klient nie może wyczerpać budżetu OpenRoutera ani spowolnić pozostałych.",
+      "technical": "Rate limiting per klucz na search/answer/upload, dzienny limit kosztu, jasne kody 429 z `Retry-After` zgodne z kontraktem; testy abuse (burst, wielu klientów). Zastąpić procesowy limiter, który zeruje się przy restarcie i mnoży przez liczbę workerów, współdzielonym limitem per klucz i klient. Dodać burst, dzienną kwotę/koszt, nagłówki limitów, jednoznaczne 429 z `Retry-After` oraz metryki bez treści zapytań.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": [
+        "RG-CLIENT-IDENTITY",
+        "RG-ERROR-CONTRACT",
+        "RG-contract-v1"
+      ],
+      "proposed_by": [
+        "ragger-claude",
+        "ragger-codex"
+      ],
+      "order": 28
+    },
+    {
+      "id": "RG-sentry-monitoring",
+      "app": "ragger",
+      "title": "Sentry: monitoring błędów bez treści zapytań i dokumentów (OPS-01)",
+      "phase": "F3",
+      "business": "Awarie OpenRoutera, Qdranta i jobów ingestu są widoczne od razu, a nie dopiero po skardze klienta.",
+      "technical": "Wymaga zmiany decyzji właściciela (OPS-01 jest poza zakresem). Oficjalne SDK, allowlista metadanych, brak treści pytań/PDF, wyłączone replay/profiling; test syntetycznego eventu; domyślnie wyłączone bez konfiguracji. OPS-01 Out of scope w roadmapie; ADR + `.env.example` + minimalny SDK tylko po decyzji właściciela (AGENTS.md domyślnie Sentry).",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-claude",
+        "ragger-cursor"
+      ],
+      "order": 29
+    },
+    {
+      "id": "RG-slo-alerts",
+      "app": "ragger",
+      "title": "SLO, dashboard i alerty latencji/kosztu/fallbacków",
+      "phase": "F3",
+      "business": "Wiadomo, ile kosztuje zapytanie i czy usługa dotrzymuje obietnicy czasu odpowiedzi dla SimplyBota.",
+      "technical": "Definicja SLO (p95 `/v1/search` ≤ 2 s, TTFT ≤ 2,5 s, odsetek fallbacków i 429), dashboardy w Langfuse na bazie QA-15, progi alertów i runbook reakcji. Zdefiniować SLO dostępności i p95/p99 per tryb, dashboard po anonimowym client_id, alerty dla 5xx/429/degraded i korelację przez trace ID. Telemetria ma używać allowlisty metadanych technicznych: bez query, tekstów fragmentów, nagłówków, sekretów i danych użytkownika; udokumentować budżet timeoutów dla SimplyBota.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [
+        "RG-ERROR-CONTRACT",
+        "RG-rate-limits-quotas",
+        "RG-sentry-monitoring"
+      ],
+      "proposed_by": [
+        "ragger-claude",
+        "ragger-codex"
+      ],
+      "order": 30
+    },
+    {
+      "id": "RG-xss-csp",
+      "app": "ragger",
+      "title": "Utwardzenie widoków z treścią PDF: testy XSS i CSP (GR-01)",
+      "phase": "F3",
+      "business": "Wrogi dokument PDF nie może wykonać skryptu w przeglądarce użytkownika ani admina.",
+      "technical": "Testy abuse z wrogim HTML/JS w review, UI chunków i playgroundzie, CSP w odpowiedziach frontendu, przegląd miejsc renderujących treść; testy vitest i API.",
+      "agent": "cursor",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 31
+    },
+    {
+      "id": "RG-CONTRACT-GOVERNANCE",
+      "app": "ragger",
+      "title": "Dodać bramkę kompatybilności i okno deprecjacji",
+      "phase": "F3",
+      "business": "Ragger może ewoluować bez przestojów SimplyBota i innych klientów.",
+      "technical": "Porównywać OpenAPI z ostatnią wydaną wersją, blokować niezamierzone breaking changes, publikować changelog i datę wyłączenia wersji oraz utrzymywać test konsumencki SimplyBota na fixture'ach. Określić kompatybilność dodatnich pól, enumów, limitów i semantyki score/degraded.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": [
+        "RG-contract-v1",
+        "SB-ragger-client-isolation"
+      ],
+      "proposed_by": [
+        "ragger-codex"
+      ],
+      "order": 32
+    },
+    {
+      "id": "RG-state-postgres",
+      "app": "ragger",
+      "title": "Migracja metadanych SQLite -> Postgres i trwały magazyn plików",
+      "phase": "F3",
+      "business": "Ragger może działać w kilku instancjach i nie gubi danych przy restarcie hosta.",
+      "technical": "Decyzja i ADR (nowe odstępstwo od D-04), migracje, abstrakcja magazynu PDF poza dyskiem efemerycznym, test migracji i odtwarzania; wymaga zgody właściciela na zmianę z lokalnego modelu.",
+      "agent": "claude",
+      "priority": "P2",
+      "size": "L",
+      "depends_on": [
+        "RG-slo-alerts"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 33
+    },
+    {
+      "id": "RG-restore-runbook",
+      "app": "ragger",
+      "title": "Runbook odtwarzania: snapshot Qdrant + alias + test cykliczny (OPS-02/03)",
+      "phase": "F3",
+      "business": "Po awarii dane wracają w znanym czasie, a zmiana modelu lub promptu nie obniża jakości bez ostrzeżenia.",
+      "technical": "Proceduralny test restore na osobnej kolekcji i switch aliasu, harmonogram kopii, re-benchmark przed zmianą modelu/promptu na `production` (OPS-03) jako bramka w procesie.",
+      "agent": "cursor",
+      "priority": "P2",
+      "size": "M",
+      "depends_on": [
+        "RG-bench-full-golden"
+      ],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 34
+    },
+    {
+      "id": "RG-docker-image-slim",
+      "app": "ragger",
+      "title": "Odchudzenie obrazu backend+ingest (~3.76 GB)",
+      "phase": "F3",
+      "business": "Niższy koszt i czas wdrożeń oraz szybsze iteracje developera.",
+      "technical": "Multi-stage, cache HF poza warstwami aplikacji, audyt zależności ingest (torch/docling); metryka rozmiaru po `docker build` (dowód REV-03 z feat/r0-ingest).",
+      "agent": "codex",
+      "priority": "P2",
+      "size": "L",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-cursor"
+      ],
+      "order": 35
+    },
+    {
+      "id": "RG-ci-docker-build-gate",
+      "app": "ragger",
+      "title": "CI: periodyczny docker build backendu",
+      "phase": "F3",
+      "business": "Wykrycie złamania Dockerfile przed produkcją.",
+      "technical": "Job workflow_dispatch / nightly `docker build -f backend/Dockerfile` z publikacją rozmiaru w logu; bez push registry w F3 thin.",
+      "agent": "cursor",
+      "priority": "P2",
+      "size": "S",
+      "depends_on": [
+        "RG-docker-image-slim"
+      ],
+      "proposed_by": [
+        "ragger-cursor"
+      ],
+      "order": 36
+    },
+    {
+      "id": "RG-flaky-tests-cleanup",
+      "app": "ragger",
+      "title": "Stabilizacja flaky testów CI i porządki techniczne",
+      "phase": "backlog",
+      "business": "Zielone CI jest wiarygodne, więc merge'e nie są blokowane przypadkowymi awariami.",
+      "technical": "Naprawa timingowego testu `App.test.tsx` (stale chunk) i testu D-116, usunięcie zależności od zegara, jednolite timeouty; bez osłabiania asercji.",
+      "agent": "cursor",
+      "priority": "P2",
+      "size": "S",
+      "depends_on": [],
+      "proposed_by": [
+        "ragger-claude"
+      ],
+      "order": 37
+    }
+  ]
+}
