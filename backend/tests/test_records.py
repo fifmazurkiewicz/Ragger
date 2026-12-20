@@ -7,7 +7,9 @@ from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
+from test_api_keys import PEPPER
 
+from ragger.auth.keys import ApiKeyService
 from ragger.index.memory import MemoryChunkIndexer
 from ragger.main import create_app
 
@@ -130,3 +132,69 @@ def test_purge_removes_record_and_allows_recreate(client):
     again = post(test_client, rec()).json()["items"][0]
     assert again["status"] == "indexed" and again["doc_id"] != first["doc_id"]
     UUID(again["doc_id"])
+
+
+def test_write_keys_isolate_external_ids_and_scope_records_to_key_groups(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+    service = ApiKeyService(tmp_path / "auth.sqlite", PEPPER)
+    group_a = service.create_group("Client A", slug="client-a")
+    group_b = service.create_group("Client B", slug="client-b")
+    key_a = service.create_key(
+        app_name="Client A", group_ids=[group_a], scopes=["read", "write"]
+    )
+    key_b = service.create_key(
+        app_name="Client B", group_ids=[group_b], scopes=["read", "write"]
+    )
+    app = create_app()
+    try:
+        with TestClient(app) as test_client:
+            test_client.app.state.api_keys = service
+            state = test_client.app.state.ragger
+            indexer = MemoryChunkIndexer()
+            state.indexer = indexer
+            headers_a = {"Authorization": f"Bearer {key_a.key}"}
+            headers_b = {"Authorization": f"Bearer {key_b.key}"}
+
+            first = test_client.post(
+                "/v1/records", json={"records": [rec()]}, headers=headers_a
+            )
+            second = test_client.post(
+                "/v1/records", json={"records": [rec()]}, headers=headers_b
+            )
+            assert first.status_code == second.status_code == 200
+            item_a, item_b = first.json()["items"][0], second.json()["items"][0]
+            assert item_a["doc_id"] != item_b["doc_id"]
+
+            record_a = state.store.record_document(key_a.key_id, "faq-1")
+            record_b = state.store.record_document(key_b.key_id, "faq-1")
+            assert record_a is not None and str(record_a[0]) == item_a["doc_id"]
+            assert record_b is not None and str(record_b[0]) == item_b["doc_id"]
+            assert state.store.document_groups(record_a[0]) == (group_a,)
+            assert state.store.document_groups(record_b[0]) == (group_b,)
+            chunks_by_id = {str(c.doc_id): c for c in indexer.chunks.values()}
+            assert chunks_by_id[item_a["doc_id"]].owner_id == key_a.key_id
+            assert chunks_by_id[item_a["doc_id"]].group_ids == (group_a,)
+
+            # Same external_id upserts only in the calling key's namespace.
+            update_a = test_client.post(
+                "/v1/records",
+                json={"records": [rec(text="Client A only")]},
+                headers=headers_a,
+            )
+            unchanged_b = test_client.post(
+                "/v1/records", json={"records": [rec()]}, headers=headers_b
+            )
+            assert update_a.json()["items"][0]["doc_id"] == item_a["doc_id"]
+            assert unchanged_b.json()["items"][0]["status"] == "unchanged"
+            assert unchanged_b.json()["items"][0]["doc_id"] == item_b["doc_id"]
+
+            listed_a = test_client.get("/v1/documents", headers=headers_a)
+            listed_b = test_client.get("/v1/documents", headers=headers_b)
+            ids_a = {row["document"]["doc_id"] for row in listed_a.json()["items"]}
+            ids_b = {row["document"]["doc_id"] for row in listed_b.json()["items"]}
+            assert ids_a == {item_a["doc_id"]}
+            assert ids_b == {item_b["doc_id"]}
+    finally:
+        service.close()

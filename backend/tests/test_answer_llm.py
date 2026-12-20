@@ -31,6 +31,7 @@ def fragments(section: str | None = None):
                 "title": c["title"],
                 "page": c["page"],
                 "section": section,
+                "content_hash": c["content_hash"],
                 "text": c["text"],
                 "score": 0.9,
                 "source": {"label": "Synthetic document"},
