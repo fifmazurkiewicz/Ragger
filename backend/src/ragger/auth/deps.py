@@ -24,6 +24,7 @@ _STATUS = {
     "expired": 401,
     "insufficient_scope": 403,
     "rate_limited": 429,
+    "budget_exceeded": 429,
 }
 
 

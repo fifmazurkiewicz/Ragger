@@ -63,6 +63,7 @@ def test_answer_real_qdrant_isolates_two_groups(
 
     chunk_a = _chunk("owner-a", group_a, TEXT_A)
     chunk_b = _chunk("owner-b", group_b, TEXT_B)
+    shared = chunk("owner-shared", (group_a, group_b))
     collection = "test_" + uuid4().hex
     bm25 = PolishBM25(tmp_path / "terms", nlp=tokenizer())
     mock = openrouter_transport()
@@ -81,7 +82,7 @@ def test_answer_real_qdrant_isolates_two_groups(
         index.collection_name = collection
         if populate:
             await index.provision()
-            await index.index_chunks([chunk_a, chunk_b])
+            await index.index_chunks([chunk_a, chunk_b, shared])
         return index
 
     setup_client = AsyncQdrantClient(url=server_url)
@@ -130,14 +131,30 @@ def test_answer_real_qdrant_isolates_two_groups(
                 events = frames(response.text)
                 assert [name for name, _ in events] == ["fragments", "answer", "done"]
                 fragments = events[0][1]["results"]
-                assert [f["chunk_id"] for f in fragments] == [str(own.chunk_id)]
+                assert {f["chunk_id"] for f in fragments} == {
+                    str(own.chunk_id),
+                    str(shared.chunk_id),
+                }
                 answer = events[1][1]
-                assert [s["chunk_id"] for s in answer["sources"]] == [str(own.chunk_id)]
+                allowed_ids = {str(own.chunk_id), str(shared.chunk_id)}
+                cited_ids = {s["chunk_id"] for s in answer["sources"]}
+                assert cited_ids and cited_ids <= allowed_ids
                 # Cudzy tekst nie wycieka ani do klienta, ani do modelu.
                 assert foreign_text not in response.text
                 assert len(llm_prompts) == 1
                 assert own_text in llm_prompts[0]
                 assert foreign_text not in llm_prompts[0]
+
+                # The same ACL boundary applies to the non-generative search API.
+                search = client.post(
+                    "/v1/search",
+                    json={"query": "kredyt hipoteczny", "top_k": 10},
+                    headers=_bearer(key),
+                )
+                assert search.status_code == 200
+                search_ids = {row["chunk_id"] for row in search.json()["results"]}
+                assert search_ids == {str(own.chunk_id), str(shared.chunk_id)}
+                assert foreign_text not in search.text
 
                 # Abuse: cudza grupa w scope → 403 przed retrievalem, LLM nietknięty.
                 llm_prompts.clear()

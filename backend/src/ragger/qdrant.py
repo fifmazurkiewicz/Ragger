@@ -393,6 +393,41 @@ class QdrantIndex:
         except Exception:
             return None
 
+    async def list_chunks_for_document(self, doc_id: UUID) -> list[Chunk]:
+        """Scroll current searchable chunks of one document; caller applies ACL."""
+        if not self.ready:
+            raise IndexingError("index_unavailable")
+        chunks: list[Chunk] = []
+        offset: str | UUID | int | None = None
+        doc_filter = m.Filter(
+            must=[m.FieldCondition(key="doc_id", match=m.MatchValue(value=str(doc_id)))]
+        )
+        try:
+            while True:
+                points, offset = await self._client.scroll(
+                    self.collection_name,
+                    scroll_filter=doc_filter,
+                    limit=128,
+                    offset=offset,
+                    with_payload=True,
+                    with_vectors=False,
+                )
+                for point in points:
+                    payload = point.payload
+                    if payload is None or payload.get("searchable") is False:
+                        continue
+                    try:
+                        chunks.append(chunk_from_index_payload(payload))
+                    except Exception:
+                        continue
+                if offset is None:
+                    break
+        except IndexingError:
+            raise
+        except Exception:
+            raise IndexingError("index_unavailable") from None
+        return sorted(chunks, key=lambda c: (c.page, c.chunk_id))
+
     async def query(
         self,
         *,

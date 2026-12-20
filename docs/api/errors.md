@@ -18,6 +18,7 @@ i do tej tabeli; `backend/tests/test_error_contract.py` pilnuje obu.
 | `method_not_allowed` | 405 | Zła metoda HTTP. | Nie |
 | `not_acceptable` | 406 | `Accept` inny niż `application/json` / `text/event-stream`. | Nie |
 | `rate_limited` | 429 | Limit klucza lub nieudanych uwierzytelnień; **`Retry-After`** (s, całkowite ≥ 1). | Tak, po `Retry-After` |
+| `budget_exceeded` | 429 | Dzienny budżet kosztu klucza (UTC) wyczerpany; **`Retry-After`** do północy UTC. | Tak, po `Retry-After` |
 | `index_unavailable` | 503 | Indeks (Qdrant) niedostępny — to awaria, nie „brak wiedzy”. | Tak, z odstępem |
 | `auth_unavailable` | 503 | Serwer bez konfiguracji uwierzytelniania. | Nie |
 
@@ -29,3 +30,12 @@ Odpowiedź `200` z niepustym `degraded` oznacza pominięty lub zastąpiony etap;
 gorszej jakości. Zamknięta lista w `/v1/search`: `embedding_unavailable`, `drex_skipped`,
 `gemini_decisions_skipped`, `rerank_skipped`. `/v1/answer` dodaje `answer_unavailable`, `answer_timeout`,
 `grounding_skipped`. Klient traktuje nieznaną wartość jako degradację, nie jako błąd.
+
+## Limity użycia (RG-rate-limits-quotas)
+
+Dwa niezależne limity na klucz API, oba kończą się `429` z `Retry-After` (s, ≥ 1):
+- **zapytania na minutę** (`rate_limit_per_minute` klucza, okno przesuwne) → `rate_limited`;
+- **dzienny budżet kosztu** (`RAGGER_DAILY_COST_BUDGET_USD`, USD, doba UTC; `0` = brak) → `budget_exceeded`,
+  `Retry-After` do północy UTC. Koszt pochodzi z odpowiedzi dostawców LLM (`usage.cost`) i jest zapisywany po
+  żądaniu `/v1/search` i `/v1/answer` w tabeli `key_usage` (liczby, bez treści). Żądanie, które przekroczy budżet,
+  kończy się normalnie; blokada obowiązuje od następnego. Limity jednego klucza nie wpływają na inne.

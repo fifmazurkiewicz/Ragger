@@ -15,7 +15,7 @@ Status „Done” tylko po przejściu smoke na żywym stosie (raport cursora); s
 
 | # | Ścieżka | Status | Stan faktyczny (2026-11-30) |
 |---|---|---|---|
-| 1 | Ragger — dokumenty: upload PDF → ingest → chunki w Qdrant, widoczne w UI Dokumenty / search | Czeka na smoke | Kod na `main` (`/v1/documents`, `/v1/jobs`, `/v1/search` obecne na żywym backendzie); brak raportu smoke z uploadu PDF na żywym stosie |
+| 1 | Ragger — dokumenty: upload PDF → ingest → chunki w Qdrant, widoczne w UI Dokumenty / search | **Done (smoke PASS)** | 2026-12-19: RG-smoke-upload-qdrant-ui na izolowanym compose (`ragger-cursor-f1`, porty 16333/18000/15173). Upload `ingest-ci.pdf` → SSE `parsing`→`chunking`→`indexing`→`completed` (`chunks_count=1`) → `GET /v1/documents/{id}/chunks` zwraca 1 fragment z `wartosc-1`; ten sam odczyt przez proxy UI `:15173`. Pierwszy przebieg: FAIL — job completed, lista chunków pusta (odczyt tylko z indeksu w pamięci). Poprawka: lista chunków z Qdrant. |
 | 2 | Ragger — odpowiedź: pytanie w Answer → SSE z cytatami albo „nie wiem” (`/v1/answer`) | **Done (smoke PASS)** | 2026-11-30: PR #70 (`19fb8b0`) kopiuje `prompts/` do obrazu backendu (`/prompts`); po `build` + `up --force-recreate` `POST /v1/answer` zwraca `fragments` → `answer` → `done` bez `FileNotFoundError` (raport cursora); `/v1/answer` jest w OpenAPI żywego backendu. Wcześniej FAIL: stary obraz bez ścieżki, potem brak `prompts/` w obrazie |
 | 3 | SimplyBot — zapytanie: tura w czacie → odpowiedź bota (klasyfikator + flow/wiedza) | Poza tym repo, niezweryfikowane | Do potwierdzenia raportem SimplyBota |
 | 4 | SimplyBot → dokumenty z Raggera: `BOT_CORE_KNOWLEDGE_CLIENT=http` dostaje fragmenty z `/v1/search` (Źródła / cytaty), nie Fake | Poza tym repo, niezweryfikowane | Zależy od 1 (dokumenty w indeksie) i klucza API grupy; do potwierdzenia raportem SimplyBota |
@@ -28,7 +28,7 @@ Reguła aktualizacji: ścieżki 1–2 przechodzą na Done dopiero po smoke PASS 
 
 | ID | Obszar | Status | Uwagi |
 |---|---|---|---|
-| A | Ragger → dokumenty (ścieżka 1) | Częściowo | Smoke uploadu PDF na żywym Qdrant do dogrania; indeksacja kodem Done |
+| A | Ragger → dokumenty (ścieżka 1) | **Done** | 2026-12-19: smoke PASS na izolowanym compose (upload, SSE, podgląd chunków); indeksacja kodem Done |
 | B | Ragger → wyszukiwanie | Kod Done | Żywy search wymaga klucza API |
 | **C** | **Ragger → odpowiedź (ścieżka 2)** | **Done** | PR #70 — `prompts/` w obrazie Dockera; smoke `/v1/answer` PASS |
 | D | SimplyBot → rozmowa (ścieżka 3) | Częściowo | Poza tym repo |
@@ -91,7 +91,7 @@ po F1–F5 i G1–G3. Ontologia / pełny reindeks PKOBP poza H.
 
 | Obszar | Done na `main` | Zostaje |
 |---|---|---|
-| Upload per user / grupa (F1) | `POST /v1/documents` z `target=owner\|group:<id>`/`group_id`, 403 `target_forbidden`, dedup nazwa/hash w obrębie miejsca (#194); UI wyboru miejsca i kolumna „Miejsce” (#193; prywatny upload sesji opisany jako „Mój katalog” — poprawka F5); filtr `GET /v1/documents?target=my\|group` (#195) | Filtr „moje / grupa” w UI katalogu (API gotowe); klucz `write` dla SimplyBota (seed wydaje `read`); smoke uploadu na żywym stosie (ścieżka 1) |
+| Upload per user / grupa (F1) | `POST /v1/documents` z `target=owner\|group:<id>`/`group_id`, 403 `target_forbidden`, dedup nazwa/hash w obrębie miejsca (#194); UI wyboru miejsca i kolumna „Miejsce” (#193; prywatny upload sesji opisany jako „Mój katalog” — poprawka F5); filtr `GET /v1/documents?target=my\|group` (#195); smoke uploadu PASS 2026-12-19 (izolowany compose, RG-smoke-upload-qdrant-ui) | Filtr „moje / grupa” w UI katalogu (API gotowe); klucz `write` dla SimplyBota (seed wydaje `read`) |
 | ACL (F2) | Jedna reguła sesja vs klucz (`docs/acl.md`, `ragger/auth/acl.py`), ACL na `DELETE`/purge/restore i `/v1/jobs/{id}` (#197); kontekst ACL w Search i Answer (#196) | MCP (API-05) i test izolacji przez MCP (AUTH-07) |
 | Głos (F3) | `style: "voice"`, budżet `ANSWER_VOICE_BUDGET_S`, `degraded: answer_timeout`, `docs/api/voice-channel.md` (#200); odczyt Web Speech + lokalizatory cytatów w Answer (#198, #199) | Kalibracja budżetu na żywym providerze (właściciel); UI-11 (ElevenLabs) Planned, poza Raggerem w tej fali |
 | Abstencja (F4) | Prompt: sprzeczne fragmenty → pytanie doprecyzowujące; „Nie wiem.” gdy wszystkie cytowane fragmenty poniżej `ANSWER_MIN_RERANK_SCORE` (#202); czytelne „Nie wiem” vs „Dopytanie” w UI (#201) | Kalibracja progu na `must_abstain` (właściciel); ręczna aktualizacja nadpisań promptu w DB/Langfuse; zachowanie LLM wobec promptu niezmierzone (bench płatny) |
@@ -121,6 +121,7 @@ współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową wersj
 |---|---|---|---|---|
 | F1 | RG-contract-v1 — zamrożony `/v1`, polityka wersji/deprekacji, test zmian łamiących w CI | P0 | In progress (PR) | — |
 | F1 | RG-CLIENT-IDENTITY — klient z wieloma kluczami, zakresami, ważnością, rotacją, audytem | P0 | Planned | RG-contract-v1 |
+| F1 | RG-contract-tests — odpowiedzi vs OpenAPI (także tryb awaryjny), migawka SSE dla SimplyBota | P0 | In progress (PR) | RG-contract-v1 |
 | F1 | RG-ERROR-CONTRACT — zamknięty katalog kodów błędów, Retry-After, `degraded`, `docs/api/errors.md` | P0 | In progress (PR) | RG-contract-v1 |
 | F1 | RG-CITATION-SCHEMA — stałe pola cytatu (`content_hash` jako wersja; `source.label` tylko do wyświetlania) | P0 | In progress (PR) | RG-contract-v1 |
 | F1 | RG-experiments-lab-design — projekt laboratorium eksperymentów (rozmiar fragmentów, liczba dokumentów) → `docs/eval/experiments-lab.md` | P1 | Planned | — |

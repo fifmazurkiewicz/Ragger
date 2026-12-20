@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     sentry_release: str = ""
     # AUTH-06: HMAC pepper of API-key hashes. Never in SQLite; losing it voids all keys.
     ragger_api_key_pepper: SecretStr = SecretStr("")
+    # RG-rate-limits-quotas: dzienny budżet kosztu LLM na klucz, USD/UTC (0 = brak).
+    ragger_daily_cost_budget_usd: float = Field(default=0.0, ge=0)
     # AUTH-06: seconds a rotated key keeps working (no-downtime key switch).
     ragger_api_key_rotation_grace_seconds: int = Field(default=300, ge=0)
     # Service API key (R3 AUTH); declared now so it is redacted.
