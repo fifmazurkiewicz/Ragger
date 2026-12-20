@@ -22,7 +22,7 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
   span `query_rewrite` w Langfuse (#257), laboratorium eksperymentów: runner `ragger-bench lab` (#262) i ekran w UI (#268).
 - **Gotowość (F3):** opt-in Sentry (#258, domyślnie wyłączony), CSP i testy XSS (#254).
 - **W przeglądzie / szkice:** filtry po metadanych (#261), ranking po wartości (#264), katalog prywatny/grupowy (#252),
-  stabilny test metadanych (#253), serwer MCP (#265, szkic). Pełny bench na golden-v1 (QA-22) — właściciel.
+  stabilny test metadanych (#253), serwer MCP (#265, in review). Pełny bench na golden-v1 (QA-22) — właściciel.
 
 ## Gdzie co jest
 
@@ -34,6 +34,7 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 | Pipeline, golden set, ewaluacja, Langfuse | [`docs/quality-vision.md`](docs/quality-vision.md) |
 | Stack, granice serwisu, budżet latencji | [`docs/adr/0001-stack-and-service-boundaries.md`](docs/adr/0001-stack-and-service-boundaries.md) (zaakceptowana, D-112) |
 | Kontrakt `/v1/search` (SimplyBot) | [`docs/api/search.openapi.yaml`](docs/api/search.openapi.yaml) |
+| MCP `search` / `answer` | [`docs/api/mcp.md`](docs/api/mcp.md) |
 | Odtwarzanie kolekcji Qdrant (alias) | [`docs/qdrant-restore.md`](docs/qdrant-restore.md) |
 | API indeksowania | [`docs/ingest-api.md`](docs/ingest-api.md) |
 | Podłączenie nowej aplikacji | [`docs/client-onboarding.md`](docs/client-onboarding.md) |
