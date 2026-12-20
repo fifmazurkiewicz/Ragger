@@ -75,6 +75,7 @@ def structural_chunks(
     *,
     title: str | None = None,
     group_ids: tuple[str, ...] = (),
+    max_text_chars: int = MAX_TEXT_CHARS,
 ) -> tuple[Chunk, ...]:
     """Buduje chunki tekstowe i tabelaryczne w kolejności dokumentu."""
     markdown = _normalize_docling_markdown(ingested.markdown)
@@ -134,7 +135,7 @@ def structural_chunks(
         section = section_path
 
         if isinstance(block, _TextBlock):
-            for piece in _split_text(block.text, MAX_TEXT_CHARS):
+            for piece in _split_text(block.text, max_text_chars):
                 page, page_end, page_cursor = _page_span(
                     piece, ingested.pages, cursor=page_cursor
                 )

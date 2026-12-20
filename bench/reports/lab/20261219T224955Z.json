@@ -1,0 +1,1264 @@
+{
+ "schema": "experiment-run.v1",
+ "run_id": "20261219T224955Z",
+ "created_at": "2026-12-19T22:49:55Z",
+ "git_sha": "b6ae8d54eb3789c509e85e749564b75692742f85",
+ "phase": "retrieval",
+ "top_k_mode": "separate_calls",
+ "backend": {
+  "rerank_top_n": 20
+ },
+ "golden": {
+  "file": "golden/golden-v1.yaml",
+  "version": "golden-v1",
+  "n_total": 94,
+  "subset": "lab-core",
+  "subset_ids_hash": "7aab9f6cd00c7bbd"
+ },
+ "baseline_config_id": "c1500-k5",
+ "budget": {
+  "max_cost_usd": 0.15,
+  "spent_usd": 0.117,
+  "cost_basis": "estimate: weighted calls x unit_cost_usd",
+  "unit_cost_usd": 0.003,
+  "measured_account_delta_usd": 0.038395,
+  "calls": 39,
+  "aborted": false,
+  "abort_reason": null
+ },
+ "configs": [
+  {
+   "config_id": "c1500-k5",
+   "params": {
+    "chunk_max_chars": 1500,
+    "top_k": 5,
+    "pipeline": {
+     "decider": "gemini_decisions"
+    }
+   },
+   "collection": "ragger_exp_20261219t224955_c1500",
+   "ingest": {
+    "chunks_total": 1081,
+    "chars_p50": 1044.0,
+    "chars_p95": 1501.0,
+    "chars_mean": 1054.9,
+    "seconds": 155.4
+   },
+   "summary": {
+    "n_cases": 12,
+    "n_scored": 9,
+    "n_abstain": 3,
+    "n_errors": 0,
+    "n_degraded": 0,
+    "quality": {
+     "hit_at_k": 1.0,
+     "recall_at_k": 0.9444,
+     "mrr": 0.8889,
+     "ndcg_at_10": 0.916,
+     "abstain_correct": 1.0
+    },
+    "context_chars_mean": 2924.5,
+    "latency_ms": {
+     "p50": 1108.31,
+     "p95": 2230.07,
+     "by_stage": {
+      "bm25_knn": {
+       "p50": 422.07,
+       "p95": 752.28
+      },
+      "gemini_decisions": {
+       "p50": 305.09,
+       "p95": 362.26
+      },
+      "rerank": {
+       "p50": 320.6,
+       "p95": 373.33
+      },
+      "rewrite": {
+       "p50": 733.47,
+       "p95": 773.79
+      },
+      "rrf": {
+       "p50": 0.09,
+       "p95": 0.12
+      },
+      "total": {
+       "p50": 1106.55,
+       "p95": 2228.69
+      }
+     }
+    },
+    "cost_usd": 0.039
+   },
+   "by_kind": {
+    "abstain": {
+     "n": 3,
+     "hit_at_k": 0.0,
+     "latency_p50_ms": 2160.7
+    },
+    "colloquial": {
+     "n": 3,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 1054.01
+    },
+    "multi_hop": {
+     "n": 1,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 1034.57
+    },
+    "prose": {
+     "n": 3,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 1279.93
+    },
+    "table_lookup": {
+     "n": 2,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 1037.74
+    }
+   },
+   "cases": [
+    {
+     "case_id": "abstain-027",
+     "kind": "abstain",
+     "must_abstain": true,
+     "latency_ms": 1742.98,
+     "stage_ms": {
+      "bm25_knn": 396.41,
+      "rrf": 0.13,
+      "rerank": 0.0,
+      "rewrite": 778.27,
+      "total": 1741.46,
+      "gemini_decisions": 267.19
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [],
+     "context_chars": 0,
+     "hit": null,
+     "first_evidence_rank": null,
+     "recall": null,
+     "mrr": null,
+     "ndcg_at_10": null,
+     "abstained": true
+    },
+    {
+     "case_id": "abstain-043",
+     "kind": "abstain",
+     "must_abstain": true,
+     "latency_ms": 2160.7,
+     "stage_ms": {
+      "bm25_knn": 463.13,
+      "rrf": 0.11,
+      "rerank": 0.0,
+      "rewrite": 719.43,
+      "total": 2159.35,
+      "gemini_decisions": 288.27
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [],
+     "context_chars": 0,
+     "hit": null,
+     "first_evidence_rank": null,
+     "recall": null,
+     "mrr": null,
+     "ndcg_at_10": null,
+     "abstained": true
+    },
+    {
+     "case_id": "abstain-061",
+     "kind": "abstain",
+     "must_abstain": true,
+     "latency_ms": 2314.86,
+     "stage_ms": {
+      "bm25_knn": 611.62,
+      "rrf": 0.11,
+      "rerank": 0.0,
+      "rewrite": 733.47,
+      "total": 2313.45,
+      "gemini_decisions": 299.81
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [],
+     "context_chars": 0,
+     "hit": null,
+     "first_evidence_rank": null,
+     "recall": null,
+     "mrr": null,
+     "ndcg_at_10": null,
+     "abstained": true
+    },
+    {
+     "case_id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-008",
+     "kind": "colloquial",
+     "must_abstain": false,
+     "latency_ms": 1054.01,
+     "stage_ms": {
+      "bm25_knn": 426.38,
+      "rrf": 0.09,
+      "rerank": 326.1,
+      "total": 1052.51,
+      "gemini_decisions": 299.69
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "bac26154-75bc-5826-addb-eb85b7ca6876"
+     ],
+     "context_chars": 605,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "colloquial-pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s-003",
+     "kind": "colloquial",
+     "must_abstain": false,
+     "latency_ms": 1036.6,
+     "stage_ms": {
+      "bm25_knn": 410.89,
+      "rrf": 0.09,
+      "rerank": 329.99,
+      "total": 1035.01,
+      "gemini_decisions": 293.59
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "32a95877-2a44-511a-8017-02c344f248f5",
+      "609eda1e-1d7f-5acc-a493-d57394aecac5",
+      "5b338ee5-c92b-5e29-aac5-0d4f0b91c4e1",
+      "c01e72c3-41fc-5ef8-98c0-45107a1f53f2"
+     ],
+     "context_chars": 5480,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "colloquial-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-003",
+     "kind": "colloquial",
+     "must_abstain": false,
+     "latency_ms": 1123.98,
+     "stage_ms": {
+      "bm25_knn": 536.83,
+      "rrf": 0.09,
+      "rerank": 300.67,
+      "total": 1122.27,
+      "gemini_decisions": 284.36
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "7b031ac0-0e69-5c53-bc2f-38b05d2b2676"
+     ],
+     "context_chars": 477,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "multi_hop-pko-produkty-karty-karta-kredytowa-mastercard-pla-pko-mastercard-platinum-dokument-dot-oplat-002",
+     "kind": "multi_hop",
+     "must_abstain": false,
+     "latency_ms": 1034.57,
+     "stage_ms": {
+      "bm25_knn": 417.76,
+      "rrf": 0.09,
+      "rerank": 300.32,
+      "total": 1032.78,
+      "gemini_decisions": 314.33
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "d8dc68cd-9214-5b2a-9210-a113723b2d58"
+     ],
+     "context_chars": 4733,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 0.5,
+     "mrr": 0.5,
+     "ndcg_at_10": 0.6131,
+     "abstained": false
+    },
+    {
+     "case_id": "prose-pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk-002",
+     "kind": "prose",
+     "must_abstain": false,
+     "latency_ms": 1279.93,
+     "stage_ms": {
+      "bm25_knn": 556.44,
+      "rrf": 0.09,
+      "rerank": 362.27,
+      "total": 1278.49,
+      "gemini_decisions": 359.35
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "d8143d54-c90b-5232-bcee-6f71f523ac61",
+      "1eb682bd-5674-5b81-8dce-ba62617d7cf4"
+     ],
+     "context_chars": 1983,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-001",
+     "kind": "prose",
+     "must_abstain": false,
+     "latency_ms": 1551.51,
+     "stage_ms": {
+      "bm25_knn": 924.19,
+      "rrf": 0.08,
+      "rerank": 315.09,
+      "total": 1550.03,
+      "gemini_decisions": 310.36
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "990dac9c-daa7-5c03-ac58-0209e473c889",
+      "2beceb61-e5ab-59af-bb3f-6c958f4465ca"
+     ],
+     "context_chars": 2943,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-002",
+     "kind": "prose",
+     "must_abstain": false,
+     "latency_ms": 1063.92,
+     "stage_ms": {
+      "bm25_knn": 356.41,
+      "rrf": 0.09,
+      "rerank": 339.67,
+      "total": 1062.41,
+      "gemini_decisions": 365.82
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "a218b5cc-7064-54e6-92d5-c91a32b7a91b",
+      "9f9823ba-eb86-5f84-a83a-663f74669f2f",
+      "d691503e-1266-5c9a-92da-0a57bea70ecb",
+      "ce797576-333a-5a0b-a837-e67d1d4c2fc3",
+      "6c2e7b13-6457-5c80-a6f4-8e77759f3d13"
+     ],
+     "context_chars": 5767,
+     "hit": true,
+     "first_evidence_rank": 2,
+     "recall": 1.0,
+     "mrr": 0.5,
+     "ndcg_at_10": 0.6309,
+     "abstained": false
+    },
+    {
+     "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-003",
+     "kind": "table_lookup",
+     "must_abstain": false,
+     "latency_ms": 982.84,
+     "stage_ms": {
+      "bm25_knn": 323.66,
+      "rrf": 0.08,
+      "rerank": 332.05,
+      "total": 981.31,
+      "gemini_decisions": 325.04
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "33f6dc26-46a1-5f97-9926-ceb367b55725",
+      "b302718d-ecae-59f9-bdc2-214d2b7e1095"
+     ],
+     "context_chars": 2466,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "table_lookup-pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f-004",
+     "kind": "table_lookup",
+     "must_abstain": false,
+     "latency_ms": 1092.64,
+     "stage_ms": {
+      "bm25_knn": 381.86,
+      "rrf": 0.1,
+      "rerank": 386.85,
+      "total": 1090.82,
+      "gemini_decisions": 321.57
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "9717165e-e23e-5670-b598-ce6b81702b5e",
+      "7d32bbce-8772-5e69-ac9e-047019657805"
+     ],
+     "context_chars": 10640,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    }
+   ]
+  },
+  {
+   "config_id": "c1500-k12",
+   "params": {
+    "chunk_max_chars": 1500,
+    "top_k": 12,
+    "pipeline": {
+     "decider": "gemini_decisions"
+    }
+   },
+   "collection": "ragger_exp_20261219t224955_c1500",
+   "ingest": {
+    "chunks_total": 1081,
+    "chars_p50": 1044.0,
+    "chars_p95": 1501.0,
+    "chars_mean": 1054.9,
+    "seconds": 155.4
+   },
+   "summary": {
+    "n_cases": 12,
+    "n_scored": 9,
+    "n_abstain": 3,
+    "n_errors": 0,
+    "n_degraded": 0,
+    "quality": {
+     "hit_at_k": 1.0,
+     "recall_at_k": 0.9444,
+     "mrr": 0.8889,
+     "ndcg_at_10": 0.916,
+     "abstain_correct": 1.0
+    },
+    "context_chars_mean": 2924.5,
+    "latency_ms": {
+     "p50": 782.62,
+     "p95": 1551.28,
+     "by_stage": {
+      "bm25_knn": {
+       "p50": 14.86,
+       "p95": 166.15
+      },
+      "gemini_decisions": {
+       "p50": 313.35,
+       "p95": 425.45
+      },
+      "rerank": {
+       "p50": 308.43,
+       "p95": 624.78
+      },
+      "rewrite": {
+       "p50": 697.55,
+       "p95": 699.68
+      },
+      "rrf": {
+       "p50": 0.09,
+       "p95": 0.11
+      },
+      "total": {
+       "p50": 781.0,
+       "p95": 1549.32
+      }
+     }
+    },
+    "cost_usd": 0.039
+   },
+   "by_kind": {
+    "abstain": {
+     "n": 3,
+     "hit_at_k": 0.0,
+     "latency_p50_ms": 1368.01
+    },
+    "colloquial": {
+     "n": 3,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 862.46
+    },
+    "multi_hop": {
+     "n": 1,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 653.95
+    },
+    "prose": {
+     "n": 3,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 690.67
+    },
+    "table_lookup": {
+     "n": 2,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 822.84
+    }
+   },
+   "cases": [
+    {
+     "case_id": "abstain-027",
+     "kind": "abstain",
+     "must_abstain": true,
+     "latency_ms": 1236.04,
+     "stage_ms": {
+      "bm25_knn": 12.22,
+      "rrf": 0.11,
+      "rerank": 0.0,
+      "rewrite": 604.88,
+      "total": 1234.21,
+      "gemini_decisions": 291.87
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [],
+     "context_chars": 0,
+     "hit": null,
+     "first_evidence_rank": null,
+     "recall": null,
+     "mrr": null,
+     "ndcg_at_10": null,
+     "abstained": true
+    },
+    {
+     "case_id": "abstain-043",
+     "kind": "abstain",
+     "must_abstain": true,
+     "latency_ms": 1775.27,
+     "stage_ms": {
+      "bm25_knn": 350.22,
+      "rrf": 0.12,
+      "rerank": 0.0,
+      "rewrite": 697.55,
+      "total": 1773.26,
+      "gemini_decisions": 315.8
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [],
+     "context_chars": 0,
+     "hit": null,
+     "first_evidence_rank": null,
+     "recall": null,
+     "mrr": null,
+     "ndcg_at_10": null,
+     "abstained": true
+    },
+    {
+     "case_id": "abstain-061",
+     "kind": "abstain",
+     "must_abstain": true,
+     "latency_ms": 1368.01,
+     "stage_ms": {
+      "bm25_knn": 14.3,
+      "rrf": 0.11,
+      "rerank": 0.0,
+      "rewrite": 699.92,
+      "total": 1366.09,
+      "gemini_decisions": 264.17
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [],
+     "context_chars": 0,
+     "hit": null,
+     "first_evidence_rank": null,
+     "recall": null,
+     "mrr": null,
+     "ndcg_at_10": null,
+     "abstained": true
+    },
+    {
+     "case_id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-008",
+     "kind": "colloquial",
+     "must_abstain": false,
+     "latency_ms": 885.03,
+     "stage_ms": {
+      "bm25_knn": 12.77,
+      "rrf": 0.09,
+      "rerank": 582.29,
+      "total": 883.07,
+      "gemini_decisions": 287.56
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "bac26154-75bc-5826-addb-eb85b7ca6876"
+     ],
+     "context_chars": 605,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "colloquial-pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s-003",
+     "kind": "colloquial",
+     "must_abstain": false,
+     "latency_ms": 862.46,
+     "stage_ms": {
+      "bm25_knn": 15.54,
+      "rrf": 0.09,
+      "rerank": 369.82,
+      "total": 860.77,
+      "gemini_decisions": 474.83
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "32a95877-2a44-511a-8017-02c344f248f5",
+      "609eda1e-1d7f-5acc-a493-d57394aecac5",
+      "5b338ee5-c92b-5e29-aac5-0d4f0b91c4e1",
+      "c01e72c3-41fc-5ef8-98c0-45107a1f53f2"
+     ],
+     "context_chars": 5480,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "colloquial-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-003",
+     "kind": "colloquial",
+     "must_abstain": false,
+     "latency_ms": 623.96,
+     "stage_ms": {
+      "bm25_knn": 15.31,
+      "rrf": 0.09,
+      "rerank": 295.76,
+      "total": 622.33,
+      "gemini_decisions": 310.9
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "7b031ac0-0e69-5c53-bc2f-38b05d2b2676"
+     ],
+     "context_chars": 477,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "multi_hop-pko-produkty-karty-karta-kredytowa-mastercard-pla-pko-mastercard-platinum-dokument-dot-oplat-002",
+     "kind": "multi_hop",
+     "must_abstain": false,
+     "latency_ms": 653.95,
+     "stage_ms": {
+      "bm25_knn": 15.06,
+      "rrf": 0.09,
+      "rerank": 308.04,
+      "total": 652.39,
+      "gemini_decisions": 328.91
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "d8dc68cd-9214-5b2a-9210-a113723b2d58"
+     ],
+     "context_chars": 4733,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 0.5,
+     "mrr": 0.5,
+     "ndcg_at_10": 0.6131,
+     "abstained": false
+    },
+    {
+     "case_id": "prose-pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk-002",
+     "kind": "prose",
+     "must_abstain": false,
+     "latency_ms": 702.77,
+     "stage_ms": {
+      "bm25_knn": 12.56,
+      "rrf": 0.1,
+      "rerank": 303.19,
+      "total": 701.24,
+      "gemini_decisions": 385.05
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "d8143d54-c90b-5232-bcee-6f71f523ac61",
+      "1eb682bd-5674-5b81-8dce-ba62617d7cf4"
+     ],
+     "context_chars": 1983,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-001",
+     "kind": "prose",
+     "must_abstain": false,
+     "latency_ms": 648.84,
+     "stage_ms": {
+      "bm25_knn": 14.87,
+      "rrf": 0.09,
+      "rerank": 321.47,
+      "total": 647.15,
+      "gemini_decisions": 310.38
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "990dac9c-daa7-5c03-ac58-0209e473c889",
+      "2beceb61-e5ab-59af-bb3f-6c958f4465ca"
+     ],
+     "context_chars": 2943,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-002",
+     "kind": "prose",
+     "must_abstain": false,
+     "latency_ms": 690.67,
+     "stage_ms": {
+      "bm25_knn": 14.85,
+      "rrf": 0.09,
+      "rerank": 325.84,
+      "total": 688.99,
+      "gemini_decisions": 347.73
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "a218b5cc-7064-54e6-92d5-c91a32b7a91b",
+      "9f9823ba-eb86-5f84-a83a-663f74669f2f",
+      "d691503e-1266-5c9a-92da-0a57bea70ecb",
+      "ce797576-333a-5a0b-a837-e67d1d4c2fc3",
+      "6c2e7b13-6457-5c80-a6f4-8e77759f3d13"
+     ],
+     "context_chars": 5767,
+     "hit": true,
+     "first_evidence_rank": 2,
+     "recall": 1.0,
+     "mrr": 0.5,
+     "ndcg_at_10": 0.6309,
+     "abstained": false
+    },
+    {
+     "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-003",
+     "kind": "table_lookup",
+     "must_abstain": false,
+     "latency_ms": 598.02,
+     "stage_ms": {
+      "bm25_knn": 13.6,
+      "rrf": 0.09,
+      "rerank": 308.81,
+      "total": 596.25,
+      "gemini_decisions": 273.31
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "33f6dc26-46a1-5f97-9926-ceb367b55725",
+      "b302718d-ecae-59f9-bdc2-214d2b7e1095"
+     ],
+     "context_chars": 2466,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "table_lookup-pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f-004",
+     "kind": "table_lookup",
+     "must_abstain": false,
+     "latency_ms": 1047.65,
+     "stage_ms": {
+      "bm25_knn": 15.12,
+      "rrf": 0.09,
+      "rerank": 676.71,
+      "total": 1045.59,
+      "gemini_decisions": 353.18
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "9717165e-e23e-5670-b598-ce6b81702b5e",
+      "7d32bbce-8772-5e69-ac9e-047019657805"
+     ],
+     "context_chars": 10640,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    }
+   ]
+  },
+  {
+   "config_id": "c1500-k20",
+   "params": {
+    "chunk_max_chars": 1500,
+    "top_k": 20,
+    "pipeline": {
+     "decider": "gemini_decisions"
+    }
+   },
+   "collection": "ragger_exp_20261219t224955_c1500",
+   "ingest": {
+    "chunks_total": 1081,
+    "chars_p50": 1044.0,
+    "chars_p95": 1501.0,
+    "chars_mean": 1054.9,
+    "seconds": 155.4
+   },
+   "summary": {
+    "n_cases": 12,
+    "n_scored": 9,
+    "n_abstain": 3,
+    "n_errors": 0,
+    "n_degraded": 0,
+    "quality": {
+     "hit_at_k": 1.0,
+     "recall_at_k": 0.9444,
+     "mrr": 0.8889,
+     "ndcg_at_10": 0.916,
+     "abstain_correct": 1.0
+    },
+    "context_chars_mean": 2924.5,
+    "latency_ms": {
+     "p50": 730.94,
+     "p95": 1839.12,
+     "by_stage": {
+      "bm25_knn": {
+       "p50": 14.62,
+       "p95": 388.39
+      },
+      "gemini_decisions": {
+       "p50": 313.64,
+       "p95": 472.81
+      },
+      "rerank": {
+       "p50": 310.2,
+       "p95": 410.27
+      },
+      "rewrite": {
+       "p50": 693.11,
+       "p95": 894.05
+      },
+      "rrf": {
+       "p50": 0.09,
+       "p95": 0.12
+      },
+      "total": {
+       "p50": 729.32,
+       "p95": 1837.49
+      }
+     }
+    },
+    "cost_usd": 0.039
+   },
+   "by_kind": {
+    "abstain": {
+     "n": 3,
+     "hit_at_k": 0.0,
+     "latency_p50_ms": 1803.37
+    },
+    "colloquial": {
+     "n": 3,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 721.13
+    },
+    "multi_hop": {
+     "n": 1,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 630.71
+    },
+    "prose": {
+     "n": 3,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 663.21
+    },
+    "table_lookup": {
+     "n": 2,
+     "hit_at_k": 1.0,
+     "latency_p50_ms": 776.9
+    }
+   },
+   "cases": [
+    {
+     "case_id": "abstain-027",
+     "kind": "abstain",
+     "must_abstain": true,
+     "latency_ms": 1192.33,
+     "stage_ms": {
+      "bm25_knn": 15.46,
+      "rrf": 0.12,
+      "rerank": 0.0,
+      "rewrite": 627.02,
+      "total": 1190.47,
+      "gemini_decisions": 264.61
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [],
+     "context_chars": 0,
+     "hit": null,
+     "first_evidence_rank": null,
+     "recall": null,
+     "mrr": null,
+     "ndcg_at_10": null,
+     "abstained": true
+    },
+    {
+     "case_id": "abstain-043",
+     "kind": "abstain",
+     "must_abstain": true,
+     "latency_ms": 1803.37,
+     "stage_ms": {
+      "bm25_knn": 457.04,
+      "rrf": 0.12,
+      "rerank": 0.0,
+      "rewrite": 693.11,
+      "total": 1801.68,
+      "gemini_decisions": 329.35
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [],
+     "context_chars": 0,
+     "hit": null,
+     "first_evidence_rank": null,
+     "recall": null,
+     "mrr": null,
+     "ndcg_at_10": null,
+     "abstained": true
+    },
+    {
+     "case_id": "abstain-061",
+     "kind": "abstain",
+     "must_abstain": true,
+     "latency_ms": 1882.82,
+     "stage_ms": {
+      "bm25_knn": 332.22,
+      "rrf": 0.11,
+      "rerank": 0.0,
+      "rewrite": 916.38,
+      "total": 1881.25,
+      "gemini_decisions": 286.44
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [],
+     "context_chars": 0,
+     "hit": null,
+     "first_evidence_rank": null,
+     "recall": null,
+     "mrr": null,
+     "ndcg_at_10": null,
+     "abstained": true
+    },
+    {
+     "case_id": "colloquial-pko-produkty-bankowosc-elektroniczna-bankowosc-elektroniczna-przewodnik-aplikacja-mobilna-008",
+     "kind": "colloquial",
+     "must_abstain": false,
+     "latency_ms": 721.13,
+     "stage_ms": {
+      "bm25_knn": 14.93,
+      "rrf": 0.09,
+      "rerank": 354.56,
+      "total": 719.62,
+      "gemini_decisions": 349.77
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "bac26154-75bc-5826-addb-eb85b7ca6876"
+     ],
+     "context_chars": 605,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "colloquial-pko-produkty-karty-uniwersalna-karta-do-konta-ogolne-warunki-prowadzenia-rachunkow-bankowych-i-s-003",
+     "kind": "colloquial",
+     "must_abstain": false,
+     "latency_ms": 740.75,
+     "stage_ms": {
+      "bm25_knn": 13.05,
+      "rrf": 0.08,
+      "rerank": 346.75,
+      "total": 739.02,
+      "gemini_decisions": 378.64
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "32a95877-2a44-511a-8017-02c344f248f5",
+      "609eda1e-1d7f-5acc-a493-d57394aecac5",
+      "5b338ee5-c92b-5e29-aac5-0d4f0b91c4e1",
+      "c01e72c3-41fc-5ef8-98c0-45107a1f53f2"
+     ],
+     "context_chars": 5480,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "colloquial-pko-produkty-ubezpieczenia-pakiet-ubezpieczen-pko-masterc-ogolne-warunki-ubezpieczenia-003",
+     "kind": "colloquial",
+     "must_abstain": false,
+     "latency_ms": 590.84,
+     "stage_ms": {
+      "bm25_knn": 12.29,
+      "rrf": 0.08,
+      "rerank": 287.79,
+      "total": 589.27,
+      "gemini_decisions": 288.81
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "7b031ac0-0e69-5c53-bc2f-38b05d2b2676"
+     ],
+     "context_chars": 477,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "multi_hop-pko-produkty-karty-karta-kredytowa-mastercard-pla-pko-mastercard-platinum-dokument-dot-oplat-002",
+     "kind": "multi_hop",
+     "must_abstain": false,
+     "latency_ms": 630.71,
+     "stage_ms": {
+      "bm25_knn": 15.2,
+      "rrf": 0.08,
+      "rerank": 300.58,
+      "total": 628.98,
+      "gemini_decisions": 312.82
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "d8dc68cd-9214-5b2a-9210-a113723b2d58"
+     ],
+     "context_chars": 4733,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 0.5,
+     "mrr": 0.5,
+     "ndcg_at_10": 0.6131,
+     "abstained": false
+    },
+    {
+     "case_id": "prose-pko-produkty-karty-karta-kredytowa-mastercard-pla-regulamin-wydawania-i-uzywania-karty-kredytowej-pk-002",
+     "kind": "prose",
+     "must_abstain": false,
+     "latency_ms": 809.27,
+     "stage_ms": {
+      "bm25_knn": 14.4,
+      "rrf": 0.09,
+      "rerank": 478.37,
+      "total": 807.67,
+      "gemini_decisions": 314.46
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "d8143d54-c90b-5232-bcee-6f71f523ac61",
+      "1eb682bd-5674-5b81-8dce-ba62617d7cf4"
+     ],
+     "context_chars": 1983,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-mieszkania-domu-warunki-ubezpieczenia-pko-dom-umowy-zawarte-od-13-001",
+     "kind": "prose",
+     "must_abstain": false,
+     "latency_ms": 663.21,
+     "stage_ms": {
+      "bm25_knn": 14.34,
+      "rrf": 0.08,
+      "rerank": 319.83,
+      "total": 661.67,
+      "gemini_decisions": 327.1
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "990dac9c-daa7-5c03-ac58-0209e473c889",
+      "2beceb61-e5ab-59af-bb3f-6c958f4465ca"
+     ],
+     "context_chars": 2943,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "prose-pko-produkty-ubezpieczenia-ubezpieczenie-turystyczne-ogolne-warunki-ubezpieczenia-moje-podroze24-002",
+     "kind": "prose",
+     "must_abstain": false,
+     "latency_ms": 625.76,
+     "stage_ms": {
+      "bm25_knn": 14.83,
+      "rrf": 0.09,
+      "rerank": 322.03,
+      "total": 624.14,
+      "gemini_decisions": 286.74
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "a218b5cc-7064-54e6-92d5-c91a32b7a91b",
+      "9f9823ba-eb86-5f84-a83a-663f74669f2f",
+      "d691503e-1266-5c9a-92da-0a57bea70ecb",
+      "ce797576-333a-5a0b-a837-e67d1d4c2fc3",
+      "6c2e7b13-6457-5c80-a6f4-8e77759f3d13"
+     ],
+     "context_chars": 5767,
+     "hit": true,
+     "first_evidence_rank": 2,
+     "recall": 1.0,
+     "mrr": 0.5,
+     "ndcg_at_10": 0.6309,
+     "abstained": false
+    },
+    {
+     "case_id": "table_lookup-pko-produkty-ubezpieczenia-ubezpieczenie-pozyczki-gotowko-warunki-ubezpieczenia-ochrona-dla-ciebie-003",
+     "kind": "table_lookup",
+     "must_abstain": false,
+     "latency_ms": 613.67,
+     "stage_ms": {
+      "bm25_knn": 14.07,
+      "rrf": 0.09,
+      "rerank": 295.82,
+      "total": 612.18,
+      "gemini_decisions": 301.87
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "33f6dc26-46a1-5f97-9926-ceb367b55725",
+      "b302718d-ecae-59f9-bdc2-214d2b7e1095"
+     ],
+     "context_chars": 2466,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    },
+    {
+     "case_id": "table_lookup-pko-toip-14-dzial-i-rachunki-oszczednosciowo-rozliczeniowe-oraz-karty-debetowe-w-f-004",
+     "kind": "table_lookup",
+     "must_abstain": false,
+     "latency_ms": 940.13,
+     "stage_ms": {
+      "bm25_knn": 14.35,
+      "rrf": 0.08,
+      "rerank": 335.64,
+      "total": 938.52,
+      "gemini_decisions": 587.91
+     },
+     "degraded": [],
+     "error_code": null,
+     "returned_chunk_ids": [
+      "9717165e-e23e-5670-b598-ce6b81702b5e",
+      "7d32bbce-8772-5e69-ac9e-047019657805"
+     ],
+     "context_chars": 10640,
+     "hit": true,
+     "first_evidence_rank": 1,
+     "recall": 1.0,
+     "mrr": 1.0,
+     "ndcg_at_10": 1.0,
+     "abstained": false
+    }
+   ]
+  }
+ ],
+ "comparisons": [
+  {
+   "config_id": "c1500-k12",
+   "vs": "c1500-k5",
+   "metric": "hit_at_k",
+   "delta": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "n_pairs": 9,
+   "reliable": false
+  },
+  {
+   "config_id": "c1500-k20",
+   "vs": "c1500-k5",
+   "metric": "hit_at_k",
+   "delta": 0.0,
+   "ci95": [
+    0.0,
+    0.0
+   ],
+   "n_pairs": 9,
+   "reliable": false
+  }
+ ],
+ "warnings": [
+  "mniej niż 30 ocenianych przypadków w konfiguracji: wnioski nieufne",
+  "różnice poniżej ~8 pp przy n≈70 to zwykle szum; patrz `reliable`"
+ ]
+}
