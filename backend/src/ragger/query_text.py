@@ -27,6 +27,13 @@ _HUNDREDS = {
     "sześćset": 600, "siedemset": 700, "osiemset": 800, "dziewięćset": 900,
 }  # fmt: skip
 _THOUSANDS = {"tysiąc", "tysiące", "tysięcy"}
+# RG-QUERY-CONTEXT: product names that contain a number word must reach retrieval
+# unchanged ("Konto za Zero" is not "Konto za 0"). Pairs of (name pattern, the same
+# name as a number normalizer would write it); case-insensitive, inflected forms
+# ("w Koncie za Zero") included. Add a pair per product whose name holds a number word.
+PROTECTED_NAMES: tuple[tuple[str, str], ...] = (
+    (r"kon[tc]\w*\s+za\s+zero", r"kon[tc]\w*\s+za\s+0"),
+)
 _WORD = re.compile(r"[\wąćęłńóśźż]+", re.IGNORECASE)
 _CURRENCY = re.compile(r"^(?:złot\w*|zł|pln)$", re.IGNORECASE)
 _PERCENT = re.compile(r"^procent\w*$", re.IGNORECASE)
@@ -91,8 +98,50 @@ def _spoken_numbers(text: str) -> list[tuple[int, int, int]]:
     return spans
 
 
-def normalize_query(text: str) -> str:
-    """Spoken numbers/currency to digits; unchanged when nothing applies."""
+def _name_re(pattern: str) -> re.Pattern[str]:
+    return re.compile(rf"(?<!\w){pattern}(?!\w)", re.IGNORECASE)
+
+
+def _restore_one(original: str, rewritten: str, name: str, digits: str) -> str:
+    found = _name_re(name).search(original)
+    if not found or _name_re(name).search(rewritten):
+        return rewritten
+    spelling = found.group()
+    return _name_re(digits).sub(lambda _m: spelling, rewritten)
+
+
+def restore_protected(
+    original: str,
+    rewritten: str,
+    names: tuple[tuple[str, str], ...] = PROTECTED_NAMES,
+) -> str:
+    """Undo a rewrite (LLM or rule) that turned a protected product name into digits.
+    Only names present in `original` are restored, in the user's own spelling."""
+    for name, digits in names:
+        rewritten = _restore_one(original, rewritten, name, digits)
+    return rewritten
+
+
+def normalize_query(
+    text: str, names: tuple[tuple[str, str], ...] = PROTECTED_NAMES
+) -> str:
+    """Spoken numbers/currency to digits; unchanged when nothing applies.
+    Protected product names (see PROTECTED_NAMES) are left exactly as spoken."""
+    kept: list[str] = []
+
+    def mask(match: re.Match[str]) -> str:
+        kept.append(match.group())
+        return f"§{len(kept) - 1}§"
+
+    for name, _digits in names:
+        text = _name_re(name).sub(mask, text)
+    result = _normalize_numbers(text)
+    for i, original in enumerate(kept):
+        result = result.replace(f"§{i}§", original)
+    return result
+
+
+def _normalize_numbers(text: str) -> str:
     spans = _spoken_numbers(text)
     if not spans:
         return re.sub(r"\bpln\b", "zł", text, flags=re.IGNORECASE)

@@ -21,6 +21,7 @@ SESSION_COOKIE = "ragger_session"
 _STATUS = {
     "invalid_key": 401,
     "revoked": 401,
+    "expired": 401,
     "insufficient_scope": 403,
     "rate_limited": 429,
 }

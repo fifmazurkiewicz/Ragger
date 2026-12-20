@@ -86,6 +86,7 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                     assert "trace" not in data
                     for rank, row in enumerate(data["results"], 1):
                         assert row["rank"] == rank
+                        assert len(row["content_hash"]) == 64
                         assert row["stages"]["rrf"]["rank"] >= 1
                         assert row["score"] == row["stages"]["rrf"]["score"]
                         if degraded:

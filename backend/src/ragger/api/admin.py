@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -107,6 +108,15 @@ class KeyCreateIn(BaseModel):
     group_ids: list[str] = Field(min_length=1)
     scopes: list[Scope] = Field(default=["read"], min_length=1)
     rate_limit_per_minute: int = Field(default=60, ge=1)
+    # Key lifetime: after this instant the key is rejected like a revoked one.
+    expires_at: datetime | None = None
+
+    @field_validator("expires_at")
+    @classmethod
+    def aware_expiry(cls, value: datetime | None) -> datetime | None:
+        if value is not None and value.tzinfo is None:
+            raise ValueError("expires_at needs a timezone")
+        return value
 
     @field_validator("group_ids")
     @classmethod
@@ -138,6 +148,9 @@ class RotateIn(BaseModel):
 
 
 def _expires_at(info: KeyInfo) -> str | None:
+    """Effective end of the key: its own expiry, else a scheduled (grace) revocation."""
+    if info.expires_at is not None:
+        return info.expires_at
     if info.revoked_at is None:
         return None
     now = iso_now(utc_now())
@@ -226,6 +239,10 @@ def create_key(body: KeyCreateIn, request: Request) -> IssuedKeyOut:
             group_ids=body.group_ids,
             scopes=list(body.scopes),
             rate_limit_per_minute=body.rate_limit_per_minute,
+            expires_at=(
+                iso_now(body.expires_at.astimezone(UTC)) if body.expires_at else None
+            ),
+            actor="admin",
         )
     except ValueError:
         raise api_error(422, "invalid_request") from None
@@ -240,7 +257,7 @@ def set_key_groups(key_id: str, body: KeyGroupsIn, request: Request) -> KeyOut:
     if not KEY_ID_PATTERN.fullmatch(key_id):
         raise api_error(404, "unknown_key")
     try:
-        info = service.set_key_groups(key_id, body.group_ids)
+        info = service.set_key_groups(key_id, body.group_ids, actor="admin")
     except LookupError as exc:
         if str(exc) == "unknown key":
             raise api_error(404, "unknown_key") from None
@@ -267,7 +284,7 @@ def rotate_key(
     grace = request.app.state.api_key_rotation_grace_seconds
     if body is not None and body.grace_seconds is not None:
         grace = body.grace_seconds
-    issued = service.rotate_key(key_id, grace_seconds=grace)
+    issued = service.rotate_key(key_id, grace_seconds=grace, actor="admin")
     if issued is None:
         raise api_error(409, "key_revoked")
     info = service.get_key(issued.key_id)
@@ -282,7 +299,36 @@ def revoke_key(key_id: str, request: Request) -> None:
         raise api_error(404, "unknown_key")
     if service.get_key(key_id) is None:
         raise api_error(404, "unknown_key")
-    service.revoke_key(key_id)
+    service.revoke_key(key_id, actor="admin")
+
+
+class AuditEventOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: int
+    at: str
+    event: Literal["key_created", "key_rotated", "key_revoked", "key_groups_changed"]
+    key_id: str
+    app_name: str
+    actor: str
+    detail: dict[str, object]
+
+
+class AuditList(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    items: list[AuditEventOut]
+
+
+@router.get("/audit")
+def list_audit(
+    request: Request, app_name: str | None = None, limit: int = 100
+) -> AuditList:
+    """Key lifecycle trail, newest first; never contains key material."""
+    service = _api_keys(request)
+    return AuditList(
+        items=[
+            AuditEventOut.model_validate(e) for e in service.list_audit(app_name, limit)
+        ]
+    )
 
 
 class PromptOut(BaseModel):

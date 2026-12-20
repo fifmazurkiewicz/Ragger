@@ -232,6 +232,43 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/admin/audit:
+    get:
+      operationId: listKeyAudit
+      description: RG-CLIENT-IDENTITY — ślad zmian kluczy (utworzenie, rotacja, unieważnienie, zmiana grup), od najnowszych. Bez wartości kluczy i hashy.
+      parameters:
+      - name: app_name
+        in: query
+        required: false
+        schema: {type: string}
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+      responses:
+        '200':
+          description: Zdarzenia
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, at, event, key_id, app_name, actor, detail]
+                      properties:
+                        id: {type: integer}
+                        at: {type: string, format: date-time}
+                        event: {type: string, enum: [key_created, key_rotated, key_revoked, key_groups_changed]}
+                        key_id: {type: string}
+                        app_name: {type: string}
+                        actor: {type: string}
+                        detail: {type: object}
+        '401':
+          $ref: '#/components/responses/Error'
   /v1/admin/users:
     get:
       operationId: listUsers
@@ -629,6 +666,10 @@ components:
           type: integer
           minimum: 1
           default: 60
+        expires_at:
+          type: string
+          format: date-time
+          description: RG-CLIENT-IDENTITY — koniec ważności klucza (strefa wymagana, musi być w przyszłości). Po nim klucz daje to samo 401 `invalid_api_key` co nieznany. Rotacja nie wydłuża ważności.
     KeyInfo:
       description: Metadane klucza — nigdy wartość sekretna ani hash.
       type: object
@@ -665,7 +706,7 @@ components:
           - string
           - 'null'
           format: date-time
-          description: Koniec okna rotacji starego klucza; null = bez limitu.
+          description: Efektywny koniec klucza — jego `expires_at` albo koniec okna rotacji starego klucza; null = bez limitu.
     IssuedKey:
       description: KeyInfo + jednorazowa wartość klucza (nagłówek `X-API-Key`).
       allOf:
