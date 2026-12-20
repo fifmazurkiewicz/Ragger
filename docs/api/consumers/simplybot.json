@@ -1,0 +1,20 @@
+{
+  "consumer": "SimplyBot bot-core (services/bot-core/src/bot_core/ragger_client.py)",
+  "pin": "SimplyBot/services/bot-core/contracts/search.openapi.yaml",
+  "operation": "post /v1/search",
+  "request_required": ["query"],
+  "response_required": ["trace_id", "query_class", "abstain", "results"],
+  "result_required": ["doc_id", "title", "text", "score", "source"],
+  "source_required": ["label"],
+  "response_types": {
+    "trace_id": "string",
+    "abstain": "boolean"
+  },
+  "result_types": {
+    "doc_id": "string",
+    "title": "string",
+    "text": "string",
+    "score": "number"
+  },
+  "query_class_values": ["retrieve", "decompose", "clarify", "refuse"]
+}

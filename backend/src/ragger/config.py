@@ -13,7 +13,9 @@ class Settings(BaseSettings):
     langfuse_public_key: SecretStr = SecretStr("")
     langfuse_secret_key: SecretStr = SecretStr("")
     langfuse_base_url: HttpUrl = HttpUrl("https://cloud.langfuse.com")
-    sentry_dsn: SecretStr = SecretStr("")
+    sentry_dsn: SecretStr = SecretStr("")  # puste = monitoring wyłączony (OPS-01)
+    sentry_environment: str = ""
+    sentry_release: str = ""
     # AUTH-06: HMAC pepper of API-key hashes. Never in SQLite; losing it voids all keys.
     ragger_api_key_pepper: SecretStr = SecretStr("")
     # AUTH-06: seconds a rotated key keeps working (no-downtime key switch).

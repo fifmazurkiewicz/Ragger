@@ -4,7 +4,7 @@ Expected behavior from docs/eval/experiments-lab.md, not from the implementation
 from __future__ import annotations
 
 import json
-from collections.abc import Generator
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -254,7 +254,7 @@ def test_run_writes_experiment_run_v1_readable_by_the_ui(corpus: Corpus, tmp_pat
     assert base["summary"]["quality"]["hit_at_k"] == 1.0
     assert base["cases"][0]["returned_chunk_ids"] is not None
 
-    def keys(node: Any) -> Generator[str, None, None]:
+    def keys(node: Any) -> Iterator[Any]:
         if isinstance(node, dict):
             for k, v in node.items():
                 yield k
