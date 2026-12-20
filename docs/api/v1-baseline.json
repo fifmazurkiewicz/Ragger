@@ -816,6 +816,10 @@
           "chunk_id": {
            "type": "string"
           },
+          "content_hash": {
+           "pattern": "^[0-9a-f]{64}$",
+           "type": "string"
+          },
           "doc_id": {
            "type": "string"
           },
@@ -1041,6 +1045,7 @@
           "doc_id",
           "title",
           "page",
+          "content_hash",
           "text",
           "score",
           "source",
