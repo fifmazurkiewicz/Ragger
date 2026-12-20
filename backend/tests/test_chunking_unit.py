@@ -174,3 +174,28 @@ def test_table_page_end_propagates() -> None:
     tables = [c for c in chunks if c.kind == "table"]
     assert tables[0].page == 1
     assert tables[0].page_end == 3
+
+
+def test_running_footer_does_not_stretch_source_to_a_distant_page() -> None:
+    """RG-chunk-page-provenance: stopka ze stron 1 i 5 nie daje źródła „s. 1–5”."""
+    footer = "Bank S.A. stopka regulaminu"
+    pages = {
+        1: f"Treść pierwszej strony dokumentu\n{footer}",
+        5: f"{footer}\nOpłata za prowadzenie rachunku wynosi 5 zł",
+    }
+    md = f"# T\n\n{footer}\nOpłata za prowadzenie rachunku wynosi 5 zł"
+    chunks = structural_chunks(
+        DOC_ID, IngestPdfResult(markdown=md, pages=pages, tables=()), title="Doc"
+    )
+    fee = next(c for c in chunks if "Opłata" in c.text)
+    assert (fee.page, fee.page_end) == (5, None)
+
+
+def test_chunk_without_any_match_keeps_cursor_page_and_no_range() -> None:
+    md = "# T\n\nkrótko\n\nJedyna strona z tekstem dłuższym niż dwanaście."
+    pages = {2: "Jedyna strona z tekstem dłuższym niż dwanaście."}
+    chunks = structural_chunks(
+        DOC_ID, IngestPdfResult(markdown=md, pages=pages, tables=()), title="Doc"
+    )
+    assert all(c.page >= 1 for c in chunks)
+    assert next(c for c in chunks if "Jedyna" in c.text).page == 2

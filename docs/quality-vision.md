@@ -60,7 +60,7 @@ RRF(d) = Σ_listy  w_lista / (k + rank_lista(d))      rank liczony od 1, brak na
 
 - Decider dostaje stan „pytanie + 30 fragmentów (klucz = ID fragmentu)” i
   pytania `noul` (batch). Odpada wszystko z P(tak) < 0,75 (D-77).
-  Domyślnie `nace-ai/drex-max`; w ustawieniach lejka (D-123) można wybrać
+  Domyślnie `nace-ai/drex-max-v2`; w ustawieniach lejka (D-123) można wybrać
   `google/gemini-decision-1` (Decisions API) albo wyłączyć filtr (`none`).
 - **Cohere `rerank-5-pro`** rankuje ocalałych → top 5. Gdy nie przejdzie nikt,
   Ragger odpowiada „nie wiem” bez LLM (Q-25).

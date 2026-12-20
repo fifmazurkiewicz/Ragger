@@ -35,11 +35,11 @@ from ragger.contracts.search import (
     SearchPipelineSettings,
     SearchRequest,
     SearchResponse,
-    Source,
     StageEvent,
     StagePos,
     Stages,
     TraceCandidate,
+    source_for,
 )
 from ragger.db.store import LOCAL_OWNER
 from ragger.drex import (
@@ -89,6 +89,8 @@ def get_principal(
     key = session_principal(request) if credentials is None else None
     if key is None:
         key = _read_key(request, credentials)
+    if key.kind == "api_key":
+        request.state.spend_key_id = key.id
     if key.kind == "local":
         return Principal(
             owner_id=LOCAL_OWNER,
@@ -324,7 +326,15 @@ async def search_events(
     async def llm_rewrite(coro: Awaitable[str | None]) -> str | None:
         nonlocal rewrite_ms
         t0 = perf_counter()
-        result = await coro
+        # Luka w śladzie: przepisanie zapytania (LLM) było niewidoczne w Langfuse.
+        # Tylko metadane — bez treści zapytania.
+        with observation("query_rewrite") as span:
+            result = await coro
+            span["metadata"] = {
+                "reason": llm_reason,
+                "rewritten": bool(result),
+                "budget_s": rewrite_budget_s,
+            }
         rewrite_ms = (rewrite_ms or 0.0) + (perf_counter() - t0) * 1000
         if rewrite_ms > rewrite_budget_s * 1000:
             # Soft budget: flag only, the finished rewrite is still used.
@@ -614,9 +624,10 @@ async def search_events(
                     page=chunk.page,
                     page_end=chunk.page_end,
                     section=chunk.section,
+                    content_hash=chunk.content_hash,
                     text=chunk.text,
                     score=rerank.scores.get(candidate.chunk_id, candidate.score),
-                    source=Source(label=f"{chunk.title}, s. {chunk.page}"),
+                    source=source_for(chunk.title, chunk.page),
                     stages=Stages(
                         bm25=StagePos(rank=candidate.bm25[0], score=candidate.bm25[1]),
                         knn=StagePos(rank=candidate.knn[0], score=candidate.knn[1]),

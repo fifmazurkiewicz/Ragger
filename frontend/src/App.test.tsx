@@ -173,6 +173,15 @@ async function goToQuality() {
   await screen.findByRole("heading", { name: /Jakość/i });
 }
 
+it("opens Laboratorium from the main navigation", async () => {
+  stubHealth();
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Sekcja Laboratorium" }));
+  expect(
+    await screen.findByRole("heading", { name: /Laboratorium/i }),
+  ).toBeTruthy();
+});
+
 const jobStatuses = new Map<string, Record<string, unknown>>();
 
 beforeEach(() => {

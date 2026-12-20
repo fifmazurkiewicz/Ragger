@@ -28,6 +28,7 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 | MCP `search` / `answer` | [`docs/api/mcp.md`](docs/api/mcp.md) |
 | Odtwarzanie kolekcji Qdrant (alias) | [`docs/qdrant-restore.md`](docs/qdrant-restore.md) |
 | API indeksowania | [`docs/ingest-api.md`](docs/ingest-api.md) |
+| Podłączenie nowej aplikacji | [`docs/client-onboarding.md`](docs/client-onboarding.md) |
 | Diagramy | [`overview.html`](docs/architecture/overview.html), [`query-pipeline.html`](docs/architecture/query-pipeline.html) (lejek I/J), [`golden-set.html`](docs/architecture/golden-set.html), [`r0-target.html`](docs/architecture/r0-target.html) |
 | Strategia testów (D-116) | [`docs/testing-strategy.md`](docs/testing-strategy.md) |
 
