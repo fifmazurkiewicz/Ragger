@@ -40,6 +40,7 @@ from ragger.indexing import TextChunkIndexer
 from ragger.ingest.trash import purge_expired_trash
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
+from ragger.monitoring import init_monitoring
 from ragger.prompt_loader import PromptLoader
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.rerank import OpenRouterRerank
@@ -62,6 +63,8 @@ async def _build_chunk_indexer(
     indexer = TextChunkIndexer(
         client, embeddings, PolishBM25(settings.resolved_bm25_dictionary_path())
     )
+    if settings.qdrant_collection:
+        indexer.collection_name = settings.qdrant_collection
     if settings.qdrant_collection_alias:
         indexer.collection_name = settings.qdrant_collection_alias
     search: SearchPipeline | None = None
@@ -78,7 +81,7 @@ async def _build_chunk_indexer(
             indexer.bm25,
             embeddings,
             drex,
-            OpenRouterRerank(http, api_key),
+            OpenRouterRerank(http, api_key, settings.rerank_top_n),
             retrieval_top_k=settings.retrieval_top_k,
         )
         return indexer, True, search
@@ -134,6 +137,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "purged %s expired trash document(s)", purged
             )
         restore_logging = install_log_redaction(state.settings)
+        init_monitoring(state.settings)
         pepper = settings.ragger_api_key_pepper.get_secret_value()
         app.state.api_keys = (
             ApiKeyService(settings.sqlite_path(), pepper) if pepper else None

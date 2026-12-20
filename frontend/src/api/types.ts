@@ -137,6 +137,8 @@ export type Fragment = {
   page: number;
   page_end?: number | null;
   section?: string | null;
+  /** SHA-256 of `text` — version of the cited passage (RG-CITATION-SCHEMA). */
+  content_hash?: string;
   text: string;
   score: number;
   source: { label: string; url?: string | null };

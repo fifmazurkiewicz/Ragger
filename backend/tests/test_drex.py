@@ -57,7 +57,7 @@ def test_openrouter_drex_scores_candidates():
         import json
 
         body = json.loads(request.content)
-        assert body["model"] == "nace-ai/drex-max"
+        assert body["model"] == "nace-ai/drex-max-v2"
         assert request.url.path.endswith("/api/alpha/decisions")
         calls.append(body)
         return httpx.Response(
@@ -168,3 +168,12 @@ def test_filter_http_failure_falls_back():
     import asyncio
 
     asyncio.run(run())
+
+
+def test_default_model_is_not_the_retired_drex_max_id():
+    """OpenRouter retired `nace-ai/drex-max` (HTTP 404 on every call, so every search
+    degraded with decision_skip_reason=http_404); the default must be the v2 id."""
+    from ragger import drex
+
+    assert drex.MODEL == "nace-ai/drex-max-v2"
+    assert drex.OpenRouterDrexNoul(httpx.AsyncClient(), "k").model == drex.MODEL
