@@ -13,6 +13,7 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 | Scenariusz | Wpływ | Prawdop. | Głębokość | Źródło |
 |---|---|---|---|---|
 | Użytkownik widzi fragmenty dokumentów innego użytkownika lub grupy (filtr ACL w Qdrant pominięty) | wysoki | średnie | **obowiązkowe od R0**: integracyjne na prawdziwym Qdrant, w tym próba z cudzym `owner_id`/`group_id` (abuse) | D-02, D-116 |
+| Po ukończonym ingeście podgląd fragmentów dokumentu jest pusty, choć Qdrant ma chunki (katalog UI / `GET /v1/documents/{id}/chunks`) | średni | wysokie | integracyjne na prawdziwym Qdrant: lista chunków dokumentu zwraca zapisany tekst; dokument niewyszukiwalny → pusta lista | smoke RG-smoke-upload-qdrant-ui, `docs/r0-contracts.md` |
 | Aplikacja z kluczem API pyta o grupy spoza przypisania | wysoki | średnie | **obowiązkowe od R3**: integracyjne API (abuse) — oczekiwane 403 + log bezpieczeństwa bez treści zapytania (D-115) | D-12, D-115, D-116 |
 | Klucz lub sesja spoza grupy kasuje, przywraca, purguje dokument albo czyta/anuluje jego job (trasy bez sprawdzenia ACL; wykryte w F2) | wysoki | średnie | behawioralne API (abuse): cudzy dokument i job → 404 `not_found`, własny działa; sprawdzone mutacją — `test_auth07_catalog_acl.py::test_foreign_writer_cannot_touch_document_or_its_jobs` | F2, `docs/acl.md` |
 | Tura głosowa `/v1/answer` milczy dłużej niż budżet (provider LLM lub rewrite zawiesza strumień) — rozmówca słyszy ciszę i się rozłącza | średni | średnie | behawioralne: ramka `answer_timeout` w budżecie, anulowanie providera, rewrite po czasie, `text` bez limitu — `test_answer_voice.py` | F3, ADR 0001, `docs/api/voice-channel.md` |
@@ -33,6 +34,10 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 | Widok przeglądu dostępny spoza localhost (bind, Host, Origin) | wysoki | niskie | behawioralne | golden-set-v1 G6 |
 | Niedozwolony `pipeline` (model spoza allowlisty, bm25+knn off) przepuszcza zapytanie | średni | średnie | kontrakt 422 — `test_pipeline_settings.py` | D-123, #234 |
 | Bramka QA-17 zielona przy spadku hit@5/recall@5 poniżej 0,75 | wysoki | średnie | CI `quality_gate` na 20 ID; progi zatwierdzone | QA-17, #232 |
+| Laboratorium pokazuje niezweryfikowaną różnicę (`reliable=false`) jako zwycięstwo konfiguracji — właściciel zmienia domyślne chunk/`top_k` na szumie | wysoki | średnie | behawioralne UI: porównanie z `reliable=false` jest oznaczone i nie ma etykiety „lepsze/gorsze” | RG-experiments-ui, `docs/eval/experiments-lab.md` §5 i §9 |
+| Laboratorium wczytuje nieznany schemat albo uszkodzony JSON i rysuje wykresy z niepełnych danych | średni | średnie | behawioralne UI: `experiment-run.v2` i zły JSON → czytelny błąd, brak tabeli wyników | RG-experiments-ui, `docs/eval/experiments-lab.md` §7 |
+| Ekran laboratorium startuje płatny przebieg bez zgody na pokazaną kwotę albo przy przekroczonym limicie (abuse kosztu) | wysoki | średnie | behawioralne UI: bez potwierdzenia kwoty brak CLI `--approve-cost-usd`; przy szacunku > limitu stan „przekroczony limit” i zablokowane potwierdzenie; UI nie woła runnera | RG-experiments-ui, `docs/eval/experiments-lab.md` §6 |
+| Drill-down laboratorium pokazuje treść fragmentu bez `GET /v1/chunks/{id}` albo z pominięciem ACL klienta | wysoki | niskie | behawioralne UI: klik identyfikatora woła istniejące `getChunkContent`; błąd API zostaje komunikatem, bez treści z pliku wyniku | RG-experiments-ui, D-122, `docs/eval/experiments-lab.md` §6 |
 
 Odłożone do ścieżki **GUARDRAILS** (GR, poza R0; D-117): injection w treści PDF
 (ING-06 → GR) i XSS w widoku przeglądu (GR-01). Obecne zabezpieczenia (treść PDF jako

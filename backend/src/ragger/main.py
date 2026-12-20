@@ -40,12 +40,14 @@ from ragger.indexing import TextChunkIndexer
 from ragger.ingest.trash import purge_expired_trash
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
+from ragger.monitoring import init_monitoring
 from ragger.prompt_loader import PromptLoader
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.rerank import OpenRouterRerank
 from ragger.router import DrexRouter
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
+from ragger.spend import SpendMiddleware
 from ragger.warmup import shared_http_client, warmup_search_stack
 
 
@@ -62,6 +64,8 @@ async def _build_chunk_indexer(
     indexer = TextChunkIndexer(
         client, embeddings, PolishBM25(settings.resolved_bm25_dictionary_path())
     )
+    if settings.qdrant_collection:
+        indexer.collection_name = settings.qdrant_collection
     if settings.qdrant_collection_alias:
         indexer.collection_name = settings.qdrant_collection_alias
     search: SearchPipeline | None = None
@@ -78,7 +82,7 @@ async def _build_chunk_indexer(
             indexer.bm25,
             embeddings,
             drex,
-            OpenRouterRerank(http, api_key),
+            OpenRouterRerank(http, api_key, settings.rerank_top_n),
             retrieval_top_k=settings.retrieval_top_k,
         )
         return indexer, True, search
@@ -134,9 +138,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "purged %s expired trash document(s)", purged
             )
         restore_logging = install_log_redaction(state.settings)
+        init_monitoring(state.settings)
         pepper = settings.ragger_api_key_pepper.get_secret_value()
         app.state.api_keys = (
-            ApiKeyService(settings.sqlite_path(), pepper) if pepper else None
+            ApiKeyService(
+                settings.sqlite_path(),
+                pepper,
+                daily_cost_budget_usd=settings.ragger_daily_cost_budget_usd,
+            )
+            if pepper
+            else None
         )
         if app.state.api_keys is not None:
             ensure_env_api_key(
@@ -179,6 +190,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     application = FastAPI(title="Ragger", lifespan=lifespan)
+    application.add_middleware(SpendMiddleware)
     application.include_router(ingest_router)
     application.include_router(records_router)
     application.include_router(conversations_router)

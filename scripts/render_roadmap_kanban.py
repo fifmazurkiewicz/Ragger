@@ -283,7 +283,7 @@ code{{font:12px ui-monospace,Menlo,monospace}}
 footer{{margin-top:24px;color:var(--muted);font-size:12px}}
 </style></head><body><main>
 <h1>Ragger — roadmap</h1>
-<p class="meta">Widok pochodny · źródła: docs/roadmap.md, docs/vision.md, docs/open-questions.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py</p>
+<p class="meta">Widok pochodny · źródła: docs/roadmap.md, docs/vision.md, docs/open-questions.md · wygenerowano {today} · {n} zadań · regeneracja: python scripts/render_roadmap_kanban.py · <a href="roadmap-phases.html">Stan i fazy</a></p>
 <button type="button" id="foldall" aria-pressed="false">Rozwiń wszystko</button>
 {dec}
 <details class="fold" data-fold="milestones" open><summary class="sect">Kamienie milowe <span class="chip">{nms}</span></summary>

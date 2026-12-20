@@ -29,9 +29,10 @@ class RerankResult:
 
 
 class OpenRouterRerank:
-    def __init__(self, client: httpx.AsyncClient, api_key: str) -> None:
+    def __init__(self, client: httpx.AsyncClient, api_key: str, top_n: int = 5) -> None:
         self._client = client
         self._api_key = api_key
+        self.top_n = top_n  # final results kept by the rerank stage (default 5)
 
     async def score(
         self, query: str, candidates: Sequence[FusedCandidate]
@@ -48,7 +49,7 @@ class OpenRouterRerank:
                         chunk_from_index_payload(c.point.payload).text
                         for c in candidates
                     ],
-                    "top_n": min(5, len(candidates)),
+                    "top_n": min(self.top_n, len(candidates)),
                 },
                 timeout=15,
                 follow_redirects=False,
@@ -57,7 +58,7 @@ class OpenRouterRerank:
             payload = response.json()
             generation.update(provider_fields(payload))
             rows = payload["results"]
-        if not isinstance(rows, list) or len(rows) != min(5, len(candidates)):
+        if not isinstance(rows, list) or len(rows) != min(self.top_n, len(candidates)):
             raise ValueError("invalid rerank response")
         result: list[tuple[int, float]] = []
         seen: set[int] = set()
@@ -85,7 +86,7 @@ async def rerank_candidates(
     start = perf_counter()
     if not candidates:
         return RerankResult((), {}, False, 0.0)
-    fallback = tuple(candidates[:5])
+    fallback = tuple(candidates[: getattr(reranker, "top_n", 5)])
     if reranker is None or not reranker._api_key:
         return RerankResult(fallback, {}, True, 0.0)
     try:

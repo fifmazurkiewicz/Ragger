@@ -1,5 +1,5 @@
 """API-06 (thin): index records without a file. One chunk per record, upsert by
-`external_id` for the local owner. No metadata, target or groups yet (R5)."""
+`external_id` scoped to the authenticated client. No metadata or target yet (R5)."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from ragger.auth.deps import require_api_key_if_configured
 from ragger.auth.keys import Principal
 from ragger.contracts.chunks import Chunk
 from ragger.contracts.index import IndexingError
-from ragger.db.store import LOCAL_OWNER, utc_now
+from ragger.db.store import utc_now
 
 router = APIRouter(prefix="/v1")
 LOGGER = logging.getLogger(__name__)
@@ -74,7 +74,9 @@ def _content_hash(record: RecordIn) -> str:
     return hashlib.sha256(f"{record.title}\n{record.text}".encode()).hexdigest()
 
 
-def _chunk(doc_id: UUID, record: RecordIn) -> Chunk:
+def _chunk(
+    doc_id: UUID, record: RecordIn, *, owner_id: str, group_ids: tuple[str, ...]
+) -> Chunk:
     return Chunk(
         chunk_id=uuid5(NAMESPACE_URL, f"ragger-record:{doc_id}"),
         doc_id=doc_id,
@@ -86,20 +88,22 @@ def _chunk(doc_id: UUID, record: RecordIn) -> Chunk:
         kind="text",
         text=record.text,
         content_hash=hashlib.sha256(record.text.encode()).hexdigest(),
-        owner_id=LOCAL_OWNER,
-        group_ids=(),
+        owner_id=owner_id,
+        group_ids=group_ids,
     )
 
 
 @router.post("/records", response_model=RecordsResponse)
 async def index_records(
-    _principal: RecordsWritePrincipal,
+    principal: RecordsWritePrincipal,
     body: RecordsRequest,
     state: Annotated[AppState, Depends(app_state)],
 ) -> RecordsResponse:
+    # Stable per-principal owner scopes the external_id namespace and ACL.
+    owner_id = principal.id
     # Reject the whole batch before any write if one record sits in the trash.
     for record in body.records:
-        existing = state.store.record_document(LOCAL_OWNER, record.external_id)
+        existing = state.store.record_document(owner_id, record.external_id)
         if existing is not None and existing[2]:
             raise api_error(
                 409, "document_in_trash", "restore or purge the record first"
@@ -108,7 +112,7 @@ async def index_records(
     items: list[RecordItem] = []
     for record in body.records:
         content_hash = _content_hash(record)
-        existing = state.store.record_document(LOCAL_OWNER, record.external_id)
+        existing = state.store.record_document(owner_id, record.external_id)
         if existing is None:
             doc_id, job_id = uuid4(), uuid4()
             state.store.queue_document(
@@ -120,8 +124,9 @@ async def index_records(
                 content_hash=content_hash,
                 storage_key=f"records/{doc_id}",
                 created_at=utc_now(),
+                group_ids=sorted(principal.group_ids),
             )
-            state.store.link_record(LOCAL_OWNER, record.external_id, doc_id)
+            state.store.link_record(owner_id, record.external_id, doc_id)
         else:
             doc_id = existing[0]
             job = state.store.latest_job_for_doc(doc_id)
@@ -143,7 +148,13 @@ async def index_records(
             )
             state.store.update_job(job_id, status="indexing", error_code=None)
         try:
-            await state.indexer.index_chunks([_chunk(doc_id, record)])
+            chunk = _chunk(
+                doc_id,
+                record,
+                owner_id=owner_id,
+                group_ids=tuple(sorted(principal.group_ids)),
+            )
+            await state.indexer.index_chunks([chunk])
         except IndexingError as exc:
             state.store.update_job(job_id, status="failed", error_code=exc.code)
             raise api_error(503, exc.code) from None

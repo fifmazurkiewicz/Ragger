@@ -1,0 +1,194 @@
+{
+  "app": "both",
+  "author": "codex",
+  "phases": [
+    {
+      "id": "F1",
+      "name": "Granica i kontrakt",
+      "goal_business": "SimplyBot korzysta z Raggera jak z niezależnej usługi, bez zależności od jego indeksu, nazw dokumentów i przejściowych szczegółów uwierzytelniania.",
+      "goal_technical": "Ustalić wersjonowany kontrakt HTTP, jednoznaczną semantykę błędów, stabilne metadane cytatów oraz klucze i ACL per aplikacja."
+    },
+    {
+      "id": "F2",
+      "name": "Jakość i skalowanie funkcji",
+      "goal_business": "Pytania produktowe i o opłaty zwracają trafne dowody bez lokalnych heurystyk zależnych od dokumentów korpusu.",
+      "goal_technical": "Przenieść neutralne mechanizmy rewrite, filtrowania metadanych i rankingu do Raggera, pozostawiając w SimplyBocie wyłącznie kontekst domenowy i orkiestrację rozmowy."
+    },
+    {
+      "id": "F3",
+      "name": "Produkcyjność kontraktu",
+      "goal_business": "Integracja wielu klientów jest przewidywalna kosztowo, bezpieczna i możliwa do utrzymania bez skoordynowanych wdrożeń.",
+      "goal_technical": "Dodać trwałe limity i kwoty, politykę kompatybilności, rotację kluczy, SLO oraz bezpieczną obserwowalność per klient."
+    }
+  ],
+  "cards": [
+    {
+      "id": "RG-CONTRACT-V1",
+      "app": "ragger",
+      "title": "Zamrozić i publikować wersjonowany kontrakt Search API",
+      "phase": "F1",
+      "business": "Klienci mogą aktualizować się niezależnie od Raggera, a zmiana niezgodna nie psuje rozmów bez ostrzeżenia.",
+      "technical": "Ustanowić kanoniczne OpenAPI dla `/v1/search` z semver kontraktu, nagłówkiem lub media type wersji, polityką deprecjacji i testem breaking-change w CI. Doprecyzować limit wyników, bo opis OpenAPI mówi o maksymalnie 5, podczas gdy model dopuszcza `top_k` do 30 i SimplyBot pobiera 10 dla opłat.",
+      "agent": "claude",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": []
+    },
+    {
+      "id": "RG-ERROR-CONTRACT",
+      "app": "ragger",
+      "title": "Ujednolicić taksonomię błędów, retry i degradacji",
+      "phase": "F1",
+      "business": "SimplyBot odróżnia brak wiedzy od przeciążenia, błędu konfiguracji i odmowy dostępu, dzięki czemu komunikuje właściwy stan użytkownikowi.",
+      "technical": "Udokumentować i testować zamknięty katalog kodów dla 400/401/403/406/422/429/503, `Retry-After`, `X-Trace-Id` i pola `degraded`. Usunąć rozjazdy nazw typu `invalid_key`/`invalid_api_key` oraz określić, które błędy są retryable i czy 429 zużywa budżet klienta.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": ["RG-CONTRACT-V1"]
+    },
+    {
+      "id": "RG-CITATION-SCHEMA",
+      "app": "ragger",
+      "title": "Ustabilizować metadane fragmentów i cytatów",
+      "phase": "F1",
+      "business": "SimplyBot może pokazać wiarygodne źródło i lokalizator bez parsowania etykiety generowanej przez Raggera.",
+      "technical": "Oznaczyć jako stabilne i wymagane: `document_id`, `chunk_id`, tytuł, typ dokumentu, strona/zakres stron, sekcja, locator, wersja dokumentu, source URL/label oraz wynik i jego skalę. Nie kodować strony wyłącznie w `source.label`; określić trwałość identyfikatorów między reindeksami i wersjami dokumentu.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": ["RG-CONTRACT-V1"]
+    },
+    {
+      "id": "SB-THIN-CLIENT",
+      "app": "simplybot",
+      "title": "Dostosować adapter do jawnego kontraktu i pełnej semantyki błędów",
+      "phase": "F1",
+      "business": "Awaria lub limit Raggera nie jest mylony z brakiem odpowiedzi w dokumentach, a operator dostaje użyteczny identyfikator korelacji.",
+      "technical": "Generować lub walidować modele klienta z wersjonowanego OpenAPI, mapować kody i `Retry-After` na typowane wyniki oraz zachowywać trace ID także przy błędzie. Obecny klient zwija wszystkie `HTTPError`, błędy JSON i walidacji do `provider_response`, ignoruje ciało błędu i nie rozróżnia 401/403/429/503.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "M",
+      "depends_on": ["RG-ERROR-CONTRACT", "RG-CITATION-SCHEMA"]
+    },
+    {
+      "id": "SB-AUTH-CLEANUP",
+      "app": "simplybot",
+      "title": "Usunąć legacy X-API-Key i rozdzielić klucze read/write",
+      "phase": "F1",
+      "business": "Każde uprawnienie SimplyBota ma minimalny zakres, a rotacja uploadu nie przerywa wyszukiwania.",
+      "technical": "Wysyłać wyłącznie `Authorization: Bearer`, zgodnie z OpenAPI Raggera; usunąć równoległy `X-API-Key`. Wymagać osobnych kluczy read i write w produkcji zamiast fallbacku uploadu do klucza read oraz dodać test startupu na zakresach i niewyciekanie sekretów.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "S",
+      "depends_on": ["RG-CONTRACT-V1"]
+    },
+    {
+      "id": "RG-CLIENT-IDENTITY",
+      "app": "ragger",
+      "title": "Sformalizować klienta, grupy i cykl życia kluczy API",
+      "phase": "F1",
+      "business": "Każda aplikacja-klient ma izolowane dane, limity i audyt, bez współdzielenia sekretu lub ręcznych wyjątków.",
+      "technical": "Zdefiniować zasób klienta/aplikacji, wiele kluczy per klient, zakresy read/write, grupy, ownera, daty ważności, rotację z grace period i audyt. Dopisać kontrakt administracyjny oraz testy izolacji; klucz aplikacji nadal nie może uzyskiwać dostępu do prywatnych katalogów użytkowników.",
+      "agent": "claude",
+      "priority": "P0",
+      "size": "L",
+      "depends_on": ["RG-CONTRACT-V1"]
+    },
+    {
+      "id": "RG-METADATA-FILTERS",
+      "app": "ragger",
+      "title": "Dodać neutralne filtry metadanych korpusu",
+      "phase": "F2",
+      "business": "Klient może zawęzić pytanie do produktu lub rodzaju taryfy bez znajomości nazw plików i identyfikatorów wewnętrznych indeksu.",
+      "technical": "Rozszerzyć ingest o wersjonowane metadane domenowe nadawane przez właściciela korpusu oraz `/v1/search.scope` o allowlistowane filtry exact/set. ACL pozostaje nadrzędne. To zastępuje w SimplyBocie `doc_ids`, sprawdzanie prefiksu `doc_id` i zależność od slugów dokumentów, bez wbudowywania bankowej ontologii w Raggera.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "L",
+      "depends_on": ["RG-CITATION-SCHEMA", "RG-CLIENT-IDENTITY"]
+    },
+    {
+      "id": "RG-QUERY-CONTEXT",
+      "app": "ragger",
+      "title": "Przejąć neutralne przepisywanie zapytania i kontekst rozmowy",
+      "phase": "F2",
+      "business": "Krótkie pytania następcze działają jednakowo dla SimplyBota i innych klientów Raggera.",
+      "technical": "Ustalić kontrakt `history` i neutralnego `context`/`terms`, limit danych oraz zachowanie fallbacku, a rewrite wykonać raz w Raggerze i zwrócić `rewritten_query`. Obecnie SimplyBot ma własny model rewrite i fallback doklejający nazwę produktu, mimo że Ragger już obsługuje historię i rewrite, co grozi podwójną transformacją i różną jakością.",
+      "agent": "claude",
+      "priority": "P0",
+      "size": "L",
+      "depends_on": ["RG-CONTRACT-V1"]
+    },
+    {
+      "id": "RG-EVIDENCE-RANKING",
+      "app": "ragger",
+      "title": "Wspierać ranking po cechach żądanego dowodu",
+      "phase": "F2",
+      "business": "Pytania o konkretną opłatę zwracają właściwy wiersz taryfy w standardowym top-k, bez kosztownego pobierania nadmiarowych wyników.",
+      "technical": "Dodać neutralny sygnał `evidence_terms` lub profil wyszukiwania oraz testy tabel, aby fragment zawierający wszystkie wymagane pojęcia i wartość był rankowany wyżej. Zastępuje SimplyBotowe `FEES_SEARCH_K=10`, regexy `_DETAIL_EVIDENCE`, lokalne `prefer_detail_hits` i ponowne przycinanie do 3.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "L",
+      "depends_on": ["RG-METADATA-FILTERS"]
+    },
+    {
+      "id": "SB-DOMAIN-BOUNDARY",
+      "app": "simplybot",
+      "title": "Zostawić w SimplyBocie produkt, usunąć wiedzę o indeksie Raggera",
+      "phase": "F2",
+      "business": "Katalog produktów banku pozostaje własnością SimplyBota, ale zmiana pliku lub reindeks w Raggerze nie wymaga wydania bota.",
+      "technical": "Zachować rozpoznawanie produktu i reguły dialogowe, lecz mapować `product_id` na publiczne metadane korpusu zamiast `doc_ids` i prefiksów. Usunąć `augment_query`, `prefer_product_hits`, `uses_general_tariff` oraz filtrowanie tekstu po wdrożeniu filtrów i rankingu Raggera; porównywanie stawek pozostawić jako decyzję domenową opartą o ustrukturyzowany dowód.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "L",
+      "depends_on": ["RG-METADATA-FILTERS", "RG-QUERY-CONTEXT", "RG-EVIDENCE-RANKING"]
+    },
+    {
+      "id": "SB-CITATION-MIGRATION",
+      "app": "simplybot",
+      "title": "Renderować cytaty z pól kontraktowych",
+      "phase": "F2",
+      "business": "Użytkownik i operator widzą tytuł, stronę, sekcję i wersję dokumentu, z którego pochodzi odpowiedź.",
+      "technical": "Rozszerzyć `Hit` i mapowanie HTTP o `chunk_id`, strony, sekcję, URL, wersję i stabilny locator. Przestać redukować fragment Raggera do pięciu pól oraz nie polegać na `source.label`; dodać regresje dla tabel, zakresów stron i dokumentu po aktualizacji.",
+      "agent": "codex",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": ["RG-CITATION-SCHEMA", "SB-THIN-CLIENT"]
+    },
+    {
+      "id": "RG-DISTRIBUTED-LIMITS",
+      "app": "ragger",
+      "title": "Wdrożyć trwałe limity i kwoty per klient",
+      "phase": "F3",
+      "business": "Jeden klient nie wyczerpuje zasobów innych, a koszty wyszukiwania i modeli są kontrolowane i przewidywalne.",
+      "technical": "Zastąpić procesowy limiter, który zeruje się przy restarcie i mnoży przez liczbę workerów, współdzielonym limitem per klucz i klient. Dodać burst, dzienną kwotę/koszt, nagłówki limitów, jednoznaczne 429 z `Retry-After` oraz metryki bez treści zapytań.",
+      "agent": "codex",
+      "priority": "P0",
+      "size": "L",
+      "depends_on": ["RG-CLIENT-IDENTITY", "RG-ERROR-CONTRACT"]
+    },
+    {
+      "id": "RG-CONTRACT-GOVERNANCE",
+      "app": "ragger",
+      "title": "Dodać bramkę kompatybilności i okno deprecjacji",
+      "phase": "F3",
+      "business": "Ragger może ewoluować bez przestojów SimplyBota i innych klientów.",
+      "technical": "Porównywać OpenAPI z ostatnią wydaną wersją, blokować niezamierzone breaking changes, publikować changelog i datę wyłączenia wersji oraz utrzymywać test konsumencki SimplyBota na fixture'ach. Określić kompatybilność dodatnich pól, enumów, limitów i semantyki score/degraded.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": ["RG-CONTRACT-V1", "SB-THIN-CLIENT"]
+    },
+    {
+      "id": "RG-SLO-OBSERVABILITY",
+      "app": "ragger",
+      "title": "Ustalić SLO i bezpieczną telemetrię integracji",
+      "phase": "F3",
+      "business": "Operator wie, czy problem leży w Raggerze, limicie klienta czy jakości wyników, zanim wpłynie to na dużą liczbę rozmów.",
+      "technical": "Zdefiniować SLO dostępności i p95/p99 per tryb, dashboard po anonimowym client_id, alerty dla 5xx/429/degraded i korelację przez trace ID. Telemetria ma używać allowlisty metadanych technicznych: bez query, tekstów fragmentów, nagłówków, sekretów i danych użytkownika; udokumentować budżet timeoutów dla SimplyBota.",
+      "agent": "claude",
+      "priority": "P1",
+      "size": "M",
+      "depends_on": ["RG-DISTRIBUTED-LIMITS", "RG-ERROR-CONTRACT"]
+    }
+  ]
+}

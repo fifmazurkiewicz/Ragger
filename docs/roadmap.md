@@ -15,7 +15,7 @@ Status „Done” tylko po przejściu smoke na żywym stosie (raport cursora); s
 
 | # | Ścieżka | Status | Stan faktyczny (2026-11-30) |
 |---|---|---|---|
-| 1 | Ragger — dokumenty: upload PDF → ingest → chunki w Qdrant, widoczne w UI Dokumenty / search | Czeka na smoke | Kod na `main` (`/v1/documents`, `/v1/jobs`, `/v1/search` obecne na żywym backendzie); brak raportu smoke z uploadu PDF na żywym stosie |
+| 1 | Ragger — dokumenty: upload PDF → ingest → chunki w Qdrant, widoczne w UI Dokumenty / search | **Done (smoke PASS)** | 2026-12-19: RG-smoke-upload-qdrant-ui na izolowanym compose (`ragger-cursor-f1`, porty 16333/18000/15173). Upload `ingest-ci.pdf` → SSE `parsing`→`chunking`→`indexing`→`completed` (`chunks_count=1`) → `GET /v1/documents/{id}/chunks` zwraca 1 fragment z `wartosc-1`; ten sam odczyt przez proxy UI `:15173`. Pierwszy przebieg: FAIL — job completed, lista chunków pusta (odczyt tylko z indeksu w pamięci). Poprawka: lista chunków z Qdrant. |
 | 2 | Ragger — odpowiedź: pytanie w Answer → SSE z cytatami albo „nie wiem” (`/v1/answer`) | **Done (smoke PASS)** | 2026-11-30: PR #70 (`19fb8b0`) kopiuje `prompts/` do obrazu backendu (`/prompts`); po `build` + `up --force-recreate` `POST /v1/answer` zwraca `fragments` → `answer` → `done` bez `FileNotFoundError` (raport cursora); `/v1/answer` jest w OpenAPI żywego backendu. Wcześniej FAIL: stary obraz bez ścieżki, potem brak `prompts/` w obrazie |
 | 3 | SimplyBot — zapytanie: tura w czacie → odpowiedź bota (klasyfikator + flow/wiedza) | Poza tym repo, niezweryfikowane | Do potwierdzenia raportem SimplyBota |
 | 4 | SimplyBot → dokumenty z Raggera: `BOT_CORE_KNOWLEDGE_CLIENT=http` dostaje fragmenty z `/v1/search` (Źródła / cytaty), nie Fake | Poza tym repo, niezweryfikowane | Zależy od 1 (dokumenty w indeksie) i klucza API grupy; do potwierdzenia raportem SimplyBota |
@@ -28,7 +28,7 @@ Reguła aktualizacji: ścieżki 1–2 przechodzą na Done dopiero po smoke PASS 
 
 | ID | Obszar | Status | Uwagi |
 |---|---|---|---|
-| A | Ragger → dokumenty (ścieżka 1) | Częściowo | Smoke uploadu PDF na żywym Qdrant do dogrania; indeksacja kodem Done |
+| A | Ragger → dokumenty (ścieżka 1) | **Done** | 2026-12-19: smoke PASS na izolowanym compose (upload, SSE, podgląd chunków); indeksacja kodem Done |
 | B | Ragger → wyszukiwanie | Kod Done | Żywy search wymaga klucza API |
 | **C** | **Ragger → odpowiedź (ścieżka 2)** | **Done** | PR #70 — `prompts/` w obrazie Dockera; smoke `/v1/answer` PASS |
 | D | SimplyBot → rozmowa (ścieżka 3) | Częściowo | Poza tym repo |
@@ -68,6 +68,9 @@ user/grupa Done (F1 #193–#195). **Dalej:** klucz `write` dla SimplyBota; **AUT
 tylko MCP (API-05); ING-09 reszta R5 (`external_id`, historia UI-08); kalibracja progów
 abstencji/głosu; **nie** pełny reindeks PKOBP.
 
+Ekran Laboratorium (`RG-experiments-ui`) czyta `experiment-run.v1` i nie startuje
+płatnego przebiegu; UI-06 (werdykt benchmarku) zostaje Planned.
+
 ### TOiPA G1–G3 Done · start H (2026-12-02)
 
 **G1–G3 Done.** Raport: SimplyBot `docs/eval/toipa-g1-g2-report.html` + lokalny
@@ -88,7 +91,7 @@ po F1–F5 i G1–G3. Ontologia / pełny reindeks PKOBP poza H.
 
 | Obszar | Done na `main` | Zostaje |
 |---|---|---|
-| Upload per user / grupa (F1) | `POST /v1/documents` z `target=owner\|group:<id>`/`group_id`, 403 `target_forbidden`, dedup nazwa/hash w obrębie miejsca (#194); UI wyboru miejsca i kolumna „Miejsce” (#193; prywatny upload sesji opisany jako „Mój katalog” — poprawka F5); filtr `GET /v1/documents?target=my\|group` (#195) | Filtr „moje / grupa” w UI katalogu (API gotowe); klucz `write` dla SimplyBota (seed wydaje `read`); smoke uploadu na żywym stosie (ścieżka 1) |
+| Upload per user / grupa (F1) | `POST /v1/documents` z `target=owner\|group:<id>`/`group_id`, 403 `target_forbidden`, dedup nazwa/hash w obrębie miejsca (#194); UI wyboru miejsca i kolumna „Miejsce” (#193; prywatny upload sesji opisany jako „Mój katalog” — poprawka F5); filtr `GET /v1/documents?target=my\|group` (#195); smoke uploadu PASS 2026-12-19 (izolowany compose, RG-smoke-upload-qdrant-ui) | Filtr „moje / grupa” w UI katalogu (API gotowe); klucz `write` dla SimplyBota (seed wydaje `read`) |
 | ACL (F2) | Jedna reguła sesja vs klucz (`docs/acl.md`, `ragger/auth/acl.py`), ACL na `DELETE`/purge/restore i `/v1/jobs/{id}` (#197); kontekst ACL w Search i Answer (#196) | MCP (API-05) i test izolacji przez MCP (AUTH-07) |
 | Głos (F3) | `style: "voice"`, budżet `ANSWER_VOICE_BUDGET_S`, `degraded: answer_timeout`, `docs/api/voice-channel.md` (#200); odczyt Web Speech + lokalizatory cytatów w Answer (#198, #199) | Kalibracja budżetu na żywym providerze (właściciel); UI-11 (ElevenLabs) Planned, poza Raggerem w tej fali |
 | Abstencja (F4) | Prompt: sprzeczne fragmenty → pytanie doprecyzowujące; „Nie wiem.” gdy wszystkie cytowane fragmenty poniżej `ANSWER_MIN_RERANK_SCORE` (#202); czytelne „Nie wiem” vs „Dopytanie” w UI (#201) | Kalibracja progu na `must_abstain` (właściciel); ręczna aktualizacja nadpisań promptu w DB/Langfuse; zachowanie LLM wobec promptu niezmierzone (bench płatny) |
@@ -108,6 +111,21 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 Ścieżki: `SH` fundament · `AUTH` konta i dostęp · `ING` ingest · `IDX` wyszukiwanie ·
 `API` API · `UI` frontend · `QA` jakość i ewaluacja · `RT` router (P1) ·
 `AG` agentic (P1) · `OPS` utrzymanie.
+
+## Fazy F1–F3 (decyzje właściciela 2026-12-19)
+
+Opis kart (title/technical/business/depends_on): `docs/roadmap-phases.json` w worktree `cursor-board` (tablica koordynatora, tylko odczyt). Kontrakt
+współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową wersją (`docs/api/versioning.md`).
+
+| Faza | Karta | Priorytet | Status | Zależności |
+|---|---|---|---|---|
+| F1 | RG-contract-v1 — zamrożony `/v1`, polityka wersji/deprekacji, test zmian łamiących w CI | P0 | In progress (PR) | — |
+| F1 | RG-CLIENT-IDENTITY — klient z wieloma kluczami, zakresami, ważnością, rotacją, audytem | P0 | Planned | RG-contract-v1 |
+| F1 | RG-contract-tests — odpowiedzi vs OpenAPI (także tryb awaryjny), migawka SSE dla SimplyBota | P0 | In progress (PR) | RG-contract-v1 |
+| F1 | RG-ERROR-CONTRACT — zamknięty katalog kodów błędów, Retry-After, `degraded`, `docs/api/errors.md` | P0 | In progress (PR) | RG-contract-v1 |
+| F1 | RG-CITATION-SCHEMA — stałe pola cytatu (`content_hash` jako wersja; `source.label` tylko do wyświetlania) | P0 | In progress (PR) | RG-contract-v1 |
+| F1 | RG-experiments-lab-design — projekt laboratorium eksperymentów (rozmiar fragmentów, liczba dokumentów) → `docs/eval/experiments-lab.md` | P1 | Planned | — |
+| F1 | RG-client-onboarding | — | Planned | RG-CLIENT-IDENTITY |
 
 ## Kamienie milowe
 
@@ -285,7 +303,7 @@ Gotowe, gdy: Pytanie w UI daje strumieniowaną odpowiedź z cytatami albo „nie
 | QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Done | 👤 claude · MVP · QA-01 (D-32, D-40) · 2026-11-30: PR #63 scalony (`292698e`) — `PromptLoader` (repo-first `prompts/*.md`, opcjonalny fetch Langfuse po etykiecie `production`, cache w pamięci, fallback z repo); podpięty `answer`. Poza przyrostem: `drex_noul` (tylko stub w repo, bez podpięcia do Drex) i prompty sędziów |
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | Done | 👤 cursor · MVP · API-02, IDX-07 · 2026-11-30: PR #40 scalony (`ab60553`) — zakładka Answer: stub `POST /v1/answer`, SSE, `trace_id`; PR #46 scalony (`1d7aecd`) — UX Answer pod SSE (fazy retrieval → generating, ładowanie, panel błędu, gotowość na ramki `token`; backend nadal stub); PR #51 scalony (`c01480f`) — klikalne cytaty `[n]` przewijają do fragmentu źródła; lejek etapów w playgroundzie jeszcze nie · 2026-11-30: playground = zakładka Answer + Search z badge'ami etapów i `SearchStageTrace` (#40, #46, #51, #56, #59) · 2026-03-06: UX mniej scrolla — wyniki nad diagnostyką, lejek/IDX-07/UI-05/ACL w `<details>` + localStorage (`feat/search-answer-collapsible`) · 2026-12-06: BM25‖kNN side-by-side, leniwa treść przez `GET /v1/chunks/{id}` (D-122), sort RRF/Drex, sekcje Dokumenty/Odpowiedź/Czasy/Ocena |
 | UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | Done | 👤 cursor · MVP · UI-03, QA-01 · 2026-11-30: PR #43 scalony (`73c7fa0`) — 👍/👎 w Search, zapis tylko w `localStorage`; brak „dodaj do golden setu” i linku do trace'u w Langfuse · MVP thin · 2026-11-30: PR #112 scalony (`709c637`) — po Search i Answer panel „Dodaj do golden setu”: wybór fragmentu, szkic w `localStorage` albo pobranie JSON (`playground-draft-v1`) do uzupełnienia w `ragger-bench review`; link Langfuse (`TraceIdLine`, #65) i 👍/👎 (#43) już były · R2 wycinek linku · 2026-12-06: `feat/ui05-langfuse-trace-link` — Search/Answer: „Otwórz w Langfuse” z `trace_id`/`X-Trace-Id`, host z `VITE_LANGFUSE_BASE_URL` (Compose/`npm run dev` mapują też `LANGFUSE_*`); bez public key = sam `trace_id`. Poza wycinkiem: bezpośredni zapis do golden setu (wymaga przeglądu właściciela); spany backendu = QA-01 (codex) |
-| OPS-01 | Sentry: błędy serwisu i niedostępność OpenRoutera/Qdranta; test braku treści zapytań i dokumentów w eventach | Out of scope | 👤 codex · SH-05 (D-42) · 2026-11-30: decyzja właściciela — Sentry poza zakresem; PR #10 zamknięty bez scalenia. Brak monitoringu błędów = jawna luka gotowości produkcyjnej |
+| OPS-01 | Sentry: błędy serwisu i niedostępność OpenRoutera/Qdranta; test braku treści zapytań i dokumentów w eventach | Partial | RG-sentry-monitoring (opt-in, domyślnie wyłączony, allowlista metadanych, `docs/monitoring.md`); DSN ustawia właściciel · 👤 codex · SH-05 (D-42) · 2026-11-30: decyzja właściciela — Sentry poza zakresem; PR #10 zamknięty bez scalenia. Brak monitoringu błędów = jawna luka gotowości produkcyjnej |
 
 ### R3 — przyrost / R3
 
@@ -382,7 +400,7 @@ Gotowe, gdy: spreparowany PDF z instrukcjami nie zmienia odpowiedzi ani wyników
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Done | MVP thin: koperta JSON `*_untrusted` w `/v1/answer` (pełny GR D-117 osobno); PR #81, #80, #82; markdowny obraz lub link ze schematem w odpowiedzi LLM jest neutralizowany po stronie serwera (obraz usuwany, `[etykieta](url)` → `etykieta`, cytaty `[n]` zostają; PR #125 scalony (`2a27f46`), kanał wycieku przy prompt injection). Pozostaje GR: Drex `noul` (wymaga pomiaru), XSS w widokach (GR-01) |
-| GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Planned | GR · odłożone (D-117); dziś: `textContent`, CSP, test API w `bench` |
+| GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Partial | RG-xss-csp: CSP i nagłówki (`frontend/vite/csp.ts`, dev i preview) + testy wrogiego HTML w `PlainText`; reszta GR odłożona (D-117); test API w `bench` |
 
 ## Komentarze
 
