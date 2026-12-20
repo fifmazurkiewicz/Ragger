@@ -812,6 +812,7 @@ components:
           - local
           - user
           - api_key
+          - admin
           title: Principal Kind
           type: string
         principal_id:

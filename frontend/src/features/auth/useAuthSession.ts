@@ -6,7 +6,11 @@ import {
   fetchMe,
   type AuthUser,
 } from "../../api/authClient";
-import { HttpError } from "../../api/http";
+import {
+  AUTH_SESSION_CHANGED_EVENT,
+  HttpError,
+  SESSION_EXPIRED_EVENT,
+} from "../../api/http";
 
 export type AuthSessionStatus =
   "checking" | "anonymous" | "authenticated" | "unavailable";
@@ -34,22 +38,41 @@ export function useAuthSession(): AuthSession {
 
   useEffect(() => {
     aliveRef.current = true;
-    const controller = new AbortController();
-    fetchMe(controller.signal)
-      .then((me) => {
-        if (controller.signal.aborted) return;
-        setUser(me);
-        setStatus(me ? "authenticated" : "anonymous");
-      })
-      .catch((e: unknown) => {
-        if (controller.signal.aborted) return;
-        setStatus("unavailable");
-        setError(messageOf(e, "Nie udało się sprawdzić sesji."));
-      });
+    let controller = new AbortController();
+    const check = () => {
+      controller.abort();
+      controller = new AbortController();
+      const activeController = controller;
+      setStatus("checking");
+      fetchMe(activeController.signal)
+        .then((me) => {
+          if (activeController.signal.aborted) return;
+          setUser(me);
+          setStatus(me ? "authenticated" : "anonymous");
+        })
+        .catch((e: unknown) => {
+          if (activeController.signal.aborted) return;
+          setStatus("unavailable");
+          setError(messageOf(e, "Nie udało się sprawdzić sesji."));
+        });
+    };
+    window.addEventListener(AUTH_SESSION_CHANGED_EVENT, check);
+    check();
     return () => {
       aliveRef.current = false;
       controller.abort();
+      window.removeEventListener(AUTH_SESSION_CHANGED_EVENT, check);
     };
+  }, []);
+
+  useEffect(() => {
+    const expire = () => {
+      setUser(null);
+      setStatus("anonymous");
+      setError("Sesja wygasła — zaloguj się ponownie.");
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, expire);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
   }, []);
 
   const login = useCallback(async (loginName: string, password: string) => {

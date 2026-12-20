@@ -12,12 +12,13 @@ export function UserBar({
 
   let body: React.ReactNode;
   if (auth.status === "authenticated" && auth.user) {
+    const identity =
+      auth.user.access === "full"
+        ? "Administrator · pełny dostęp"
+        : `Zalogowano jako ${auth.user.login}`;
     body = (
       <>
-        <p className="text-sm text-slate-700">
-          Zalogowano jako{" "}
-          <span className="font-medium text-slate-900">{auth.user.login}</span>
-        </p>
+        <p className="text-sm font-medium text-slate-900">{identity}</p>
         <button
           type="button"
           className={`${link} disabled:opacity-50`}

@@ -70,7 +70,7 @@ class JobStatus(BaseModel):
 class SecurityLog(BaseModel):
     model_config = ConfigDict(extra="forbid")
     event: Literal["forbidden_group"]
-    principal_kind: Literal["local", "user", "api_key"]
+    principal_kind: Literal["local", "user", "api_key", "admin"]
     principal_id: str = Field(min_length=1)
     requested_group_id: str = Field(min_length=1)
     trace_id: str = Field(min_length=1)

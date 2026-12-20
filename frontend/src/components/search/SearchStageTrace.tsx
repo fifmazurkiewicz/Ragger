@@ -257,15 +257,16 @@ export function SearchStageTrace({
       <h3
         id="search-stage-trace-heading"
         className="text-sm font-medium text-slate-900"
+        title="Wewnętrzny ślad IDX-07 · debug=true"
       >
-        IDX-07 · kandydaci po etapie (debug)
+        Kandydaci na kolejnych etapach
       </h3>
-      <p className="text-xs text-slate-600">
-        Pole <code className="text-[11px]">trace</code> z{" "}
-        <code className="text-[11px]">?debug=true</code> — tylko ID, rank i
-        score; treść chunka ładuje się osobno (
-        <code className="text-[11px]">GET /v1/chunks/&#123;id&#125;</code>,
-        D-122).
+      <p
+        className="text-xs text-slate-600"
+        title="trace · GET /v1/chunks/{id} · D-122"
+      >
+        Porównaj kolejność i punktację wyników. Treść wybranego fragmentu jest
+        pobierana dopiero po jego otwarciu.
       </p>
       {trace.drex_skipped ? (
         <p className="text-xs text-amber-900" role="status">

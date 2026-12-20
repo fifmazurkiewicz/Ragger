@@ -1,4 +1,10 @@
-import { fetchJson, httpFetch, HttpError, parseApiError } from "./http";
+import {
+  AUTH_SESSION_CHANGED_EVENT,
+  fetchJson,
+  httpFetch,
+  HttpError,
+  parseApiError,
+} from "./http";
 import type { ApiError } from "./types";
 import type {
   AdminApplication,
@@ -55,19 +61,25 @@ export async function adminLogin(
   password: string,
   signal?: AbortSignal,
 ): Promise<{ status: string }> {
-  return fetchJson<{ status: string }>("/v1/admin/login", {
+  const result = await fetchJson<{ status: string }>("/v1/admin/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ login, password }),
     signal,
   });
+  window.dispatchEvent(new Event(AUTH_SESSION_CHANGED_EVENT));
+  return result;
 }
 
 export async function adminLogout(signal?: AbortSignal): Promise<void> {
-  await fetchJson<{ status: string }>("/v1/admin/logout", {
-    method: "POST",
-    signal,
-  });
+  try {
+    await fetchJson<{ status: string }>("/v1/admin/logout", {
+      method: "POST",
+      signal,
+    });
+  } finally {
+    window.dispatchEvent(new Event(AUTH_SESSION_CHANGED_EVENT));
+  }
 }
 
 export async function listAdminGroups(

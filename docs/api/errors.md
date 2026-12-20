@@ -11,6 +11,7 @@ i do tej tabeli; `backend/tests/test_error_contract.py` pilnuje obu.
 | `invalid_request` | 422 | Złe ciało/parametry (niepoprawny JSON, `top_k` > 30, brak `query`). | Nie |
 | `invalid_scope` | 400 | `scope` źle zbudowany (np. zły `doc_id`). | Nie |
 | `invalid_api_key` | 401 | Brak, nieznany, unieważniony lub wygasły klucz (nie do odróżnienia). | Nie |
+| `invalid_session` | 401 | Cookie sesji jest nieznane lub wygasło; odpowiedź kasuje cookie. | Nie |
 | `insufficient_scope` | 403 | Klucz bez zakresu `read`. | Nie |
 | `forbidden_group` | 403 | `scope.group_ids` zawiera grupę spoza klucza (bez cichego pomijania). | Nie |
 | `not_found` | 404 | Chunk nie istnieje albo poza uprawnieniami (bez rozróżnienia). | Nie |

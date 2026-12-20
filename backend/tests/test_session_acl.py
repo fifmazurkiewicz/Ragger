@@ -115,13 +115,38 @@ def test_membership_changes_apply_on_the_next_request(env) -> None:
     assert search(client, token, scope={"group_ids": ["simplybot"]}).status_code == 403
 
 
-@pytest.mark.parametrize("cookie", [None, "", "not-a-session", "dev-admin-secret"])
+@pytest.mark.parametrize("cookie", [None, "", "not-a-session"])
 def test_no_valid_session_is_401(env, cookie) -> None:
     client, store, *_ = env
     client.app.state.admin_session_secret = "dev-admin-secret"  # not a user account
     response = search(client, cookie)
     assert response.status_code == 401
     assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_dev_admin_session_searches_with_full_access(env) -> None:
+    client, _, recorder, *_ = env
+    client.app.state.admin_session_secret = "dev-admin-secret"
+
+    response = search(client, "dev-admin-secret")
+
+    assert response.status_code == 200
+    assert "set-cookie" not in response.headers
+    principal = recorder.principals[-1]
+    assert principal.kind == "admin"
+    assert principal.owner_id is None
+    assert principal.group_ids == ()
+
+
+def test_wrong_dev_admin_secret_is_stale_session(env) -> None:
+    client, *_ = env
+    client.app.state.admin_session_secret = "expected-secret"
+
+    response = search(client, "wrong-secret")
+
+    assert response.status_code == 401
+    assert response.json()["error"] == "invalid_session"
+    assert "max-age=0" in response.headers["set-cookie"].lower()
 
 
 def test_expired_session_is_401(env) -> None:

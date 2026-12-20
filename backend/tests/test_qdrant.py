@@ -42,6 +42,17 @@ def test_missing_principal_is_denied():
         acl_filter(None)
 
 
+def test_admin_principal_has_no_acl_filter():
+    principal = Principal(
+        kind="admin",
+        id="admin",
+        owner_id=None,
+        group_ids=(),
+    )
+
+    assert acl_filter(principal) == m.Filter(must=[])
+
+
 @pytest.mark.parametrize(
     "dense,sparse",
     [

@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Cookie, Depends, Request, Response
+from fastapi import APIRouter, Cookie, Depends, Request, Response, Security
 from fastapi.exceptions import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from ragger.api.errors import api_error
+from ragger.auth.cookies import is_admin_session
 from ragger.auth.keys import ApiKeyService, AuthError, FailureLimiter
-from ragger.auth.session import SessionUser, require_user_session, user_store
+from ragger.auth.session import (
+    SessionUser,
+    require_user_session,
+    session_cookie,
+    user_store,
+)
 from ragger.db.users import (
     MAX_PASSWORD_LEN,
     MIN_PASSWORD_LEN,
@@ -46,6 +52,9 @@ class UserOut(BaseModel):
     login: str
     role: str
     groups: list[GroupBrief] = Field(default_factory=list)
+    access: Literal["full"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class LoginOut(BaseModel):
@@ -128,8 +137,11 @@ def logout(
 @router.get("/me")
 def me(
     request: Request,
-    current: Annotated[SessionUser, Depends(require_user_session)],
+    cookie: Annotated[str | None, Security(session_cookie)] = None,
 ) -> UserOut:
+    if is_admin_session(request, cookie):
+        return UserOut(id="admin", login="Administrator", role="admin", access="full")
+    current = require_user_session(request, cookie)
     return _out(current.user, request)
 
 

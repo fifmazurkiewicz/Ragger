@@ -10,6 +10,7 @@ import { AccountFeature } from "./AccountFeature";
 import { ChangePasswordPanel } from "./ChangePasswordPanel";
 import { UserBar } from "./UserBar";
 import { useAuthSession } from "./useAuthSession";
+import { adminLogin, adminLogout } from "../../api/adminClient";
 
 afterEach(() => {
   cleanup();
@@ -82,6 +83,50 @@ it("shows unavailable when auth endpoints are missing (404)", async () => {
   render(<Harness />);
   expect((await screen.findByRole("alert")).textContent).toMatch(/AUTH-02/);
   expect(screen.getByText("Konta niedostępne")).toBeTruthy();
+});
+
+it("shows full access for the dev administrator session", async () => {
+  let adminSession = false;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: string) => {
+      if (input === "/v1/admin/login") {
+        adminSession = true;
+        return Promise.resolve(json({ status: "ok" }));
+      }
+      if (input === "/v1/admin/logout") {
+        adminSession = false;
+        return Promise.resolve(json({ status: "ok" }));
+      }
+      if (input === "/v1/auth/me") {
+        return Promise.resolve(
+          adminSession
+            ? json({
+                id: "admin",
+                login: "Administrator",
+                role: "admin",
+                groups: [],
+                access: "full",
+              })
+            : json({}, 401),
+        );
+      }
+      return Promise.reject(new Error(`unexpected ${input}`));
+    }),
+  );
+
+  render(<Harness />);
+
+  await screen.findByText("Niezalogowany");
+  await adminLogin("admin", "password");
+
+  expect(
+    (await screen.findAllByText("Administrator · pełny dostęp")).length,
+  ).toBeGreaterThanOrEqual(1);
+  expect(screen.queryByText("Niezalogowany")).toBeNull();
+
+  await adminLogout();
+  await screen.findByText("Niezalogowany");
 });
 
 it("ChangePasswordPanel validates match, submits and reports errors", async () => {
