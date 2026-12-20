@@ -4,6 +4,11 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 1.1.0 — 2026-12-20
+baseline: f9c791f284d0
+- Zgodne wstecz: `scope.metadata` pozwala zawęzić wyszukiwanie do dozwolonych metadanych
+  dokumentu; filtr nie rozszerza uprawnień ACL.
+
 ## 1.0.2 — 2026-12-20
 baseline: 9a68952d0a00
 - Zgodne wstecz (RG-CITATION-SCHEMA): `Fragment.content_hash` oraz w źródłach `answer` pola `page_end`, `section`,

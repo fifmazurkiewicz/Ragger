@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -112,6 +112,7 @@ class IngestStore:
         storage_key: str,
         created_at: datetime,
         group_ids: Sequence[str] = (),
+        metadata: Mapping[str, str] | None = None,
     ) -> None:
         now = _iso(created_at)
 
@@ -120,8 +121,8 @@ class IngestStore:
                 """
                 INSERT INTO documents
                 (doc_id, filename, title, content_hash, owner_id, group_ids,
-                 storage_key, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                 storage_key, created_at, metadata)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     str(doc_id),
@@ -132,6 +133,7 @@ class IngestStore:
                     _groups_json(group_ids),
                     storage_key,
                     now,
+                    json.dumps(dict(metadata or {}), sort_keys=True),
                 ),
             )
             self._conn.execute(
@@ -636,6 +638,26 @@ class IngestStore:
             cur = self._conn.execute(
                 "UPDATE documents SET group_ids = ? WHERE doc_id = ?",
                 (_groups_json(group_ids), str(doc_id)),
+            )
+            found = cur.rowcount == 1
+
+        self._run_tx(work)
+        return found
+
+    def document_metadata(self, doc_id: UUID) -> dict[str, str]:
+        row = self._conn.execute(
+            "SELECT metadata FROM documents WHERE doc_id = ?", (str(doc_id),)
+        ).fetchone()
+        return {} if row is None else dict(json.loads(row["metadata"]))
+
+    def set_document_metadata(self, doc_id: UUID, metadata: Mapping[str, str]) -> bool:
+        found = False
+
+        def work() -> None:
+            nonlocal found
+            cur = self._conn.execute(
+                "UPDATE documents SET metadata = ? WHERE doc_id = ?",
+                (json.dumps(dict(metadata), sort_keys=True), str(doc_id)),
             )
             found = cur.rowcount == 1
 

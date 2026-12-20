@@ -339,6 +339,20 @@
              "type": "null"
             }
            ]
+          },
+          "metadata": {
+           "anyOf": [
+            {
+             "additionalProperties": {
+              "type": "string"
+             },
+             "maxProperties": 4,
+             "type": "object"
+            },
+            {
+             "type": "null"
+            }
+           ]
           }
          },
          "type": "object"
@@ -693,6 +707,20 @@
              },
              "maxItems": 50,
              "type": "array"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "metadata": {
+           "anyOf": [
+            {
+             "additionalProperties": {
+              "type": "string"
+             },
+             "maxProperties": 4,
+             "type": "object"
             },
             {
              "type": "null"

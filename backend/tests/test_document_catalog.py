@@ -91,7 +91,15 @@ def test_get_document_metadata(client):
     detail = test_client.get(f"/v1/documents/{doc_id}")
     assert detail.status_code == 200
     assert detail.json()["document"]["filename"] == "b.pdf"
-    assert detail.json()["ingest_status"] in ("queued", "completed")
+    # Worker działa w tle: w chwili odczytu job może być w dowolnym
+    # etapie poza "failed".
+    assert detail.json()["ingest_status"] in (
+        "queued",
+        "parsing",
+        "chunking",
+        "indexing",
+        "completed",
+    )
     assert test_client.get(f"/v1/documents/{uuid4()}").status_code == 404
 
 
