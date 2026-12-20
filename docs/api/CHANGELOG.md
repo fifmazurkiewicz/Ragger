@@ -4,6 +4,10 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 1.0.2 — 2026-12-20
+baseline: 9a68952d0a00
+- Zgodne wstecz: synchronizacja migawki kontraktu po scaleniu zmian z `main`.
+
 ## 1.0.1 — 2026-12-19
 baseline: 83391f516b6b
 - Zgodne wstecz: migawka kontraktu uwzględnia pole `title` (wcześniej było pomijane jako adnotacja,
