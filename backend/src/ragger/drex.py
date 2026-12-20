@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     from ragger.search import FusedCandidate
 
 _LOG = logging.getLogger(__name__)
-MODEL = "nace-ai/drex-max"
+MODEL = "nace-ai/drex-max-v2"
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 P_YES_THRESHOLD = 0.75
 MAX_CANDIDATES = 30
