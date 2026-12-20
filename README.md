@@ -6,7 +6,7 @@ hybrydowe (AG-01 → BM25 ‖ kNN → RRF → decider Drex/Gemini → Cohere), w
 przez OpenRouter. Jakość mierzymy benchmarkiem na golden secie, etap po etapie.
 Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 
-## Stan (2026-12-09, `main` po fazach I/J)
+## Stan (2026-12-20, `main` po fazach I/J i F1–F3)
 
 - **Backend / UI / Docker / CI:** działający stos lokalny; warm-up i keepalive (#231);
   ustawienia lejka per zapytanie (#234, D-123); snapshot/alias Qdrant (#236, OPS-02).
@@ -14,6 +14,15 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
   recall@5 ≥ 0,75, zatwierdzone); pełny bench QA-22 — właściciel.
 - **AG-01:** normalizacja zawsze (µs); Haiku bez reasoning tylko voice lub po 0 trafieniach (#233, D-127 bez reindeksu „poza EOG”).
 - **AG-02 / AG-03:** na `main` (#235, D-126) — opcjonalne `pipeline.agent.search_loop` / `verify_grounding`, domyślnie off.
+- **Decider:** Drex Max v2 (`nace-ai/drex-max-v2`, #266; poprzedni id zwracał 404 i lejek był zawsze `degraded`).
+- **Kontrakt `/v1` dla klientów (F1):** zamrożony kontrakt z migawką i `docs/api/CHANGELOG.md` (#242, #259), katalog błędów
+  (#246), stałe pola cytatu (#247), klient z wieloma kluczami i audytem (#245), zapis rekordów per klucz (#255),
+  izolacja klientów (#267), limity kosztu per klucz (#260), instrukcja podłączenia (#263).
+- **Jakość i pomiary (F2):** kontekst pytań uzupełniających (#251), strona źródła odporna na powtarzające się linie (#256),
+  span `query_rewrite` w Langfuse (#257), laboratorium eksperymentów: runner `ragger-bench lab` (#262) i ekran w UI (#268).
+- **Gotowość (F3):** opt-in Sentry (#258, domyślnie wyłączony), CSP i testy XSS (#254).
+- **W przeglądzie / szkice:** filtry po metadanych (#261), ranking po wartości (#264), katalog prywatny/grupowy (#252),
+  stabilny test metadanych (#253), serwer MCP (#265, szkic). Pełny bench na golden-v1 (QA-22) — właściciel.
 
 ## Gdzie co jest
 
@@ -28,6 +37,9 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 | Odtwarzanie kolekcji Qdrant (alias) | [`docs/qdrant-restore.md`](docs/qdrant-restore.md) |
 | API indeksowania | [`docs/ingest-api.md`](docs/ingest-api.md) |
 | Podłączenie nowej aplikacji | [`docs/client-onboarding.md`](docs/client-onboarding.md) |
+| Historia kontraktu `/v1`, błędy, wersjonowanie | [`docs/api/CHANGELOG.md`](docs/api/CHANGELOG.md), [`docs/api/errors.md`](docs/api/errors.md), [`docs/api/versioning.md`](docs/api/versioning.md) |
+| Monitoring (Sentry opt-in) | [`docs/monitoring.md`](docs/monitoring.md) |
+| Laboratorium eksperymentów | [`docs/eval/experiments-lab.md`](docs/eval/experiments-lab.md) |
 | Diagramy | [`overview.html`](docs/architecture/overview.html), [`query-pipeline.html`](docs/architecture/query-pipeline.html) (lejek I/J), [`golden-set.html`](docs/architecture/golden-set.html), [`r0-target.html`](docs/architecture/r0-target.html) |
 | Strategia testów (D-116) | [`docs/testing-strategy.md`](docs/testing-strategy.md) |
 
