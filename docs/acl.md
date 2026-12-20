@@ -46,14 +46,15 @@ Tryb lokalny R0 jest otwarty (jeden właściciel, bez kont): upload do dowolnej 
 nie jest tam sprawdzany, a `scope.group_ids` w search/answer daje 403, bo właściciel
 `local` nie trzyma grup.
 
-**Poza regułą (znana luka, poza F2):** `POST /v1/records` zapisuje dokumenty bez
-grup pod właścicielem `local`, a `external_id` jest globalny — każdy klucz z `write`
-może nadpisać rekord innej aplikacji, a w trybie z kluczami rekordy nie trafiają do
-katalogu ani wyszukiwania żadnego principala. Job dokumentu bez grup (rekordy, stare
-uploady R0) pozostaje czytelny dla każdego uwierzytelnionego wywołującego, jak przed
-F2 — status joba nie zawiera treści. Domknięcie: rekordy w grupach wywołującego i
-`external_id` per miejsce (R5, razem z dedupem `external_id` z ING-09). Po powrocie z
-trybu z kluczami do lokalnego dokumenty `user:<id>` są dla `local` niewidoczne (także
+`POST /v1/records` zapisuje rekordy pod stabilnym `owner_id` principalu klucza
+API (`key_id`), przypisuje im grupy tego klucza i rozwiązuje `external_id` w
+przestrzeni tego właściciela. Dwa klucze mogą użyć tego samego `external_id`;
+upsert i dedup pozostają od siebie odizolowane. Rekord widzą wyłącznie klucze
+mające wspólną grupę; katalog i wyszukiwanie egzekwują tę samą regułę ACL.
+W trybie lokalnym bez skonfigurowanych kluczy principal ma właściciela `local`,
+więc zachowuje zgodność z lokalnym R0. Job rekordu pozostaje widoczny dla jego
+wywołującego, a status nie zawiera treści. Po powrocie z trybu z kluczami do
+lokalnego dokumenty `user:<id>` są dla `local` niewidoczne (także
 DELETE/purge/restore → 404) — sprzątanie przez CLI/bazę.
 
 ## Dowody (testy)
