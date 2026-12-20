@@ -121,3 +121,16 @@ widoki. Każdy z nich można zawęzić przez `status` i `q`, a przez
 | Podgląd w katalogu | ✓ | ✓ | ✓ (wszystko) | ✓ (grupy klucza) |
 | Do kosza / przywrócenie | ✓ | ✓ (dokumenty grupy) | ✓ | ✓ (grupy klucza) |
 | Trwałe usunięcie | ✓ | — | ✓ | — |
+
+## Metadane dokumentu (RG-METADATA-FILTERS)
+
+`POST /v1/documents` przyjmuje opcjonalne pole formularza `metadata` (JSON): klucze `product` i `doc_type`,
+wartości to slugi `^[a-z0-9][a-z0-9_.-]{0,63}$` (np. `{"product": "pko_konto_za_zero", "doc_type": "tabela-oplat"}`).
+Nieznany klucz lub zła wartość = `422 validation_error`, nic nie jest zapisane. Metadane są przypisywane do
+dokumentu (nowa wersja istniejącego dokumentu z `metadata` je nadpisuje) i po indeksowaniu trafiają do payloadu
+chunków. Dla dokumentów już zaindeksowanych: `ragger-admin corpus set-metadata --doc DOC_ID [--product SLUG] [--doc-type SLUG]`
+(tylko payload, bez ponownego embeddingu).
+
+Klient filtruje w `POST /v1/search` i `/v1/answer`: `scope.metadata`, np. `{"scope": {"metadata": {"product": "pko_konto_za_zero"}}}`.
+Filtr jest łączony przez AND z ACL i resztą `scope`: **zawęża, nigdy nie rozszerza dostępu**. Dokumenty bez metadanych
+nie pasują do filtra. Nieznany klucz/zła wartość = `400 invalid_scope`.

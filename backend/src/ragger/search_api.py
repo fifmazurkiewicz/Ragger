@@ -42,6 +42,7 @@ from ragger.contracts.search import (
     source_for,
 )
 from ragger.db.store import LOCAL_OWNER
+from ragger.doc_metadata import validate_metadata
 from ragger.drex import (
     P_YES_THRESHOLD,
     OpenRouterDrexNoul,
@@ -221,6 +222,9 @@ def validate_scope(
             group_ids=tuple(groups) if groups is not None else None,
             doc_ids=tuple(UUID(v) for v in body.scope.doc_ids)
             if body.scope.doc_ids is not None
+            else None,
+            metadata=validate_metadata(body.scope.metadata)
+            if body.scope.metadata is not None
             else None,
         )
     except ValueError:
