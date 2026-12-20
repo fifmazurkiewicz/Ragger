@@ -474,12 +474,18 @@ components:
         rrf:
           $ref: '#/components/schemas/StagePos'
         drex:
-          type: object
+          type:
+          - object
+          - 'null'
+          description: null gdy etap pominięty (degraded drex_skipped / gemini_decisions_skipped) — RG-contract-tests.
           properties:
             p_yes:
               type: number
         rerank:
-          $ref: '#/components/schemas/StagePos'
+          description: null gdy rerank pominięty (degraded rerank_skipped).
+          anyOf:
+          - $ref: '#/components/schemas/StagePos'
+          - type: 'null'
     StagePos:
       type: object
       properties:
