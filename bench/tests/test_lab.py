@@ -204,9 +204,7 @@ def test_cli_dry_run_plans_but_a_paid_run_needs_approval_and_own_qdrant(
 # --- end to end on the fake stack ---------------------------------------------------
 
 
-def test_run_writes_experiment_run_v1_readable_by_the_ui(
-    corpus: Corpus, tmp_path: Path
-) -> None:
+def test_run_writes_experiment_run_v1_readable_by_the_ui(corpus: Corpus, tmp_path: Path) -> None:
     golden = [GoldenCase.model_validate(lookup_case())]
     stack = stack_from_corpus(corpus.docs, corpus.pages, golden)
     url = stack.start()
