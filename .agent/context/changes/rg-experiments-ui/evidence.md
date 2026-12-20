@@ -14,6 +14,11 @@
 - `npm test` 69 files, 281 tests passed
 - `npm run build` OK
 
+## Bench po failu CI PR 268
+
+- Przyczyna: `bench/tests/test_lab.py` bez adnotacji przy `mypy` strict (26 błędów). Ten sam fail na PR 262.
+- Po poprawce: `uv run ruff check .` OK, `uv run ruff format --check .` OK, `uv run mypy` Success (47 plików), `uv run pytest -q` 298 passed, 1 skipped.
+
 ## Regresje
 
 | Test | Zachowanie | Regresja |

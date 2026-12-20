@@ -21,3 +21,11 @@ Baza UI: `b6ae8d5`. Graft MCP niedostępny.
 Druga runda review: `3116202b-e904-4234-8a2b-7b835a3ad5e4` — revise (pusta siatka vs CLI, kontrast mapy). Poprawione jako REV-005 i REV-006.
 
 Weryfikacja po poprawkach: pełne bramki frontendu w `evidence.md` (281 testów, build OK). Wynik końcowy: approve z ujawnioną luką REV-001 (kolekcje eksperymentalne poza bieżącym API, zgodnie ze specyfikacją GET).
+
+## Trzecia runda — mypy bench po CI PR 268
+
+Niezależny reviewer: `f2f3d207-5250-4d9b-ab2f-222825a670b0`. Wynik: **approve**.
+
+Zakres: niezacommitowane adnotacje w `bench/tests/test_lab.py` względem `530aaf8`. Reviewer nie uruchomił mypy/pytest; autor uruchomił lokalnie (evidence.md). Ustalenia nieinformacyjne: brak. Preferencje opcjonalne (lambdy, `out = []`) zostawione — CI ich nie wymaga.
+
+Wynik: approve. CI po pushu jeszcze niepotwierdzone w tej rundzie.
