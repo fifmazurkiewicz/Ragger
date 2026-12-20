@@ -1,0 +1,24 @@
+runs:
+- id: 20261219T222606Z
+  calls: 3
+  cost_usd: 0.0
+  note: trial
+  unit_cost_usd: 0.0
+- id: 20261219T223007Z
+  calls: 3
+  cost_usd: 0.009
+  note: trial
+  unit_cost_usd: 0.003
+  measured_account_delta_usd: 0.0
+- id: 20261219T223047Z
+  calls: 117
+  cost_usd: 0.351
+  note: lab retrieval lab-core
+  unit_cost_usd: 0.003
+  measured_account_delta_usd: 0.20637
+- id: 20261219T224955Z
+  calls: 39
+  cost_usd: 0.117
+  note: lab retrieval lab-core
+  unit_cost_usd: 0.003
+  measured_account_delta_usd: 0.038395
