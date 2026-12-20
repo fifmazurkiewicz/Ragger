@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 1.0.0
+  version: 1.0.1
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -392,6 +392,7 @@ components:
       - doc_id
       - title
       - page
+      - content_hash
       - text
       - score
       - source
@@ -417,6 +418,10 @@ components:
           type:
           - string
           - 'null'
+        content_hash:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: RG-CITATION-SCHEMA — SHA-256 treści `text`; wersja cytowanego fragmentu (zmienia się, gdy dokument zaindeksowano z inną treścią).
         text:
           type: string
           description: Treść fragmentu do cytowania
@@ -425,7 +430,7 @@ components:
           description: Score ostatniego wykonanego etapu (Cohere albo fallback)
         source:
           type: object
-          description: Dane do pola `sources` w SimplyBocie (D-28)
+          description: 'Dane do pola `sources` w SimplyBocie (D-28). `label` jest tylko do wyświetlania (zawiera tytuł i stronę); nie parsować — dane cytatu to pola strukturalne fragmentu: `title`, `page`, `page_end`, `section`, `content_hash`, `chunk_id`, `doc_id`.'
           required:
           - label
           properties:

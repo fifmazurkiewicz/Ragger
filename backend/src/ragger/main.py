@@ -40,6 +40,7 @@ from ragger.indexing import TextChunkIndexer
 from ragger.ingest.trash import purge_expired_trash
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction
+from ragger.monitoring import init_monitoring
 from ragger.prompt_loader import PromptLoader
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.rerank import OpenRouterRerank
@@ -136,6 +137,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "purged %s expired trash document(s)", purged
             )
         restore_logging = install_log_redaction(state.settings)
+        init_monitoring(state.settings)
         pepper = settings.ragger_api_key_pepper.get_secret_value()
         app.state.api_keys = (
             ApiKeyService(settings.sqlite_path(), pepper) if pepper else None
