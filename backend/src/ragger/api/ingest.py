@@ -32,6 +32,7 @@ from ragger.auth.acl import (
 from ragger.auth.deps import require_api_key_if_configured
 from ragger.auth.keys import Principal
 from ragger.contracts.chunks import Chunk
+from ragger.contracts.index import IndexingError
 from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
 from ragger.db.store import LOCAL_OWNER, utc_now
 from ragger.doc_metadata import MetadataError, parse_metadata_json
@@ -818,7 +819,7 @@ async def restore_trashed_document(
 
 
 @router.get("/documents/{doc_id}/chunks")
-def list_document_chunks(
+async def list_document_chunks(
     principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
@@ -841,7 +842,20 @@ def list_document_chunks(
             "index_unavailable",
             "chunk index not available for this document",
         )
-    chunks = state.chunks_for_document(doc_id)
+    try:
+        chunks = await state.chunks_for_document(doc_id)
+    except IndexingError:
+        raise api_error(
+            503,
+            "index_unavailable",
+            "chunk index not available for this document",
+        ) from None
+    if job.chunks_count > 0 and not chunks:
+        raise api_error(
+            503,
+            "index_unavailable",
+            "chunk index not available for this document",
+        )
     page = chunks[offset : offset + limit]
     next_offset = offset + len(page)
     if next_offset >= len(chunks):

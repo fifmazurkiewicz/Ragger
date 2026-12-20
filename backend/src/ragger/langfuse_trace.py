@@ -17,6 +17,7 @@ from starlette.requests import Request
 
 from ragger.config import Settings
 from ragger.logging_safety import redact, secret_values
+from ragger.spend import add_cost
 
 _LOG = logging.getLogger(__name__)
 
@@ -185,6 +186,7 @@ def provider_fields(packet: object) -> dict[str, Any]:
         and 0 <= cost <= 1e308
     ):
         fields["costDetails"] = {"total": cost}
+        add_cost(float(cost))
     return fields
 
 
