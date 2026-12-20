@@ -138,8 +138,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          description: Limit zapytań klucza albo nieudanych uwierzytelnień (kod `rate_limited`);
-            nagłówek `Retry-After` w sekundach.
+          description: Limit zapytań klucza albo nieudanych uwierzytelnień (kod `rate_limited`),
+            albo dzienny budżet kosztu klucza (kod `budget_exceeded`); nagłówek `Retry-After` w sekundach.
           headers:
             Retry-After:
               schema:

@@ -89,6 +89,8 @@ def get_principal(
     key = session_principal(request) if credentials is None else None
     if key is None:
         key = _read_key(request, credentials)
+    if key.kind == "api_key":
+        request.state.spend_key_id = key.id
     if key.kind == "local":
         return Principal(
             owner_id=LOCAL_OWNER,

@@ -159,6 +159,18 @@ def parse_key_id(key: str) -> str | None:
     return key_id
 
 
+def _today() -> str:
+    return utc_now().strftime("%Y-%m-%d")
+
+
+def _seconds_to_utc_midnight() -> int:
+    now = utc_now()
+    tomorrow = (now + timedelta(days=1)).replace(
+        hour=0, minute=0, second=0, microsecond=0
+    )
+    return max(1, int((tomorrow - now).total_seconds()) + 1)
+
+
 def _split(key: str) -> str | None:
     return parse_key_id(key)
 
@@ -170,6 +182,7 @@ class ApiKeyService:
         pepper: str,
         limiter: RateLimiter | None = None,
         failures: FailureLimiter | None = None,
+        daily_cost_budget_usd: float = 0.0,
     ) -> None:
         if len(pepper) < MIN_PEPPER_LEN:
             raise ConfigError(
@@ -178,6 +191,7 @@ class ApiKeyService:
         self._pepper = pepper
         self._limiter = limiter or RateLimiter()
         self._failures = failures or FailureLimiter()
+        self._daily_budget = max(0.0, daily_cost_budget_usd)
         self._conn = sqlite3.connect(path, check_same_thread=False, timeout=5.0)
         self._conn.execute("PRAGMA foreign_keys=ON")
         self._conn.row_factory = sqlite3.Row
@@ -746,6 +760,8 @@ class ApiKeyService:
         info = self._info(row)
         if scope not in info.scopes or not info.group_ids:
             self._deny("insufficient_scope", key_id)
+        if self._daily_budget > 0 and self.spent_today(key_id) >= self._daily_budget:
+            self._deny("budget_exceeded", key_id, _seconds_to_utc_midnight())
         return Principal(
             kind="api_key",
             id=key_id,
@@ -753,6 +769,24 @@ class ApiKeyService:
             group_ids=frozenset(info.group_ids),
             scopes=frozenset(info.scopes),
         )
+
+    def spent_today(self, key_id: str) -> float:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT cost_usd FROM key_usage WHERE key_id = ? AND day = ?",
+                (key_id, _today()),
+            ).fetchone()
+        return float(row[0]) if row else 0.0
+
+    def record_usage(self, key_id: str, cost_usd: float) -> None:
+        """Dopisz jedno żądanie i jego koszt do dzisiejszego licznika klucza."""
+        with self._lock, self._conn:
+            self._conn.execute(
+                "INSERT INTO key_usage (key_id, day, cost_usd, requests) "
+                "VALUES (?, ?, ?, 1) ON CONFLICT(key_id, day) DO UPDATE SET "
+                "cost_usd = cost_usd + excluded.cost_usd, requests = requests + 1",
+                (key_id, _today(), max(0.0, cost_usd)),
+            )
 
     @staticmethod
     def _deny(
