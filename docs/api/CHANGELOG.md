@@ -6,7 +6,9 @@ i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
 ## 1.0.2 — 2026-12-20
 baseline: 9a68952d0a00
-- Zgodne wstecz: synchronizacja migawki kontraktu po scaleniu zmian z `main`.
+- Zgodne wstecz (RG-CITATION-SCHEMA): `Fragment.content_hash` oraz w źródłach `answer` pola `page_end`, `section`,
+  `content_hash` — tylko dodane pola odpowiedzi. Katalog błędów (RG-ERROR-CONTRACT) nie zmienia kodów już
+  zwracanych klientom; dodaje `trace_id`/`Retry-After` do błędów autoryzacji.
 
 ## 1.0.1 — 2026-12-19
 baseline: 83391f516b6b
