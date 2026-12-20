@@ -28,3 +28,13 @@ błędy typowania historycznych testów; właściwa komenda CI to `mypy src`.
 `docs/architecture/mcp-boundary.html`: Archify showcase validate, deliver, strict
 check i browser-check pass. Bez ręcznego przeglądu percepcyjnego; automat wskazał
 jeden czytelny, lecz trzyzakrętowy odcinek MCP → answer jako rekomendację oględzin.
+
+## Merge origin/main — 2026-12-20
+
+- `git diff --name-only --diff-filter=U`: pusto; brak znaczników konfliktu.
+- MCP ma wersję kontraktu `1.2.0`, ponad `1.1.0` z `main`; baseline `/v1`
+  pozostaje `f9c791f284d0`, bo osobny `/mcp` nie zmienia odpowiedzi `/v1`.
+- `pytest tests/test_mcp_api.py tests/test_route_auth_audit.py
+  tests/test_contract_governance.py tests/test_v1_compat.py -q`: 100 passed.
+- `ruff check src tests`: pass.
+- `mypy src/ragger`: pass, 72 pliki.

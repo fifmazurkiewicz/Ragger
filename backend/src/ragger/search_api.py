@@ -42,6 +42,7 @@ from ragger.contracts.search import (
     source_for,
 )
 from ragger.db.store import LOCAL_OWNER
+from ragger.doc_metadata import validate_metadata
 from ragger.drex import (
     P_YES_THRESHOLD,
     OpenRouterDrexNoul,
@@ -222,6 +223,9 @@ def validate_scope(
             doc_ids=tuple(UUID(v) for v in body.scope.doc_ids)
             if body.scope.doc_ids is not None
             else None,
+            metadata=validate_metadata(body.scope.metadata)
+            if body.scope.metadata is not None
+            else None,
         )
     except ValueError:
         return failure("invalid_scope", trace_id, 400)
@@ -389,7 +393,7 @@ async def search_events(
                 ),
             )
             with observation("rrf") as span:
-                fused = fuse(retrieval)
+                fused = fuse(retrieval, effective_query)
                 span["metadata"] = candidate_metadata(
                     (c.chunk_id, c.score) for c in fused
                 )

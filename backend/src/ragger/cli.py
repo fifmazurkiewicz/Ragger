@@ -10,6 +10,7 @@
 
     ragger-admin seed simplybot            (idempotent: group + app + first key)
     ragger-admin corpus grant --group NAME [--doc DOC_ID]...
+    ragger-admin corpus set-metadata --doc DOC_ID... [--product SLUG] [--doc-type SLUG]
 
 A new key is printed once on stdout; only its keyed hash is stored.
 """
@@ -77,6 +78,12 @@ def _parser() -> argparse.ArgumentParser:
     grant = corpus.add_parser("grant")
     grant.add_argument("--group", action="append", required=True, dest="groups")
     grant.add_argument("--doc", action="append", dest="docs", type=UUID)
+    set_meta = corpus.add_parser("set-metadata")
+    set_meta.add_argument("--product")
+    set_meta.add_argument("--doc-type", dest="doc_type")
+    set_meta.add_argument(
+        "--doc", action="append", dest="docs", type=UUID, required=True
+    )
     return p
 
 
@@ -126,6 +133,37 @@ async def _grant_corpus(
             await index.set_document_groups(doc_id, groups)
             store.set_document_groups(doc_id, groups)
             print(f"granted {doc_id}")
+        return 0
+    except IndexingError:
+        print("index unavailable; nothing further changed", file=sys.stderr)
+        return 1
+    finally:
+        await client.close()
+
+
+async def _set_metadata(
+    settings: Settings, doc_ids: list[UUID], metadata: dict[str, str]
+) -> int:
+    from qdrant_client import AsyncQdrantClient
+
+    from ragger.contracts.index import IndexingError
+    from ragger.db.store import IngestStore
+    from ragger.qdrant import QdrantIndex
+
+    store = IngestStore(settings.sqlite_path())
+    store.init_schema()
+    client = AsyncQdrantClient(url=str(settings.qdrant_url), check_compatibility=False)
+    index = QdrantIndex(client)
+    if settings.qdrant_collection_alias:
+        index.collection_name = settings.qdrant_collection_alias
+    try:
+        if not set(doc_ids) <= set(store.document_ids()):
+            print("unknown document id", file=sys.stderr)
+            return 2
+        for doc_id in doc_ids:
+            await index.set_document_metadata(doc_id, metadata)
+            store.set_document_metadata(doc_id, metadata)
+            print(f"metadata set {doc_id}")
         return 0
     except IndexingError:
         print("index unavailable; nothing further changed", file=sys.stderr)
@@ -270,6 +308,25 @@ def main(argv: list[str] | None = None) -> int:
         print(str(exc), file=sys.stderr)
         return 2
     try:
+        if args.area == "corpus" and args.cmd == "set-metadata":
+            from ragger.doc_metadata import MetadataError, validate_metadata
+
+            raw = {
+                k: v
+                for k, v in (("product", args.product), ("doc_type", args.doc_type))
+                if v is not None
+            }
+            try:
+                metadata = validate_metadata(raw)
+            except MetadataError as exc:
+                print(f"rejected: {exc}", file=sys.stderr)
+                return 2
+            if not metadata:
+                print(
+                    "nothing to set: give --product and/or --doc-type", file=sys.stderr
+                )
+                return 2
+            return asyncio.run(_set_metadata(settings, args.docs, metadata))
         if args.area == "corpus":
             ids = _groups(service, args.groups)
             if ids is None:

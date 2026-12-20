@@ -2,7 +2,7 @@
 
 ## Zakres
 
-- baza: merge-base `d8e74354fd5a5d9399cbcb29ceb4bf85697dea8b` (`origin/main`);
+- baza: aktualny `origin/main` (`26920ce`), scalony merge commitem;
 - diff: adapter `/mcp`, rejestracja, testy auth/ACL, dokumentacja i diagram;
 - reviewer: jawny drugi przebieg w tej samej sesji, bez niezależnego subagenta.
 
@@ -28,7 +28,8 @@ Archify validate/deliver/check/browser-check pass.
 
 - Ruff check/format: pass;
 - mypy `src`: 68 plików, pass;
-- pytest: 779 passed, 36 skipped;
+- skupione testy po merge: 100 passed;
+- kontrakt MCP `1.2.0` jest ponad `1.1.0` z `main`, a guardian baseline przechodzi;
 - build: sdist + wheel, pass.
 
 ## Ograniczenia informacyjne

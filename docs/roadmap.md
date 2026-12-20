@@ -91,11 +91,11 @@ po F1–F5 i G1–G3. Ontologia / pełny reindeks PKOBP poza H.
 
 | Obszar | Done na `main` | Zostaje |
 |---|---|---|
-| Upload per user / grupa (F1) | `POST /v1/documents` z `target=owner\|group:<id>`/`group_id`, 403 `target_forbidden`, dedup nazwa/hash w obrębie miejsca (#194); UI wyboru miejsca i kolumna „Miejsce” (#193; prywatny upload sesji opisany jako „Mój katalog” — poprawka F5); filtr `GET /v1/documents?target=my\|group` (#195); smoke uploadu PASS 2026-12-19 (izolowany compose, RG-smoke-upload-qdrant-ui) | Filtr „moje / grupa” w UI katalogu (API gotowe); klucz `write` dla SimplyBota (seed wydaje `read`) |
+| Upload per user / grupa (F1) | `POST /v1/documents` z `target=owner\|group:<id>`/`group_id`, 403 `target_forbidden`, dedup nazwa/hash w obrębie miejsca (#194); UI wyboru miejsca i kolumna „Miejsce” (#193; prywatny upload sesji opisany jako „Mój katalog” — poprawka F5); filtr `GET /v1/documents?target=my\|group` (#195); przełącznik UI „Wszystkie / Mój katalog / Dokumenty grup” z `target=my\|group` (RG-ui-catalog-target-filter); smoke uploadu PASS 2026-12-19 (izolowany compose, RG-smoke-upload-qdrant-ui) | klucz `write` dla SimplyBota (seed wydaje `read`) |
 | ACL (F2) | Jedna reguła sesja vs klucz (`docs/acl.md`, `ragger/auth/acl.py`), ACL na `DELETE`/purge/restore i `/v1/jobs/{id}` (#197); kontekst ACL w Search i Answer (#196) | MCP (API-05) i test izolacji przez MCP (AUTH-07) |
 | Głos (F3) | `style: "voice"`, budżet `ANSWER_VOICE_BUDGET_S`, `degraded: answer_timeout`, `docs/api/voice-channel.md` (#200); odczyt Web Speech + lokalizatory cytatów w Answer (#198, #199) | Kalibracja budżetu na żywym providerze (właściciel); UI-11 (ElevenLabs) Planned, poza Raggerem w tej fali |
 | Abstencja (F4) | Prompt: sprzeczne fragmenty → pytanie doprecyzowujące; „Nie wiem.” gdy wszystkie cytowane fragmenty poniżej `ANSWER_MIN_RERANK_SCORE` (#202); czytelne „Nie wiem” vs „Dopytanie” w UI (#201) | Kalibracja progu na `must_abstain` (właściciel); ręczna aktualizacja nadpisań promptu w DB/Langfuse; zachowanie LLM wobec promptu niezmierzone (bench płatny) |
-| Poza kolejką | — | QA-04/QA-22 (właściciel), ING-07, GR-01, R7; OPS-01 (Sentry) Out of scope — luka gotowości produkcyjnej |
+| Poza kolejką | — | QA-04/QA-22 (właściciel), ING-07, GR-01, R7; OPS-01 (Sentry): dziś opt-in (#258), do włączenia przez właściciela — brak DSN to luka gotowości produkcyjnej |
 
 **Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
 i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
@@ -112,20 +112,52 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 `API` API · `UI` frontend · `QA` jakość i ewaluacja · `RT` router (P1) ·
 `AG` agentic (P1) · `OPS` utrzymanie.
 
-## Fazy F1–F3 (decyzje właściciela 2026-12-19)
+## Fazy F1–F3 (decyzje właściciela 2026-12-19, stan 2026-12-20)
 
-Opis kart (title/technical/business/depends_on): `docs/roadmap-phases.json` w worktree `cursor-board` (tablica koordynatora, tylko odczyt). Kontrakt
-współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową wersją (`docs/api/versioning.md`).
+Opis kart (title/technical/business/depends_on): [`docs/roadmap-phases.json`](roadmap-phases.json), tablica
+[`roadmap-phases.html`](roadmap-phases.html). Kontrakt współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową
+wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna Stan: `Done` = scalone do `main` (numer PR),
+`In review` = otwarty PR, `Draft` = szkic PR, `Planned` = bez PR.
 
-| Faza | Karta | Priorytet | Status | Zależności |
+| Faza | Karta | Priorytet | Stan | Zależności |
 |---|---|---|---|---|
-| F1 | RG-contract-v1 — zamrożony `/v1`, polityka wersji/deprekacji, test zmian łamiących w CI | P0 | In progress (PR) | — |
-| F1 | RG-CLIENT-IDENTITY — klient z wieloma kluczami, zakresami, ważnością, rotacją, audytem | P0 | Planned | RG-contract-v1 |
-| F1 | RG-contract-tests — odpowiedzi vs OpenAPI (także tryb awaryjny), migawka SSE dla SimplyBota | P0 | In progress (PR) | RG-contract-v1 |
-| F1 | RG-ERROR-CONTRACT — zamknięty katalog kodów błędów, Retry-After, `degraded`, `docs/api/errors.md` | P0 | In progress (PR) | RG-contract-v1 |
-| F1 | RG-CITATION-SCHEMA — stałe pola cytatu (`content_hash` jako wersja; `source.label` tylko do wyświetlania) | P0 | In progress (PR) | RG-contract-v1 |
-| F1 | RG-experiments-lab-design — projekt laboratorium eksperymentów (rozmiar fragmentów, liczba dokumentów) → `docs/eval/experiments-lab.md` | P1 | Planned | — |
-| F1 | RG-client-onboarding | — | Planned | RG-CLIENT-IDENTITY |
+| F1 | RG-contract-v1 — Stałe zasady współpracy z Raggerem | P0 | Done (#242) | — |
+| F1 | RG-contract-tests — Automatycznie pilnować zasad współpracy | P0 | Done (#248) | RG-contract-v1 |
+| F1 | RG-write-key-records — Klient może bezpiecznie zapisywać dane | P0 | Done (#255) | RG-smoke-upload-qdrant-ui |
+| F1 | RG-multi-client-isolation — Sprawdzić rozdział danych klientów | P0 | Done (#267) | RG-write-key-records |
+| F1 | RG-smoke-upload-qdrant-ui — Ręcznie sprawdzić wgrywanie dokumentów | P0 | Done (#249) | — |
+| F1 | RG-ERROR-CONTRACT — Jasne komunikaty o błędach | P0 | Done (#246) | RG-contract-v1 |
+| F1 | RG-CITATION-SCHEMA — Stałe dane o źródle odpowiedzi | P0 | Done (#247) | RG-contract-v1 |
+| F1 | RG-CLIENT-IDENTITY — Każda aplikacja ma własny dostęp | P0 | Done (#245) | RG-contract-v1 |
+| F1 | RG-client-onboarding — Instrukcja podłączenia nowego klienta | P1 | Done (#263) | RG-contract-v1 |
+| F1 | RG-admin-keys-ui — Admin zarządza dostępem w panelu | P1 | Planned | RG-write-key-records |
+| F1 | RG-ui-catalog-target-filter — Osobno dokumenty prywatne i grupowe | P1 | Done (#252) | — |
+| F1 | RG-mcp-server — Asystenci AI korzystają z Raggera | P2 | Draft (#265) | RG-contract-v1, RG-multi-client-isolation |
+| F2 | RG-bench-full-golden — Pierwszy pełny pomiar jakości | P0 | Planned (właściciel) | RG-qa10-langfuse-live |
+| F2 | RG-METADATA-FILTERS — Zawężanie pytań do produktu | P0 | Done (#261) | RG-CITATION-SCHEMA, RG-CLIENT-IDENTITY |
+| F2 | RG-QUERY-CONTEXT — Ragger rozumie pytania uzupełniające | P0 | Done (#251) | RG-contract-v1 |
+| F2 | RG-variant-comparison — Wybierać ustawienia na podstawie liczb | P1 | Planned | RG-bench-full-golden |
+| F2 | RG-agent-measure — Czy dokładniejsze szukanie się opłaca | P1 | Planned | RG-bench-full-golden |
+| F2 | RG-abstain-calibration — Rzadziej zmyślać, rzadziej odmawiać | P1 | Planned | RG-bench-full-golden |
+| F2 | RG-chunk-page-provenance — Cytat wskazuje właściwą stronę | P1 | Done (#256) | — |
+| F2 | RG-qa10-langfuse-live — Wyniki pomiarów porównywane automatycznie | P1 | Draft (#244) | — |
+| F2 | RG-EVIDENCE-RANKING — Wyżej fragmenty z potrzebną wartością | P1 | In review (#264) | RG-METADATA-FILTERS |
+| F2 | RG-eval-ragas-judges — Automatyczna ocena jakości odpowiedzi | P2 | Planned | RG-bench-full-golden |
+| F2 | RG-chunk-profiles — Wybrać najlepszy sposób dzielenia dokumentów | P2 | Planned | RG-bench-full-golden, RG-experiments-runner |
+| F2 | RG-golden-v2-banks — Dodać drugi bank do wiedzy | P2 | Planned | RG-bench-full-golden |
+| F2 | RG-benchmark-verdict-ui — Ekran z wynikami pomiarów | P2 | Planned | RG-bench-full-golden, RG-experiments-ui |
+| F2 | RG-qa12-promptfoo-contract — Automatyczna kontrola cytatów i faktów | P2 | Planned | RG-qa10-langfuse-live |
+| F2 | RG-langfuse-span-gaps — Pełny ślad każdego zapytania | P2 | Done (#257) | — |
+| F2 | RG-experiments-lab-design — Zaplanuj laboratorium eksperymentów | P1 | Done (#250) | — |
+| F2 | RG-experiments-runner — Uruchamiaj eksperymenty na ustawieniach | P1 | Done (#262) | RG-experiments-lab-design |
+| F2 | RG-experiments-ui — Ekran wyników eksperymentów z wykresami | P1 | Done (#268) | RG-experiments-runner |
+| F3 | RG-rate-limits-quotas — Limity użycia dla każdego klienta | P0 | Done (#260) | RG-CLIENT-IDENTITY, RG-ERROR-CONTRACT, RG-contract-v1 |
+| F3 | RG-sentry-monitoring — Natychmiast widzieć awarie | P1 | Done (#258; opt-in, DSN u właściciela) | — |
+| F3 | RG-xss-csp — Zabezpieczyć widoki przed złośliwym dokumentem | P1 | Done (#254) | — |
+| F3 | RG-CONTRACT-GOVERNANCE — Pilnować zgodności wersji z klientami | P1 | Done (#259) | RG-contract-v1, SB-ragger-client-isolation |
+| F3 | RG-flaky-tests-cleanup — Naprawić losowo padające testy | P2 | Done (#253) | — |
+
+Odrzucone (Won't do, decyzja właściciela): RG-acl-integration-flaky; RG-slo-alerts; RG-state-postgres; RG-restore-runbook; RG-docker-image-slim; RG-ci-docker-build-gate — lista z uzasadnieniem w `roadmap-phases.json`.
 
 ## Kamienie milowe
 
@@ -135,11 +167,11 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 |---|---|---|---|
 | R0 | Walking skeleton: upload PDF → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → fragmenty w UI; `ragger-bench` mierzy hit@k/recall na golden v1 | Blocked | — · 2026-11-30: wąska ścieżka upload → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → UI jest na `main`; nie Done, bo brak pełnego `ragger-bench run` na golden v1 (QA-22, uruchamia właściciel) i przeglądu golden-v1 (QA-04, właściciel) · **blokada: weryfikacja właściciela** (przegląd golden QA-04, pełny bench QA-22), nie praca agentów |
 | R1 | Rerank: Drex Max + Cohere z fallbackami; ślad dowodu per etap (lejek) i werdykt vs baseline w bench | Done | R0 · 2026-11-30: IDX-05…08 i QA-06…08 na `main` w zakresie smoke 1pct; PR #8/#11 (pełny lejek i werdykt) zamknięte bez merge — poza kolejką; pełny bench i werdykt na golden v1 robi właściciel |
-| R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry poza zakresem, OPS-01) | In progress | R1 |
+| R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry jako opt-in: RG-sentry-monitoring #258, OPS-01) | In progress | R1 |
 | R3 | Kontrakt `/v1/search` dla SimplyBota: stabilne OpenAPI + SSE + klucz API przypisany do grupy (SimplyBot S4 zależy od R3) | Done | R1 · 2026-11-30: API-11, API-01, AUTH-01, AUTH-06 na `main`; users/memberships → R4 |
 | R4 | Konta i grupy: logowanie, admin, grupy i członkostwo w UI | In progress | R3 · 2026-12-01: AUTH-02 (#141), UI-01 (#140), AUTH-03 (#146), UI-04 (#150), AUTH-05 Done (#154 API, #157 UI, #161 ACL sesji search/answer, #170 ingest/katalog/upload) — konta, logowanie, zmiana własnego hasła, admin zakłada użytkowników, resetuje hasła i przypisuje członków do grup (API + UI), członek indeksuje w swoich grupach; AUTH-07 Done thin (#159: izolacja kluczy w search/answer). **Zostaje z AUTH-07 tylko MCP** (API-05 Planned); ACL katalogu `GET /v1/documents` i `/v1/answer` na prawdziwym Qdrant domknięte (#189, `de57a9e`) |
 | R5 | Dokumenty jako produkt: API indeksowania, katalog, wersje, kosz, ślad ingestu, profile chunkowania | In progress | R4 · 2026-12-01: API-03, API-06, API-07, ING-08…11, UI-02, UI-07, UI-08, UI-10 Done; OPS-02 CLI/alias na `main` (#236); zostają ING-07, `external_id`, historia UI-08 |
-| R6 | Czat, router, agentic, MCP, głos | Planned | R2, R4 |
+| R6 | Czat, router, agentic, MCP, głos | Planned | R2, R4 · MCP: szkic PR #265 (RG-mcp-server) |
 | R7 | Jakość pogłębiona i kolejne banki: RAGAS/DeepEval, Langfuse datasets, Promptfoo, bramka CI, porównania między bankami | Planned | R2 |
 | R8 | GUARDRAILS (odłożone): injection w PDF, XSS w widokach z treścią dokumentów | Planned | R2 |
 
@@ -186,6 +218,8 @@ F3 (2026-12-01): **tura głosowa `/v1/answer`** — `style: "voice"` (prompt `an
 F4 (2026-12-01): **prompt `answer` — sprzeczne fragmenty → dopytanie** — gdy fragmenty dają wykluczające się odpowiedzi, a pytanie nie wskazuje wariantu, model zwraca `abstain: true` z jednym pytaniem doprecyzowującym (2–3 warianty), bez wybierania/uśredniania i bez „Nie wiem.”; gdy pytanie wskazuje wariant — odpowiada normalnie. Pytanie doprecyzowujące bez kwot i cytatów `[n]`, bo przy `abstain` serwer nie zwraca `sources` (#185). Pipeline: przy ustawionym `ANSWER_MIN_RERANK_SCORE` (API-08) odpowiedź, której **wszystkie cytowane** fragmenty są poniżej progu, zamienia się w „Nie wiem.” bez źródeł (bramka przed LLM sprawdza tylko najlepszy fragment) — ścieżka zwykła, głosowa i dekompozycja. Brak dowodów (0 fragmentów po Drex) już wcześniej dawał „Nie wiem.” bez LLM. Próg nadal bez domyślnej wartości — kalibracja na `must_abstain` u właściciela. Nadpisanie promptu w DB/Langfuse wymaga ręcznej aktualizacji; `answer_voice` bez zmian.
 
 F5 (2026-12-01): **sync roadmapy po F1–F4** — scalone #193 (UI wyboru miejsca uploadu + kolumna „Miejsce”), #194 (API `target`), #195 (filtr katalogu `target=my|group`), #196 (kontekst ACL w Search/Answer), #197 (F2), #198/#199 (odczyt i lokalizatory cytatów pod Answer), #200 (F3), #201 (UI „Nie wiem” vs „Dopytanie”), #202 (F4). Statusy: UI-02 i UI-07 bez „wyboru miejsca / dokumentów grup” w pozostałościach, API-03 / API-07 / ING-09 z `target` Done, R5 → In progress. Poprawka przy okazji: prywatny upload sesji (`group_ids = [user:<id>]`) był w katalogu opisywany jako „Grupa: user:…” — teraz „Mój katalog”. Bez reindeksu korpusu PKOBP. Podsumowanie „Done vs zostaje” — sekcja wyżej.
+
+F1 (2026-12-19): **RG-ui-catalog-target-filter** — przełącznik katalogu „Wszystkie / Mój katalog / Dokumenty grup” woła `GET /v1/documents?target=my|group`; test App sprawdza żądanie, rozdzielone tytuły i pusty stan „Brak dokumentów — wgraj PDF powyżej.”
 
 | Faza | Zakres | Status | Dowód |
 |---|---|---|---|
@@ -344,7 +378,7 @@ Gotowe, gdy: Nowa wersja dokumentu podmienia chunki bez przestoju, a usunięty d
 | ING-10 | Kosz: `deleted_at` + wykluczenie z wyszukiwania, przywracanie bez ingestu, sprzątanie po 30 dniach (plik, metadane, chunki); testy na brak osieroconych chunków | Done | MVP · ING-05 (D-55, D-61) · 2026-11-30: PR #79 scalony (`cd9c1ea`) · UI trwałego usuwania z kosza (purge): PR #124 scalony (`2ccd36c`) · test kosz → brak w wyszukiwaniu na prawdziwym Qdrant: PR #129 (`0210a53`) |
 | ING-11 | Kolejka ingestu bez limitów: 2 joby równolegle, postęp, anulowanie joba | Done | MVP · cancel API + `queue_position` · 2026-11-30: PR #77 scalony (`3ff0c96`) — 2 joby równolegle, anulowanie, `queue_position` · UI kolejki ingestu (pozycja w kolejce + anuluj): PR #118 scalony (`1906e3c`) · poprawka typów testu po #118: PR #123 scalony (`0924f37`) |
 | UI-02 | Upload wielu PDF naraz (przeciągnij i upuść), wybór miejsca: mój katalog / grupa (jedna lub kilka), status każdego pliku, akcja „Zastąp nową wersją” | Done | MVP · API-03, ING-09 (D-56, D-59) · MVP thin · 2026-11-30: PR #96 scalony (`9adc188`) — przeciągnij i upuść wielu PDF (filtr nie-PDF), status każdego pliku (SSE) już był. **2026-12-01:** „Zastąp nową wersją” w katalogu dokumentów (ING-09 H4). Wybór miejsca (mój katalog / grupa): PR #193 scalony (`133d8d0`) — `UploadTargetPicker`, pole `target` w multipart, grupy z `GET /v1/auth/me` · komunikat o pominiętych plikach nie-PDF przy upuszczeniu: PR #126 scalony (`513cb65`) · podpowiedź `Idempotency-Replayed` po uploadzie (z #128/#130): PR #130 scalony (`d964786`) |
-| UI-07 | Katalog: moje dokumenty i dokumenty moich grup (admin: wszystkie); status, wersja, chunki, data; usuwanie z potwierdzeniem do kosza, zakładka „Kosz” z przywracaniem | Done | MVP · API-03, ING-10 (D-54, D-61) · MVP thin · 2026-11-30: PR #98 scalony (`da27a27`) — katalog `GET /v1/documents` ze statusem i datami, zakładki Aktywne / Kosz (`include_deleted`), usuń do kosza z potwierdzeniem, przywróć. **2026-12-01:** kolumna wersji i akcja „Zastąp nową wersją” (ING-09 H4). Dokumenty grup: kolumna „Miejsce” (#193), filtr API `target=my|group` (#195); poza wycinkiem: przełącznik „moje / grupa” w UI i osobny widok admina · **wycinek:** kolumna liczby chunków (ze śladu ingestu), rozróżnienie `409 document_in_trash` vs ingest w toku — PR #130 scalony (`d964786`) |
+| UI-07 | Katalog: moje dokumenty i dokumenty moich grup (admin: wszystkie); status, wersja, chunki, data; usuwanie z potwierdzeniem do kosza, zakładka „Kosz” z przywracaniem | Done | MVP · API-03, ING-10 (D-54, D-61) · MVP thin · 2026-11-30: PR #98 scalony (`da27a27`) — katalog `GET /v1/documents` ze statusem i datami, zakładki Aktywne / Kosz (`include_deleted`), usuń do kosza z potwierdzeniem, przywróć. **2026-12-01:** kolumna wersji i akcja „Zastąp nową wersją” (ING-09 H4). Dokumenty grup: kolumna „Miejsce” (#193), filtr API `target=my` albo `target=group` (#195); przełącznik UI „Wszystkie / Mój katalog / Dokumenty grup” (`CatalogListTargetPicker`, RG-ui-catalog-target-filter); poza wycinkiem: osobny widok admina · **wycinek:** kolumna liczby chunków (ze śladu ingestu), rozróżnienie `409 document_in_trash` vs ingest w toku — PR #130 scalony (`d964786`) |
 | UI-08 | Podgląd dokumentu: kroki ingestu, lista chunków (strona, sekcja, typ, tokeny, lematy), podświetlenie chunka w Markdown z Docling, historia wersji | Done | MVP · ING-08, UI-07 (D-53) · MVP thin · 2026-11-30: PR #101 scalony (`54cb70f`) — panel „Ślad ingestu” (`GET /v1/documents/{id}/ingest`: kroki, czasy, metryki, ostrzeżenia), lista chunków z podglądem pełnego tekstu i szacowanymi tokenami. Poza wycinkiem: Markdown Docling z podświetleniem chunka, lematy z API, historia wersji (ING-09) |
 | UI-10 | UI chunkowania: strategie dokumentu obok siebie, statystyki, wyniki benchmarku; wybór profilu głównego | Done | MVP · ING-07, UI-08 (D-101) · MVP thin · 2026-11-30: PR #105 scalony (`529221a`) — panel „Chunkowanie dokumentu”: karty strategii (D-101), profil główny tylko lokalnie (`localStorage`), statystyki z załadowanych chunków i ze śladu ingestu. Poza wycinkiem: realne warianty obok siebie (ING-07), wyniki benchmarku per profil, API wyboru profilu |
 | QA-19 | Golden set a zmiany dokumentów: przy usunięciu lub nowej wersji sprawdzenie `expected_evidence` (cytat nadal na stronie?) i oznaczenie case'ów do przeglądu | Done | MVP · QA-05, ING-09 (D-55, D-56)  · raport CLI po zdarzeniu, automatyczny przy zmianie manifestu w CI; smoke offline PASS |

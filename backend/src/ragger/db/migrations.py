@@ -22,6 +22,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (12, "memberships.sql"),
     (13, "client_identity.sql"),
     (14, "key_usage.sql"),
+    (15, "doc_metadata.sql"),
 )
 
 
@@ -70,6 +71,15 @@ def migrate(conn: sqlite3.Connection) -> None:
                     conn.execute("ALTER TABLE api_keys ADD COLUMN expires_at TEXT")
                 except sqlite3.OperationalError:  # concurrent process added it
                     if not _api_keys_has_column(conn, "expires_at"):
+                        raise
+            if target == 14 and not _documents_has_column(conn, "metadata"):
+                try:
+                    conn.execute(
+                        "ALTER TABLE documents ADD COLUMN metadata TEXT "
+                        "NOT NULL DEFAULT '{}' CHECK(json_valid(metadata))"
+                    )
+                except sqlite3.OperationalError:  # concurrent process added it
+                    if not _documents_has_column(conn, "metadata"):
                         raise
             conn.executescript((CONTRACTS / script).read_text())
             conn.execute(f"PRAGMA user_version={target}")
