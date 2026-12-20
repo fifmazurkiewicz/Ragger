@@ -29,7 +29,7 @@ class Principal(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     owner_id: str | None = Field(default=None, min_length=1)
     group_ids: tuple[str, ...]
-    kind: Literal["local", "user", "api_key"] = "user"
+    kind: Literal["local", "user", "api_key", "admin"] = "user"
     id: str | None = None
 
     @model_validator(mode="after")
@@ -54,6 +54,26 @@ def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Fil
     """(owner OR groups) AND scope; incomplete ACL never grants access."""
     if principal is None:
         raise PermissionError("principal_required")
+    if principal.kind == "admin":
+        admin_required: list[m.Condition] = []
+        if scope is not None:
+            if scope.owner_id is not None:
+                admin_required.append(
+                    m.FieldCondition(
+                        key="owner_id", match=m.MatchValue(value=scope.owner_id)
+                    )
+                )
+            for key, values in (
+                ("group_ids", scope.group_ids),
+                ("doc_id", scope.doc_ids),
+            ):
+                if values is not None:
+                    admin_required.append(
+                        m.FieldCondition(
+                            key=key, match=m.MatchAny(any=[str(v) for v in values])
+                        )
+                    )
+        return m.Filter(must=admin_required)
     allowed: list[m.Condition] = []
     if principal.owner_id is not None:
         allowed.append(

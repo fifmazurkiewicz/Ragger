@@ -18,6 +18,7 @@ export type AuthUser = {
   role?: string;
   display_name?: string;
   groups?: AuthGroupBrief[];
+  access?: "full";
 };
 
 export type AuthErrorContext = "login" | "me" | "logout" | "change_password";
@@ -87,6 +88,7 @@ function toAuthUser(data: unknown): AuthUser {
     role: str(raw.role),
     display_name: str(raw.display_name),
     groups,
+    access: raw.access === "full" ? "full" : undefined,
   };
 }
 

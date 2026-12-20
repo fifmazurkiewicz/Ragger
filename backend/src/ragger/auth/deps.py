@@ -10,7 +10,11 @@ from fastapi import HTTPException, Request, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from ragger.auth.acl import session_groups
-from ragger.auth.cookies import SESSION_COOKIE, clear_stale_session_headers
+from ragger.auth.cookies import (
+    SESSION_COOKIE,
+    clear_stale_session_headers,
+    is_admin_session,
+)
 from ragger.auth.keys import ApiKeyService, AuthError, Principal, Scope
 from ragger.db.store import LOCAL_OWNER
 from ragger.db.users import UserStore
@@ -34,8 +38,16 @@ def session_principal(request: Request) -> Principal | None:
     where there is no per-user ACL to apply."""
     if getattr(request.app.state, "api_keys", None) is None:
         return None
-    store: UserStore | None = getattr(request.app.state, "user_store", None)
     token = request.cookies.get(SESSION_COOKIE)
+    if is_admin_session(request, token):
+        return Principal(
+            kind="admin",
+            id="admin",
+            owner_id=None,
+            group_ids=frozenset(),
+            scopes=frozenset({"read", "write"}),
+        )
+    store: UserStore | None = getattr(request.app.state, "user_store", None)
     user = store.user_for_session(token) if store is not None and token else None
     if store is None or user is None:
         return None
@@ -106,8 +118,8 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
                 group_ids=frozenset(),
             )
         session_token = request.cookies.get(SESSION_COOKIE)
+        session = session_principal(request)
         if credentials is None:
-            session = session_principal(request)
             if session is not None:
                 if scope not in session.scopes:
                     raise HTTPException(
@@ -123,6 +135,9 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
             client = request.client.host if request.client else "unknown"
             return service.authenticate(key, scope, client)
         except AuthError as exc:
-            raise _auth_failure(exc, stale_session=bool(session_token)) from None
+            raise _auth_failure(
+                exc,
+                stale_session=bool(session_token) and session is None,
+            ) from None
 
     return dependency

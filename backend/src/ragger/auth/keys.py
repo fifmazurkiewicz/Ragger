@@ -54,13 +54,15 @@ class ConfigError(Exception):
 class Principal:
     """Contract ACL principal (docs/r0-contracts.md). API keys own no documents."""
 
-    kind: Literal["user", "api_key", "local"]
+    kind: Literal["user", "api_key", "local", "admin"]
     id: str
     owner_id: str | None
     group_ids: frozenset[str]
     scopes: frozenset[str] = frozenset()
 
     def can_access(self, owner_id: str, group_ids: list[str]) -> bool:
+        if self.kind == "admin":
+            return True
         if self.owner_id is not None and owner_id == self.owner_id:
             return True
         return bool(self.group_ids & set(group_ids))

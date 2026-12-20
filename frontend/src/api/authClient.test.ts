@@ -60,6 +60,26 @@ it("me returns flat user, null on 401 and rethrows other errors", async () => {
   await expect(fetchMe()).rejects.toBeInstanceOf(HttpError);
 });
 
+it("me preserves full-access admin status", async () => {
+  stubFetch(
+    new Response(
+      JSON.stringify({
+        id: "admin",
+        login: "Administrator",
+        role: "admin",
+        groups: [],
+        access: "full",
+      }),
+    ),
+  );
+
+  await expect(fetchMe()).resolves.toMatchObject({
+    login: "Administrator",
+    role: "admin",
+    access: "full",
+  });
+});
+
 it("logout and change-password use POST with cookies", async () => {
   const fn = stubFetch(new Response(null, { status: 204 }));
   await authLogout();

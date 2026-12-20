@@ -10,3 +10,8 @@
    pokazał przyczynę sesyjną. Inne wyniki ponowienia są zwracane bez zmian.
 4. Stan logowania jest zerowany przez zdarzenie aplikacyjne emitowane przez wspólny
    wrapper HTTP, bez wiązania klienta API z hookiem Reacta.
+5. Cookie równe `admin_session_secret` tworzy osobny principal `admin` z read/write
+   i pełnym dostępem bez ACL. Nie jest utożsamiane z kontem użytkownika o roli admin,
+   które nadal podlega członkostwom.
+6. `/v1/auth/me` raportuje developerską sesję admina jako `access: "full"`, aby
+   istniejący frontendowy model sesji mógł pokazać jej zakres bez nowego endpointu.

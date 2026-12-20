@@ -31,3 +31,15 @@ wykonanych (38 świadomie pominiętych), ruff i mypy zielone.
 
 APPROVE. Niezależny reviewer potwierdził rozwiązanie REV-001 i REV-002, brak
 nowych ustaleń; `git diff --check` przechodzi.
+
+## Uzupełnienie admin-session
+
+Po zgłoszeniu w PR #270 dodano osobny principal `admin` dla cookie
+`admin_session_secret`, pełny dostęp bez ACL, rozróżnienie złego sekretu oraz status
+`access: full` w `/v1/auth/me` i UI. Pełna lokalna weryfikacja: backend 918 passed,
+38 skipped; frontend 302 passed; lint, format, mypy i build PASS.
+
+Niezależny review uzupełnienia: początkowo REVISE z REV-003 (brak synchronizacji
+globalnego stanu po admin login/logout). Po dodaniu zdarzenia zmiany sesji,
+ponownego `/v1/auth/me` z ochroną przed wyścigiem i testu bez reloadu: APPROVE,
+brak nowych ustaleń.

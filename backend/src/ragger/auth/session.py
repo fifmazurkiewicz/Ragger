@@ -6,7 +6,6 @@ or, as a dev fallback, the exact `admin_session_secret` (`/v1/admin/login`).
 
 from __future__ import annotations
 
-import hmac
 from dataclasses import dataclass
 from typing import Annotated
 
@@ -14,7 +13,7 @@ from fastapi import Request, Security
 from fastapi.security import APIKeyCookie
 
 from ragger.api.errors import api_error
-from ragger.auth.cookies import clear_stale_session_headers
+from ragger.auth.cookies import clear_stale_session_headers, is_admin_session
 from ragger.db.users import User, UserStore
 
 session_cookie = APIKeyCookie(
@@ -44,6 +43,8 @@ def require_user_session(
     user = store.user_for_session(cookie) if cookie else None
     if user is None or cookie is None:
         if cookie is not None:
+            if is_admin_session(request, cookie):
+                raise api_error(401, "unauthorized")
             raise api_error(
                 401,
                 "invalid_session",
@@ -60,8 +61,7 @@ def require_admin_session(
 ) -> None:
     if cookie is None:
         raise api_error(401, "unauthorized")
-    secret: str = getattr(request.app.state, "admin_session_secret", "") or ""
-    if secret and hmac.compare_digest(cookie.encode(), secret.encode()):
+    if is_admin_session(request, cookie):
         return
     store = user_store(request)
     user = store.user_for_session(cookie) if store is not None else None

@@ -470,7 +470,7 @@ def _upload_groups(
                 403, "target_forbidden", "an API key has no private catalog"
             )
         return [] if principal.kind == "local" else [personal_group(principal.id)]
-    if principal.kind != "local":
+    if principal.kind not in ("local", "admin"):
         # A private catalog is targeted with `owner`, never as a group.
         shared = (
             g for g in principal.group_ids if not g.startswith(PERSONAL_GROUP_PREFIX)

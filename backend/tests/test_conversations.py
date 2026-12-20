@@ -121,6 +121,22 @@ def test_stale_session_cookie_is_cleared_on_unauthorized_response(
     assert "httponly" in cookie
 
 
+def test_dev_admin_session_can_list_conversations_without_cookie_cleanup(
+    authenticated,  # noqa: F811
+):
+    client, *_ = authenticated
+    client.app.state.admin_session_secret = "dev-admin-secret"
+
+    response = client.get(
+        "/v1/conversations",
+        headers={"Cookie": "ragger_session=dev-admin-secret"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"items": []}
+    assert "set-cookie" not in response.headers
+
+
 def test_next_question_gets_previous_turns_as_history(authenticated):  # noqa: F811
     client, _, key, _ = authenticated
     seen = []

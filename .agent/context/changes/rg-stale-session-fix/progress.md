@@ -7,3 +7,6 @@
 - [x] Pełna weryfikacja.
 - [x] Implementation review — APPROVE po poprawkach REV-001 i REV-002.
 - [ ] PR i CI.
+- [x] Uzupełnienie: developerska sesja admina — implementacja i pełna weryfikacja gotowe.
+- [x] Niezależny review uzupełnienia admin-session — APPROVE po REV-003.
+- [ ] Commit i push uzupełnienia do PR #270.

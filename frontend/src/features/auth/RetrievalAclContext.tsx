@@ -58,6 +58,18 @@ export function RetrievalAclContext({
     );
   }
 
+  if (model.fullAccess) {
+    return (
+      <p
+        className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700"
+        role="status"
+      >
+        <span className="font-medium text-slate-900">Administrator</span>
+        <span className="text-slate-600"> · pełny dostęp</span>
+      </p>
+    );
+  }
+
   const scopeParts = ["Twój prywatny katalog"];
   if (model.groupNames.length > 0) {
     scopeParts.push(

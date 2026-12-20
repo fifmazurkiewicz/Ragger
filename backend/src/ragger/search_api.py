@@ -208,7 +208,11 @@ def validate_scope(
     if body.scope is None:
         return None
     groups = body.scope.group_ids
-    foreign = foreign_groups(principal.group_ids, groups or [])
+    foreign = (
+        []
+        if principal.kind == "admin"
+        else foreign_groups(principal.group_ids, groups or [])
+    )
     if foreign:
         log_forbidden_group(
             principal.kind,

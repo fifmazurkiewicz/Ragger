@@ -11,10 +11,13 @@ Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać 
 |---|---|---|
 | Sesja użytkownika | cookie `ragger_session`, **bez** nagłówka `Authorization` | swój katalog prywatny (zakres `user:<user_id>`) **+** grupy swoich członkostw |
 | Klucz API | `Authorization: Bearer <klucz>` | **tylko** grupy klucza; brak katalogu prywatnego, brak `owner_id` |
+| Sesja administratora developerskiego | cookie `ragger_session` równe skonfigurowanemu `admin_session_secret` z `/v1/admin/login` | pełny dostęp bez filtra właściciela i grup |
 | Lokalne R0 | brak `api_keys` (bez pieprzu) — tryb jednego właściciela | dokumenty właściciela `local` |
 
 - Nagłówek Bearer zawsze decyduje: zły klucz → 401, bez powrotu do cookie.
-- Rola `admin` nie daje dodatkowych grup — admin widzi to, co jego członkostwa.
+- Rola `admin` na zwykłym koncie użytkownika nie daje dodatkowych grup — taki
+  admin widzi to, co jego członkostwa. Osobna sesja developerska z
+  `/v1/admin/login` ma jawnie oznaczony pełny dostęp.
 - Grupy sesji liczone są przy każdym żądaniu (zmiana członkostwa działa od razu).
 - Dokument jest widoczny, gdy jego `group_ids` przecinają grupy wywołującego
   (albo `owner_id` = `local` w trybie lokalnym). Dokument z zakresem `user:<id>`
@@ -35,7 +38,7 @@ Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać 
 | Lista katalogu | pokazuje tylko widoczne dokumenty; klucz z `target=my` → pusta lista | — |
 
 Rekord logu ma wyłącznie pola z allowlisty (`SecurityLog`): `event`,
-`principal_kind` (`user` / `api_key` / `local`), `principal_id` (id użytkownika lub
+`principal_kind` (`user` / `api_key` / `local` / `admin`), `principal_id` (id użytkownika lub
 klucza), `requested_group_id`, `trace_id` — bez zapytania, treści dokumentów,
 sekretów i nagłówków. Przy uploadzie `trace_id` jest generowany tylko do korelacji
 logów (odpowiedź `target_forbidden` go nie zwraca). Kody 403 różnią się celowo:
