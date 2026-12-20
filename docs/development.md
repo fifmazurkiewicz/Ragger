@@ -78,9 +78,41 @@ local PDF path to full Markdown, per-page Markdown and table Markdown (no OCR, D
 Integration tests on the PKO corpus need `dane/PKOBP/` next to the repo root: `uv run --group ingest pytest tests/test_ingest_docling.py`.
 CI job `backend-ingest` installs the `ingest` group and runs `tests/test_ingest_docling_ci.py` on a checked-in PDF fixture (default `uv sync` in job `backend` does not install Docling).
 
+## Kontrakt `/v1` i błędy (stan 2026-12-20)
+
+- **Zamrożony kontrakt:** `docs/api/search.openapi.yaml` + migawka `docs/api/v1-baseline.json`; każda zmiana migawki wymaga
+  wpisu w `docs/api/CHANGELOG.md` (znacznik `baseline: <12 znaków sha256>`) i podbicia `info.version`
+  (`tests/test_v1_compat.py`, `tests/test_contract_governance.py`). Odświeżenie migawki po zgodnej zmianie:
+  `RAGGER_UPDATE_V1_BASELINE=1 uv run pytest tests/test_v1_compat.py`, potem wpis w CHANGELOG. Zasady: `docs/api/versioning.md`.
+  Konsument SimplyBot: `docs/api/consumers/simplybot.json`.
+- **Błędy:** zamknięty katalog kodów, `trace_id`, `Retry-After` — `docs/api/errors.md`, test `tests/test_error_contract.py`.
+- **Cytaty:** stałe pola źródła (`content_hash` jako wersja fragmentu, strony, sekcja; `source.label` tylko do wyświetlania).
+- **Pierwsza aplikacja w 10 minut:** `docs/client-onboarding.md`.
+
+## Klucze, limity, izolacja
+
+Każda aplikacja ma własne klucze (ważność, rotacja z oknem przejściowym, audyt zmian), zakresy `read`/`write` i grupy.
+`POST /v1/records` zapisuje rekordy pod kluczem (izolacja per klucz, `external_id` w obrębie klucza). Dzienny budżet kosztu
+LLM per klucz: `RAGGER_DAILY_COST_BUDGET_USD` (USD, UTC; `0` = bez limitu); po przekroczeniu odpowiedź 429 `budget_exceeded`.
+Limity i błędy 429: `docs/api/errors.md`, test `tests/test_rate_limits_quotas.py`. Izolacja klientów: `tests/test_client_identity.py`, `tests/test_auth07_acl_isolation.py`.
+
+## Laboratorium eksperymentów
+
+Specyfikacja: `docs/eval/experiments-lab.md`. Runner: `ragger-bench lab` (rozmiar fragmentów × `top_k`, `--dry-run` pokazuje koszt;
+płatny przebieg tylko z `--approve-cost-usd` i własną instancją Qdrant) zapisuje plik `experiment-run.v1`. Ekran **Laboratorium · chunk × top_k**
+(`frontend/src/features/lab`) czyta ten plik i wykresy; nie startuje płatnych przebiegów.
+
+## Monitoring i bezpieczeństwo (OPS-01 / GR-01)
+
+- **Sentry jest opt-in:** pusty `SENTRY_DSN` = wyłączony; DSN ustawia właściciel lokalnie. Wysyłamy tylko metadane techniczne
+  (allowlista, bez treści zapytań/dokumentów). Szczegóły i test wychodzącego zdarzenia: `docs/monitoring.md`.
+- **XSS/CSP:** dev i preview Vite wysyłają CSP, `nosniff` i `no-referrer` (`frontend/vite/csp.ts`); treść PDF zawsze jako tekst
+  (`PlainText`), testy wrogiego HTML w `PlainText.xss.test.tsx`.
+- **MCP:** serwer `search`/`answer` jest szkicem (PR #265), niescalony.
+
 ## Checks
 
-Backend: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy src`; `uv build`.
+Backend (CI: job `backend`): `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy src`; `uv build`.
 Ingest tests locally: `uv sync --frozen --group ingest` then `uv run --group ingest pytest tests/test_ingest_docling_ci.py tests/test_ragger_docling_options.py`.
 Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy`.
 Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
@@ -213,7 +245,7 @@ klucza decidera → `drex_skipped` / `gemini_decisions_skipped`. Cohere fail →
 `standalone` gdy niepuste.
 
 `?debug=true` → `trace` (kandydaci per etap, `query_rewrite`, bez treści chunków).
-Langfuse: QA-01 / QA-15. Sentry poza zakresem (OPS-01).
+Langfuse: QA-01 / QA-15 (w tym span `query_rewrite`, bez treści zapytań). Monitoring błędów: opt-in Sentry, patrz [Monitoring i bezpieczeństwo](#monitoring-i-bezpieczeństwo-ops-01--gr-01).
 
 Warm-up przy starcie (#231): spaCy/BM25, ping Qdrant, OpenRouter, jeden mały embed.
 Odtwarzanie kolekcji: `docs/qdrant-restore.md` (OPS-02, alias).

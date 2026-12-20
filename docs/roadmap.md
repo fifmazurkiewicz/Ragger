@@ -95,7 +95,7 @@ po F1–F5 i G1–G3. Ontologia / pełny reindeks PKOBP poza H.
 | ACL (F2) | Jedna reguła sesja vs klucz (`docs/acl.md`, `ragger/auth/acl.py`), ACL na `DELETE`/purge/restore i `/v1/jobs/{id}` (#197); kontekst ACL w Search i Answer (#196) | MCP (API-05) i test izolacji przez MCP (AUTH-07) |
 | Głos (F3) | `style: "voice"`, budżet `ANSWER_VOICE_BUDGET_S`, `degraded: answer_timeout`, `docs/api/voice-channel.md` (#200); odczyt Web Speech + lokalizatory cytatów w Answer (#198, #199) | Kalibracja budżetu na żywym providerze (właściciel); UI-11 (ElevenLabs) Planned, poza Raggerem w tej fali |
 | Abstencja (F4) | Prompt: sprzeczne fragmenty → pytanie doprecyzowujące; „Nie wiem.” gdy wszystkie cytowane fragmenty poniżej `ANSWER_MIN_RERANK_SCORE` (#202); czytelne „Nie wiem” vs „Dopytanie” w UI (#201) | Kalibracja progu na `must_abstain` (właściciel); ręczna aktualizacja nadpisań promptu w DB/Langfuse; zachowanie LLM wobec promptu niezmierzone (bench płatny) |
-| Poza kolejką | — | QA-04/QA-22 (właściciel), ING-07, GR-01, R7; OPS-01 (Sentry) Out of scope — luka gotowości produkcyjnej |
+| Poza kolejką | — | QA-04/QA-22 (właściciel), ING-07, GR-01, R7; OPS-01 (Sentry): dziś opt-in (#258), do włączenia przez właściciela — brak DSN to luka gotowości produkcyjnej |
 
 **Cel:** samodzielny serwis RAG, który po prostu działa. Użytkownik wrzuca PDF-y
 i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
@@ -112,20 +112,52 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 `API` API · `UI` frontend · `QA` jakość i ewaluacja · `RT` router (P1) ·
 `AG` agentic (P1) · `OPS` utrzymanie.
 
-## Fazy F1–F3 (decyzje właściciela 2026-12-19)
+## Fazy F1–F3 (decyzje właściciela 2026-12-19, stan 2026-12-20)
 
-Opis kart (title/technical/business/depends_on): `docs/roadmap-phases.json` w worktree `cursor-board` (tablica koordynatora, tylko odczyt). Kontrakt
-współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową wersją (`docs/api/versioning.md`).
+Opis kart (title/technical/business/depends_on): [`docs/roadmap-phases.json`](roadmap-phases.json), tablica
+[`roadmap-phases.html`](roadmap-phases.html). Kontrakt współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową
+wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna Stan: `Done` = scalone do `main` (numer PR),
+`In review` = otwarty PR, `Draft` = szkic PR, `Planned` = bez PR.
 
-| Faza | Karta | Priorytet | Status | Zależności |
+| Faza | Karta | Priorytet | Stan | Zależności |
 |---|---|---|---|---|
-| F1 | RG-contract-v1 — zamrożony `/v1`, polityka wersji/deprekacji, test zmian łamiących w CI | P0 | In progress (PR) | — |
-| F1 | RG-CLIENT-IDENTITY — klient z wieloma kluczami, zakresami, ważnością, rotacją, audytem | P0 | Planned | RG-contract-v1 |
-| F1 | RG-contract-tests — odpowiedzi vs OpenAPI (także tryb awaryjny), migawka SSE dla SimplyBota | P0 | In progress (PR) | RG-contract-v1 |
-| F1 | RG-ERROR-CONTRACT — zamknięty katalog kodów błędów, Retry-After, `degraded`, `docs/api/errors.md` | P0 | In progress (PR) | RG-contract-v1 |
-| F1 | RG-CITATION-SCHEMA — stałe pola cytatu (`content_hash` jako wersja; `source.label` tylko do wyświetlania) | P0 | In progress (PR) | RG-contract-v1 |
-| F1 | RG-experiments-lab-design — projekt laboratorium eksperymentów (rozmiar fragmentów, liczba dokumentów) → `docs/eval/experiments-lab.md` | P1 | Planned | — |
-| F1 | RG-client-onboarding | — | Planned | RG-CLIENT-IDENTITY |
+| F1 | RG-contract-v1 — Stałe zasady współpracy z Raggerem | P0 | Done (#242) | — |
+| F1 | RG-contract-tests — Automatycznie pilnować zasad współpracy | P0 | Done (#248) | RG-contract-v1 |
+| F1 | RG-write-key-records — Klient może bezpiecznie zapisywać dane | P0 | Done (#255) | RG-smoke-upload-qdrant-ui |
+| F1 | RG-multi-client-isolation — Sprawdzić rozdział danych klientów | P0 | Done (#267) | RG-write-key-records |
+| F1 | RG-smoke-upload-qdrant-ui — Ręcznie sprawdzić wgrywanie dokumentów | P0 | Done (#249) | — |
+| F1 | RG-ERROR-CONTRACT — Jasne komunikaty o błędach | P0 | Done (#246) | RG-contract-v1 |
+| F1 | RG-CITATION-SCHEMA — Stałe dane o źródle odpowiedzi | P0 | Done (#247) | RG-contract-v1 |
+| F1 | RG-CLIENT-IDENTITY — Każda aplikacja ma własny dostęp | P0 | Done (#245) | RG-contract-v1 |
+| F1 | RG-client-onboarding — Instrukcja podłączenia nowego klienta | P1 | Done (#263) | RG-contract-v1 |
+| F1 | RG-admin-keys-ui — Admin zarządza dostępem w panelu | P1 | Planned | RG-write-key-records |
+| F1 | RG-ui-catalog-target-filter — Osobno dokumenty prywatne i grupowe | P1 | In review (#252) | — |
+| F1 | RG-mcp-server — Asystenci AI korzystają z Raggera | P2 | Draft (#265) | RG-contract-v1, RG-multi-client-isolation |
+| F2 | RG-bench-full-golden — Pierwszy pełny pomiar jakości | P0 | Planned (właściciel) | RG-qa10-langfuse-live |
+| F2 | RG-METADATA-FILTERS — Zawężanie pytań do produktu | P0 | In review (#261) | RG-CITATION-SCHEMA, RG-CLIENT-IDENTITY |
+| F2 | RG-QUERY-CONTEXT — Ragger rozumie pytania uzupełniające | P0 | Done (#251) | RG-contract-v1 |
+| F2 | RG-variant-comparison — Wybierać ustawienia na podstawie liczb | P1 | Planned | RG-bench-full-golden |
+| F2 | RG-agent-measure — Czy dokładniejsze szukanie się opłaca | P1 | Planned | RG-bench-full-golden |
+| F2 | RG-abstain-calibration — Rzadziej zmyślać, rzadziej odmawiać | P1 | Planned | RG-bench-full-golden |
+| F2 | RG-chunk-page-provenance — Cytat wskazuje właściwą stronę | P1 | Done (#256) | — |
+| F2 | RG-qa10-langfuse-live — Wyniki pomiarów porównywane automatycznie | P1 | Draft (#244) | — |
+| F2 | RG-EVIDENCE-RANKING — Wyżej fragmenty z potrzebną wartością | P1 | In review (#264) | RG-METADATA-FILTERS |
+| F2 | RG-eval-ragas-judges — Automatyczna ocena jakości odpowiedzi | P2 | Planned | RG-bench-full-golden |
+| F2 | RG-chunk-profiles — Wybrać najlepszy sposób dzielenia dokumentów | P2 | Planned | RG-bench-full-golden, RG-experiments-runner |
+| F2 | RG-golden-v2-banks — Dodać drugi bank do wiedzy | P2 | Planned | RG-bench-full-golden |
+| F2 | RG-benchmark-verdict-ui — Ekran z wynikami pomiarów | P2 | Planned | RG-bench-full-golden, RG-experiments-ui |
+| F2 | RG-qa12-promptfoo-contract — Automatyczna kontrola cytatów i faktów | P2 | Planned | RG-qa10-langfuse-live |
+| F2 | RG-langfuse-span-gaps — Pełny ślad każdego zapytania | P2 | Done (#257) | — |
+| F2 | RG-experiments-lab-design — Zaplanuj laboratorium eksperymentów | P1 | Done (#250) | — |
+| F2 | RG-experiments-runner — Uruchamiaj eksperymenty na ustawieniach | P1 | Done (#262) | RG-experiments-lab-design |
+| F2 | RG-experiments-ui — Ekran wyników eksperymentów z wykresami | P1 | Done (#268) | RG-experiments-runner |
+| F3 | RG-rate-limits-quotas — Limity użycia dla każdego klienta | P0 | Done (#260) | RG-CLIENT-IDENTITY, RG-ERROR-CONTRACT, RG-contract-v1 |
+| F3 | RG-sentry-monitoring — Natychmiast widzieć awarie | P1 | Done (#258; opt-in, DSN u właściciela) | — |
+| F3 | RG-xss-csp — Zabezpieczyć widoki przed złośliwym dokumentem | P1 | Done (#254) | — |
+| F3 | RG-CONTRACT-GOVERNANCE — Pilnować zgodności wersji z klientami | P1 | Done (#259) | RG-contract-v1, SB-ragger-client-isolation |
+| F3 | RG-flaky-tests-cleanup — Naprawić losowo padające testy | P2 | In review (#253) | — |
+
+Odrzucone (Won't do, decyzja właściciela): RG-acl-integration-flaky; RG-slo-alerts; RG-state-postgres; RG-restore-runbook; RG-docker-image-slim; RG-ci-docker-build-gate — lista z uzasadnieniem w `roadmap-phases.json`.
 
 ## Kamienie milowe
 
@@ -135,11 +167,11 @@ Zasada MVP (koordynator, 2026-11-29): cienkie pionowe przyrosty — każdy uruch
 |---|---|---|---|
 | R0 | Walking skeleton: upload PDF → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → fragmenty w UI; `ragger-bench` mierzy hit@k/recall na golden v1 | Blocked | — · 2026-11-30: wąska ścieżka upload → Docling → chunki → Qdrant → `/v1/search` (BM25 ‖ kNN → RRF) → UI jest na `main`; nie Done, bo brak pełnego `ragger-bench run` na golden v1 (QA-22, uruchamia właściciel) i przeglądu golden-v1 (QA-04, właściciel) · **blokada: weryfikacja właściciela** (przegląd golden QA-04, pełny bench QA-22), nie praca agentów |
 | R1 | Rerank: Drex Max + Cohere z fallbackami; ślad dowodu per etap (lejek) i werdykt vs baseline w bench | Done | R0 · 2026-11-30: IDX-05…08 i QA-06…08 na `main` w zakresie smoke 1pct; PR #8/#11 (pełny lejek i werdykt) zamknięte bez merge — poza kolejką; pełny bench i werdykt na golden v1 robi właściciel |
-| R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry poza zakresem, OPS-01) | In progress | R1 |
+| R2 | Odpowiedź LLM z cytatami albo „nie wiem” + Langfuse (Sentry jako opt-in: RG-sentry-monitoring #258, OPS-01) | In progress | R1 |
 | R3 | Kontrakt `/v1/search` dla SimplyBota: stabilne OpenAPI + SSE + klucz API przypisany do grupy (SimplyBot S4 zależy od R3) | Done | R1 · 2026-11-30: API-11, API-01, AUTH-01, AUTH-06 na `main`; users/memberships → R4 |
 | R4 | Konta i grupy: logowanie, admin, grupy i członkostwo w UI | In progress | R3 · 2026-12-01: AUTH-02 (#141), UI-01 (#140), AUTH-03 (#146), UI-04 (#150), AUTH-05 Done (#154 API, #157 UI, #161 ACL sesji search/answer, #170 ingest/katalog/upload) — konta, logowanie, zmiana własnego hasła, admin zakłada użytkowników, resetuje hasła i przypisuje członków do grup (API + UI), członek indeksuje w swoich grupach; AUTH-07 Done thin (#159: izolacja kluczy w search/answer). **Zostaje z AUTH-07 tylko MCP** (API-05 Planned); ACL katalogu `GET /v1/documents` i `/v1/answer` na prawdziwym Qdrant domknięte (#189, `de57a9e`) |
 | R5 | Dokumenty jako produkt: API indeksowania, katalog, wersje, kosz, ślad ingestu, profile chunkowania | In progress | R4 · 2026-12-01: API-03, API-06, API-07, ING-08…11, UI-02, UI-07, UI-08, UI-10 Done; OPS-02 CLI/alias na `main` (#236); zostają ING-07, `external_id`, historia UI-08 |
-| R6 | Czat, router, agentic, MCP, głos | Planned | R2, R4 |
+| R6 | Czat, router, agentic, MCP, głos | Planned | R2, R4 · MCP: szkic PR #265 (RG-mcp-server) |
 | R7 | Jakość pogłębiona i kolejne banki: RAGAS/DeepEval, Langfuse datasets, Promptfoo, bramka CI, porównania między bankami | Planned | R2 |
 | R8 | GUARDRAILS (odłożone): injection w PDF, XSS w widokach z treścią dokumentów | Planned | R2 |
 
@@ -367,7 +399,7 @@ Gotowe, gdy: Rozmowa z historią w UI, router odmawia pytań spoza zakresu, MCP 
 | AG-02 | Pętla „szukaj → oceń wystarczalność (Drex Max `noul`) → doprecyzuj”, maks. 3 kroki | In progress | P1 · AG-01 · #235 na `main` — `pipeline.agent.search_loop` (domyślnie wył.), D-126; Done po pomiarze właściciela |
 | AG-03 | Weryfikacja ugruntowania odpowiedzi (Drex Max `noul` per zdanie) | In progress | P1 · API-02 · #235 na `main` — `pipeline.agent.verify_grounding` (domyślnie wył.), D-126; Done po pomiarze właściciela |
 | AG-04 | (P2) Graf encji i powiązań między dokumentami + wizualizacja w UI; ocena na pytaniach wieloskokowych | Planned | P2 · QA-16 (D-57) |
-| API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | Planned | P1 · API-02, AUTH-06 (D-13) |
+| API-05 | Serwer MCP (`search`, `answer`) po Streamable HTTP ze streamingiem | In progress | P1 · API-02, AUTH-06 (D-13) · RG-mcp-server: szkic PR #265 (izolacja Bearer), niescalony |
 | UI-11 | Rozmowa głosowa w UI Raggera: własna implementacja (ElevenLabs STT/TTS, przerywanie) | Planned | P1 · UI-09 (D-90, D-103) |
 
 ### R7 — przyrost / R7
