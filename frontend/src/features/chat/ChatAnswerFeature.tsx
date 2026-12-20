@@ -158,8 +158,11 @@ function TurnBlock({
         </p>
       )}
       {live && liveAnswer?.stub ? (
-        <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900">
-          stub API-02
+        <span
+          className="inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900"
+          title="Wewnętrzny tryb stub API-02"
+        >
+          Odpowiedź testowa
         </span>
       ) : null}
       {live ? (
@@ -292,10 +295,8 @@ export function ChatAnswerFeature({
         Rozmowy
       </h2>
       <p className="text-sm text-slate-600">
-        UI-09 (thin): <code className="text-xs">/v1/conversations</code> +
-        <code className="text-xs"> conversation_id</code> w odpowiedzi. Cytaty
-        na żywo w bieżącej turze; lejek ={" "}
-        <code className="text-xs">timings_ms</code>.
+        Wróć do wcześniejszej rozmowy albo rozpocznij nową. Odpowiedzi pokazują
+        źródła, gdy są dostępne.
       </p>
       <RetrievalAclContext auth={auth} />
       <div className="grid gap-4 lg:grid-cols-[minmax(12rem,16rem)_1fr]">
@@ -439,7 +440,9 @@ export function ChatAnswerFeature({
                   onDiagnosticModeChange(event.target.checked)
                 }
               />
-              Tryb diagnostyczny (ślad kandydatów IDX-07)
+              <span title="Wewnętrzny ślad diagnostyczny IDX-07">
+                Tryb diagnostyczny
+              </span>
             </label>
           ) : null}
           <QueryPipelineSettingsPanel
@@ -514,7 +517,8 @@ export function ChatAnswerFeature({
               <p className="font-medium">Nie udało się uzyskać odpowiedzi</p>
               <p className="mt-1 text-red-800">{answerError}</p>
               <p className="mt-2 text-xs text-red-700">
-                Sprawdź backend i indeks, potem spróbuj ponownie.
+                Spróbuj ponownie. Jeśli problem nie ustąpi, sprawdź dostęp do
+                konta.
               </p>
             </div>
           ) : null}

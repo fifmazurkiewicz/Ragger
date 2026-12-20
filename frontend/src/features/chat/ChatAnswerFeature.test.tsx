@@ -58,6 +58,42 @@ describe("ChatAnswerFeature stream tokens", () => {
   });
 });
 
+describe("ChatAnswerFeature user-facing copy", () => {
+  it("hides internal feature identifiers from visible labels", () => {
+    render(
+      <ChatAnswerFeature
+        {...base}
+        diagnosticMode={false}
+        onDiagnosticModeChange={() => {}}
+      />,
+    );
+
+    expect(screen.getByText(/Wróć do wcześniejszej rozmowy/i)).toBeTruthy();
+    expect(
+      screen.getByRole("checkbox", { name: "Tryb diagnostyczny" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/UI-09/)).toBeNull();
+    expect(screen.queryByText(/IDX-07/)).toBeNull();
+  });
+
+  it("keeps internal identifiers in tooltips when diagnostics are visible", () => {
+    render(
+      <ChatAnswerFeature
+        {...base}
+        diagnosticMode
+        onDiagnosticModeChange={() => {}}
+        answerBusy
+        answer={{ text: "Test", abstain: false, stub: true }}
+        answerSearchTrace={{ bm25: [], knn: [], rrf: [], drex: [] }}
+      />,
+    );
+
+    expect(screen.getByText("Kandydaci na kolejnych etapach")).toBeTruthy();
+    expect(screen.getByText("Odpowiedź testowa")).toBeTruthy();
+    expect(screen.queryByText(/IDX-07|debug=true|API-02|D-122/)).toBeNull();
+  });
+});
+
 describe("ChatAnswerFeature G2 abstain UX", () => {
   it("shows empty-retrieval hint under fragment list", () => {
     render(

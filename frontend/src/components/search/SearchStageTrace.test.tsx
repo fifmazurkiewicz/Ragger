@@ -75,7 +75,8 @@ beforeEach(() => {
 
 it("keeps BM25‖kNN table collapsed by default", () => {
   const { container } = render(<SearchStageTrace trace={trace} />);
-  expect(screen.getByText(/IDX-07/)).toBeTruthy();
+  expect(screen.getByText("Kandydaci na kolejnych etapach")).toBeTruthy();
+  expect(screen.queryByText(/IDX-07|debug=true|D-122/)).toBeNull();
   const details = Array.from(container.querySelectorAll("details")).find((el) =>
     el.querySelector("summary")?.textContent?.includes("BM25 ‖ kNN"),
   );

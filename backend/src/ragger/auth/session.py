@@ -14,6 +14,7 @@ from fastapi import Request, Security
 from fastapi.security import APIKeyCookie
 
 from ragger.api.errors import api_error
+from ragger.auth.cookies import clear_stale_session_headers
 from ragger.db.users import User, UserStore
 
 session_cookie = APIKeyCookie(
@@ -42,6 +43,13 @@ def require_user_session(
         raise api_error(503, "auth_not_configured")
     user = store.user_for_session(cookie) if cookie else None
     if user is None or cookie is None:
+        if cookie is not None:
+            raise api_error(
+                401,
+                "invalid_session",
+                "invalid_session",
+                headers=clear_stale_session_headers(),
+            )
         raise api_error(401, "unauthorized")
     return SessionUser(user, cookie)
 
@@ -58,6 +66,11 @@ def require_admin_session(
     store = user_store(request)
     user = store.user_for_session(cookie) if store is not None else None
     if user is None:
-        raise api_error(401, "unauthorized")
+        raise api_error(
+            401,
+            "invalid_session",
+            "invalid_session",
+            headers=clear_stale_session_headers(),
+        )
     if user.role != "admin":
         raise api_error(403, "forbidden")

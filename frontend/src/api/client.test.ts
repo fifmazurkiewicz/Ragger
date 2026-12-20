@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   describeSearchHttpError,
   createConversation,
+  deleteConversation,
   getDocumentChunks,
   getDocumentIngest,
   getConversation,
@@ -36,6 +37,66 @@ describe("describeSearchHttpError", () => {
         trace_id: "tr_x",
       }),
     ).toMatch(/Indeks wyszukiwania/);
+  });
+
+  it("uses user-facing messages for expired sessions and invalid API keys", () => {
+    expect(describeSearchHttpError(401, { error: "invalid_session" })).toBe(
+      "Sesja wygasła — zaloguj się ponownie.",
+    );
+    expect(describeSearchHttpError(401, { error: "invalid_api_key" })).toBe(
+      "Brak dostępu do API (klucz nieprawidłowy).",
+    );
+  });
+});
+
+describe("conversation authentication errors", () => {
+  it("does not expose the invalid_session code", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              error: "invalid_session",
+              detail: "invalid_session",
+            }),
+            { status: 401, headers: { "X-Ragger-Session-Invalid": "1" } },
+          ),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ error: "invalid_api_key" }), {
+            status: 401,
+          }),
+        ),
+    );
+
+    await expect(listConversations()).rejects.toMatchObject({
+      message: "Sesja wygasła — zaloguj się ponownie.",
+    });
+  });
+
+  it("maps an expired session while deleting a conversation", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ error: "invalid_session" }), {
+            status: 401,
+            headers: { "X-Ragger-Session-Invalid": "1" },
+          }),
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ error: "invalid_api_key" }), {
+            status: 401,
+          }),
+        ),
+    );
+
+    await expect(deleteConversation("conversation-1")).rejects.toMatchObject({
+      message: "Sesja wygasła — zaloguj się ponownie.",
+    });
   });
 });
 

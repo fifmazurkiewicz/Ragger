@@ -11,10 +11,17 @@ class ErrorBody(BaseModel):
     trace_id: str | None = None
 
 
-def api_error(status: int, error: str, detail: str | None = None) -> HTTPException:
+def api_error(
+    status: int,
+    error: str,
+    detail: str | None = None,
+    *,
+    headers: dict[str, str] | None = None,
+) -> HTTPException:
     return HTTPException(
         status_code=status,
         detail=ErrorBody(error=error, detail=detail).model_dump(),
+        headers=headers,
     )
 
 
@@ -30,6 +37,7 @@ ERROR_CATALOG: dict[str, tuple[frozenset[int], str]] = {
     "invalid_request": (frozenset({422}), "Request body or parameters invalid."),
     "invalid_scope": (frozenset({400}), "`scope` malformed (e.g. bad doc id)."),
     "invalid_api_key": (frozenset({401}), "Missing, unknown, revoked or expired key."),
+    "invalid_session": (frozenset({401}), "Session cookie is unknown or expired."),
     "insufficient_scope": (frozenset({403}), "Key lacks the required scope."),
     "forbidden_group": (frozenset({403}), "`scope` names a group the key lacks."),
     "not_found": (frozenset({404}), "Chunk missing or not visible (indistinct)."),

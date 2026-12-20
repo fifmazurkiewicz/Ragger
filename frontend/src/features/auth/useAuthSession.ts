@@ -6,7 +6,7 @@ import {
   fetchMe,
   type AuthUser,
 } from "../../api/authClient";
-import { HttpError } from "../../api/http";
+import { HttpError, SESSION_EXPIRED_EVENT } from "../../api/http";
 
 export type AuthSessionStatus =
   "checking" | "anonymous" | "authenticated" | "unavailable";
@@ -50,6 +50,16 @@ export function useAuthSession(): AuthSession {
       aliveRef.current = false;
       controller.abort();
     };
+  }, []);
+
+  useEffect(() => {
+    const expire = () => {
+      setUser(null);
+      setStatus("anonymous");
+      setError("Sesja wygasła — zaloguj się ponownie.");
+    };
+    window.addEventListener(SESSION_EXPIRED_EVENT, expire);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, expire);
   }, []);
 
   const login = useCallback(async (loginName: string, password: string) => {

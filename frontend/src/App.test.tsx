@@ -352,7 +352,7 @@ it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async (
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
   await waitFor(() => {
-    expect(screen.getByText(/kandydaci po etapie/)).toBeTruthy();
+    expect(screen.getByText(/Kandydaci na kolejnych etapach/)).toBeTruthy();
   });
   const stageDetails = Array.from(document.querySelectorAll("details")).find(
     (el) => {
