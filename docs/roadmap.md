@@ -121,6 +121,7 @@ współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową wersj
 |---|---|---|---|---|
 | F1 | RG-contract-v1 — zamrożony `/v1`, polityka wersji/deprekacji, test zmian łamiących w CI | P0 | In progress (PR) | — |
 | F1 | RG-CLIENT-IDENTITY — klient z wieloma kluczami, zakresami, ważnością, rotacją, audytem | P0 | Planned | RG-contract-v1 |
+| F1 | RG-ERROR-CONTRACT — zamknięty katalog kodów błędów, Retry-After, `degraded`, `docs/api/errors.md` | P0 | In progress (PR) | RG-contract-v1 |
 | F1 | RG-CITATION-SCHEMA — stałe pola cytatu (`content_hash` jako wersja; `source.label` tylko do wyświetlania) | P0 | In progress (PR) | RG-contract-v1 |
 | F1 | RG-experiments-lab-design — projekt laboratorium eksperymentów (rozmiar fragmentów, liczba dokumentów) → `docs/eval/experiments-lab.md` | P1 | Planned | — |
 | F1 | RG-client-onboarding | — | Planned | RG-CLIENT-IDENTITY |

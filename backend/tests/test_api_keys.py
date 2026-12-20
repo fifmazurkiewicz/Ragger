@@ -354,8 +354,12 @@ def test_http_statuses(http: TestClient, svc: ApiKeyService) -> None:
     svc.revoke_key(issued.key_id)
     revoked = http.get("/r", headers={"Authorization": f"Bearer {issued.key}"})
     unknown = http.get("/r", headers={"Authorization": "Bearer nope"})
-    assert (
-        revoked.status_code == 401 and revoked.json() == unknown.json()
+
+    def same(body):  # trace_id is per request, everything else must match
+        return {**body, "detail": {**body["detail"], "trace_id": None}}
+
+    assert revoked.status_code == 401 and same(revoked.json()) == same(
+        unknown.json()
     )  # indistinguishable
     assert issued.key not in revoked.text
 
