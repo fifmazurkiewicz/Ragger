@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ragger.contracts.search import HistoryTurn
 from ragger.prompt_loader import PromptLoader
+from ragger.query_text import restore_protected
 
 _LOG = logging.getLogger(__name__)
 MODEL = "google/gemini-3.8-flash"
@@ -112,7 +113,7 @@ class OpenRouterQueryRewriter:
             payload = response.json()
             content = payload["choices"][0]["message"]["content"]
             parsed = _RewriteJson.model_validate_json(content)
-            text = parsed.standalone_query.strip()
+            text = restore_protected(query, parsed.standalone_query.strip())
             return text or None
         except (
             httpx.HTTPError,

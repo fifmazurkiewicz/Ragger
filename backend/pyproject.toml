@@ -9,6 +9,7 @@ dependencies = [
     "pl-core-news-sm==3.8.0",
     "pydantic-settings>=2,<3",
     "qdrant-client==1.16.2",
+    "sentry-sdk[fastapi]>=2.20,<3",
     "spacy>=3.8,<3.9",
 ]
 
