@@ -31,6 +31,7 @@ def fragment() -> Fragment:
         {
             "rank": 1,
             "chunk_id": "c1",
+            "content_hash": "0" * 64,
             "doc_id": "d1",
             "title": "TOiP",
             "page": 4,
