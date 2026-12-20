@@ -68,6 +68,9 @@ user/grupa Done (F1 #193–#195). **Dalej:** klucz `write` dla SimplyBota; **AUT
 tylko MCP (API-05); ING-09 reszta R5 (`external_id`, historia UI-08); kalibracja progów
 abstencji/głosu; **nie** pełny reindeks PKOBP.
 
+Ekran Laboratorium (`RG-experiments-ui`) czyta `experiment-run.v1` i nie startuje
+płatnego przebiegu; UI-06 (werdykt benchmarku) zostaje Planned.
+
 ### TOiPA G1–G3 Done · start H (2026-12-02)
 
 **G1–G3 Done.** Raport: SimplyBot `docs/eval/toipa-g1-g2-report.html` + lokalny
@@ -119,6 +122,7 @@ współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową wersj
 | F1 | RG-contract-v1 — zamrożony `/v1`, polityka wersji/deprekacji, test zmian łamiących w CI | P0 | In progress (PR) | — |
 | F1 | RG-CLIENT-IDENTITY — klient z wieloma kluczami, zakresami, ważnością, rotacją, audytem | P0 | Planned | RG-contract-v1 |
 | F1 | RG-ERROR-CONTRACT — zamknięty katalog kodów błędów, Retry-After, `degraded`, `docs/api/errors.md` | P0 | In progress (PR) | RG-contract-v1 |
+| F1 | RG-CITATION-SCHEMA — stałe pola cytatu (`content_hash` jako wersja; `source.label` tylko do wyświetlania) | P0 | In progress (PR) | RG-contract-v1 |
 | F1 | RG-experiments-lab-design — projekt laboratorium eksperymentów (rozmiar fragmentów, liczba dokumentów) → `docs/eval/experiments-lab.md` | P1 | Planned | — |
 | F1 | RG-client-onboarding | — | Planned | RG-CLIENT-IDENTITY |
 
@@ -298,7 +302,7 @@ Gotowe, gdy: Pytanie w UI daje strumieniowaną odpowiedź z cytatami albo „nie
 | QA-02 | Prompty w Langfuse (`answer`, `drex_noul`, sędziowie): pobieranie po etykiecie, cache, fallback z repo | Done | 👤 claude · MVP · QA-01 (D-32, D-40) · 2026-11-30: PR #63 scalony (`292698e`) — `PromptLoader` (repo-first `prompts/*.md`, opcjonalny fetch Langfuse po etykiecie `production`, cache w pamięci, fallback z repo); podpięty `answer`. Poza przyrostem: `drex_noul` (tylko stub w repo, bez podpięcia do Drex) i prompty sędziów |
 | UI-03 | Playground: pytanie → strumieniowana odpowiedź z cytatami + **lejek etapów** (BM25, kNN, RRF, Drex Max z P(tak), Cohere) z pozycjami i score'ami | Done | 👤 cursor · MVP · API-02, IDX-07 · 2026-11-30: PR #40 scalony (`ab60553`) — zakładka Answer: stub `POST /v1/answer`, SSE, `trace_id`; PR #46 scalony (`1d7aecd`) — UX Answer pod SSE (fazy retrieval → generating, ładowanie, panel błędu, gotowość na ramki `token`; backend nadal stub); PR #51 scalony (`c01480f`) — klikalne cytaty `[n]` przewijają do fragmentu źródła; lejek etapów w playgroundzie jeszcze nie · 2026-11-30: playground = zakładka Answer + Search z badge'ami etapów i `SearchStageTrace` (#40, #46, #51, #56, #59) · 2026-03-06: UX mniej scrolla — wyniki nad diagnostyką, lejek/IDX-07/UI-05/ACL w `<details>` + localStorage (`feat/search-answer-collapsible`) · 2026-12-06: BM25‖kNN side-by-side, leniwa treść przez `GET /v1/chunks/{id}` (D-122), sort RRF/Drex, sekcje Dokumenty/Odpowiedź/Czasy/Ocena |
 | UI-05 | Kciuk 👍/👎 i „dodaj do golden setu” w playgroundzie; link do trace'u w Langfuse | Done | 👤 cursor · MVP · UI-03, QA-01 · 2026-11-30: PR #43 scalony (`73c7fa0`) — 👍/👎 w Search, zapis tylko w `localStorage`; brak „dodaj do golden setu” i linku do trace'u w Langfuse · MVP thin · 2026-11-30: PR #112 scalony (`709c637`) — po Search i Answer panel „Dodaj do golden setu”: wybór fragmentu, szkic w `localStorage` albo pobranie JSON (`playground-draft-v1`) do uzupełnienia w `ragger-bench review`; link Langfuse (`TraceIdLine`, #65) i 👍/👎 (#43) już były · R2 wycinek linku · 2026-12-06: `feat/ui05-langfuse-trace-link` — Search/Answer: „Otwórz w Langfuse” z `trace_id`/`X-Trace-Id`, host z `VITE_LANGFUSE_BASE_URL` (Compose/`npm run dev` mapują też `LANGFUSE_*`); bez public key = sam `trace_id`. Poza wycinkiem: bezpośredni zapis do golden setu (wymaga przeglądu właściciela); spany backendu = QA-01 (codex) |
-| OPS-01 | Sentry: błędy serwisu i niedostępność OpenRoutera/Qdranta; test braku treści zapytań i dokumentów w eventach | Out of scope | 👤 codex · SH-05 (D-42) · 2026-11-30: decyzja właściciela — Sentry poza zakresem; PR #10 zamknięty bez scalenia. Brak monitoringu błędów = jawna luka gotowości produkcyjnej |
+| OPS-01 | Sentry: błędy serwisu i niedostępność OpenRoutera/Qdranta; test braku treści zapytań i dokumentów w eventach | Partial | RG-sentry-monitoring (opt-in, domyślnie wyłączony, allowlista metadanych, `docs/monitoring.md`); DSN ustawia właściciel · 👤 codex · SH-05 (D-42) · 2026-11-30: decyzja właściciela — Sentry poza zakresem; PR #10 zamknięty bez scalenia. Brak monitoringu błędów = jawna luka gotowości produkcyjnej |
 
 ### R3 — przyrost / R3
 
@@ -395,7 +399,7 @@ Gotowe, gdy: spreparowany PDF z instrukcjami nie zmienia odpowiedzi ani wyników
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
 | ING-06 | Treść dokumentów zawsze jako dane, nie instrukcje (ochrona przed injection) | Done | MVP thin: koperta JSON `*_untrusted` w `/v1/answer` (pełny GR D-117 osobno); PR #81, #80, #82; markdowny obraz lub link ze schematem w odpowiedzi LLM jest neutralizowany po stronie serwera (obraz usuwany, `[etykieta](url)` → `etykieta`, cytaty `[n]` zostają; PR #125 scalony (`2a27f46`), kanał wycieku przy prompt injection). Pozostaje GR: Drex `noul` (wymaga pomiaru), XSS w widokach (GR-01) |
-| GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Planned | GR · odłożone (D-117); dziś: `textContent`, CSP, test API w `bench` |
+| GR-01 | XSS w widokach z treścią PDF (review, UI chunków, playground): testy abuse z wrogim HTML/JS, CSP | Partial | RG-xss-csp: CSP i nagłówki (`frontend/vite/csp.ts`, dev i preview) + testy wrogiego HTML w `PlainText`; reszta GR odłożona (D-117); test API w `bench` |
 
 ## Komentarze
 

@@ -36,3 +36,16 @@ ADR 0002). Klient wie z góry o każdej zmianie.
 Test wykrywa: usunięte pola/odpowiedzi/operacje, zmiany typów, zaostrzone limity (`max*`, `min*`), usunięte wartości
 enum, nowe pola wymagane w żądaniu, utratę gwarantowanych pól odpowiedzi, odrzucanie dotąd dozwolonych pól.
 Nie wykrywa zmian semantyki bez zmiany schematu — te przechodzą przegląd (reguła 2, `abstain`/`query_class`).
+
+## Zarządzanie zmianami (RG-CONTRACT-GOVERNANCE)
+
+- **Kto zatwierdza:** zmianę zgodną wstecz zatwierdza przegląd PR Raggera; łamiącą (reguła 2) wyłącznie
+  koordynator wspólnie z właścicielem SimplyBota, przed implementacją.
+- **Changelog:** `docs/api/CHANGELOG.md`. Każda zmiana `v1-baseline.json` = nowy wpis (wersja, opis, `baseline:` z
+  hashem migawki) + podbicie `info.version` w `search.openapi.yaml`. Pilnuje tego `test_contract_governance.py`.
+- **Klient SimplyBot:** `docs/api/consumers/simplybot.json` wylicza pola, których używa
+  `bot_core/ragger_client.py`; test sprawdza, że baseline je nadal gwarantuje (wymagane, typy, wartości
+  `query_class`). Zmiana klienta SimplyBota w tym zakresie wymaga aktualizacji tego pliku w tym samym cyklu
+  (pin kontraktu po stronie SimplyBota — ADR 0002).
+- **Migawka nie ukrywa pól:** nazwy pól (np. `title`) są częścią migawki; odfiltrowywane są tylko adnotacje prozy.
+- Nie wykrywamy zmian semantyki bez zmiany schematu — przegląd (reguła 2).

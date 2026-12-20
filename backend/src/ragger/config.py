@@ -13,7 +13,9 @@ class Settings(BaseSettings):
     langfuse_public_key: SecretStr = SecretStr("")
     langfuse_secret_key: SecretStr = SecretStr("")
     langfuse_base_url: HttpUrl = HttpUrl("https://cloud.langfuse.com")
-    sentry_dsn: SecretStr = SecretStr("")
+    sentry_dsn: SecretStr = SecretStr("")  # puste = monitoring wyłączony (OPS-01)
+    sentry_environment: str = ""
+    sentry_release: str = ""
     # AUTH-06: HMAC pepper of API-key hashes. Never in SQLite; losing it voids all keys.
     ragger_api_key_pepper: SecretStr = SecretStr("")
     # RG-rate-limits-quotas: dzienny budżet kosztu LLM na klucz, USD/UTC (0 = brak).
@@ -72,6 +74,16 @@ class Settings(BaseSettings):
     retrieval_top_k: int = Field(default=30, ge=1, le=100)
 
     qdrant_collection_alias: str | None = None
+    # RG-experiments-runner (B-2): own collection for an experiment backend, so a lab
+    # run never touches the shared one. Unset = the contract collection.
+    qdrant_collection: str | None = Field(
+        default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$"
+    )
+    # RG-experiments-runner (B-6): how many results the rerank stage keeps; /v1/search
+    # returns at most min(top_k, rerank_top_n). Default 5 = the published behavior.
+    rerank_top_n: int = Field(default=5, ge=1, le=30)
+    # RG-experiments-runner (B-1): max characters of one text chunk (tables unaffected).
+    chunk_max_text_chars: int = Field(default=1500, ge=200, le=8000)
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")

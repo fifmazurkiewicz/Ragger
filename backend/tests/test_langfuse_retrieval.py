@@ -105,7 +105,7 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
     assert spans["knn"]["metadata"]["candidate_count"] == 0
     generations = [e["body"] for e in events if e["type"] == "generation-create"]
     assert {g["model"] for g in generations} == {
-        "nace-ai/drex-max",
+        "nace-ai/drex-max-v2",
         "cohere/rerank-5-pro",
     }
     for generation in generations:
