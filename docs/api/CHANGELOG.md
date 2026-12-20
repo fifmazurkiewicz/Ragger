@@ -9,6 +9,12 @@ baseline: f9c791f284d0
 - Zgodne wstecz: `scope.metadata` pozwala zawęzić wyszukiwanie do dozwolonych metadanych
   dokumentu; filtr nie rozszerza uprawnień ACL.
 
+## 1.0.2 — 2026-12-20
+baseline: 9a68952d0a00
+- Zgodne wstecz (RG-CITATION-SCHEMA): `Fragment.content_hash` oraz w źródłach `answer` pola `page_end`, `section`,
+  `content_hash` — tylko dodane pola odpowiedzi. Katalog błędów (RG-ERROR-CONTRACT) nie zmienia kodów już
+  zwracanych klientom; dodaje `trace_id`/`Retry-After` do błędów autoryzacji.
+
 ## 1.0.1 — 2026-12-19
 baseline: 83391f516b6b
 - Zgodne wstecz: migawka kontraktu uwzględnia pole `title` (wcześniej było pomijane jako adnotacja,
