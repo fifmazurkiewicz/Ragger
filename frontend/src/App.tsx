@@ -18,6 +18,7 @@ import { SearchFeature } from "./features/search/SearchFeature";
 import { useRaggerWorkspace } from "./features/useRaggerWorkspace";
 import { AppShell } from "./shell/AppShell";
 import { QualityPage } from "./features/quality/QualityPage";
+import { LabPage } from "./features/lab/LabPage";
 
 export default function App() {
   const ws = useRaggerWorkspace();
@@ -179,6 +180,9 @@ export default function App() {
       break;
     case "quality":
       main = <QualityPage />;
+      break;
+    case "laboratorium":
+      main = <LabPage />;
       break;
     case "admin":
       main = (

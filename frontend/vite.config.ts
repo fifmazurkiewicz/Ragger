@@ -8,6 +8,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { mockApiPlugin } from "./vite/mockApiPlugin";
 import { shouldAttachDevApiKeyBearer } from "./vite/proxyBearer";
 import { applyLangfuseViteEnv } from "./vite/langfuseViteEnv";
+import { securityHeaders } from "./vite/csp";
 
 export default defineConfig(({ mode }) => {
   const repoRoot = path.resolve(rootDir, "..");
@@ -23,7 +24,9 @@ export default defineConfig(({ mode }) => {
   return {
     envDir: repoRoot,
     plugins: [react(), tailwindcss(), ...(useMockApi ? [mockApiPlugin()] : [])],
+    preview: { headers: securityHeaders(false) },
     server: {
+      headers: securityHeaders(true),
       fs: { allow: [repoRoot] },
       port: 5173,
       strictPort: true,

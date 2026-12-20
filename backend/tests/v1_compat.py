@@ -26,11 +26,16 @@ def _resolve(node: Any, spec: dict, seen: tuple[str, ...] = ()) -> Any:
         for part in ref.removeprefix("#/").split("/"):
             target = target[part]
         return _resolve(target, spec, (*seen, ref))
-    return {
-        k: _resolve(v, spec, seen)
-        for k, v in node.items()
-        if k not in ("title", "description", "examples", "example", "summary")
-    }
+    out: dict[str, Any] = {}
+    for k, v in node.items():
+        if k in ("title", "description", "examples", "example", "summary"):
+            continue
+        if k == "properties" and isinstance(v, dict):
+            # Nazwy pól (np. `title`) nie są adnotacjami: nie wolno ich odfiltrować.
+            out[k] = {name: _resolve(sub, spec, seen) for name, sub in v.items()}
+        else:
+            out[k] = _resolve(v, spec, seen)
+    return out
 
 
 def snapshot(spec: dict) -> dict:
