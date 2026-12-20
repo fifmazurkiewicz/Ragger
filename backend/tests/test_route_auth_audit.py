@@ -32,6 +32,7 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("GET", "/v1/admin/keys"): SESSION,
     ("POST", "/v1/admin/keys"): SESSION,
     ("PUT", "/v1/admin/keys/{key_id}/groups"): SESSION,
+    ("GET", "/v1/admin/audit"): SESSION,
     ("POST", "/v1/admin/keys/{key_id}/revoke"): SESSION,
     ("POST", "/v1/admin/keys/{key_id}/rotate"): SESSION,
     ("GET", "/v1/admin/users"): SESSION,

@@ -15,14 +15,14 @@ from typing import TYPE_CHECKING
 import httpx
 
 from ragger.contracts.chunks import chunk_from_index_payload
-from ragger.contracts.search import DrexRejectedItem, Source, TraceCandidate
+from ragger.contracts.search import DrexRejectedItem, TraceCandidate, source_for
 from ragger.langfuse_trace import observation, provider_fields
 
 if TYPE_CHECKING:
     from ragger.search import FusedCandidate
 
 _LOG = logging.getLogger(__name__)
-MODEL = "nace-ai/drex-max"
+MODEL = "nace-ai/drex-max-v2"
 ENDPOINT = "https://openrouter.ai/api/alpha/decisions"
 P_YES_THRESHOLD = 0.75
 MAX_CANDIDATES = 30
@@ -336,7 +336,7 @@ def apply_drex_scores(
         rejected.append(
             DrexRejectedItem(
                 chunk_id=candidate.chunk_id,
-                source=Source(label=f"{chunk.title}, s. {chunk.page}"),
+                source=source_for(chunk.title, chunk.page),
                 page=chunk.page,
                 p_yes=p_yes,
             )

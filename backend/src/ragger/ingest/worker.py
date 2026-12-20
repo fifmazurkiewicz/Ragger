@@ -204,6 +204,7 @@ class IngestWorker:
                 ingested,
                 title=title,
                 group_ids=self._store.document_groups(job.doc_id),
+                max_text_chars=self._settings.chunk_max_text_chars,
             )
         except ChunkingError as exc:
             status = self._fail(job_id, exc.code, trace=trace)
