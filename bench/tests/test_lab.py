@@ -4,7 +4,9 @@ Expected behavior from docs/eval/experiments-lab.md, not from the implementation
 from __future__ import annotations
 
 import json
+from collections.abc import Generator
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -50,7 +52,7 @@ def cases(n: int = 40) -> list[GoldenCase]:
 # --- planning ---------------------------------------------------------------------
 
 
-def test_default_plan_is_nine_configs_with_baseline_first():
+def test_default_plan_is_nine_configs_with_baseline_first() -> None:
     plan = plan_configs()
     assert len(plan) == 9
     assert plan[0].config_id == "c1500-k5"
@@ -58,12 +60,12 @@ def test_default_plan_is_nine_configs_with_baseline_first():
     assert {c.top_k for c in plan if c.chunk_max_chars == 1500} == {1, 3, 5, 8, 12, 20}
 
 
-def test_full_grid_is_every_combination_once():
+def test_full_grid_is_every_combination_once() -> None:
     plan = plan_configs(grid=True)
     assert len(plan) == 24 and len({c.config_id for c in plan}) == 24
 
 
-def test_lab_core_is_small_stratified_deterministic():
+def test_lab_core_is_small_stratified_deterministic() -> None:
     all_cases = cases()
     core = select_subset(all_cases, "lab-core")
     assert 20 <= len(core) <= 30
@@ -78,7 +80,7 @@ def test_lab_core_is_small_stratified_deterministic():
 # --- budget -----------------------------------------------------------------------
 
 
-def test_budget_aborts_before_the_call_that_would_exceed_the_limit():
+def test_budget_aborts_before_the_call_that_would_exceed_the_limit() -> None:
     budget = Budget(max_cost_usd=0.05, unit_cost_usd=0.02)
     budget.before_call()
     budget.before_call()
@@ -87,7 +89,7 @@ def test_budget_aborts_before_the_call_that_would_exceed_the_limit():
     assert budget.calls == 2 and budget.final() == 0.04
 
 
-def test_account_counter_is_reported_but_enforces_only_when_strict():
+def test_account_counter_is_reported_but_enforces_only_when_strict() -> None:
     class Meter:
         def spent_usd(self) -> float:
             return 0.5  # other sessions' traffic also lands on the shared account
@@ -100,13 +102,13 @@ def test_account_counter_is_reported_but_enforces_only_when_strict():
         strict.before_call()
 
 
-def test_an_answer_call_weighs_more_than_a_search():
+def test_an_answer_call_weighs_more_than_a_search() -> None:
     budget = Budget(max_cost_usd=0.1, unit_cost_usd=0.01)
     budget.before_call(lab.ANSWER_WEIGHT)
     assert budget.final() == 0.04 and budget.calls == 1
 
 
-def test_spread_is_even_deterministic_and_bounded():
+def test_spread_is_even_deterministic_and_bounded() -> None:
     many = cases(40)
     pick = lab.spread(many, 8)
     assert len(pick) == 8 and pick == lab.spread(many, 8)
@@ -116,7 +118,7 @@ def test_spread_is_even_deterministic_and_bounded():
 # --- statistics -------------------------------------------------------------------
 
 
-def test_comparison_reliability_needs_enough_pairs_and_an_interval_excluding_zero():
+def test_comparison_reliability_needs_enough_pairs_and_an_interval_excluding_zero() -> None:
     ids = [f"c{i}" for i in range(40)]
     hits = {
         "base": {i: 0.0 for i in ids},
@@ -131,8 +133,8 @@ def test_comparison_reliability_needs_enough_pairs_and_an_interval_excluding_zer
     assert bootstrap_ci([1.0, 0.0, 1.0, 0.0]) == bootstrap_ci([1.0, 0.0, 1.0, 0.0])
 
 
-def test_degraded_and_failed_cases_are_excluded_from_aggregates():
-    def row(**kw):
+def test_degraded_and_failed_cases_are_excluded_from_aggregates() -> None:
+    def row(**kw: Any) -> dict[str, Any]:
         base = {
             "case_id": "x", "kind": "prose", "must_abstain": False, "latency_ms": 100.0,
             "stage_ms": {"total": 100.0}, "degraded": [], "error_code": None,
@@ -168,13 +170,15 @@ def test_degraded_and_failed_cases_are_excluded_from_aggregates():
         (18000, "http://127.0.0.1:26333"),
     ],
 )
-def test_shared_stack_ports_are_refused(backend, qdrant):
+def test_shared_stack_ports_are_refused(backend: int, qdrant: str) -> None:
     with pytest.raises(StackError):
         assert_own_ports(backend_port=backend, qdrant_url=qdrant)
     assert_own_ports(backend_port=28000, qdrant_url="http://127.0.0.1:26333")
 
 
-def test_cli_dry_run_plans_but_a_paid_run_needs_approval_and_own_qdrant(capsys, tmp_path):
+def test_cli_dry_run_plans_but_a_paid_run_needs_approval_and_own_qdrant(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
     import yaml
 
     golden = tmp_path / "golden"
@@ -200,7 +204,9 @@ def test_cli_dry_run_plans_but_a_paid_run_needs_approval_and_own_qdrant(capsys, 
 # --- end to end on the fake stack ---------------------------------------------------
 
 
-def test_run_writes_experiment_run_v1_readable_by_the_ui(corpus: Corpus, tmp_path):
+def test_run_writes_experiment_run_v1_readable_by_the_ui(
+    corpus: Corpus, tmp_path: Path
+) -> None:
     golden = [GoldenCase.model_validate(lookup_case())]
     stack = stack_from_corpus(corpus.docs, corpus.pages, golden)
     url = stack.start()
@@ -250,7 +256,7 @@ def test_run_writes_experiment_run_v1_readable_by_the_ui(corpus: Corpus, tmp_pat
     assert base["summary"]["quality"]["hit_at_k"] == 1.0
     assert base["cases"][0]["returned_chunk_ids"] is not None
 
-    def keys(node):
+    def keys(node: Any) -> Generator[str, None, None]:
         if isinstance(node, dict):
             for k, v in node.items():
                 yield k
@@ -264,7 +270,7 @@ def test_run_writes_experiment_run_v1_readable_by_the_ui(corpus: Corpus, tmp_pat
     assert any(c["config_id"] == "c600-k5" for c in payload["comparisons"])
 
 
-def test_budget_abort_keeps_partial_results(corpus: Corpus, tmp_path):
+def test_budget_abort_keeps_partial_results(corpus: Corpus, tmp_path: Path) -> None:
     golden = [GoldenCase.model_validate(lookup_case())]
     stack = stack_from_corpus(corpus.docs, corpus.pages, golden)
     url = stack.start()
@@ -292,7 +298,7 @@ def test_budget_abort_keeps_partial_results(corpus: Corpus, tmp_path):
 # --- answer phase -----------------------------------------------------------------
 
 
-def test_answer_case_scores_facts_citations_abstention_and_ttft():
+def test_answer_case_scores_facts_citations_abstention_and_ttft() -> None:
     case = GoldenCase.model_validate(lookup_case())
     sse = (
         "event: fragments\ndata: {}\n\n"
