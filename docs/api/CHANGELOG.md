@@ -6,8 +6,8 @@ i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
 ## 1.1.0 — 2026-12-20
 baseline: f9c791f284d0
-- Zgodne wstecz: nowe opcjonalne pole żądania `scope.metadata` (filtr po metadanych dokumentu, `product`/`doc_type`;
-  RG-METADATA-FILTERS). Zawęża wyniki, ACL pozostaje nadrzędny.
+- Zgodne wstecz: `scope.metadata` pozwala zawęzić wyszukiwanie do dozwolonych metadanych
+  dokumentu; filtr nie rozszerza uprawnień ACL.
 
 ## 1.0.2 — 2026-12-20
 baseline: 9a68952d0a00
