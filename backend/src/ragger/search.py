@@ -13,6 +13,7 @@ from ragger.bm25 import PolishBM25
 from ragger.contracts.index import IndexingError
 from ragger.contracts.search import SearchTrace, StagePos, TraceCandidate
 from ragger.embeddings import OpenRouterEmbeddings
+from ragger.evidence import EVIDENCE_WEIGHT, evidence_score, required_terms, wants_value
 from ragger.langfuse_trace import observation
 from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
 
@@ -146,10 +147,14 @@ class FusedCandidate:
     score: float
     bm25: tuple[int | None, float | None] = (None, None)
     knn: tuple[int | None, float | None] = (None, None)
+    evidence: float = 0.0
 
 
-def fuse(retrieval: Retrieval) -> list[FusedCandidate]:
-    """RRF k=60, equal weights; stable ID ordering breaks equal-score ties."""
+def fuse(retrieval: Retrieval, query: str | None = None) -> list[FusedCandidate]:
+    """RRF k=60, equal weights; stable ID ordering breaks equal-score ties.
+
+    With a value-seeking `query` (fee, price, rate) a fragment that carries the value
+    next to the asked concepts gets a bounded bonus (RG-EVIDENCE-RANKING)."""
     candidates: dict[str, FusedCandidate] = {}
     for stage, points in (("bm25", retrieval.bm25), ("knn", retrieval.knn)):
         for rank, point in enumerate(points, 1):
@@ -160,6 +165,13 @@ def fuse(retrieval: Retrieval) -> list[FusedCandidate]:
                 candidate.bm25 = (rank, point.score)
             else:
                 candidate.knn = (rank, point.score)
+    if query is not None and wants_value(query):
+        terms = required_terms(query)
+        for candidate in candidates.values():
+            text = (candidate.point.payload or {}).get("text")
+            if isinstance(text, str):
+                candidate.evidence = evidence_score(terms, text)
+                candidate.score += EVIDENCE_WEIGHT * candidate.evidence
     return sorted(candidates.values(), key=lambda c: (-c.score, c.chunk_id))[:30]
 
 

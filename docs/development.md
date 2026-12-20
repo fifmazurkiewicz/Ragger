@@ -354,3 +354,10 @@ Validation checks references and output shape; it does not prove factual entailm
 of every claim. No calibrated low-score threshold is added without golden evidence.
 Tests use synthetic HTTP mocks only; no paid/full benchmark is part of this change.
 Model reference: https://openrouter.ai/google/gemini-3.8-flash
+
+### Sygnał wartości w rankingu (RG-EVIDENCE-RANKING)
+Dla pytań o wartość (opłata, cena, prowizja, limit, „ile kosztuje”) `fuse(retrieval, query)` dodaje do wyniku RRF premię
+do `EVIDENCE_WEIGHT` (0,008) fragmentom, które mają kwotę/stawkę **w tym samym wierszu** co pojęcia z pytania
+(`ragger/evidence.py`; rdzenie 5-znakowe, odporne na odmianę). Premia jest ograniczona, nie zastępuje BM25/kNN, Drex ani
+rerankingu; pytania bez intencji wartości i wywołania bez `query` działają jak wcześniej. Kontrakt `/v1` bez zmian.
+Klient SimplyBota może po wdrożeniu zmniejszyć obejście `FEES_SEARCH_K` — po pomiarze na korpusie (osobna karta).
