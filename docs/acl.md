@@ -69,3 +69,10 @@ DELETE/purge/restore → 404) — sprzątanie przez CLI/bazę.
   `target_forbidden`); job rekordu nadal czytelny dla wywołującego.
 - `tests/test_qdrant.py::test_acl_real_qdrant`, `tests/test_auth07_answer_qdrant.py` —
   filtr na prawdziwym Qdrant (`QDRANT_TEST_URL`).
+- `tests/test_auth07_answer_qdrant.py::test_answer_real_qdrant_isolates_two_groups` —
+  dwa klucze widzą swoje prywatne dane i dokument wspólny w `/v1/search` oraz
+  `/v1/answer`; treść dokumentu obcej grupy nie trafia do wyniku ani promptu,
+  wskazanie obcej grupy daje 403, a obcego `doc_id` pusty wynik.
+- `tests/test_auth07_catalog_acl.py` i `tests/test_records.py` — katalog odrzuca
+  cudze dokumenty jako 404, a rekordy `/v1/records` mają izolowany
+  `external_id`, owner i grupy pomiędzy dwoma kluczami.
