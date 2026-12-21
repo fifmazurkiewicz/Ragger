@@ -1,9 +1,10 @@
 """RT-01: classify a question into retrieve / decompose / clarify / refuse.
 
 Deterministic rules settle the obvious cases without a paid call; everything else goes
-to one Drex Max `choice` question. The router never blocks a real question: when it
-cannot decide (no key, timeout, HTTP error, refusal, unknown label) it answers
-`retrieve` and says so in `source`. The gate that acts on the class is RT-02."""
+to one Decisions-API `choice` question (Gemini Decisions, D-132). The router never
+blocks a real question: when it cannot decide (no key, timeout, HTTP error, refusal,
+unknown label) it answers `retrieve` and says so in `source`. The gate that acts on
+the class is RT-02."""
 
 from __future__ import annotations
 
@@ -17,7 +18,8 @@ from typing import Literal, get_args
 
 import httpx
 
-from ragger.drex import ENDPOINT, MODEL
+from ragger.contracts.search import DEFAULT_GEMINI_DECISION_MODEL as MODEL
+from ragger.drex import ENDPOINT
 from ragger.langfuse_trace import observation, provider_fields
 
 QueryClass = Literal["retrieve", "decompose", "clarify", "refuse"]
@@ -72,7 +74,7 @@ def _normalize(text: str) -> str:
 
 
 def rule_class(query: str) -> QueryClass | None:
-    """Only the unmistakable cases; anything doubtful returns None (-> Drex)."""
+    """Only the unmistakable cases; anything doubtful returns None (-> model)."""
     normalized = _normalize(query)
     if not normalized:
         return "clarify"  # punctuation only, e.g. "?"

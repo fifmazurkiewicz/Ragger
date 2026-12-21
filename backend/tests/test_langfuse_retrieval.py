@@ -81,7 +81,10 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
                 public_key="public",
                 secret_key=SecretStr("private-key"),
             )
-            response = await api.post("/v1/search", json={"query": "pytanie"})
+            response = await api.post(
+                "/v1/search",
+                json={"query": "pytanie", "pipeline": {"decider": "drex_max"}},
+            )
             assert response.status_code == 200
             return response.headers["x-trace-id"]
 

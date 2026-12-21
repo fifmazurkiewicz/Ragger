@@ -254,7 +254,7 @@
            "type": "object"
           },
           "decider": {
-           "default": "drex_max",
+           "default": "gemini_decisions",
            "enum": [
             "drex_max",
             "gemini_decisions",
@@ -627,7 +627,7 @@
            "type": "object"
           },
           "decider": {
-           "default": "drex_max",
+           "default": "gemini_decisions",
            "enum": [
             "drex_max",
             "gemini_decisions",

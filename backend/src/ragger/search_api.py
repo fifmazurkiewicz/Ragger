@@ -256,7 +256,7 @@ def _resolve_decider(
     settings: SearchPipelineSettings | None,
 ) -> tuple[OpenRouterDrexNoul | None, Literal["drex", "gemini_decisions"] | None]:
     """Return (client, stage_name). On/off is `decider` only."""
-    decider = settings.decider if settings is not None else "drex_max"
+    decider = settings.decider if settings is not None else "gemini_decisions"
     if decider == "none":
         return None, None
     base = getattr(pipeline, "drex", None)
@@ -407,7 +407,9 @@ async def search_events(
                 StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
             )
             decider_client, stage_name = _resolve_decider(pipeline, settings)
-            decider_choice = settings.decider if settings is not None else "drex_max"
+            decider_choice = (
+                settings.decider if settings is not None else "gemini_decisions"
+            )
             decision_model = (
                 (
                     settings.gemini_model
@@ -717,7 +719,9 @@ async def search_events(
         }
         if stage_name == "gemini_decisions":
             timings["gemini_decisions"] = decision_ms
-        elif stage_name == "drex":
+        if stage_name is not None:
+            # Backward compatible alias: `timings_ms.drex` = decision-stage time
+            # whichever decider ran (clients and /v1/answer read this key).
             timings["drex"] = decision_ms
         # Soft budget (UI flag only); export for QA-15 Langfuse dashboards.
         with observation("search_outcome") as span:

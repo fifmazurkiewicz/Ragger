@@ -285,7 +285,7 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   expect(funnel?.open).toBe(false);
   fireEvent.click(screen.getByText(/Jak to znaleziono/));
   expect(funnel?.open).toBe(true);
-  expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
+  expect(screen.getByRole("rowheader", { name: /Gemini/i })).toBeTruthy();
 });
 
 it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async () => {
