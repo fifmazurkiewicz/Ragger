@@ -116,7 +116,7 @@ class ChunkContentResponse(BaseModel):
     chunk_id: UUID
     doc_id: UUID
     title: str
-    page: int
+    page: int | None
     page_end: int | None = None
     section: str | None = None
     kind: Literal["text", "table"]

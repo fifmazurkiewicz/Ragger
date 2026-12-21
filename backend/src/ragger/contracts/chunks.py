@@ -14,7 +14,8 @@ class Chunk(BaseModel):
     chunk_id: UUID
     doc_id: UUID
     title: str = Field(min_length=1)
-    page: int = Field(ge=1)
+    # None = no page model (DOCX, RG-docx-ingest): locate by `section` instead.
+    page: int | None = Field(ge=1)
     page_end: int | None
     section: str | None
     path: str
@@ -28,7 +29,9 @@ class Chunk(BaseModel):
     def consistent(self) -> Self:
         if not self.title.strip() or self.title.startswith("/") or "\\" in self.title:
             raise ValueError("invalid title")
-        if self.page_end is not None and self.page_end < self.page:
+        if self.page_end is not None and (
+            self.page is None or self.page_end < self.page
+        ):
             raise ValueError("page_end precedes page")
         if self.section is not None and not self.section.strip():
             raise ValueError("empty section")

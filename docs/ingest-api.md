@@ -1,6 +1,6 @@
 # Ragger — API indeksowania
 
-Status: obowiązuje (sync H0, 2026-12-06). Na `main` po F1–F5: upload PDF → job →
+Status: obowiązuje (sync H0, 2026-12-06). Na `main` po F1–F5: upload PDF lub DOCX (D-134) → job →
 chunki, `target`/`group_id` (F1), ACL (F2), katalog z filtrem `target=my|group`.
 Pozostaje z R5/ING-09: `external_id` przy uploadzie, przywrócenie z kosza przez
 POST, historia wersji w UI-08; `POST /v1/records` bez `target`/grup (znana luka w
@@ -89,7 +89,7 @@ Równoważnie: `group_id=pko-bp` albo `target={"kind":"group","group_ids":["pko-
 }
 ```
 
-Błąd jednego pliku (np. nie-PDF albo uszkodzony; bez limitów rozmiaru, D-95) nie zatrzymuje reszty
+Błąd jednego pliku (np. nie-PDF/nie-DOCX, makro, zaszyfrowany albo uszkodzony; bez limitów rozmiaru, D-95; DOCX ma tylko limit rozpakowania wobec zip-bomby, D-134) nie zatrzymuje reszty
 paczki: ten plik dostaje `status: rejected` z powodem.
 
 ### Filtrowanie katalogu

@@ -90,7 +90,7 @@ export function buildGoldenPlaygroundDraft({
       expected_evidence: [
         {
           doc: fragment.doc_id,
-          page: fragment.page,
+          page: fragment.page ?? 1, // DOCX bez stron: placeholder do ręcznej korekty
           quote: quote.length >= 8 ? quote : `${quote} (uzupełnij cytat)`,
         },
       ],

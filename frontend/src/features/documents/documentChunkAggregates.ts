@@ -36,7 +36,7 @@ export function aggregateDocumentChunks(
   for (const chunk of chunks) {
     if (chunk.kind === "table") tableCount += 1;
     else textCount += 1;
-    pages.add(chunk.page);
+    if (chunk.page != null) pages.add(chunk.page);
     if (chunk.section?.trim()) sections.add(chunk.section.trim());
     const tokens = estimateTokenCount(chunk.text);
     totalTokensEst += tokens;

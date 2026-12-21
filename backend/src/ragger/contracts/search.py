@@ -200,9 +200,9 @@ class Source(BaseModel):
     url: str | None = None
 
 
-def source_for(title: str, page: int) -> Source:
+def source_for(title: str, page: int | None) -> Source:
     """The one place that formats the display label of a cited source."""
-    return Source(label=f"{title}, s. {page}")
+    return Source(label=title if page is None else f"{title}, s. {page}")
 
 
 class Fragment(BaseModel):
@@ -210,7 +210,7 @@ class Fragment(BaseModel):
     chunk_id: str
     doc_id: str
     title: str
-    page: int = Field(ge=1)
+    page: int | None = Field(ge=1)
     page_end: int | None = None
     section: str | None = None
     # SHA-256 of `text`: the version of the cited passage; changes when the document
@@ -226,7 +226,7 @@ class DrexRejectedItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chunk_id: str
     source: Source
-    page: int = Field(ge=1)
+    page: int | None = Field(ge=1)
     p_yes: FiniteFloat
 
 

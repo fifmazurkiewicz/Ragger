@@ -130,7 +130,7 @@ export function DocumentChunksFeature({
       ) : null}
       {!activeDocId && !chunksLoading ? (
         <p className="mt-4 text-sm text-slate-500">
-          Wgraj PDF, aby zobaczyć listę chunków po zakończeniu ingestu.
+          Wgraj PDF lub DOCX, aby zobaczyć listę chunków po zakończeniu ingestu.
         </p>
       ) : null}
       {activeDocId &&
@@ -165,7 +165,7 @@ export function DocumentChunksFeature({
                   >
                     <div className="flex flex-wrap gap-2 text-xs text-slate-500">
                       <span className="font-mono">{chunk.chunk_id}</span>
-                      <span>s. {chunk.page}</span>
+                      {chunk.page != null ? <span>s. {chunk.page}</span> : null}
                       {chunk.section ? <span>{chunk.section}</span> : null}
                       <span>{chunk.kind}</span>
                       <span title="Szacowane tokeny">~{tokens} tok.</span>

@@ -446,7 +446,7 @@ class QdrantIndex:
             raise
         except Exception:
             raise IndexingError("index_unavailable") from None
-        return sorted(chunks, key=lambda c: (c.page, c.chunk_id))
+        return sorted(chunks, key=lambda c: (c.page or 0, c.chunk_id))
 
     async def query(
         self,

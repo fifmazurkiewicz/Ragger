@@ -39,6 +39,7 @@ class JobStatus(BaseModel):
     error_code: (
         Literal[
             "invalid_pdf",
+            "invalid_docx",
             "parse_failed",
             "ingest_unavailable",
             "index_unavailable",
