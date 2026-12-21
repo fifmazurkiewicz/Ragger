@@ -23,6 +23,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (13, "client_identity.sql"),
     (14, "key_usage.sql"),
     (15, "doc_metadata.sql"),
+    (16, "group_audit.sql"),
 )
 
 

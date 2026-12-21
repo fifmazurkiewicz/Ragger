@@ -72,6 +72,23 @@ paths:
                 $ref: '#/components/schemas/Error'
         '422':
           $ref: '#/components/responses/Error'
+  /v1/admin/groups/{group_id}:
+    delete:
+      operationId: deleteGroup
+      summary: Usuwa grupę kaskadowo (dokumenty, chunki, przypisania); audyt
+      parameters:
+      - {name: group_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '204':
+          description: Usunięto
+        '401':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Brak grupy (`group_not_found`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/admin/applications:
     get:
       operationId: listApplications
@@ -624,7 +641,7 @@ components:
           type: string
     Scope:
       type: string
-      enum: [read, write]
+      enum: [read, write, groups]
     GroupIds:
       type: array
       minItems: 1

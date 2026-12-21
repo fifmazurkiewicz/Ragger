@@ -6,7 +6,7 @@ i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
 ## 2.0.0 — 2026-12-21
 baseline: cb1b60845b12
-- **ŁAMIĄCE** (RG-drop-drex-fields, etap B, D-135; skoordynowane wydanie z SimplyBotem, który czyta już
+- **ŁAMIĄCE** (RG-drop-drex-fields, etap B, D-136; skoordynowane wydanie z SimplyBotem, który czyta już
   `gemini_decisions` — PR SimplyBot #263; zamiast osobnej ścieżki `/v2` ścieżki pozostają `/v1/*`, wersja
   dokumentu kontraktu skacze do 2.0.0). Usunięte z odpowiedzi, wycofane w 1.4.0: `drex_rejected`
   (zamiennik `gemini_decisions_rejected`), `stages.drex` (`stages.gemini_decisions`), `timings_ms.drex`
@@ -16,6 +16,14 @@ baseline: cb1b60845b12
 - Bez zmian: żądanie (`pipeline.stages.drex`, `decider: drex_max`) oraz zdarzenie SSE `stage: drex`
   emitowane przy `decider: drex_max`. Migawka SSE (`sse-snapshot.json`) odświeżona (klucz `drex_rejected` →
   `gemini_decisions_rejected`).
+
+## 1.6.0 — 2026-12-21
+baseline: e7abba6f5361
+- Zgodne wstecz (RG-groups-service-api, D-135): nowy scope klucza `groups` (nadawany jawnie w admin keys)
+  i operacje zarządzania grupami aplikacji: `GET /v1/groups`, `POST /v1/groups` (tworzy grupę i przypina ją
+  do klucza; limit 100 grup na klucz), `DELETE /v1/groups/{group_id}` (tylko grupy przypięte do klucza;
+  kaskadowo trwale usuwa dokumenty i chunki). Admin: `DELETE /v1/admin/groups/{group_id}`. Migawka
+  `/v1/search`/`/v1/answer` bez zmian.
 
 ## 1.5.0 — 2026-12-21
 baseline: e7abba6f5361

@@ -20,6 +20,7 @@ from ragger.api.admin_users import members_router as admin_members_router
 from ragger.api.admin_users import router as admin_users_router
 from ragger.api.auth import router as auth_router
 from ragger.api.conversations import router as conversations_router
+from ragger.api.groups import router as groups_router
 from ragger.api.ingest import router as ingest_router
 from ragger.api.ingest import (
     starlette_http_exception_handler,
@@ -199,6 +200,7 @@ def create_app() -> FastAPI:
     application.include_router(answer_router)
     application.include_router(mcp_router)
     application.include_router(auth_router)
+    application.include_router(groups_router)
     application.include_router(admin_login_router)
     application.include_router(admin_router)
     application.include_router(admin_quality_router)

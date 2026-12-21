@@ -208,6 +208,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups:
+    get:
+      operationId: listGroups
+      summary: Grupy przypięte do klucza (scope `groups`)
+      responses:
+        '200':
+          description: Grupy klucza
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ServiceGroup'}
+        '403':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createServiceGroup
+      summary: Tworzy grupę i przypina ją do wywołującego klucza (scope `groups`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [slug, name]
+              properties:
+                slug: {type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 80}
+                name: {type: string, minLength: 1, maxLength: 80}
+      responses:
+        '201':
+          description: Utworzona grupa
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServiceGroup'}
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: '`group_exists` albo `group_limit_exceeded` (100 grup na klucz)'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/groups/{group_id}:
+    delete:
+      operationId: deleteServiceGroup
+      summary: Usuwa grupę klucza wraz z dokumentami i chunkami (scope `groups`)
+      parameters:
+      - {name: group_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '204':
+          description: Usunięto
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Grupa nie istnieje lub nie jest przypięta do klucza (`group_not_found`)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
 components:
   securitySchemes:
     ApiKeyBearer:
@@ -222,6 +283,13 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    ServiceGroup:
+      type: object
+      required: [group_id, name, created_at]
+      properties:
+        group_id: {type: string}
+        name: {type: string}
+        created_at: {type: string}
     SearchRequest:
       type: object
       additionalProperties: false
