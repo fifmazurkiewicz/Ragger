@@ -94,7 +94,7 @@ export type Stages = {
 export type DrexRejectedItem = {
   chunk_id: string;
   source: { label: string };
-  page: number;
+  page: number | null;
   p_yes: number;
 };
 
@@ -103,7 +103,7 @@ export type ChunkContent = {
   chunk_id: string;
   doc_id: string;
   title: string;
-  page: number;
+  page: number | null;
   page_end?: number | null;
   section?: string | null;
   kind: "text" | "table";
@@ -138,7 +138,7 @@ export type Fragment = {
   chunk_id: string;
   doc_id: string;
   title: string;
-  page: number;
+  page: number | null;
   page_end?: number | null;
   section?: string | null;
   /** SHA-256 of `text` — version of the cited passage (RG-CITATION-SCHEMA). */
@@ -191,7 +191,7 @@ export type AnswerSource = {
   chunk_id: string;
   doc_id: string;
   title: string;
-  page: number;
+  page: number | null;
 };
 
 /** Ramka `answer` z API-02 (`POST /v1/answer`). */
@@ -250,6 +250,7 @@ export type IngestJobStatus = {
   chunks_count: number;
   error_code:
     | "invalid_pdf"
+    | "invalid_docx"
     | "parse_failed"
     | "index_unavailable"
     | "embedding_unavailable"
@@ -268,7 +269,7 @@ export type DocumentChunk = {
   chunk_id: string;
   doc_id: string;
   title: string;
-  page: number;
+  page: number | null;
   page_end: number | null;
   section: string | null;
   path: string;

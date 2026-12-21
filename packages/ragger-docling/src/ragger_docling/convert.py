@@ -32,6 +32,20 @@ def convert_pdf(pdf: Path, *, ocr: bool = False) -> DoclingDocument:
     return document_converter(ocr=ocr).convert(str(pdf)).document
 
 
+def convert_document(path: Path) -> DoclingDocument:
+    """DOCX (and other Docling-native formats): default converter, no page model."""
+    if not path.is_file():
+        raise FileNotFoundError(str(path))
+    from docling.document_converter import DocumentConverter
+
+    return DocumentConverter().convert(str(path)).document
+
+
+def docx_tables_markdown(document: DoclingDocument) -> list[str]:
+    """Markdown per table in document order (DOCX tables carry no page provenance)."""
+    return [str(t.export_to_markdown(doc=document)) for t in document.tables]
+
+
 def full_markdown(document: DoclingDocument) -> str:
     return str(document.export_to_markdown())
 

@@ -93,7 +93,7 @@ def structural_chunks(
         *,
         kind: Literal["text", "table"],
         text: str,
-        page: int,
+        page: int | None,
         page_end: int | None,
         section: str | None,
     ) -> None:
@@ -136,9 +136,13 @@ def structural_chunks(
 
         if isinstance(block, _TextBlock):
             for piece in _split_text(block.text, max_text_chars):
-                page, page_end, page_cursor = _page_span(
-                    piece, ingested.pages, cursor=page_cursor
-                )
+                page: int | None
+                if ingested.pages:
+                    page, page_end, page_cursor = _page_span(
+                        piece, ingested.pages, cursor=page_cursor
+                    )
+                else:
+                    page, page_end = None, None  # DOCX: no page model
                 append_chunk(
                     kind="text",
                     text=piece,

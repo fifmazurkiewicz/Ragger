@@ -50,6 +50,8 @@ export function ingestErrorLabel(
       return "Embeddingi niedostępne — ingest przerwany.";
     case "invalid_pdf":
       return "Nieprawidłowy plik PDF.";
+    case "invalid_docx":
+      return "Nieprawidłowy plik DOCX (makra, szyfrowanie lub uszkodzone archiwum są odrzucane).";
     case "parse_failed":
       return "Parsowanie dokumentu nie powiodło się.";
     case "interrupted":

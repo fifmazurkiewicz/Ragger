@@ -12,7 +12,7 @@ from pathlib import Path
 @dataclass(frozen=True, slots=True)
 class IngestTable:
     index: int
-    page: int
+    page: int | None
     page_end: int | None
     markdown: str
 
@@ -43,3 +43,20 @@ def ingest_pdf(pdf: Path, *, ocr: bool = False) -> IngestPdfResult:
         pages=pages_markdown(document),
         tables=tables,
     )
+
+
+def ingest_docx(docx: Path, *, ocr: bool = False) -> IngestPdfResult:
+    """RG-docx-ingest: DOCX → Markdown + tabele; bez stron (``pages`` puste)."""
+    from ragger_docling.convert import (
+        convert_document,
+        docx_tables_markdown,
+        full_markdown,
+    )
+
+    del ocr  # DOCX has no raster layer.
+    document = convert_document(docx)
+    tables = tuple(
+        IngestTable(index=i, page=None, page_end=None, markdown=md)
+        for i, md in enumerate(docx_tables_markdown(document))
+    )
+    return IngestPdfResult(markdown=full_markdown(document), pages={}, tables=tables)

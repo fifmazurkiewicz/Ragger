@@ -159,7 +159,7 @@ class AnswerSource(BaseModel):
     chunk_id: str
     doc_id: str
     title: str
-    page: int
+    page: int | None
     # RG-CITATION-SCHEMA: same structured citation fields as a search Fragment.
     page_end: int | None = None
     section: str | None = None

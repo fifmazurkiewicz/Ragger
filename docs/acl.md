@@ -25,7 +25,7 @@ Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać 
 - `scope.group_ids` / `scope.doc_ids` w search/answer i filtr `target` w katalogu
   tylko **zawężają** ten zbiór, nigdy go nie rozszerzają. `owner_id` z body → 400.
 
-## Zarządzanie grupami przez aplikację (D-134)
+## Zarządzanie grupami przez aplikację (D-135)
 
 Klucz ze scope `groups` (nadawany jawnie w admin keys; bez niego 403 `insufficient_scope`) zarządza własnymi
 grupami: `GET/POST /v1/groups`, `DELETE /v1/groups/{group_id}`. `POST` tworzy grupę i przypina ją do klucza

@@ -6,7 +6,7 @@ const LOCATOR_QUOTE_MAX = 140;
 export type AnswerSourceLocator = {
   citation: number;
   title: string;
-  page: number;
+  page: number | null;
   quote: string | null;
 };
 
@@ -56,5 +56,6 @@ export function buildAnswerSourceLocators(
 export function formatAnswerSourceLocator(
   locator: AnswerSourceLocator,
 ): string {
-  return `[${locator.citation}] ${locator.title}, str. ${locator.page}`;
+  const where = locator.page != null ? `, str. ${locator.page}` : "";
+  return `[${locator.citation}] ${locator.title}${where}`;
 }
