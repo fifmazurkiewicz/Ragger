@@ -4,6 +4,13 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 2.2.0 — 2026-12-22
+baseline: 75ce94557970
+- Zgodne wstecz (RG-manifest-titles): `results[].source_url` w `/v1/search` i `sources[].source_url` w `/v1/answer`
+  (link do oryginału na stronie banku z manifestu korpusu; `null`, gdy nieznany). `title` niesie teraz tytuł z
+  manifestu (tekst linku na stronie banku), gdy dokument jest w manifeście; w przeciwnym razie tytuł z metadanych
+  pliku lub nazwy pliku. Tytuł nie jest już zgadywany z treści dokumentu.
+
 ## 2.1.0 — 2026-12-21
 baseline: cb1b60845b12
 - Zgodne wstecz (RG-doc-dates-titles): lista i szczegóły dokumentu zwracają

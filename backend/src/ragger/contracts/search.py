@@ -217,6 +217,8 @@ class Fragment(BaseModel):
     # is re-ingested with different content (RG-CITATION-SCHEMA).
     content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     text: str
+    # Link to the original document on the bank's page (manifest); None when unknown.
+    source_url: str | None = None
     score: FiniteFloat
     source: Source
     stages: Stages

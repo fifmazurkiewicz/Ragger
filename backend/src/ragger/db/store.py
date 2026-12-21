@@ -690,6 +690,27 @@ class IngestStore:
         self._run_tx(work)
         return found
 
+    def merge_document_metadata(
+        self, doc_id: UUID, extra: Mapping[str, str]
+    ) -> dict[str, str]:
+        """Additively merge keys into the stored metadata; returns the merged result."""
+        merged = {**self.document_metadata(doc_id), **extra}
+        self.set_document_metadata(doc_id, merged)
+        return merged
+
+    def documents_by_content_hash(self) -> dict[str, list[tuple[UUID, str]]]:
+        """content_hash -> [(doc_id, filename)] of live (not trashed) documents."""
+        rows = self._conn.execute(
+            "SELECT doc_id, filename, content_hash FROM documents "
+            "WHERE deleted_at IS NULL ORDER BY doc_id"
+        ).fetchall()
+        out: dict[str, list[tuple[UUID, str]]] = {}
+        for r in rows:
+            out.setdefault(str(r["content_hash"]), []).append(
+                (UUID(r["doc_id"]), str(r["filename"]))
+            )
+        return out
+
     def document_title(self, doc_id: UUID) -> str | None:
         row = self._conn.execute(
             "SELECT title FROM documents WHERE doc_id = ?", (str(doc_id),)

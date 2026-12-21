@@ -926,6 +926,16 @@
            ],
            "type": "object"
           },
+          "source_url": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
           "stages": {
            "properties": {
             "bm25": {
