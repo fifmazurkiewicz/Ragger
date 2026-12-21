@@ -1,55 +1,36 @@
 {
   "schemaVersion": 1,
-  "ok": false,
+  "ok": true,
   "command": "finalize",
-  "status": "fail",
+  "status": "pass",
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.architecture.json",
-    "sha256": "1305ab5444ec35747a5e68a60cf1bde0a1e6371ffcd2eb64959dd7952e628730",
-    "bytes": 9818
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.architecture.json",
+    "sha256": "8406d65dc27aa576bb27d854d219992af048172c296cf2103d5e9ca23ba484e6",
+    "bytes": 9967
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.html",
-    "sha256": "e253fc3903c966700f5969e6f9bd7417859fa356d49663c30643ad66f218bec2",
-    "bytes": 772593
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
+    "sha256": "2881324f443003f8fb21f8b5fa17865abf86b5a1bf07a914392c5ee7c130d78d",
+    "bytes": 772758
   },
   "gates": {
     "validate": "pass",
     "deliver": "pass",
     "check": "pass",
-    "browser-check": "fail"
+    "browser-check": "pass"
   },
-  "failedStage": "browser-check",
-  "diagnostics": [
-    {
-      "code": "viewer/evidence-path-conflict",
-      "severity": "error",
-      "message": "browser-check will not replace the existing unowned evidence path \"/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.browser-check.json\".",
-      "subject": {
-        "artifact": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.html",
-        "evidencePath": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.browser-check.json"
-      },
-      "evidence": {
-        "reason": {
-          "code": "ownership-sidecar-path-mismatch"
-        }
-      },
-      "supportedFixes": [
-        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
-      ]
-    }
-  ],
+  "diagnostics": [],
   "diagnosticSummary": {
-    "total": 1,
-    "shown": 1,
+    "total": 0,
+    "shown": 0,
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -64,5 +45,47 @@
     "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   },
   "visualReview": "not-requested",
-  "durationMs": 1032
+  "durationMs": 2138,
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 2
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "bench-golden",
+            "from": "bench",
+            "to": "golden",
+            "label": "review → promote",
+            "collectionIndex": 8,
+            "artifactIndex": 9
+          },
+          "bends": 4,
+          "stretch": 1.32
+        },
+        {
+          "relationship": {
+            "id": "bench-or",
+            "from": "bench",
+            "to": "openrouter",
+            "label": "generate (płatne)",
+            "collectionIndex": 10,
+            "artifactIndex": 11
+          },
+          "bends": 3,
+          "stretch": 1
+        }
+      ],
+      "truncated": false
+    },
+    "hints": [
+      "bench → golden needs 4 bends: move node bench or golden so they share a row or column with matching centers, or sit diagonally with a clear corner.",
+      "bench → openrouter needs 3 bends: move node bench or openrouter so they share a row or column with matching centers, or sit diagonally with a clear corner."
+    ],
+    "repair": "Trace these relationships at the desktop viewport. For Architecture, use references/architecture-layout-repair.md: reflow a blocked main path or tangled connected scene, and repair an isolated defect locally only when the surrounding composition is accepted. Preserve all semantic content and user-fixed geometry. Rerun finalize once after the edit."
+  }
 }

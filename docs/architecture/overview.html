@@ -5468,6 +5468,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <li>Lejek: AG-01 → BM25‖kNN → RRF → decider (Gemini domyślnie, D-132; Drex opt-in) → Cohere → answer</li>
           <li>Warm-up (#231); QA-17 w CI (0,75/0,75); OPS-02 alias (#236)</li>
           <li>AG-02/03 (#235, D-126): pipeline.agent.* domyślnie off</li>
+          <li>Kontrakt /v1 2.x: pola drex* usunięte (D-136); ingest PDF i DOCX (D-134)</li>
         </ul>
       </div>
 
@@ -5478,7 +5479,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <ul>
           <li>POST /v1/search|/answer bez pipeline = dotychczasowy lejek</li>
-          <li>Bearer + ACL grup; voice: style=voice, answer rozstrzyga vs stream_tokens</li>
+          <li>Bearer + ACL grup; scope groups: własne grupy przez /v1/groups (D-135)</li>
+          <li>voice: style=voice, answer rozstrzyga vs stream_tokens</li>
           <li>Ragger nie woła SimplyBota</li>
         </ul>
       </div>

@@ -2,36 +2,11 @@
   "app": "ragger",
   "generated": "2026-12-21",
   "status": {
-    "business": "**Ragger to niezależny serwis RAG / wyszukiwarka semantyczna.** Użytkownik wrzuca PDF-y (korpus startowy: TOiP polskich banków), a Ragger zwraca właściwe fragmenty z cytatami oraz odpowiedź opartą wyłącznie na nich albo jawne „Nie wiem” / dopytanie. Jakość jest mierzona na golden secie (golden-v1: 94 przypadki, w tym 20 abstain), a nie „na oko”.\n\n**Dla kogo:** (1) użytkownik UI — upload do swojego katalogu lub grupy, Search, Answer (czat, cytaty, głos jako odczyt); (2) admin — użytkownicy, grupy, reset haseł, wszystkie dokumenty; (3) aplikacje-klienci przez API z kluczem Bearer o zakresie `read`/`write` i listą grup — pierwszą jest SimplyBot (voicebot bankowy), który korzysta z Raggera wyłącznie jako wyszukiwarki/RAG przez `/v1/search` i `/v1/answer` (także `style: voice` z budżetem czasu).\n\n**Co działa dziś (main, 2026-12-20):** pełny lejek upload → Docling → chunki → Qdrant → `/v1/search` i `/v1/answer` (SSE) z ACL egzekwowanym w filtrze Qdrant; katalog dokumentów z wersjami, dedupem, koszem i purge; klucze API; router/dekompozycja pytań wieloczęściowych (RT-04); AG-01 przepisanie zapytania; opt-in AG-02 (pętla wyszukiwania) i AG-03 (weryfikacja ugruntowania); ustawienia lejka przed zapytaniem (`pipeline`: BM25/kNN/decider/rerank, Gemini decisions); Langfuse (spany per etap, koszty, prompty); bramka jakości w CI (QA-17); zamrożony kontrakt `/v1` z historią zmian i katalogiem błędów; klucze per aplikacja z audytem, zapisem rekordów per klucz i dziennym limitem kosztu; laboratorium eksperymentów (runner + ekran wyników); CSP i testy XSS; opcjonalny Sentry z allowlistą. **Czego jeszcze nie ma:** potwierdzonego pełnego przebiegu bench na golden-v1 (QA-22, właściciel), włączonego monitoringu błędów (Sentry jest opt-in — DSN ustawia właściciel; brak DSN = luka produkcyjna OPS-01), scalonego serwera MCP (API-05 — szkic PR #265), filtrów po metadanych i rankingu po wartości (w przeglądzie: #261, #264), ingestu Excel/CSV/SQL. Ragger jest dziś lokalną pokazówką (D-17), nie usługą publiczną.",
+    "business": "**Ragger to niezależny serwis RAG / wyszukiwarka semantyczna.** Użytkownik wrzuca PDF-y (korpus startowy: TOiP polskich banków), a Ragger zwraca właściwe fragmenty z cytatami oraz odpowiedź opartą wyłącznie na nich albo jawne „Nie wiem” / dopytanie. Jakość jest mierzona na golden secie (golden-v1: 94 przypadki, w tym 20 abstain), a nie „na oko”.\n\n**Dla kogo:** (1) użytkownik UI — upload do swojego katalogu lub grupy, Search, Answer (czat, cytaty, głos jako odczyt); (2) admin — użytkownicy, grupy, reset haseł, wszystkie dokumenty; (3) aplikacje-klienci przez API z kluczem Bearer o zakresie `read`/`write` i listą grup — pierwszą jest SimplyBot (voicebot bankowy), który korzysta z Raggera wyłącznie jako wyszukiwarki/RAG przez `/v1/search` i `/v1/answer` (także `style: voice` z budżetem czasu).\n\n**Co działa dziś (main, 2026-12-21):** pełny lejek upload → Docling → chunki → Qdrant → `/v1/search` i `/v1/answer` (SSE) z ACL egzekwowanym w filtrze Qdrant; katalog dokumentów z wersjami, dedupem, koszem i purge; klucze API; router/dekompozycja pytań wieloczęściowych (RT-04); AG-01 przepisanie zapytania; opt-in AG-02 (pętla wyszukiwania) i AG-03 (weryfikacja ugruntowania); ustawienia lejka przed zapytaniem (`pipeline`: BM25/kNN/decider/rerank, Gemini decisions); Langfuse (spany per etap, koszty, prompty); bramka jakości w CI (QA-17); zamrożony kontrakt `/v1` z historią zmian i katalogiem błędów; klucze per aplikacja z audytem, zapisem rekordów per klucz i dziennym limitem kosztu; laboratorium eksperymentów (runner + ekran wyników); CSP i testy XSS; opcjonalny Sentry z allowlistą; serwer MCP (#265), filtry po metadanych (#261) i ranking po wartości (#264); ingest DOCX obok PDF (D-134); API grup dla aplikacji (scope `groups`, D-135); daty `created_at`/`updated_at` i czytelny `title` dokumentów (kontrakt 2.1.0, w przeglądzie #278). **Czego jeszcze nie ma:** potwierdzonego pełnego przebiegu bench na golden-v1 (QA-22, właściciel), włączonego monitoringu błędów (Sentry jest opt-in — DSN ustawia właściciel; brak DSN = luka produkcyjna OPS-01), ingestu Excel/CSV/SQL. Ragger jest dziś lokalną pokazówką (D-17), nie usługą publiczną.",
     "technical": "**Stos:** backend Python 3.12 + FastAPI (uv, ruff, mypy, pytest), frontend React + Vite + Tailwind (vitest, eslint, prettier), metadane w SQLite (users, groups, documents, jobs, api_keys, conversations), wektory w Qdrant (named vectors `dense` bge-m3 1024 + `sparse` BM25 na lematach spaCy), ingest Docling bez OCR w kolejce w procesie (2 joby równolegle), wszystkie modele przez OpenRouter, Langfuse Cloud do trace'ów/eksperymentów, docker-compose (qdrant + backend + frontend). Wdrożenie: tylko lokalnie (ADR 0001 — domyślny stack Vercel/Render/Supabase nie obowiązuje).\n\n**Lejek (main):** AG-01 (normalizacja, Haiku bez reasoning tylko dla voice lub 0 trafień) → BM25 ‖ kNN (każda lista max 30, `RETRIEVAL_TOP_K`, D-129) → RRF (k=60, wagi 1/1) → top 30 → decider `noul` (Gemini decisions domyślnie, D-132; Drex Max / none przez `pipeline`; próg P(tak) 0,75; D-128: 5 s to budżet miękki, 15 s twardy limit, jedno ponowienie po HTTP 429) → Cohere `rerank-5-pro` → top 5 → `google/gemini-3.8-flash` z cytatami. Fallbacki: bez decidera → rerank na top 30; bez rerankera → kolejność decidera/RRF. Budżet `/v1/search` dla SimplyBota: p95 ≤ 2 s (miękki, flaga zamiast przerwania; D-111), TTFT `/v1/answer` ≤ 2,5 s.\n\n**Jakość i testy:** backend ok. 860–900 testów (pass / ok. 36 skip, w tym integracyjne na prawdziwym Qdrant), ~262 testy frontendu, CI GitHub Actions: backend, backend-ingest, bench, frontend, gitleaks. Bramka QA-17 (offline FTS5, 20 case'ów): hit@5 = 0,950, recall@5 = 0,950 przy progach ≥ 0,75. Eval TOiPA G1–G3 (macierz /v1/answer ×10, tryb voice). Smoke 1% (golden-smoke-1pct) działa; pełny bench na golden-v1 niepotwierdzony.\n\n**Znane problemy / długi:** brak pełnego pomiaru na golden-v1 (QA-22) i pomiaru AG-02/03 (zostają w trakcie); wpływ zejścia z 50 do 30 kandydatów (D-129) na recall niezmierzony na żywym indeksie; Sentry nie jest włączony bez DSN właściciela (OPS-01); filtry metadanych i ranking po wartości czekają na merge (#261, #264); migracje SQLite z tym samym numerem w otwartych PR wymagają przenumerowania przy drugim merge; kalibracja progów abstencji i budżetu voice czeka na pomiar na żywym providerze; GR-01: CSP i testy XSS są (#254), reszta guardrails (injection w PDF) odłożona (D-117); tryb lokalny R0 jest otwarty (jeden właściciel).",
     "architecture": "**Komponenty:** UI (React) z sesją cookie `ragger_session` oraz klienci aplikacyjni (SimplyBot, w przyszłości MCP) z `Authorization: Bearer`. Backend FastAPI wystawia `/v1/search`, `/v1/answer`, `/v1/documents`, `/v1/jobs`, panel admina. Reguła dostępu jest jedna (`docs/acl.md`, `auth/acl.py`): sesja widzi katalog prywatny + grupy członkostw, klucz API tylko swoje grupy; `scope` tylko zawęża; cudzy dokument = 404, cudza grupa = 403 przed retrievalem.\n\n**Przepływ zapytania:** żądanie → uwierzytelnienie i ACL → (opcjonalnie) router/dekompozycja → AG-01 → równolegle BM25 (sparse) i kNN (dense) w Qdrant z filtrem ACL → RRF w kodzie Raggera → decider `noul` (Gemini decisions / Drex Max opt-in) → Cohere rerank → top 5 → generacja odpowiedzi z cytatami (SSE: fragments → answer → done) albo „Nie wiem” / dopytanie; opcjonalnie pętla AG-02 i weryfikacja AG-03. Każdy etap emituje zdarzenie `stage` (czas, liczba kandydatów, powód pominięcia) i span w Langfuse.\n\n**Przepływ ingestu:** upload PDF → job w SQLite → Docling → chunking strukturalny (sekcje, tabele bez rozcinania) → embeddingi OpenRouter + lematy spaCy → upsert do Qdrant z polami ACL; wersje i dedup w obrębie miejsca.\n\n**Granice:** Ragger odpowiada za dokumenty, uprawnienia, wyszukiwanie i odpowiedź z cytatami; poza nim są intencje bankowe, dialog i STT/TTS (SimplyBot, Gemini Live). Kontrakt dla klienta: `docs/api/search.openapi.yaml`, `ingest.openapi.yaml`, `voice-channel.md`; `POST /v1/search` bez `pipeline` = stały lejek (brak regresji klienta).",
     "architecture_mermaid": "flowchart LR\n  UI[\"UI React\\n(sesja cookie)\"] --> API\n  SB[\"SimplyBot\\n(Bearer, grupy klucza)\"] --> API\n  MCP[\"MCP (planowane)\"] -.-> API\n  subgraph Ragger[\"Ragger (localhost, docker-compose)\"]\n    API[\"FastAPI\\n/v1/search /v1/answer /v1/documents\"] --> ACL[\"ACL\\n(sesja vs klucz)\"]\n    ACL --> RT[\"Router / dekompozycja\"]\n    RT --> AG1[\"AG-01 rewrite\"]\n    AG1 --> BM[\"BM25 (sparse)\"]\n    AG1 --> KNN[\"kNN (dense bge-m3)\"]\n    BM --> RRF[\"RRF k=60 -> top 30\"]\n    KNN --> RRF\n    RRF --> DEC[\"Decider noul\\nGemini / Drex Max opt-in\"]\n    DEC --> RR[\"Cohere rerank -> top 5\"]\n    RR --> LLM[\"Gemini Flash\\nodpowiedz z cytatami\"]\n    LLM --> VER[\"AG-03 weryfikacja\\n(opt-in)\"]\n    API --> ING[\"Ingest: Docling -> chunki\"]\n    ING --> QD[(\"Qdrant\")]\n    BM --- QD\n    KNN --- QD\n    API --- DB[(\"SQLite\\nusers, groups, docs, jobs, keys\")]\n  end\n  Ragger --> OR[\"OpenRouter\\n(modele)\"]\n  Ragger --> LF[\"Langfuse\\n(trace, eksperymenty)\"]\n  BENCH[\"ragger-bench\\n(golden-v1, bramka QA-17)\"] --> API",
     "done": [
-      {
-        "what": "Upload PDF -> Docling -> chunki -> Qdrant -> /v1/search (BM25 + kNN -> RRF) oraz /v1/answer z cytatami (SSE)",
-        "ref": "PR #70 (smoke PASS /v1/answer)",
-        "date": "2026-11-30"
-      },
-      {
-        "what": "Wycinki ingestu: ostrzeżenia, kosz i purge, wersje/dedup, ślad ingestu (ING-06/08/09/10/11)",
-        "ref": "PR #74, #77, #79, #81, #171, #194",
-        "date": "2026-12-01"
-      },
-      {
-        "what": "Klucze API (Bearer) z zakresem read/write i grupami, audyt tras, Idempotency-Key",
-        "ref": "PR #89, #90, #127, #131",
-        "date": "2026-12-01"
-      },
-      {
-        "what": "Router zapytań i pełna dekompozycja pytań w /v1/answer (RT-01…04)",
-        "ref": "PR #106-#109, #191",
-        "date": "2026-12-01"
-      },
-      {
-        "what": "Jedna reguła ACL dla sesji i klucza + upload per użytkownik/grupa (F1/F2)",
-        "ref": "PR #193-#197, docs/acl.md",
-        "date": "2026-12-01"
-      },
       {
         "what": "Tura głosowa /v1/answer (style=voice, budżet czasu) + kontrakt kanału voice",
         "ref": "PR #200, docs/api/voice-channel.md",
@@ -128,8 +103,33 @@
         "date": "2026-12-20"
       },
       {
-        "what": "Gemini Decisions jako domyślny decider i router zamiast Drex Max (D-132; etap decyzji 964 → 311 ms, kontrakt /v1 1.3.0)",
+        "what": "Gemini Decisions jako domyślny decider i router zamiast Drex Max (D-132; etap decyzji 964 → 311 ms, kontrakt /v1 1.3.0 w momencie wydania)",
         "ref": "PR #271",
+        "date": "2026-12-21"
+      },
+      {
+        "what": "Pola decydera bez nazwy dostawcy (`gemini_decisions*`) obok `drex*` (D-133)",
+        "ref": "PR #273",
+        "date": "2026-12-21"
+      },
+      {
+        "what": "DOCX w ingeście obok PDF (D-134)",
+        "ref": "PR #275",
+        "date": "2026-12-21"
+      },
+      {
+        "what": "Aplikacja zarządza własnymi grupami: scope `groups`, `/v1/groups` (D-135, kontrakt 1.6.0)",
+        "ref": "PR #274",
+        "date": "2026-12-21"
+      },
+      {
+        "what": "Usunięcie pól `drex*` z `/v1` (kontrakt 2.0.0, D-136)",
+        "ref": "PR #276",
+        "date": "2026-12-21"
+      },
+      {
+        "what": "Zakres klucza z `.env` (`RAGGER_API_KEY_SCOPES`, domyślnie read,write)",
+        "ref": "PR #277",
         "date": "2026-12-21"
       }
     ]

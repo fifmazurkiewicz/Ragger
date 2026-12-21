@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "15e6d5cd-eb38-4013-8b90-dad275c1de55",
+  "deliveryReceiptId": "c9390a9c-bf7d-4059-8f29-5ab25988c75c",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/docs/architecture/overview.html",
-    "sha256": "94de6e0aa64c5652a521ee78ba8c0c930e76c97447648e0ae487898c61e76872",
-    "bytes": 772523
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
+    "sha256": "2881324f443003f8fb21f8b5fa17865abf86b5a1bf07a914392c5ee7c130d78d",
+    "bytes": 772758
   },
   "state": {
     "detail": "read",
@@ -52,10 +52,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.306857142857142,
-        "minimumProjectedNonEdgeTextPx": 7.306857142857142,
+        "minimumProjectedNodeTextPx": 6.2492857142857146,
+        "minimumProjectedNonEdgeTextPx": 6.2492857142857146,
         "minimumProjectedEdgeTextPx": 7.691428571428571,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -102,10 +102,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.6,
-        "minimumProjectedNonEdgeTextPx": 7.6,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -152,10 +152,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.6,
-        "minimumProjectedNonEdgeTextPx": 7.6,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -202,10 +202,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.6,
-        "minimumProjectedNonEdgeTextPx": 7.6,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -305,10 +305,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.306857142857142,
-        "minimumProjectedNonEdgeTextPx": 7.306857142857142,
+        "minimumProjectedNodeTextPx": 6.2492857142857146,
+        "minimumProjectedNonEdgeTextPx": 6.2492857142857146,
         "minimumProjectedEdgeTextPx": 7.691428571428571,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -355,10 +355,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.6,
-        "minimumProjectedNonEdgeTextPx": 7.6,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -405,10 +405,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.6,
-        "minimumProjectedNonEdgeTextPx": 7.6,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -455,10 +455,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.6,
-        "minimumProjectedNonEdgeTextPx": 7.6,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -510,10 +510,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.306857142857142,
-        "minimumProjectedNonEdgeTextPx": 7.306857142857142,
+        "minimumProjectedNodeTextPx": 6.2492857142857146,
+        "minimumProjectedNonEdgeTextPx": 6.2492857142857146,
         "minimumProjectedEdgeTextPx": 7.691428571428571,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -560,10 +560,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.6,
-        "minimumProjectedNonEdgeTextPx": 7.6,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -610,10 +610,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.6,
-        "minimumProjectedNonEdgeTextPx": 7.6,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -660,10 +660,10 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 7.6,
-        "minimumProjectedNonEdgeTextPx": 7.6,
+        "minimumProjectedNodeTextPx": 6.5,
+        "minimumProjectedNonEdgeTextPx": 6.5,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -691,7 +691,6 @@
     "contactSheet": null
   },
   "sidecars": {
-    "directory": "/Users/Filip/dev/Ragger/.worktrees/docs-sync/.archify/architecture-overview-20261210-001143/review-2",
     "receipt": "overview.browser-check.json",
     "files": []
   }

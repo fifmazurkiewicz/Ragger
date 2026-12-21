@@ -6,14 +6,14 @@
   "type": "dataflow",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/query-pipeline.dataflow.json",
-    "sha256": "3f258aff6ae1a55f51658f3ceb90a6140599ef622057adc27e84478ed6a9e96d",
-    "bytes": 6847
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.dataflow.json",
+    "sha256": "963c6bd0b214c68c02927fa4b97bc7195a64a74a7b556b1efe8e70d101a304a5",
+    "bytes": 6865
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/query-pipeline.html",
-    "sha256": "72ea498768a44ce24cee5b2c99db385a88e49b6c0304597423135774072dba0e",
-    "bytes": 761142
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.html",
+    "sha256": "2bc378311ca2cd10ab519e353de276e605680520bd9e73d9b0265dd066a9f7af",
+    "bytes": 761160
   },
   "gates": {
     "validate": "pass",
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/query-pipeline.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/query-pipeline.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/query-pipeline.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,5 +45,5 @@
     "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   },
   "visualReview": "not-requested",
-  "durationMs": 2228
+  "durationMs": 2226
 }

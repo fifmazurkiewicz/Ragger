@@ -302,7 +302,7 @@
       "dot": "violet",
       "title": "Fallbacki",
       "items": [
-        "Decider fail → drex_skipped / gemini_decisions_skipped",
+        "Decider fail → gemini_decisions_skipped (drex_skipped usunięty w 2.0.0)",
         "Cohere fail → rerank_skipped",
         "Miękki budżet search 2 s"
       ]
