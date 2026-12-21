@@ -185,18 +185,21 @@ async def _backfill_titles(settings: Settings, dry_run: bool) -> int:
 
     store = IngestStore(settings.sqlite_path())
     store.init_schema()
-    changes = plan_title_backfill(store, settings.ragger_data_dir)
-    if dry_run:
-        for doc_id, old, new in changes:
-            print(f"{doc_id}\t{old}\t->\t{new}")
-        print(f"{len(changes)} title(s) would change (dry run)", file=sys.stderr)
-        return 0
     client = AsyncQdrantClient(url=str(settings.qdrant_url), check_compatibility=False)
     index = QdrantIndex(client)
     if settings.qdrant_collection_alias:
         index.collection_name = settings.qdrant_collection_alias
+    index.ready = True  # read/payload-only; never provisions the collection
     done = 0
+    changes: list[tuple[UUID, str, str]] = []
     try:
+        # Titles come from already indexed chunks (diacritics intact).
+        changes = await plan_title_backfill(store, settings.ragger_data_dir, index)
+        if dry_run:
+            for doc_id, old, new in changes:
+                print(f"{doc_id}\t{old}\t->\t{new}")
+            print(f"{len(changes)} title(s) would change (dry run)", file=sys.stderr)
+            return 0
         for doc_id, _old, new in changes:
             # Index first: a failure leaves the slug title, so a rerun retries it.
             await index.set_document_title(doc_id, new)
@@ -208,7 +211,8 @@ async def _backfill_titles(settings: Settings, dry_run: bool) -> int:
         print("index unavailable; remaining titles unchanged", file=sys.stderr)
         return 1
     finally:
-        print(f"{done} of {len(changes)} title(s) updated", file=sys.stderr)
+        if not dry_run:
+            print(f"{done} of {len(changes)} title(s) updated", file=sys.stderr)
         await client.close()
 
 
