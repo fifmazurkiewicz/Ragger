@@ -21,7 +21,7 @@ it("renders all five stage badges from debug stages", () => {
   expect(screen.getByText("BM25")).toBeTruthy();
   expect(screen.getByText("kNN")).toBeTruthy();
   expect(screen.getByText("RRF")).toBeTruthy();
-  expect(screen.getByText("Drex")).toBeTruthy();
+  expect(screen.getByText("Decyzja")).toBeTruthy();
   expect(screen.getByText("Cohere")).toBeTruthy();
   expect(screen.getByText(/#1 \(10\.0\)/)).toBeTruthy();
   expect(screen.getByText(/P\(tak\) 0\.97/)).toBeTruthy();
@@ -36,5 +36,20 @@ it("shows drex rejection note when p_yes is below threshold", () => {
       }}
     />,
   );
-  expect(screen.getByText(/odpadł na Drex/i)).toBeTruthy();
+  expect(screen.getByText(/odpadł na etapie decyzji/i)).toBeTruthy();
+});
+
+it("reads the new gemini_decisions stage and prefers it over deprecated drex", () => {
+  render(
+    <StageBadges
+      stages={{
+        bm25: { rank: 5, score: 3 },
+        drex: { p_yes: 0.9 },
+        gemini_decisions: { p_yes: 0.31 },
+      }}
+    />,
+  );
+  expect(
+    screen.getByText(/odpadł na etapie decyzji: P\(tak\) 0\.31/i),
+  ).toBeTruthy();
 });
