@@ -4,13 +4,25 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
-## 1.4.0 — 2026-12-21
-baseline: da914f89cac4
+## 1.5.0 — 2026-12-21
+baseline: e8970532a02f
 - Zgodne wstecz (RG-groups-service-api, D-134): nowy scope klucza `groups` (nadawany jawnie w admin keys)
   i operacje zarządzania grupami aplikacji: `GET /v1/groups`, `POST /v1/groups` (tworzy grupę i przypina ją
   do klucza; limit 100 grup na klucz), `DELETE /v1/groups/{group_id}` (tylko grupy przypięte do klucza;
   kaskadowo trwale usuwa dokumenty i chunki). Admin: `DELETE /v1/admin/groups/{group_id}`. Migawka
   `/v1/search`/`/v1/answer` bez zmian.
+
+## 1.4.0 — 2026-12-21
+baseline: e8970532a02f
+- Zgodne wstecz (RG-rename-drex-fields, D-133): nowe nazwy pól etapu decyzji zamiast `drex*`:
+  `gemini_decisions_rejected` (obok `drex_rejected`), `stages.gemini_decisions` (obok `stages.drex`),
+  `timings_ms.gemini_decisions` (teraz zawsze, nie tylko dla Gemini), `trace.gemini_decisions[_skipped]` i
+  `degraded: gemini_decisions_skipped` wypełniane przy każdym deciderze (także `drex_max`). Wartości nowych
+  pól są identyczne ze starymi.
+- **DEPRECATED, usunięcie w następnej wersji kontraktu (2.0.0):** `drex_rejected`, `stages.drex`,
+  `timings_ms.drex`, `trace.drex`, `trace.drex_skipped`, `degraded: drex_skipped`. Usunięcie dopiero po sygnale
+  właściciela, gdy SimplyBot przejdzie na nowe nazwy (etap B). Żądanie (`pipeline.stages.drex`,
+  `decider: drex_max`) bez zmian.
 
 ## 1.3.0 — 2026-12-21
 baseline: da914f89cac4

@@ -822,6 +822,59 @@
          }
         ]
        },
+       "gemini_decisions_rejected": {
+        "anyOf": [
+         {
+          "items": {
+           "additionalProperties": false,
+           "properties": {
+            "chunk_id": {
+             "type": "string"
+            },
+            "p_yes": {
+             "type": "number"
+            },
+            "page": {
+             "minimum": 1.0,
+             "type": "integer"
+            },
+            "source": {
+             "properties": {
+              "label": {
+               "type": "string"
+              },
+              "url": {
+               "anyOf": [
+                {
+                 "type": "string"
+                },
+                {
+                 "type": "null"
+                }
+               ]
+              }
+             },
+             "required": [
+              "label"
+             ],
+             "type": "object"
+            }
+           },
+           "required": [
+            "chunk_id",
+            "source",
+            "page",
+            "p_yes"
+           ],
+           "type": "object"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
        "message": {
         "anyOf": [
          {
@@ -940,6 +993,25 @@
              "type": "object"
             },
             "drex": {
+             "anyOf": [
+              {
+               "additionalProperties": false,
+               "properties": {
+                "p_yes": {
+                 "type": "number"
+                }
+               },
+               "required": [
+                "p_yes"
+               ],
+               "type": "object"
+              },
+              {
+               "type": "null"
+              }
+             ]
+            },
+            "gemini_decisions": {
              "anyOf": [
               {
                "additionalProperties": false,
