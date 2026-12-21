@@ -185,11 +185,17 @@ class DrexStage(BaseModel):
     p_yes: FiniteFloat
 
 
+class GeminiDecisionsStage(DrexStage):
+    """RG-rename-drex-fields (1.4.0): stage-neutral name of `DrexStage`; same value."""
+
+
 class Stages(BaseModel):
     bm25: StagePos
     knn: StagePos
     rrf: StagePos
+    # `drex` is deprecated (removed next contract version): use `gemini_decisions`.
     drex: DrexStage | None = None
+    gemini_decisions: GeminiDecisionsStage | None = None
     rerank: StagePos | None = None
 
 
@@ -230,6 +236,10 @@ class DrexRejectedItem(BaseModel):
     p_yes: FiniteFloat
 
 
+class GeminiDecisionsRejectedItem(DrexRejectedItem):
+    """RG-rename-drex-fields (1.4.0): stage-neutral name of `DrexRejectedItem`."""
+
+
 class SearchResponse(BaseModel):
     trace_id: str
     query_class: Literal["retrieve", "decompose", "clarify", "refuse"]
@@ -247,7 +257,9 @@ class SearchResponse(BaseModel):
     results: list[Fragment]
     timings_ms: dict[str, float]
     trace: SearchTrace | None = None
+    # `drex_rejected` is deprecated (removed in the next contract version).
     drex_rejected: list[DrexRejectedItem] | None = None
+    gemini_decisions_rejected: list[GeminiDecisionsRejectedItem] | None = None
 
 
 class StageEvent(BaseModel):

@@ -31,6 +31,8 @@ from ragger.contracts.search import (
     DrexStage,
     Error,
     Fragment,
+    GeminiDecisionsRejectedItem,
+    GeminiDecisionsStage,
     QueryRewriteTrace,
     SearchPipelineSettings,
     SearchRequest,
@@ -622,9 +624,11 @@ async def search_events(
         for rank, candidate in enumerate(ranked[: body.top_k], 1):
             chunk = chunk_from_index_payload(candidate.point.payload)
             drex_stage = None
+            decision_stage = None
             p_yes = decision.scores.get(candidate.chunk_id)
             if not decision.skipped and p_yes is not None:
                 drex_stage = DrexStage(p_yes=p_yes)
+                decision_stage = GeminiDecisionsStage(p_yes=p_yes)
             fragments.append(
                 Fragment(
                     rank=rank,
@@ -646,6 +650,7 @@ async def search_events(
                             score=candidate.score,
                         ),
                         drex=drex_stage,
+                        gemini_decisions=decision_stage,
                         rerank=StagePos(
                             rank=rank, score=rerank.scores[candidate.chunk_id]
                         )
@@ -669,6 +674,7 @@ async def search_events(
                 degraded.append("gemini_decisions_skipped")
             else:
                 degraded.append("drex_skipped")
+                degraded.append("gemini_decisions_skipped")
         if rerank.skipped and rerank_on:
             degraded.append("rerank_skipped")
         trace_payload = None
@@ -706,8 +712,10 @@ async def search_events(
                     trace_payload.gemini_decisions = drex_trace(fused, decision.scores)
             elif decider_client is not None and decision.skipped:
                 trace_payload.drex_skipped = True
+                trace_payload.gemini_decisions_skipped = True
             elif not decision.skipped and decision.scores:
                 trace_payload.drex = drex_trace(fused, decision.scores)
+                trace_payload.gemini_decisions = drex_trace(fused, decision.scores)
         total_ms = (perf_counter() - start) * 1000
         timings: dict[str, float] = {
             "bm25_knn": retrieval_ms,
@@ -717,11 +725,10 @@ async def search_events(
             **({"agent": agent_ms} if agent_steps else {}),
             "total": total_ms,
         }
-        if stage_name == "gemini_decisions":
-            timings["gemini_decisions"] = decision_ms
         if stage_name is not None:
-            # Backward compatible alias: `timings_ms.drex` = decision-stage time
-            # whichever decider ran (clients and /v1/answer read this key).
+            # `timings_ms.gemini_decisions` = decision-stage time whichever decider ran.
+            # `timings_ms.drex` is its deprecated alias (/v1/answer reads it too).
+            timings["gemini_decisions"] = decision_ms
             timings["drex"] = decision_ms
         # Soft budget (UI flag only); export for QA-15 Langfuse dashboards.
         with observation("search_outcome") as span:
@@ -750,6 +757,12 @@ async def search_events(
                 timings_ms=timings,
                 trace=trace_payload,
                 drex_rejected=list(decision.rejected)
+                if debug and decision.rejected
+                else None,
+                gemini_decisions_rejected=[
+                    GeminiDecisionsRejectedItem.model_validate(r.model_dump())
+                    for r in decision.rejected
+                ]
                 if debug and decision.rejected
                 else None,
             ),

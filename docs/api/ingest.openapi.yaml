@@ -83,7 +83,7 @@ paths:
       operationId: uploadDocuments
       description: 202 również gdy wszystkie rejected. Jeden job na przyjęty PDF lub DOCX;
         kolejność items jak files[]. PDF - MIME application/pdf i sygnatura PDF (błąd invalid_pdf).
-        DOCX (od 1.4.0) - rozszerzenie .docx, MIME application/vnd.openxmlformats-officedocument.wordprocessingml.document,
+        DOCX (od 1.5.0) - rozszerzenie .docx, MIME application/vnd.openxmlformats-officedocument.wordprocessingml.document,
         ZIP z word/document.xml; odrzucane (kod invalid_docx) - makra (.docm, vbaProject), pliki zaszyfrowane,
         archiwa >2000 wpisów lub >100 MiB po rozpakowaniu (zip-bomba). Chunki z DOCX mają page=null
         (lokalizator to section). Błąd pliku

@@ -240,8 +240,12 @@ export function SearchStageTrace({
   decider?: PipelineDecider;
 }) {
   const rrf = trace.rrf ?? [];
-  const drex = trace.drex ?? [];
-  const gemini = trace.gemini_decisions ?? [];
+  // 1.4.0: `gemini_decisions` is filled for every decider; `drex` is its deprecated twin.
+  const decisionRows = trace.gemini_decisions ?? trace.drex ?? [];
+  const decisionSkipped =
+    trace.gemini_decisions_skipped ?? trace.drex_skipped ?? false;
+  const decisionLabel =
+    decider === "gemini_decisions" ? "Gemini decisions" : "Drex Max";
   const rerank = trace.rerank ?? [];
   const rrfLookup = rrfByChunkId(rrf);
   const rejectionHeading =
@@ -268,14 +272,9 @@ export function SearchStageTrace({
         Porównaj kolejność i punktację wyników. Treść wybranego fragmentu jest
         pobierana dopiero po jego otwarciu.
       </p>
-      {trace.drex_skipped ? (
+      {decisionSkipped ? (
         <p className="text-xs text-amber-900" role="status">
-          Drex pominięty (tryb awaryjny).
-        </p>
-      ) : null}
-      {trace.gemini_decisions_skipped ? (
-        <p className="text-xs text-amber-900" role="status">
-          Gemini decisions pominięty (tryb awaryjny).
+          {decisionLabel} pominięty (tryb awaryjny).
         </p>
       ) : null}
       {trace.rerank_skipped ? (
@@ -319,49 +318,24 @@ export function SearchStageTrace({
         />
       </PersistentDetails>
 
-      {!trace.drex_skipped && drex.length > 0 ? (
+      {!decisionSkipped && decisionRows.length > 0 ? (
         <PersistentDetails
-          storageKey={DETAILS_STORAGE_KEYS.searchStage("drex")}
+          storageKey={DETAILS_STORAGE_KEYS.searchStage(
+            decider === "gemini_decisions" ? "gemini_decisions" : "drex",
+          )}
           className="rounded border border-slate-200 bg-white px-2 py-0.5"
           summary={
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-              Drex Max
+              {decisionLabel}
               <span className="ml-1 font-normal normal-case text-slate-500">
-                ({drex.length})
+                ({decisionRows.length})
               </span>
             </span>
           }
         >
           <ScoreSortedTable
-            label="Drex Max"
-            rows={drex}
-            showPYes
-            rrfById={rrfLookup}
-          />
-          <DrexRejectedTable
-            items={drexRejected}
-            heading={rejectionHeading}
-            rrfById={rrfLookup}
-          />
-        </PersistentDetails>
-      ) : null}
-
-      {!trace.gemini_decisions_skipped && gemini.length > 0 ? (
-        <PersistentDetails
-          storageKey={DETAILS_STORAGE_KEYS.searchStage("gemini_decisions")}
-          className="rounded border border-slate-200 bg-white px-2 py-0.5"
-          summary={
-            <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
-              Gemini decisions
-              <span className="ml-1 font-normal normal-case text-slate-500">
-                ({gemini.length})
-              </span>
-            </span>
-          }
-        >
-          <ScoreSortedTable
-            label="Gemini decisions"
-            rows={gemini}
+            label={decisionLabel}
+            rows={decisionRows}
             showPYes
             rrfById={rrfLookup}
           />

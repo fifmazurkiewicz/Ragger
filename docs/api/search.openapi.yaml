@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 1.4.0
+  version: 1.5.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -379,7 +379,10 @@ components:
           description: Komunikat dla clarify/refuse (bez wyszukiwania)
         degraded:
           type: array
-          description: Pominięte lub zastąpione etapy (fallbacki z ADR 0001)
+          description: >-
+            Pominięte lub zastąpione etapy (fallbacki z ADR 0001). `drex_skipped` jest
+            DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu): używaj
+            `gemini_decisions_skipped`, które pojawia się przy każdym deciderze (także `drex_max`).
           items:
             enum:
             - embedding_unavailable
@@ -394,10 +397,31 @@ components:
           type: object
           additionalProperties:
             type: number
-          description: 'Czas per etap, np. {"bm25_knn": 41, "drex": 388, "rerank":
-            210, "total": 790}'
+          description: 'Czas per etap, np. {"bm25_knn": 41, "gemini_decisions": 388, "rerank":
+            210, "total": 790}. Klucz `drex` jest DEPRECATED (1.4.0, usunięcie w następnej
+            wersji kontraktu) — to alias `gemini_decisions` (czas etapu decyzji, każdy decider).'
         trace:
           $ref: '#/components/schemas/SearchTrace'
+        drex_rejected:
+          type:
+          - array
+          - 'null'
+          deprecated: true
+          description: >-
+            DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik:
+            `gemini_decisions_rejected` (identyczna zawartość). debug=true: fragmenty
+            odrzucone przez etap decyzji.
+          items:
+            $ref: '#/components/schemas/DecisionRejectedItem'
+        gemini_decisions_rejected:
+          type:
+          - array
+          - 'null'
+          description: >-
+            debug=true: fragmenty odrzucone przez etap decyzji (P(tak) poniżej progu), niezależnie
+            od decidera. Zastępuje `drex_rejected`.
+          items:
+            $ref: '#/components/schemas/DecisionRejectedItem'
           description: Tylko debug=true; request-local, eksport do Langfuse jest QA-01.
     Fragment:
       type: object
@@ -486,7 +510,16 @@ components:
           type:
           - object
           - 'null'
-          description: null gdy etap pominięty (degraded drex_skipped / gemini_decisions_skipped) — RG-contract-tests.
+          deprecated: true
+          description: DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik `gemini_decisions` (ta sama wartość). null gdy etap pominięty.
+          properties:
+            p_yes:
+              type: number
+        gemini_decisions:
+          type:
+          - object
+          - 'null'
+          description: null gdy etap decyzji pominięty (degraded gemini_decisions_skipped) — RG-contract-tests. Wypełnione przy każdym deciderze.
           properties:
             p_yes:
               type: number
@@ -495,6 +528,33 @@ components:
           anyOf:
           - $ref: '#/components/schemas/StagePos'
           - type: 'null'
+    DecisionRejectedItem:
+      type: object
+      additionalProperties: false
+      required:
+      - chunk_id
+      - source
+      - page
+      - p_yes
+      properties:
+        chunk_id:
+          type: string
+        source:
+          type: object
+          required:
+          - label
+          properties:
+            label:
+              type: string
+            url:
+              type:
+              - string
+              - 'null'
+        page:
+          type: integer
+          minimum: 1
+        p_yes:
+          type: number
     StagePos:
       type: object
       properties:
@@ -1028,9 +1088,12 @@ components:
             $ref: '#/components/schemas/TraceCandidate'
           title: Drex
           type: array
+          deprecated: true
+          description: DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik `gemini_decisions`.
         drex_skipped:
           type: boolean
-          description: debug=true — filtr Drex pominięty (timeout, brak klucza, błąd API)
+          deprecated: true
+          description: DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik `gemini_decisions_skipped`. debug=true — filtr decyzji pominięty (timeout, brak klucza, błąd API)
         gemini_decisions:
           items:
             $ref: '#/components/schemas/TraceCandidate'
