@@ -577,6 +577,20 @@ class ApiKeyService:
         log.info("api_key_ensured key_id=%s app=%s", key_id, app_name)
         return "created"
 
+    def ensure_key_scopes(self, key_id: str, scopes: list[str]) -> bool:
+        """Idempotently set a live key's scopes (narrowing allowed); no rotation."""
+        if not scopes or [s for s in scopes if s not in SCOPES]:
+            raise ValueError("scopes must be a non-empty subset of read, write, groups")
+        value = json.dumps(sorted(set(scopes)))
+        with self._lock, self._conn:
+            changed = self._conn.execute(
+                "UPDATE api_keys SET scopes = ? WHERE key_id = ? AND scopes != ?",
+                (value, key_id, value),
+            ).rowcount
+        if changed:
+            log.info("api_key_scopes_set key_id=%s scopes=%s", key_id, value)
+        return bool(changed)
+
     def ensure_key_groups(self, key_id: str, group_ids: list[str]) -> bool:
         """Idempotently add groups to a live key (and its application); never removes.
 

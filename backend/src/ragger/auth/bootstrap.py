@@ -28,6 +28,7 @@ def ensure_env_api_key(
     group_slug: str = LOCAL_GROUP,
     scopes: list[str] | None = None,
     extra_groups: Sequence[str] = (),
+    explicit_scopes: Sequence[str] = (),
 ) -> Result:
     """Register the exact env key for the local/UI app if missing; never rotate.
 
@@ -35,6 +36,9 @@ def ensure_env_api_key(
     Malformed key → invalid (logged; startup continues).
     `extra_groups` (slugs, e.g. `simplybot`) are created if absent and granted to
     the key additively on every start; memberships are never removed.
+    `explicit_scopes` (RAGGER_API_KEY_SCOPES) are set on the key on every start,
+    also on an existing one and also when narrowing; empty = default read,write
+    for a new key and existing scopes untouched. Unknown scope → ValueError.
     """
     key = raw_key.strip()
     if not key:
@@ -42,7 +46,10 @@ def ensure_env_api_key(
     if parse_key_id(key) is None:
         log.warning("env_api_key_invalid_format")
         return "invalid"
-    resolved_scopes = list(scopes) if scopes is not None else ["read", "write"]
+    wanted = sorted({s.strip() for s in explicit_scopes if s.strip()})
+    resolved_scopes = wanted or (
+        list(scopes) if scopes is not None else ["read", "write"]
+    )
     known_ids = {gid for gid, _ in service.list_groups()}
     group_id = (
         group_slug if group_slug in known_ids else service.group_id_by_name(group_slug)
@@ -59,6 +66,8 @@ def ensure_env_api_key(
         scopes=resolved_scopes,
         rate_limit_per_minute=DEFAULT_RATE_LIMIT,
     )
+    if wanted:
+        service.ensure_key_scopes(parse_key_id(key) or "", wanted)
     extra = sorted({g.strip() for g in extra_groups if g.strip()} - {group_id})
     if extra:
         known = {gid for gid, _ in service.list_groups()}

@@ -156,6 +156,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 app.state.api_keys,
                 settings.ragger_api_key.get_secret_value(),
                 extra_groups=settings.ragger_api_key_groups.split(","),
+                explicit_scopes=settings.ragger_api_key_scopes.split(","),
             )
         user_store = UserStore(settings.sqlite_path())
         app.state.user_store = user_store

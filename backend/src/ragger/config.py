@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import AliasChoices, Field, HttpUrl, SecretStr
+from pydantic import AliasChoices, Field, HttpUrl, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     ragger_api_key: SecretStr = SecretStr("")
     # Comma-separated extra group slugs the env key is granted at startup (additive).
     ragger_api_key_groups: str = ""
+    # Comma-separated scopes of the env key (read, write, groups); empty = read,write.
+    ragger_api_key_scopes: str = ""
     # Interim admin UI session (AUTH-02): cookie `ragger_session` must match exactly.
     # When empty, /v1/admin/* always returns 401 until login is implemented.
     # ADMIN_PASSWORD wypełnia session, jeśli RAGGER_DEV_ADMIN_SESSION jest puste.
@@ -45,6 +47,21 @@ class Settings(BaseSettings):
         default=SecretStr(""),
         validation_alias=AliasChoices("ADMIN_PASSWORD", "admin_password"),
     )
+
+    @field_validator("ragger_api_key_scopes")
+    @classmethod
+    def _known_api_key_scopes(cls, value: str) -> str:
+        from ragger.auth.keys import SCOPES
+
+        bad = [
+            s for s in (p.strip() for p in value.split(",")) if s and s not in SCOPES
+        ]
+        if bad:
+            raise ValueError(
+                f"RAGGER_API_KEY_SCOPES: unknown scope {bad[0]!r}; "
+                f"allowed: {', '.join(SCOPES)}"
+            )
+        return value
 
     def admin_session_secret(self) -> str:
         """Wartość cookie `ragger_session` (DEV session albo ADMIN_PASSWORD)."""
