@@ -1,0 +1,11 @@
+# Polskie nazwy produktów dla `ragger-admin corpus import-manifest --products` (slug strony produktu → nazwa).
+# Slug to ostatni człon `source_page` w manifeście; bez wpisu nazwa to uczłowieczony slug (bez polskich znaków).
+karta-kredytowa-visa-infinite: Karta kredytowa Visa Infinite
+konto-oszczednosciowe-dla-dziecka: Konto oszczędnościowe dla dziecka
+konto-oszczednosciowe: Konto oszczędnościowe
+bezpieczny-plan: Bezpieczny Plan
+pakiet-ubezpieczen-pko-mastercard-platinum: Pakiet ubezpieczeń PKO Mastercard Platinum
+ubezpieczenie-dziecka: Ubezpieczenie dziecka
+ubezpieczenie-na-wypadek-nowotworu-onkoplan: Ubezpieczenie na wypadek nowotworu Onkoplan
+ubezpieczenie-na-zycie-do-kart-kredytowych: Ubezpieczenie na życie do kart kredytowych
+ubezpieczenie-turystyczne: Ubezpieczenie turystyczne

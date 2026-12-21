@@ -10,8 +10,12 @@ tylko http/https w linkach), bo trafiają do payloadu i odpowiedzi API.
 from __future__ import annotations
 
 import re
+import unicodedata
+from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import urlparse
 
 import yaml  # type: ignore[import-untyped]
 
@@ -33,6 +37,11 @@ class ManifestEntry:
     source_url: str | None
     source_page: str | None
     effective_from: str | None
+    file: str = ""
+    link_text: str = (
+        ""  # tekst linku z manifestu (przed ewentualnym prefiksem produktu)
+    )
+    product: str | None = None  # nazwa produktu dopisana z przodu, gdy tytuł ogólny
 
     def metadata(self) -> dict[str, str]:
         raw = {
@@ -59,8 +68,99 @@ def _http_url(value: object) -> str | None:
     return text
 
 
-def load_manifest(path: Path) -> dict[str, ManifestEntry]:
-    """sha256 -> wpis. Wpisy bez poprawnego sha256 lub tytułu są pomijane."""
+_GENERIC_EXACT = frozenset(
+    {
+        "ogólne warunki ubezpieczenia",
+        "informacja o produkcie ubezpieczeniowym",
+        "dokument dot. opłat",
+        "dokument dotyczący opłat",
+        "karta produktu",
+        "regulamin",
+        "ważne informacje",
+    }
+)
+_GENERIC_PREFIX = (
+    "ogólne warunki ubezpieczenia",
+    "informacja o produkcie ubezpieczeniowym",
+    "dokument dot. opłat",
+    "dokument dotyczący opłat",
+    "dokument zawierający informacje o produkcie",
+    "dokumentem zawierającym informacje o produkcie",
+    "karta produktu",
+    "regulamin",
+    "ważne informacje",
+)
+_MAX_GENERIC_WORDS = 8  # dłuższe tytuły same opisują dokument
+_OWU = re.compile(r"^ogólne warunki ubezpieczenia", re.IGNORECASE)
+
+
+def _fold(text: str) -> str:
+    """Casefold without diacritics, to compare slugs with Polish titles."""
+    text = text.casefold().replace("ł", "l")
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)
+    )
+
+
+def _slug_name(slug: str) -> str:
+    words = " ".join(slug.replace("_", "-").split("-")).split()
+    text = " ".join(words)
+    return text[:1].upper() + text[1:]
+
+
+def _product_slug(item: Mapping[str, object]) -> str | None:
+    """Full product slug: last segment of the product page, else the file prefix.
+
+    File prefixes are cut at 30 characters, so only a shorter one is complete.
+    """
+    area = str(item.get("area", ""))
+    page = urlparse(str(item.get("source_page") or "")).path.rstrip("/")
+    last = PurePosixPath(page).name
+    if area.startswith("produkty") and re.fullmatch(r"[a-z0-9][a-z0-9-]*", last):
+        return last
+    name = PurePosixPath(str(item.get("file", ""))).name
+    if "--" in name:
+        prefix = name.split("--", 1)[0]
+        if len(prefix) < 30 and re.fullmatch(r"[a-z0-9][a-z0-9-]*", prefix):
+            return prefix
+    return None
+
+
+def _is_generic(title: str, repeated: bool) -> bool:
+    low = " ".join(title.casefold().removesuffix(".pdf").split()).strip(" .:-–—")
+    if low in _GENERIC_EXACT or repeated:
+        return True
+    short = len(low.split()) <= _MAX_GENERIC_WORDS
+    return short and low.startswith(_GENERIC_PREFIX)
+
+
+def product_title(
+    title: str,
+    product: str | None,
+    *,
+    repeated: bool = False,
+) -> str:
+    """`<Produkt> — <tekst linku>` for generic link texts; others unchanged.
+
+    "Ogólne Warunki Ubezpieczenia" is abbreviated to OWU (`Ubezpieczenie turystyczne —
+    OWU`). Nothing is added when the title already names the product.
+    """
+    title = title.removesuffix(".pdf").strip()
+    if not product or not _is_generic(title, repeated):
+        return title
+    if _fold(product) in _fold(title):
+        return title
+    return f"{product} — {_OWU.sub('OWU', title)}"
+
+
+def load_manifest(
+    path: Path, *, products: Mapping[str, str] | None = None
+) -> dict[str, ManifestEntry]:
+    """sha256 -> wpis. Wpisy bez poprawnego sha256 lub tytułu są pomijane.
+
+    `products` maps a product slug to its proper (Polish) name; otherwise the name is
+    the humanized slug. A manifest field `product` wins over both.
+    """
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError, UnicodeDecodeError) as exc:
@@ -69,6 +169,11 @@ def load_manifest(path: Path) -> dict[str, ManifestEntry]:
     if not isinstance(docs, list):
         raise ManifestError("manifest has no `documents` list")
     entries: dict[str, ManifestEntry] = {}
+    counts = Counter(
+        " ".join(str(i.get("title", "")).casefold().split())
+        for i in docs
+        if isinstance(i, dict)
+    )
     for item in docs:
         if not isinstance(item, dict):
             continue
@@ -76,9 +181,19 @@ def load_manifest(path: Path) -> dict[str, ManifestEntry]:
         title = _text(item.get("title"), _MAX_TITLE)
         if not _SHA256.match(sha) or title is None or "/" in title or "\\" in title:
             continue
+        slug = _product_slug(item)
+        name = _text(item.get("product"), 100) or (
+            (products or {}).get(slug or "") or (_slug_name(slug) if slug else None)
+        )
+        shown = product_title(
+            title, name, repeated=counts[" ".join(title.casefold().split())] > 1
+        )
         entries[sha] = ManifestEntry(
             sha256=sha,
-            title=title,
+            title=shown,
+            file=str(item.get("file", "")),
+            link_text=title,
+            product=name if shown != title.removesuffix(".pdf").strip() else None,
             source_url=_http_url(item.get("url")),
             source_page=_http_url(item.get("source_page")),
             effective_from=_text(item.get("effective_from"), 100),
