@@ -78,11 +78,15 @@ export type DrexStage = {
   rank?: number | null;
 };
 
+export type GeminiDecisionsStage = DrexStage;
+
 export type Stages = {
   bm25?: StagePos;
   knn?: StagePos;
   rrf?: StagePos;
+  /** @deprecated 1.4.0 — usunięte w kontrakcie 2.0.0; użyj `gemini_decisions`. */
   drex?: DrexStage;
+  gemini_decisions?: GeminiDecisionsStage;
   rerank?: StagePos;
 };
 
@@ -161,7 +165,9 @@ export type SearchResponse = {
   results: Fragment[];
   timings_ms: Record<string, number>;
   trace?: SearchTrace | null;
+  /** @deprecated 1.4.0 — usunięte w kontrakcie 2.0.0; użyj `gemini_decisions_rejected`. */
   drex_rejected?: DrexRejectedItem[];
+  gemini_decisions_rejected?: DrexRejectedItem[];
 };
 
 export type StageEvent = {
