@@ -11,6 +11,7 @@
     ragger-admin seed simplybot            (idempotent: group + app + first key)
     ragger-admin corpus grant --group NAME [--doc DOC_ID]...
     ragger-admin corpus set-metadata --doc DOC_ID... [--product SLUG] [--doc-type SLUG]
+    ragger-admin corpus backfill-titles [--dry-run]
 
 A new key is printed once on stdout; only its keyed hash is stored.
 """
@@ -84,6 +85,8 @@ def _parser() -> argparse.ArgumentParser:
     set_meta.add_argument(
         "--doc", action="append", dest="docs", type=UUID, required=True
     )
+    backfill = corpus.add_parser("backfill-titles")
+    backfill.add_argument("--dry-run", action="store_true")
     return p
 
 
@@ -169,6 +172,47 @@ async def _set_metadata(
         print("index unavailable; nothing further changed", file=sys.stderr)
         return 1
     finally:
+        await client.close()
+
+
+async def _backfill_titles(settings: Settings, dry_run: bool) -> int:
+    from qdrant_client import AsyncQdrantClient
+
+    from ragger.contracts.index import IndexingError
+    from ragger.db.store import IngestStore
+    from ragger.qdrant import QdrantIndex
+    from ragger.title_backfill import plan_title_backfill
+
+    store = IngestStore(settings.sqlite_path())
+    store.init_schema()
+    client = AsyncQdrantClient(url=str(settings.qdrant_url), check_compatibility=False)
+    index = QdrantIndex(client)
+    if settings.qdrant_collection_alias:
+        index.collection_name = settings.qdrant_collection_alias
+    index.ready = True  # read/payload-only; never provisions the collection
+    done = 0
+    changes: list[tuple[UUID, str, str]] = []
+    try:
+        # Titles come from already indexed chunks (diacritics intact).
+        changes = await plan_title_backfill(store, settings.ragger_data_dir, index)
+        if dry_run:
+            for doc_id, old, new in changes:
+                print(f"{doc_id}\t{old}\t->\t{new}")
+            print(f"{len(changes)} title(s) would change (dry run)", file=sys.stderr)
+            return 0
+        for doc_id, _old, new in changes:
+            # Index first: a failure leaves the slug title, so a rerun retries it.
+            await index.set_document_title(doc_id, new)
+            store.update_document_title(doc_id, new)
+            done += 1
+            print(f"title set {doc_id}")
+        return 0
+    except IndexingError:
+        print("index unavailable; remaining titles unchanged", file=sys.stderr)
+        return 1
+    finally:
+        if not dry_run:
+            print(f"{done} of {len(changes)} title(s) updated", file=sys.stderr)
         await client.close()
 
 
@@ -300,6 +344,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_user(args, users)
         finally:
             users.close()
+    if args.area == "corpus" and args.cmd == "backfill-titles":
+        return asyncio.run(_backfill_titles(settings, args.dry_run))
     try:
         service = ApiKeyService(
             settings.sqlite_path(), settings.ragger_api_key_pepper.get_secret_value()

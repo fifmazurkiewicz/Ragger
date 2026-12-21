@@ -131,6 +131,14 @@ dokumentu (nowa wersja istniejącego dokumentu z `metadata` je nadpisuje) i po i
 chunków. Dla dokumentów już zaindeksowanych: `ragger-admin corpus set-metadata --doc DOC_ID [--product SLUG] [--doc-type SLUG]`
 (tylko payload, bez ponownego embeddingu).
 
+Tytuł dokumentu (`title`) wyznacza się w kolejności: metadane PDF/DOCX (`Title`), pierwszy nagłówek H1 z Docling
+(lub H2 otwierający dokument), a na końcu uczłowieczona nazwa pliku (`-`→spacja, `--`→` — `, wielka pierwsza litera;
+polskie znaki nie są zgadywane). Dla dokumentów, których tytuł to nadal surowy slug pliku:
+`ragger-admin corpus backfill-titles [--dry-run]` (idempotentne; tylko SQLite + `title`/`path` w payloadzie Qdrant,
+bez embeddingu). Źródła w kolejności: już zaindeksowana treść (pierwszy nagłówek lub pierwsze linie pierwszego chunka —
+z polskimi znakami, bez numerów stron, max ~90 znaków), metadane zapisanego pliku, uczłowieczona nazwa pliku.
+Dry-run tylko czyta indeks; gdy indeks jest niedostępny, kończy się błędem.
+
 Klient filtruje w `POST /v1/search` i `/v1/answer`: `scope.metadata`, np. `{"scope": {"metadata": {"product": "pko_konto_za_zero"}}}`.
 Filtr jest łączony przez AND z ACL i resztą `scope`: **zawęża, nigdy nie rozszerza dostępu**. Dokumenty bez metadanych
 nie pasują do filtra. Nieznany klucz/zła wartość = `400 invalid_scope`.
