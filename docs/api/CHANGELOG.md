@@ -4,6 +4,16 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 2.3.0 — 2026-12-22
+baseline: 75ce94557970
+- Zmiana semantyki bez zmiany schematu (RG-answer-attribution): `text` odpowiedzi `/v1/answer` (nie-głosowej,
+  nie-odmownej, z cytatami) zaczyna się od przypisania źródła: `Na podstawie <tytuł>, …` albo
+  `Na podstawie <tytuł A> i <tytuł B>, …` (maks. 2 dokumenty, w kolejności cytowań; tytuły >80 znaków skrócone
+  do początkowego członu). Budowane deterministycznie z faktycznie cytowanych `sources`, nie przez LLM. Odmowa
+  (`Nie wiem.`), prośba o doprecyzowanie i tryb `voice` bez przypisania. Nowe pole ramki `answer`:
+  `attribution[]` (`title`, `url` z `source_url`) dla klientów, które chcą wyrenderować tytuł jako link.
+  Strumień `token` nie zawiera przypisania; pełny tekst jest w ramce `answer`.
+
 ## 2.2.0 — 2026-12-22
 baseline: 75ce94557970
 - Zgodne wstecz (RG-manifest-titles): `results[].source_url` w `/v1/search` i `sources[].source_url` w `/v1/answer`

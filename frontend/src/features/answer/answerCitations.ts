@@ -1,4 +1,8 @@
-import type { AnswerSource, Fragment } from "../../api/types";
+import type {
+  AnswerAttribution,
+  AnswerSource,
+  Fragment,
+} from "../../api/types";
 
 export const answerSourceAnchorId = (citation: number) =>
   `answer-source-${citation}`;
@@ -8,6 +12,48 @@ const CITATION_PATTERN = /\[(\d+)\]/g;
 export type CitationSegment =
   | { kind: "text"; value: string }
   | { kind: "citation"; value: string; citation: number };
+
+export type AttributionSegment =
+  | { kind: "text"; value: string }
+  | { kind: "link"; value: string; url: string };
+
+const ATTRIBUTION_PREFIX = "Na podstawie ";
+const SAFE_URL = /^https?:\/\//i;
+
+/**
+ * Splits the server-built leading "Na podstawie <tytuł> i <tytuł>" off the answer:
+ * `lead` has text and link segments, `rest` is everything after it. Titles without a
+ * safe http/https url stay plain text; text that does not match is left untouched.
+ */
+export function splitAttribution(
+  text: string,
+  attribution: AnswerAttribution[] | undefined,
+): { lead: AttributionSegment[]; rest: string } {
+  if (!attribution?.length || !text.startsWith(ATTRIBUTION_PREFIX)) {
+    return { lead: [], rest: text };
+  }
+  const lead: AttributionSegment[] = [
+    { kind: "text", value: ATTRIBUTION_PREFIX },
+  ];
+  let cursor = ATTRIBUTION_PREFIX.length;
+  for (const item of attribution) {
+    if (lead.length > 1) {
+      if (!text.startsWith(" i ", cursor)) break;
+      lead.push({ kind: "text", value: " i " });
+      cursor += 3;
+    }
+    if (!text.startsWith(item.title, cursor)) {
+      return { lead: [], rest: text };
+    }
+    lead.push(
+      item.url && SAFE_URL.test(item.url)
+        ? { kind: "link", value: item.title, url: item.url }
+        : { kind: "text", value: item.title },
+    );
+    cursor += item.title.length;
+  }
+  return { lead, rest: text.slice(cursor) };
+}
 
 export function splitAnswerCitations(text: string): CitationSegment[] {
   const segments: CitationSegment[] = [];

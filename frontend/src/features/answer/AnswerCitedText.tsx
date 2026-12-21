@@ -1,5 +1,13 @@
-import type { AnswerSource, Fragment } from "../../api/types";
-import { citationAriaLabel, splitAnswerCitations } from "./answerCitations";
+import type {
+  AnswerAttribution,
+  AnswerSource,
+  Fragment,
+} from "../../api/types";
+import {
+  citationAriaLabel,
+  splitAnswerCitations,
+  splitAttribution,
+} from "./answerCitations";
 
 export function AnswerCitedText({
   text,
@@ -8,21 +16,39 @@ export function AnswerCitedText({
   activeCitation,
   onCitationClick,
   className,
+  attribution,
 }: {
   text: string;
+  attribution?: AnswerAttribution[];
   sources: AnswerSource[];
   fragments: Fragment[];
   activeCitation: number | null;
   onCitationClick: (citation: number) => void;
   className?: string;
 }) {
-  const segments = splitAnswerCitations(text);
-  if (!segments.some((s) => s.kind === "citation")) {
+  const { lead, rest } = splitAttribution(text, attribution);
+  const segments = splitAnswerCitations(rest);
+  if (lead.length === 0 && !segments.some((s) => s.kind === "citation")) {
     return <p className={className}>{text}</p>;
   }
 
   return (
     <p className={className}>
+      {lead.map((segment, index) =>
+        segment.kind === "link" ? (
+          <a
+            key={`lead-${index}`}
+            href={segment.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sky-800 underline underline-offset-2 hover:text-sky-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
+          >
+            {segment.value}
+          </a>
+        ) : (
+          <span key={`lead-${index}`}>{segment.value}</span>
+        ),
+      )}
       {segments.map((segment, index) => {
         if (segment.kind === "text") {
           return <span key={index}>{segment.value}</span>;

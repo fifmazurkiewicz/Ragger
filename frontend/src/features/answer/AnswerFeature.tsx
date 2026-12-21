@@ -61,7 +61,7 @@ export function AnswerFeature({
       ? ANSWER_PHASE_STATUS[answerPhase]
       : null;
   const displayText =
-    answerStreamText || answer?.text || (answerBusy ? "" : null);
+    answer?.text || answerStreamText || (answerBusy ? "" : null);
   const showAnswerCard =
     Boolean(displayText) ||
     (answerBusy && answerPhase === "generating") ||
@@ -183,6 +183,7 @@ export function AnswerFeature({
               <AnswerCitedText
                 text={displayText}
                 sources={sources}
+                attribution={answer?.attribution}
                 fragments={fragments}
                 activeCitation={activeCitation}
                 onCitationClick={onCitationClick}

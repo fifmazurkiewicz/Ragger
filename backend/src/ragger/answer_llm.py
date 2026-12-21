@@ -167,6 +167,13 @@ class AnswerSource(BaseModel):
     source_url: str | None = None
 
 
+class Attribution(BaseModel):
+    """A source named in the leading "Na podstawie …" of an answer (title + link)."""
+
+    title: str
+    url: str | None = None
+
+
 class GroundingReport(BaseModel):
     """AG-03: sentences checked and the unsupported ones that were removed."""
 
@@ -188,6 +195,8 @@ class AnswerPayload(BaseModel):
         ]
     ] = Field(default_factory=list)
     grounding: GroundingReport | None = None
+    # RG-answer-attribution: sources named in the text prefix, in order (max 2).
+    attribution: list[Attribution] = Field(default_factory=list)
     # Generation wall times (ms); API may merge search `drex` and `total_ms`.
     timings_ms: dict[str, float] = Field(default_factory=dict)
 
