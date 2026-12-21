@@ -83,7 +83,11 @@ def test_application_to_groups_is_expressible_and_fail_closed(admin):
 
 
 def test_scopes_match_issued_key_model(admin):
-    assert admin["components"]["schemas"]["Scope"]["enum"] == ["read", "write"]
+    assert admin["components"]["schemas"]["Scope"]["enum"] == [
+        "read",
+        "write",
+        "groups",
+    ]
     assert admin["components"]["schemas"]["KeyCreate"]["properties"]["scopes"][
         "default"
     ] == ["read"]

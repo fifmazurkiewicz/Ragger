@@ -28,8 +28,9 @@ from ragger.db.store import _iso, utc_now
 
 log = logging.getLogger("ragger.auth")
 
-Scope = Literal["read", "write"]
-SCOPES: tuple[str, ...] = ("read", "write")
+Scope = Literal["read", "write", "groups"]
+SCOPES: tuple[str, ...] = ("read", "write", "groups")
+MAX_GROUPS_PER_KEY = 100
 KEY_PREFIX = "rgr_"
 MIN_PEPPER_LEN = 32
 DEFAULT_RATE_LIMIT = 60
@@ -205,7 +206,14 @@ class ApiKeyService:
 
     # --- groups ---------------------------------------------------------------
 
-    def create_group(self, name: str, *, slug: str | None = None) -> str:
+    def create_group(
+        self,
+        name: str,
+        *,
+        slug: str | None = None,
+        actor: str = "admin",
+        key_id: str | None = None,
+    ) -> str:
         if slug is not None and not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
             raise ValueError("invalid group slug")
         group_id = slug if slug is not None else str(uuid4())
@@ -214,7 +222,93 @@ class ApiKeyService:
                 "INSERT INTO groups (group_id, name, created_at) VALUES (?, ?, ?)",
                 (group_id, name, _iso(utc_now())),
             )
+            self._group_audit("group_created", group_id, name, actor, key_id)
         return group_id
+
+    def create_group_for_key(self, key_id: str, name: str, *, slug: str) -> str:
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT app_name FROM api_keys WHERE key_id = ?", (key_id,)
+            ).fetchone()
+            if row is None:
+                raise LookupError("unknown key")
+            count = int(
+                self._conn.execute(
+                    "SELECT COUNT(*) FROM api_key_groups WHERE key_id = ?", (key_id,)
+                ).fetchone()[0]
+            )
+            if count >= MAX_GROUPS_PER_KEY:
+                raise OverflowError("group limit exceeded")
+            if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+                raise ValueError("invalid group slug")
+            now = _iso(utc_now())
+            self._conn.execute(
+                "INSERT INTO groups (group_id, name, created_at) VALUES (?, ?, ?)",
+                (slug, name, now),
+            )
+            app_name = str(row["app_name"])
+            self._conn.execute(
+                "INSERT INTO application_groups (app_name, group_id) VALUES (?, ?)",
+                (app_name, slug),
+            )
+            self._conn.execute(
+                "INSERT INTO api_key_groups (key_id, group_id) VALUES (?, ?)",
+                (key_id, slug),
+            )
+            self._group_audit("group_created", slug, name, key_id, key_id)
+        return slug
+
+    def list_group_rows_for_key(self, key_id: str) -> list[tuple[str, str, str]]:
+        rows = self._conn.execute(
+            "SELECT g.group_id, g.name, g.created_at FROM groups g "
+            "JOIN api_key_groups kg ON kg.group_id = g.group_id "
+            "WHERE kg.key_id = ? ORDER BY g.name, g.group_id",
+            (key_id,),
+        ).fetchall()
+        return [(str(r[0]), str(r[1]), str(r[2])) for r in rows]
+
+    def key_has_group(self, key_id: str, group_id: str) -> bool:
+        return (
+            self._conn.execute(
+                "SELECT 1 FROM api_key_groups WHERE key_id = ? AND group_id = ?",
+                (key_id, group_id),
+            ).fetchone()
+            is not None
+        )
+
+    def delete_group(
+        self, group_id: str, *, actor: str, key_id: str | None = None
+    ) -> bool:
+        with self._lock, self._conn:
+            row = self._conn.execute(
+                "SELECT name FROM groups WHERE group_id = ?", (group_id,)
+            ).fetchone()
+            if row is None:
+                return False
+            name = str(row["name"])
+            self._conn.execute(
+                "DELETE FROM api_key_groups WHERE group_id = ?", (group_id,)
+            )
+            self._conn.execute(
+                "DELETE FROM application_groups WHERE group_id = ?", (group_id,)
+            )
+            self._conn.execute("DELETE FROM groups WHERE group_id = ?", (group_id,))
+            self._group_audit("group_deleted", group_id, name, actor, key_id)
+        return True
+
+    def _group_audit(
+        self,
+        event: str,
+        group_id: str,
+        name: str,
+        actor: str,
+        key_id: str | None,
+    ) -> None:
+        self._conn.execute(
+            "INSERT INTO group_audit (at, event, group_id, name, actor, key_id) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (_iso(utc_now()), event, group_id, name, actor, key_id),
+        )
 
     def list_groups(self) -> list[tuple[str, str]]:
         rows = self._conn.execute(
@@ -371,7 +465,7 @@ class ApiKeyService:
             raise ValueError("expires_at must be in the future")
         bad = [s for s in scopes if s not in SCOPES]
         if bad or not scopes:
-            raise ValueError("scopes must be a non-empty subset of read, write")
+            raise ValueError("scopes must be a non-empty subset of read, write, groups")
         key_id = secrets.token_hex(8)
         key = f"{KEY_PREFIX}{key_id}.{secrets.token_urlsafe(32)}"
         if not group_ids:
@@ -426,7 +520,7 @@ class ApiKeyService:
         """
         bad = [s for s in scopes if s not in SCOPES]
         if bad or not scopes:
-            raise ValueError("scopes must be a non-empty subset of read, write")
+            raise ValueError("scopes must be a non-empty subset of read, write, groups")
         if not group_ids:
             raise ValueError("key requires at least one group")
         key_id = _split(key)

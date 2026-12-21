@@ -25,6 +25,16 @@ Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać 
 - `scope.group_ids` / `scope.doc_ids` w search/answer i filtr `target` w katalogu
   tylko **zawężają** ten zbiór, nigdy go nie rozszerzają. `owner_id` z body → 400.
 
+## Zarządzanie grupami przez aplikację (D-134)
+
+Klucz ze scope `groups` (nadawany jawnie w admin keys; bez niego 403 `insufficient_scope`) zarządza własnymi
+grupami: `GET/POST /v1/groups`, `DELETE /v1/groups/{group_id}`. `POST` tworzy grupę i przypina ją do klucza
+(limit 100 grup na klucz → 409 `group_limit_exceeded`). Cudza lub nieistniejąca grupa w `DELETE` → 404
+`group_not_found` (nie ujawnia istnienia). Usunięcie grupy (także admin: `DELETE /v1/admin/groups/{id}`) trwale
+usuwa wszystkie dokumenty z tą grupą (również współdzielone z innymi grupami — inaczej ponowne użycie sluga
+dałoby dostęp do starych danych), ich chunki z Qdranta i przypisania; zdarzenia `group_created`/`group_deleted`
+trafiają do tabeli `group_audit` (bez treści).
+
 ## Odmowa — tak samo dla sesji i klucza
 
 | Sytuacja | Odpowiedź | Log `ragger.security` |
