@@ -28,6 +28,8 @@ kanał głosowy: `docs/api/voice-channel.md`, indeksowanie: `docs/ingest-api.md`
    ```
    uv run ragger-admin key create --app "Bank A app" --group bank-a --scope read --rate-limit 60
    ```
+   Lokalnie, kluczem ze stabilnego `RAGGER_API_KEY` z `.env` (zamiast `key create`): scope ustawia `RAGGER_API_KEY_SCOPES`
+   (domyślnie `read,write`; do tworzenia grup przez `/v1/groups` — `read,write,groups`; zob. `docs/development.md`).
    Zasada najmniejszych uprawnień: `read` do zapytań; `write` (upload) tylko, jeśli klient sam wgrywa dokumenty.
 4. **Dokumenty** — nadaj grupę korpusowi (bez ponownego embeddingu):
    ```
