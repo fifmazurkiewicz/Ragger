@@ -3,6 +3,7 @@ import json
 
 import httpx
 import pytest
+from otlp import events as otlp_events
 from test_drex import candidate
 
 from ragger.answer_llm import OpenRouterAnswer, build_llm_context, llm_fragment_entry
@@ -31,6 +32,7 @@ def fragments(section: str | None = None):
                 "title": c["title"],
                 "page": c["page"],
                 "section": section,
+                "content_hash": c["content_hash"],
                 "text": c["text"],
                 "score": 0.9,
                 "source": {"label": "Synthetic document"},
@@ -580,9 +582,9 @@ def test_answer_generation_exports_actual_prompt_and_openrouter_usage(streaming)
     }
 
     def handle(request):
-        if request.url.path.endswith("/ingestion"):
-            events.extend(json.loads(request.content)["batch"])
-            return httpx.Response(207, json={"successes": [], "errors": []})
+        if request.url.path.endswith("/otel/v1/traces"):
+            events.extend(otlp_events(request.content))
+            return httpx.Response(200, json={})
         if "/prompts/" in request.url.path:
             return httpx.Response(200, json={"prompt": prompt, "version": 17})
         body = json.loads(request.content)
@@ -617,7 +619,7 @@ def test_answer_generation_exports_actual_prompt_and_openrouter_usage(streaming)
                 client,
             )
             generator = OpenRouterAnswer(client, secret, prompt_loader=loader)
-            await start_trace(request, trace_id="abc", query="cost?", name="v1/answer")
+            await start_trace(request, trace_id="ab" * 16, name="v1/answer")
             with bind_trace(request):
                 result = await generator.generate("cost?", selected)
             await flush_trace(request)
@@ -625,7 +627,10 @@ def test_answer_generation_exports_actual_prompt_and_openrouter_usage(streaming)
 
     asyncio.run(run())
     (generation,) = [e["body"] for e in events if e["type"] == "generation-create"]
-    assert generation["traceId"] == "abc"
+    assert generation["traceId"] == "ab" * 16
+    exported = json.dumps(events, ensure_ascii=False)
+    for content in ("cost?", prompt, "Opłata", selected[0].text):
+        assert content not in exported
     assert generation["model"] == packet["model"]
     assert generation["usageDetails"] == {"input": 19, "output": 8, "total": 27}
     assert generation["costDetails"] == {"total": 0.00042}

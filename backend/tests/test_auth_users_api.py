@@ -199,7 +199,7 @@ def test_admin_user_session_opens_admin_panel_plain_user_does_not(
         service.close()
 
 
-def test_dev_admin_session_still_works_and_is_not_a_user(env, tmp_path: Path) -> None:
+def test_dev_admin_session_is_reported_as_full_access(env, tmp_path: Path) -> None:
     app, _ = env
     service = ApiKeyService(tmp_path / "keys.sqlite", PEPPER)
     app.state.api_keys = service
@@ -208,7 +208,16 @@ def test_dev_admin_session_still_works_and_is_not_a_user(env, tmp_path: Path) ->
     async def scenario(client: httpx.AsyncClient) -> None:
         client.cookies.set("ragger_session", "dev-secret")
         assert (await client.get("/v1/admin/groups")).status_code == 200
-        assert (await client.get("/v1/auth/me")).status_code == 401
+        response = await client.get("/v1/auth/me")
+        assert response.status_code == 200
+        assert response.json() == {
+            "id": "admin",
+            "login": "Administrator",
+            "role": "admin",
+            "groups": [],
+            "access": "full",
+        }
+        assert "set-cookie" not in response.headers
 
     try:
         run(app, scenario)

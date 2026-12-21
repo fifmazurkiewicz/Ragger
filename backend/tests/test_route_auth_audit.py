@@ -16,7 +16,7 @@ from test_api_keys import PEPPER
 from ragger.auth.keys import ApiKeyService
 from ragger.main import create_app
 
-READ, WRITE, SESSION, PUBLIC = "read", "write", "session", "public"
+READ, WRITE, GROUPS, SESSION, PUBLIC = "read", "write", "groups", "session", "public"
 
 # (METHOD, path) -> what the caller must present.
 CLASSIFICATION: dict[tuple[str, str], str] = {
@@ -32,6 +32,7 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("GET", "/v1/admin/keys"): SESSION,
     ("POST", "/v1/admin/keys"): SESSION,
     ("PUT", "/v1/admin/keys/{key_id}/groups"): SESSION,
+    ("GET", "/v1/admin/audit"): SESSION,
     ("POST", "/v1/admin/keys/{key_id}/revoke"): SESSION,
     ("POST", "/v1/admin/keys/{key_id}/rotate"): SESSION,
     ("GET", "/v1/admin/users"): SESSION,
@@ -49,6 +50,7 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("POST", "/v1/search"): READ,
     ("GET", "/v1/chunks/{chunk_id}"): READ,
     ("POST", "/v1/answer"): READ,
+    ("POST", "/mcp"): READ,
     ("GET", "/v1/conversations"): READ,
     ("POST", "/v1/conversations"): READ,
     ("GET", "/v1/conversations/{conversation_id}"): READ,
@@ -65,8 +67,17 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("POST", "/v1/documents/{doc_id}/restore"): WRITE,
     ("POST", "/v1/jobs/{job_id}/cancel"): WRITE,
     ("POST", "/v1/records"): WRITE,
+    ("GET", "/v1/groups"): GROUPS,
+    ("POST", "/v1/groups"): GROUPS,
+    ("DELETE", "/v1/groups/{group_id}"): GROUPS,
+    ("DELETE", "/v1/admin/groups/{group_id}"): SESSION,
 }
-SECURITY_SCHEME = {READ: "ApiKeyBearer", WRITE: "ApiKeyBearer", SESSION: "session"}
+SECURITY_SCHEME = {
+    READ: "ApiKeyBearer",
+    WRITE: "ApiKeyBearer",
+    GROUPS: "ApiKeyBearer",
+    SESSION: "session",
+}
 
 
 @pytest.fixture()
@@ -78,7 +89,7 @@ def secured(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     service.create_application("Audit", [gid])
     keys = {
         scope: service.create_key(app_name="Audit", group_ids=[gid], scopes=[scope])
-        for scope in ("read", "write")
+        for scope in ("read", "write", "groups")
     }
     with TestClient(create_app()) as client:
         client.app.state.api_keys = service
@@ -135,7 +146,7 @@ def test_every_route_is_classified(secured):
             assert declared == [{SECURITY_SCHEME[kind]: []}], key
 
 
-@pytest.mark.parametrize("method,path", of_kind(READ, WRITE, SESSION))
+@pytest.mark.parametrize("method,path", of_kind(READ, WRITE, GROUPS, SESSION))
 def test_no_credentials_is_401_everywhere(secured, method, path):
     client, _ = secured
     for headers in (None, {"Authorization": "Bearer not-a-real-key"}):
@@ -152,6 +163,16 @@ def test_read_only_key_cannot_write(secured, method, path):
     assert response.status_code == 403, (method, path, response.text[:200])
 
 
+@pytest.mark.parametrize("method,path", of_kind(GROUPS))
+@pytest.mark.parametrize("scope", ["read", "write"])
+def test_key_without_groups_scope_cannot_manage_groups(secured, method, path, scope):
+    client, keys = secured
+    response = call(
+        client, method, path, {"Authorization": f"Bearer {keys[scope].key}"}
+    )
+    assert response.status_code == 403, (method, path, response.text[:200])
+
+
 @pytest.mark.parametrize("method,path", of_kind(READ))
 def test_write_only_key_cannot_read(secured, method, path):
     client, keys = secured
@@ -161,7 +182,9 @@ def test_write_only_key_cannot_read(secured, method, path):
     assert response.status_code == 403, (method, path, response.text[:200])
 
 
-@pytest.mark.parametrize("scope,kinds", [("read", (READ,)), ("write", (WRITE,))])
+@pytest.mark.parametrize(
+    "scope,kinds", [("read", (READ,)), ("write", (WRITE,)), ("groups", (GROUPS,))]
+)
 def test_matching_scope_passes_the_gate(secured, scope, kinds):
     client, keys = secured
     headers = {"Authorization": f"Bearer {keys[scope].key}"}

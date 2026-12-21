@@ -58,6 +58,42 @@ describe("ChatAnswerFeature stream tokens", () => {
   });
 });
 
+describe("ChatAnswerFeature user-facing copy", () => {
+  it("hides internal feature identifiers from visible labels", () => {
+    render(
+      <ChatAnswerFeature
+        {...base}
+        diagnosticMode={false}
+        onDiagnosticModeChange={() => {}}
+      />,
+    );
+
+    expect(screen.getByText(/Wróć do wcześniejszej rozmowy/i)).toBeTruthy();
+    expect(
+      screen.getByRole("checkbox", { name: "Tryb diagnostyczny" }),
+    ).toBeTruthy();
+    expect(screen.queryByText(/UI-09/)).toBeNull();
+    expect(screen.queryByText(/IDX-07/)).toBeNull();
+  });
+
+  it("keeps internal identifiers in tooltips when diagnostics are visible", () => {
+    render(
+      <ChatAnswerFeature
+        {...base}
+        diagnosticMode
+        onDiagnosticModeChange={() => {}}
+        answerBusy
+        answer={{ text: "Test", abstain: false, stub: true }}
+        answerSearchTrace={{ bm25: [], knn: [], rrf: [], gemini_decisions: [] }}
+      />,
+    );
+
+    expect(screen.getByText("Kandydaci na kolejnych etapach")).toBeTruthy();
+    expect(screen.getByText("Odpowiedź testowa")).toBeTruthy();
+    expect(screen.queryByText(/IDX-07|debug=true|API-02|D-122/)).toBeNull();
+  });
+});
+
 describe("ChatAnswerFeature G2 abstain UX", () => {
   it("shows empty-retrieval hint under fragment list", () => {
     render(
@@ -109,7 +145,7 @@ describe("ChatAnswerFeature operator panel", () => {
     const answer: AnswerPayload = {
       text: "Odpowiedź testowa",
       abstain: false,
-      timings_ms: { drex: 8, ttft_ms: 120, total_ms: 500 },
+      timings_ms: { gemini_decisions: 8, ttft_ms: 120, total_ms: 500 },
     };
     render(
       <ChatAnswerFeature
@@ -119,7 +155,7 @@ describe("ChatAnswerFeature operator panel", () => {
         traceId="trace-1"
       />,
     );
-    const line = screen.getAllByText(/Drex 8ms/)[0]!;
+    const line = screen.getAllByText(/Gemini 8ms/)[0]!;
     expect(line.textContent).toMatch(/TTFT 120ms/);
     expect(line.textContent).toMatch(/BM25\+kNN 40ms/);
   });

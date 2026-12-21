@@ -28,7 +28,7 @@ def test_stages_active_includes_drex_and_rerank_when_present() -> None:
     resp = SearchResponse.model_validate(
         {
             "degraded": [],
-            "timings_ms": {"drex": 1},
+            "timings_ms": {"gemini_decisions": 1},
             "results": [
                 {
                     "rank": 1,
@@ -39,7 +39,7 @@ def test_stages_active_includes_drex_and_rerank_when_present() -> None:
                         "bm25": {"rank": 1, "score": 1},
                         "knn": {"rank": 1, "score": 1},
                         "rrf": {"rank": 1, "score": 1},
-                        "drex": {"p_yes": 0.9},
+                        "gemini_decisions": {"p_yes": 0.9},
                         "rerank": {"rank": 2, "score": 0.8},
                     },
                 }
@@ -50,7 +50,11 @@ def test_stages_active_includes_drex_and_rerank_when_present() -> None:
     assert StageName.DREX in active
     assert StageName.RERANK in active
     skipped = SearchResponse.model_validate(
-        {"degraded": ["drex_skipped"], "timings_ms": {"drex": 0}, "results": []}
+        {
+            "degraded": ["gemini_decisions_skipped"],
+            "timings_ms": {"gemini_decisions": 0},
+            "results": [],
+        }
     )
     assert StageName.DREX not in stages_active(skipped)
 
@@ -85,7 +89,7 @@ def test_run_report_includes_drex_trail(corpus: Corpus) -> None:
     assert trail["drex"]["p_drex"] == 0.88
     assert trail["drex"]["hit_1"] is True
     assert outcome.report.metrics["bm25"]["mrr"] == 1.0
-    assert outcome.report.latency_ms.get("drex") == 10.0
+    assert outcome.report.latency_ms.get("gemini_decisions") == 10.0
     md = outcome.md_path.read_text(encoding="utf-8")
     assert "Metryki deterministyczne (QA-07)" in md
     assert "Ślad dowodu (QA-06)" in md

@@ -56,7 +56,7 @@ const trace: SearchTrace = {
       knn: { rank: 2, score: 0.5 },
     },
   ],
-  drex: [
+  gemini_decisions: [
     { chunk_id: "a0", rank: 1, score: 0.03, p_yes: 0.97 },
     { chunk_id: "z", rank: 2, score: 0.1, p_yes: 0.4 },
   ],
@@ -75,7 +75,8 @@ beforeEach(() => {
 
 it("keeps BM25‖kNN table collapsed by default", () => {
   const { container } = render(<SearchStageTrace trace={trace} />);
-  expect(screen.getByText(/IDX-07/)).toBeTruthy();
+  expect(screen.getByText("Kandydaci na kolejnych etapach")).toBeTruthy();
+  expect(screen.queryByText(/IDX-07|debug=true|D-122/)).toBeNull();
   const details = Array.from(container.querySelectorAll("details")).find((el) =>
     el.querySelector("summary")?.textContent?.includes("BM25 ‖ kNN"),
   );

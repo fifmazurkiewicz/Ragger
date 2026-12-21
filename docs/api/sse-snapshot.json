@@ -1,0 +1,154 @@
+{
+ "degraded": [
+  {
+   "event": "stage",
+   "keys": [
+    "bm25_candidates",
+    "candidates",
+    "elapsed_ms",
+    "knn_candidates",
+    "model",
+    "reason",
+    "retry_after_s",
+    "soft_budget_exceeded",
+    "stage",
+    "status"
+   ]
+  },
+  {
+   "event": "stage",
+   "keys": [
+    "bm25_candidates",
+    "candidates",
+    "elapsed_ms",
+    "knn_candidates",
+    "model",
+    "reason",
+    "retry_after_s",
+    "soft_budget_exceeded",
+    "stage",
+    "status"
+   ]
+  },
+  {
+   "event": "stage",
+   "keys": [
+    "bm25_candidates",
+    "candidates",
+    "elapsed_ms",
+    "knn_candidates",
+    "model",
+    "reason",
+    "retry_after_s",
+    "soft_budget_exceeded",
+    "stage",
+    "status"
+   ]
+  },
+  {
+   "event": "stage",
+   "keys": [
+    "bm25_candidates",
+    "candidates",
+    "elapsed_ms",
+    "knn_candidates",
+    "model",
+    "reason",
+    "retry_after_s",
+    "soft_budget_exceeded",
+    "stage",
+    "status"
+   ]
+  },
+  {
+   "event": "result",
+   "keys": [
+    "abstain",
+    "degraded",
+    "gemini_decisions_rejected",
+    "message",
+    "query_class",
+    "results",
+    "rewritten_query",
+    "timings_ms",
+    "trace_id"
+   ]
+  }
+ ],
+ "normal": [
+  {
+   "event": "stage",
+   "keys": [
+    "bm25_candidates",
+    "candidates",
+    "elapsed_ms",
+    "knn_candidates",
+    "model",
+    "reason",
+    "retry_after_s",
+    "soft_budget_exceeded",
+    "stage",
+    "status"
+   ]
+  },
+  {
+   "event": "stage",
+   "keys": [
+    "bm25_candidates",
+    "candidates",
+    "elapsed_ms",
+    "knn_candidates",
+    "model",
+    "reason",
+    "retry_after_s",
+    "soft_budget_exceeded",
+    "stage",
+    "status"
+   ]
+  },
+  {
+   "event": "stage",
+   "keys": [
+    "bm25_candidates",
+    "candidates",
+    "elapsed_ms",
+    "knn_candidates",
+    "model",
+    "reason",
+    "retry_after_s",
+    "soft_budget_exceeded",
+    "stage",
+    "status"
+   ]
+  },
+  {
+   "event": "stage",
+   "keys": [
+    "bm25_candidates",
+    "candidates",
+    "elapsed_ms",
+    "knn_candidates",
+    "model",
+    "reason",
+    "retry_after_s",
+    "soft_budget_exceeded",
+    "stage",
+    "status"
+   ]
+  },
+  {
+   "event": "result",
+   "keys": [
+    "abstain",
+    "degraded",
+    "gemini_decisions_rejected",
+    "message",
+    "query_class",
+    "results",
+    "rewritten_query",
+    "timings_ms",
+    "trace_id"
+   ]
+  }
+ ]
+}

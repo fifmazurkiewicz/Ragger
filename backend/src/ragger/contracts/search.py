@@ -69,8 +69,6 @@ class SearchTrace(BaseModel):
     bm25: list[TraceCandidate]
     knn: list[TraceCandidate]
     rrf: list[TraceCandidate]
-    drex: list[TraceCandidate] | None = None
-    drex_skipped: bool | None = None
     gemini_decisions: list[TraceCandidate] | None = None
     gemini_decisions_skipped: bool | None = None
     rerank: list[TraceCandidate] | None = None
@@ -86,6 +84,8 @@ class SearchScope(BaseModel):
     model_config = ConfigDict(extra="forbid")
     group_ids: list[str] | None = Field(default=None, max_length=50)
     doc_ids: list[str] | None = Field(default=None, max_length=200)
+    # RG-METADATA-FILTERS: {"product": "slug"}; zawęża wyniki, ACL pozostaje nadrzędny.
+    metadata: dict[str, str] | None = Field(default=None, max_length=4)
 
     @field_validator("group_ids")
     @classmethod
@@ -139,7 +139,7 @@ class SearchPipelineSettings(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     stages: PipelineStages = Field(default_factory=PipelineStages)
-    decider: Literal["drex_max", "gemini_decisions", "none"] = "drex_max"
+    decider: Literal["drex_max", "gemini_decisions", "none"] = "gemini_decisions"
     gemini_model: str | None = None
     # Phase J (D-126): agent steps, off by default.
     agent: AgentSettings = Field(default_factory=AgentSettings)
@@ -178,7 +178,9 @@ class SearchRequest(BaseModel):
         return value
 
 
-class DrexStage(BaseModel):
+class GeminiDecisionsStage(BaseModel):
+    """Decision-stage P(yes) of a fragment, whichever decider ran."""
+
     model_config = ConfigDict(extra="forbid")
     p_yes: FiniteFloat
 
@@ -187,13 +189,20 @@ class Stages(BaseModel):
     bm25: StagePos
     knn: StagePos
     rrf: StagePos
-    drex: DrexStage | None = None
+    gemini_decisions: GeminiDecisionsStage | None = None
     rerank: StagePos | None = None
 
 
 class Source(BaseModel):
+    # Display text only ("Title, s. 4"). Clients must not parse it: the citation data
+    # are the structured Fragment fields (title, page, page_end, section, content_hash).
     label: str
     url: str | None = None
+
+
+def source_for(title: str, page: int | None) -> Source:
+    """The one place that formats the display label of a cited source."""
+    return Source(label=title if page is None else f"{title}, s. {page}")
 
 
 class Fragment(BaseModel):
@@ -201,20 +210,23 @@ class Fragment(BaseModel):
     chunk_id: str
     doc_id: str
     title: str
-    page: int = Field(ge=1)
+    page: int | None = Field(ge=1)
     page_end: int | None = None
     section: str | None = None
+    # SHA-256 of `text`: the version of the cited passage; changes when the document
+    # is re-ingested with different content (RG-CITATION-SCHEMA).
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
     text: str
     score: FiniteFloat
     source: Source
     stages: Stages
 
 
-class DrexRejectedItem(BaseModel):
+class GeminiDecisionsRejectedItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chunk_id: str
     source: Source
-    page: int = Field(ge=1)
+    page: int | None = Field(ge=1)
     p_yes: FiniteFloat
 
 
@@ -227,7 +239,6 @@ class SearchResponse(BaseModel):
     degraded: list[
         Literal[
             "embedding_unavailable",
-            "drex_skipped",
             "gemini_decisions_skipped",
             "rerank_skipped",
         ]
@@ -235,7 +246,7 @@ class SearchResponse(BaseModel):
     results: list[Fragment]
     timings_ms: dict[str, float]
     trace: SearchTrace | None = None
-    drex_rejected: list[DrexRejectedItem] | None = None
+    gemini_decisions_rejected: list[GeminiDecisionsRejectedItem] | None = None
 
 
 class StageEvent(BaseModel):

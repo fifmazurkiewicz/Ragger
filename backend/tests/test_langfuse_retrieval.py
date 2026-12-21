@@ -1,4 +1,4 @@
-"""QA-01: actual Langfuse ingestion for a deterministic five-stage search."""
+"""QA-01: actual Langfuse export for a deterministic five-stage search."""
 
 import asyncio
 import hashlib
@@ -8,6 +8,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 from openrouter_mock import decisions_response
+from otlp import events as otlp_events
 from pydantic import SecretStr
 from test_drex import candidate
 
@@ -52,8 +53,8 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
         return httpx.Response(200, json=data)
 
     def langfuse(request):
-        events.extend(json.loads(request.content)["batch"])
-        return httpx.Response(207, json={"errors": [], "successes": []})
+        events.extend(otlp_events(request.content))
+        return httpx.Response(200, json={})
 
     async def run():
         app = FastAPI()
@@ -81,7 +82,10 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
                 public_key="public",
                 secret_key=SecretStr("private-key"),
             )
-            response = await api.post("/v1/search", json={"query": "pytanie"})
+            response = await api.post(
+                "/v1/search",
+                json={"query": "pytanie", "pipeline": {"decider": "drex_max"}},
+            )
             assert response.status_code == 200
             return response.headers["x-trace-id"]
 
@@ -105,7 +109,7 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
     assert spans["knn"]["metadata"]["candidate_count"] == 0
     generations = [e["body"] for e in events if e["type"] == "generation-create"]
     assert {g["model"] for g in generations} == {
-        "nace-ai/drex-max",
+        "nace-ai/drex-max-v2",
         "cohere/rerank-5-pro",
     }
     for generation in generations:
@@ -116,3 +120,4 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
             assert generation["usageDetails"]["input"] == 4
     assert "private-fragment" not in json.dumps(events)
     assert "private-key" not in json.dumps(events)
+    assert "pytanie" not in json.dumps(events)

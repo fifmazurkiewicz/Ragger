@@ -208,7 +208,7 @@ def test_gemini_decisions_uses_allowlisted_model(server_url, tmp_path):
                 assert r.status_code == 200, r.text
                 data = r.json()
                 assert "gemini_decisions" in data["timings_ms"]
-                assert "drex" not in data["timings_ms"]
+                assert "drex" not in data["timings_ms"]  # removed in 2.0.0
                 assert calls
                 assert all(c["model"] == "google/gemini-decision-1" for c in calls)
 
@@ -258,3 +258,12 @@ def test_decider_error_falls_back(server_url, tmp_path):
                 assert data["results"]  # survivors = fused
 
     asyncio.run(scenario())
+
+
+def test_default_decider_is_gemini_decisions_with_default_model():
+    """D-132: a request without pipeline settings must not use Drex Max."""
+    cfg = SearchPipelineSettings()
+    assert cfg.decider == "gemini_decisions"
+    assert cfg.gemini_model == DEFAULT_GEMINI_DECISION_MODEL
+    explicit = SearchPipelineSettings.model_validate({"decider": "drex_max"})
+    assert explicit.decider == "drex_max" and explicit.gemini_model is None

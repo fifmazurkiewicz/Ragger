@@ -42,6 +42,17 @@ def test_missing_principal_is_denied():
         acl_filter(None)
 
 
+def test_admin_principal_has_no_acl_filter():
+    principal = Principal(
+        kind="admin",
+        id="admin",
+        owner_id=None,
+        group_ids=(),
+    )
+
+    assert acl_filter(principal) == m.Filter(must=[])
+
+
 @pytest.mark.parametrize(
     "dense,sparse",
     [
@@ -434,6 +445,69 @@ def test_dictionary_epoch_must_match_collection(server_url, tmp_path):
                 )
                 == []
             )
+        finally:
+            await client.delete_collection(name)
+            await client.close()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.integration
+def test_list_chunks_for_document_returns_searchable_payload(server_url):
+    """Live Qdrant: chunk preview reads indexed points, not an in-memory dict."""
+
+    async def scenario():
+        client = AsyncQdrantClient(url=server_url)
+        name = "test_" + uuid4().hex
+        index = QdrantIndex(client, collection_name=name)
+        own = chunk()
+        other = chunk()
+
+        async def supplied(items):
+            return {c.chunk_id: vectors() for c in items}
+
+        index.vector_provider = supplied
+        try:
+            await index.provision()
+            await index.index_chunks([own, other])
+            listed = await index.list_chunks_for_document(own.doc_id)
+            assert [item.chunk_id for item in listed] == [own.chunk_id]
+            assert listed[0].text == "text"
+            assert await index.list_chunks_for_document(uuid4()) == []
+            await index.set_document_searchable(own.doc_id, searchable=False)
+            assert await index.list_chunks_for_document(own.doc_id) == []
+        finally:
+            await client.delete_collection(name)
+            await client.close()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.integration
+def test_app_state_lists_chunks_from_qdrant_indexer(server_url, tmp_path, monkeypatch):
+    """GET /chunks uses AppState; Qdrant indexer must not look like an empty catalog."""
+    from ragger.app_state import build_state
+    from ragger.config import Settings
+
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+
+    async def scenario():
+        client = AsyncQdrantClient(url=server_url)
+        name = "test_" + uuid4().hex
+        index = QdrantIndex(client, collection_name=name)
+        stored = chunk()
+
+        async def supplied(items):
+            return {c.chunk_id: vectors() for c in items}
+
+        index.vector_provider = supplied
+        try:
+            await index.provision()
+            await index.index_chunks([stored])
+            state = build_state(Settings(), indexer=index)
+            listed = await state.chunks_for_document(stored.doc_id)
+            assert [item.chunk_id for item in listed] == [stored.chunk_id]
+            assert listed[0].text == "text"
         finally:
             await client.delete_collection(name)
             await client.close()

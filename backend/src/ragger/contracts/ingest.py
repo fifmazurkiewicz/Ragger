@@ -39,6 +39,7 @@ class JobStatus(BaseModel):
     error_code: (
         Literal[
             "invalid_pdf",
+            "invalid_docx",
             "parse_failed",
             "ingest_unavailable",
             "index_unavailable",
@@ -70,7 +71,7 @@ class JobStatus(BaseModel):
 class SecurityLog(BaseModel):
     model_config = ConfigDict(extra="forbid")
     event: Literal["forbidden_group"]
-    principal_kind: Literal["local", "user", "api_key"]
+    principal_kind: Literal["local", "user", "api_key", "admin"]
     principal_id: str = Field(min_length=1)
     requested_group_id: str = Field(min_length=1)
     trace_id: str = Field(min_length=1)
@@ -86,6 +87,7 @@ class Document(BaseModel):
     group_ids: list[str]
     storage_key: str = Field(min_length=1)
     created_at: datetime
+    updated_at: datetime
     deleted_at: datetime | None = None
 
     @model_validator(mode="after")
@@ -102,7 +104,10 @@ class Document(BaseModel):
             raise ValueError("empty ACL identifier")
         if len(set(self.group_ids)) != len(self.group_ids):
             raise ValueError("duplicate groups")
-        offset = self.created_at.utcoffset()
-        if offset is None or offset.total_seconds() != 0:
-            raise ValueError("timestamps must be UTC")
+        for timestamp in (self.created_at, self.updated_at):
+            offset = timestamp.utcoffset()
+            if offset is None or offset.total_seconds() != 0:
+                raise ValueError("timestamps must be UTC")
+        if self.updated_at < self.created_at:
+            raise ValueError("updated_at precedes created_at")
         return self

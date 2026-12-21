@@ -142,8 +142,10 @@ export function ChunkContentDisclosure({
                 {content.section ? ` › ${content.section}` : ""}
                 <span className="text-slate-500">
                   {" "}
-                  · s. {content.page}
-                  {content.page_end != null && content.page_end !== content.page
+                  {content.page != null ? `· s. ${content.page}` : null}
+                  {content.page != null &&
+                  content.page_end != null &&
+                  content.page_end !== content.page
                     ? `–${content.page_end}`
                     : ""}
                   {content.kind === "table" ? " · tabela" : ""}

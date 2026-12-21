@@ -1,7 +1,6 @@
 export const DEGRADED_LABELS: Record<string, string> = {
   router_timeout: "Router: limit czasu",
   embedding_unavailable: "Embeddingi niedostępne (brak kNN)",
-  drex_skipped: "DREx pominięty",
   gemini_decisions_skipped: "Gemini decisions pominięty",
   rerank_skipped: "Rerank pominięty",
 };

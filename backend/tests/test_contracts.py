@@ -86,7 +86,7 @@ def test_sqlite_rejects_orphan_and_inconsistent_status():
             "INSERT INTO ingest_jobs VALUES ('j','b','missing','queued',0,NULL,'t','t')"
         )
     db.execute(
-        "INSERT INTO documents VALUES ('d','a.pdf','A',?,'local','[]','a.pdf','t')",
+        "INSERT INTO documents VALUES ('d','a.pdf','A',?,'local','[]','a.pdf','t','t')",
         ("a" * 64,),
     )
     db.execute("INSERT INTO ingest_jobs VALUES ('j','b','d','queued',0,NULL,'t','t')")
@@ -207,6 +207,7 @@ def test_document_rejects_path_and_non_string_acl():
         group_ids=[],
         storage_key="a.pdf",
         created_at="2026-11-29T00:00:00Z",
+        updated_at="2026-11-29T00:00:00Z",
     )
     assert Document(**data).owner_id == "local"
     for changes in (

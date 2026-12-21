@@ -4,6 +4,7 @@ import json
 
 import httpx
 import pytest
+from otlp import events as otlp_events
 from pydantic import SecretStr
 from test_answer_decomposition import PARTS, QUERY, setup
 from test_answer_gate import ask
@@ -21,8 +22,8 @@ def traced_answer(authenticated):  # noqa: F811
     events = []
 
     def collect(request):
-        events.extend(json.loads(request.content)["batch"])
-        return httpx.Response(207, json={"successes": [], "errors": []})
+        events.extend(otlp_events(request.content))
+        return httpx.Response(200, json={})
 
     client.app.state.langfuse = LangfuseTracer(
         httpx.AsyncClient(transport=httpx.MockTransport(collect)),
@@ -59,9 +60,7 @@ def test_gated_answer_exports_router_usage_under_original_question(traced_answer
     trace_id = response.headers["x-trace-id"]
     assert frames(response.text)[0][1]["query_class"] == "clarify"
     roots = [e["body"] for e in events if e["type"] == "trace-create"]
-    assert [(r["id"], r["name"], r["input"]) for r in roots] == [
-        (trace_id, "v1/answer", "Co u Was słychać?")
-    ]
+    assert [(r["id"], r["name"]) for r in roots] == [(trace_id, "v1/answer")]
     (generation,) = [e["body"] for e in events if e["type"] == "generation-create"]
     (routing,) = [e["body"] for e in events if e["body"]["name"] == "router"]
     assert routing["metadata"]["candidate_count"] == 2
@@ -72,6 +71,7 @@ def test_gated_answer_exports_router_usage_under_original_question(traced_answer
     assert generation["usageDetails"]["input"] == 13
     assert generation["costDetails"]["total"] == 0.001
     assert "synthetic-router" not in json.dumps(events)
+    assert "Co u Was" not in json.dumps(events, ensure_ascii=False)
 
 
 def test_fanout_exports_one_root_and_correlates_every_section(traced_answer):
@@ -82,7 +82,10 @@ def test_fanout_exports_one_root_and_correlates_every_section(traced_answer):
     fragments = frames(response.text)[0][1]
     assert [s["trace_id"] for s in fragments["sections"]] == [trace_id, trace_id]
     roots = [e["body"] for e in events if e["type"] == "trace-create"]
-    assert [(r["id"], r["input"]) for r in roots] == [(trace_id, QUERY)]
+    assert [r["id"] for r in roots] == [trace_id]
+    exported = json.dumps(events, ensure_ascii=False)
+    for content in [QUERY, *PARTS[:2]]:
+        assert content not in exported
     observations = [e["body"] for e in events if e["type"] != "trace-create"]
     assert sum(o["name"] == "router" for o in observations) == 3
     assert {o["traceId"] for o in observations} == {trace_id}
@@ -99,7 +102,7 @@ def test_forbidden_scope_keeps_question_trace_without_retrieval(traced_answer):
     (root,) = events
     assert root["type"] == "trace-create"
     assert root["body"]["id"] == response.headers["x-trace-id"]
-    assert root["body"]["input"] == "pytanie"
+    assert "pytanie" not in json.dumps(events)
 
 
 def test_rules_report_selected_class_without_inventing_score(traced_answer):
@@ -110,4 +113,4 @@ def test_rules_report_selected_class_without_inventing_score(traced_answer):
     (route,) = [e["body"] for e in events if e["body"]["name"] == "router"]
     assert route["metadata"]["top_id"] == route["metadata"]["query_class"]
     assert route["metadata"]["candidate_count"] == 1
-    assert route["metadata"]["top_score"] is None
+    assert route["metadata"].get("top_score") is None

@@ -75,6 +75,7 @@ def structural_chunks(
     *,
     title: str | None = None,
     group_ids: tuple[str, ...] = (),
+    max_text_chars: int = MAX_TEXT_CHARS,
 ) -> tuple[Chunk, ...]:
     """Buduje chunki tekstowe i tabelaryczne w kolejności dokumentu."""
     markdown = _normalize_docling_markdown(ingested.markdown)
@@ -92,7 +93,7 @@ def structural_chunks(
         *,
         kind: Literal["text", "table"],
         text: str,
-        page: int,
+        page: int | None,
         page_end: int | None,
         section: str | None,
     ) -> None:
@@ -134,10 +135,14 @@ def structural_chunks(
         section = section_path
 
         if isinstance(block, _TextBlock):
-            for piece in _split_text(block.text, MAX_TEXT_CHARS):
-                page, page_end, page_cursor = _page_span(
-                    piece, ingested.pages, cursor=page_cursor
-                )
+            for piece in _split_text(block.text, max_text_chars):
+                page: int | None
+                if ingested.pages:
+                    page, page_end, page_cursor = _page_span(
+                        piece, ingested.pages, cursor=page_cursor
+                    )
+                else:
+                    page, page_end = None, None  # DOCX: no page model
                 append_chunk(
                     kind="text",
                     text=piece,
@@ -340,19 +345,36 @@ def _page_span(
         len(page_nos) - 1,
     )
 
-    hits: list[int] = []
+    # Każda linia wskazuje strony, na których występuje (od kursora wzwyż).
+    # Linia tylko na jednej stronie jest dowodem; linia powtarzająca się (stopka,
+    # bieżący nagłówek) jest niejednoznaczna i nie może rozciągać źródła na
+    # odległe strony: dopasowujemy ją do najbliższego dowodu.
+    candidates: list[list[int]] = []
     line_cursor = page_nos[start_idx]
     for line in text.splitlines():
         needle = line.strip()
         if len(needle) < 12:
             continue
-        for page_no in page_nos:
-            if page_no < line_cursor:
-                continue
-            if needle in pages[page_no]:
-                hits.append(page_no)
-                line_cursor = page_no
-                break
+        found = [n for n in page_nos if n >= line_cursor and needle in pages[n]]
+        if not found:
+            continue
+        candidates.append(found)
+        if len(found) == 1:
+            line_cursor = found[0]
+
+    hits: list[int] = []
+    for idx, found in enumerate(candidates):
+        if len(found) == 1:
+            hits.append(found[0])
+            continue
+        anchor = next((c[0] for c in candidates[idx + 1 :] if len(c) == 1), None)
+        pool = [n for n in found if anchor is None or n <= anchor]
+        if not pool:
+            continue
+        pick = pool[0]
+        if anchor is not None and anchor - pick > 1:
+            pick = pool[-1]
+        hits.append(pick)
 
     if not hits:
         fallback = cursor if cursor in pages else page_nos[start_idx]

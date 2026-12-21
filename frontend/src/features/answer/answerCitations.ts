@@ -38,7 +38,9 @@ export function citationAriaLabel(
 ): string {
   const fromAnswer = sources.find((s) => s.citation === citation);
   if (fromAnswer) {
-    return `Źródło [${citation}]: ${fromAnswer.title}, strona ${fromAnswer.page}`;
+    return `Źródło [${citation}]: ${fromAnswer.title}${
+      fromAnswer.page != null ? `, strona ${fromAnswer.page}` : ""
+    }`;
   }
   const fragment = fragments.find((f) => f.rank === citation);
   if (fragment) {

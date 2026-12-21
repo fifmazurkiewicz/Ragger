@@ -11,16 +11,29 @@ Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać 
 |---|---|---|
 | Sesja użytkownika | cookie `ragger_session`, **bez** nagłówka `Authorization` | swój katalog prywatny (zakres `user:<user_id>`) **+** grupy swoich członkostw |
 | Klucz API | `Authorization: Bearer <klucz>` | **tylko** grupy klucza; brak katalogu prywatnego, brak `owner_id` |
+| Sesja administratora developerskiego | cookie `ragger_session` równe skonfigurowanemu `admin_session_secret` z `/v1/admin/login` | pełny dostęp bez filtra właściciela i grup |
 | Lokalne R0 | brak `api_keys` (bez pieprzu) — tryb jednego właściciela | dokumenty właściciela `local` |
 
 - Nagłówek Bearer zawsze decyduje: zły klucz → 401, bez powrotu do cookie.
-- Rola `admin` nie daje dodatkowych grup — admin widzi to, co jego członkostwa.
+- Rola `admin` na zwykłym koncie użytkownika nie daje dodatkowych grup — taki
+  admin widzi to, co jego członkostwa. Osobna sesja developerska z
+  `/v1/admin/login` ma jawnie oznaczony pełny dostęp.
 - Grupy sesji liczone są przy każdym żądaniu (zmiana członkostwa działa od razu).
 - Dokument jest widoczny, gdy jego `group_ids` przecinają grupy wywołującego
   (albo `owner_id` = `local` w trybie lokalnym). Dokument z zakresem `user:<id>`
   widzi wyłącznie sesja tego użytkownika.
 - `scope.group_ids` / `scope.doc_ids` w search/answer i filtr `target` w katalogu
   tylko **zawężają** ten zbiór, nigdy go nie rozszerzają. `owner_id` z body → 400.
+
+## Zarządzanie grupami przez aplikację (D-135)
+
+Klucz ze scope `groups` (nadawany jawnie w admin keys; bez niego 403 `insufficient_scope`) zarządza własnymi
+grupami: `GET/POST /v1/groups`, `DELETE /v1/groups/{group_id}`. `POST` tworzy grupę i przypina ją do klucza
+(limit 100 grup na klucz → 409 `group_limit_exceeded`). Cudza lub nieistniejąca grupa w `DELETE` → 404
+`group_not_found` (nie ujawnia istnienia). Usunięcie grupy (także admin: `DELETE /v1/admin/groups/{id}`) trwale
+usuwa wszystkie dokumenty z tą grupą (również współdzielone z innymi grupami — inaczej ponowne użycie sluga
+dałoby dostęp do starych danych), ich chunki z Qdranta i przypisania; zdarzenia `group_created`/`group_deleted`
+trafiają do tabeli `group_audit` (bez treści).
 
 ## Odmowa — tak samo dla sesji i klucza
 
@@ -35,7 +48,7 @@ Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać 
 | Lista katalogu | pokazuje tylko widoczne dokumenty; klucz z `target=my` → pusta lista | — |
 
 Rekord logu ma wyłącznie pola z allowlisty (`SecurityLog`): `event`,
-`principal_kind` (`user` / `api_key` / `local`), `principal_id` (id użytkownika lub
+`principal_kind` (`user` / `api_key` / `local` / `admin`), `principal_id` (id użytkownika lub
 klucza), `requested_group_id`, `trace_id` — bez zapytania, treści dokumentów,
 sekretów i nagłówków. Przy uploadzie `trace_id` jest generowany tylko do korelacji
 logów (odpowiedź `target_forbidden` go nie zwraca). Kody 403 różnią się celowo:
@@ -46,14 +59,15 @@ Tryb lokalny R0 jest otwarty (jeden właściciel, bez kont): upload do dowolnej 
 nie jest tam sprawdzany, a `scope.group_ids` w search/answer daje 403, bo właściciel
 `local` nie trzyma grup.
 
-**Poza regułą (znana luka, poza F2):** `POST /v1/records` zapisuje dokumenty bez
-grup pod właścicielem `local`, a `external_id` jest globalny — każdy klucz z `write`
-może nadpisać rekord innej aplikacji, a w trybie z kluczami rekordy nie trafiają do
-katalogu ani wyszukiwania żadnego principala. Job dokumentu bez grup (rekordy, stare
-uploady R0) pozostaje czytelny dla każdego uwierzytelnionego wywołującego, jak przed
-F2 — status joba nie zawiera treści. Domknięcie: rekordy w grupach wywołującego i
-`external_id` per miejsce (R5, razem z dedupem `external_id` z ING-09). Po powrocie z
-trybu z kluczami do lokalnego dokumenty `user:<id>` są dla `local` niewidoczne (także
+`POST /v1/records` zapisuje rekordy pod stabilnym `owner_id` principalu klucza
+API (`key_id`), przypisuje im grupy tego klucza i rozwiązuje `external_id` w
+przestrzeni tego właściciela. Dwa klucze mogą użyć tego samego `external_id`;
+upsert i dedup pozostają od siebie odizolowane. Rekord widzą wyłącznie klucze
+mające wspólną grupę; katalog i wyszukiwanie egzekwują tę samą regułę ACL.
+W trybie lokalnym bez skonfigurowanych kluczy principal ma właściciela `local`,
+więc zachowuje zgodność z lokalnym R0. Job rekordu pozostaje widoczny dla jego
+wywołującego, a status nie zawiera treści. Po powrocie z trybu z kluczami do
+lokalnego dokumenty `user:<id>` są dla `local` niewidoczne (także
 DELETE/purge/restore → 404) — sprzątanie przez CLI/bazę.
 
 ## Dowody (testy)
@@ -68,3 +82,10 @@ DELETE/purge/restore → 404) — sprzątanie przez CLI/bazę.
   `target_forbidden`); job rekordu nadal czytelny dla wywołującego.
 - `tests/test_qdrant.py::test_acl_real_qdrant`, `tests/test_auth07_answer_qdrant.py` —
   filtr na prawdziwym Qdrant (`QDRANT_TEST_URL`).
+- `tests/test_auth07_answer_qdrant.py::test_answer_real_qdrant_isolates_two_groups` —
+  dwa klucze widzą swoje prywatne dane i dokument wspólny w `/v1/search` oraz
+  `/v1/answer`; treść dokumentu obcej grupy nie trafia do wyniku ani promptu,
+  wskazanie obcej grupy daje 403, a obcego `doc_id` pusty wynik.
+- `tests/test_auth07_catalog_acl.py` i `tests/test_records.py` — katalog odrzuca
+  cudze dokumenty jako 404, a rekordy `/v1/records` mają izolowany
+  `external_id`, owner i grupy pomiędzy dwoma kluczami.

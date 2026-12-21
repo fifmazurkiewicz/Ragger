@@ -21,8 +21,8 @@ export function StageBadges({
   compact?: boolean;
 }) {
   const badges = buildStageBadges(stages);
-  const drexRejected =
-    stages.drex?.p_yes != null && stages.drex.p_yes < DREX_P_YES_THRESHOLD;
+  const decisionP = stages.gemini_decisions?.p_yes ?? null;
+  const drexRejected = decisionP != null && decisionP < DREX_P_YES_THRESHOLD;
 
   return (
     <div
@@ -53,7 +53,7 @@ export function StageBadges({
       </ul>
       {drexRejected && !compact ? (
         <p className="text-xs text-amber-800">
-          odpadł na Drex: P(tak) {stages.drex!.p_yes!.toFixed(2)} &lt;{" "}
+          odpadł na etapie decyzji: P(tak) {decisionP!.toFixed(2)} &lt;{" "}
           {DREX_P_YES_THRESHOLD}
         </p>
       ) : null}

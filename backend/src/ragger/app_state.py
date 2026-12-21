@@ -26,12 +26,16 @@ class AppState:
     hub: JobEventHub
     worker: IngestWorker
 
-    def chunks_for_document(self, doc_id: UUID) -> list[Chunk]:
+    async def chunks_for_document(self, doc_id: UUID) -> list[Chunk]:
         store = getattr(self.indexer, "chunks", None)
-        if not isinstance(store, dict):
-            return []
-        items = [c for c in store.values() if c.doc_id == doc_id]
-        return sorted(items, key=lambda c: (c.page, c.chunk_id))
+        if isinstance(store, dict):
+            items = [c for c in store.values() if c.doc_id == doc_id]
+            return sorted(items, key=lambda c: (c.page or 0, c.chunk_id))
+        list_chunks = getattr(self.indexer, "list_chunks_for_document", None)
+        if callable(list_chunks):
+            listed = await list_chunks(doc_id)
+            return list(listed)
+        return []
 
     def document_indexed(self, doc_id: UUID) -> bool:
         store = getattr(self.indexer, "chunks", None)

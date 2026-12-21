@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 1.0.0
+  version: 2.1.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -101,8 +101,18 @@ paths:
 
                 '
         '400':
-          description: Niepoprawny JSON, parametry lub scope; kod invalid_request/invalid_scope,
-            bez odbicia wejścia.
+          description: Scope źle zbudowany; kod invalid_scope, bez odbicia wejścia.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: Niepoprawny JSON lub parametry (np. top_k > 30, brak query); kod invalid_request,
+            bez odbicia wejścia (D-123). Katalog kodów - docs/api/errors.md.
+          headers:
+            X-Trace-Id:
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -128,8 +138,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          description: Limit zapytań klucza albo nieudanych uwierzytelnień (kod `rate_limited`);
-            nagłówek `Retry-After` w sekundach.
+          description: Limit zapytań klucza albo nieudanych uwierzytelnień (kod `rate_limited`),
+            albo dzienny budżet kosztu klucza (kod `budget_exceeded`); nagłówek `Retry-After` w sekundach.
           headers:
             Retry-After:
               schema:
@@ -198,6 +208,67 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/groups:
+    get:
+      operationId: listGroups
+      summary: Grupy przypięte do klucza (scope `groups`)
+      responses:
+        '200':
+          description: Grupy klucza
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ServiceGroup'}
+        '403':
+          $ref: '#/components/responses/Error'
+    post:
+      operationId: createServiceGroup
+      summary: Tworzy grupę i przypina ją do wywołującego klucza (scope `groups`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [slug, name]
+              properties:
+                slug: {type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 80}
+                name: {type: string, minLength: 1, maxLength: 80}
+      responses:
+        '201':
+          description: Utworzona grupa
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServiceGroup'}
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          description: '`group_exists` albo `group_limit_exceeded` (100 grup na klucz)'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/groups/{group_id}:
+    delete:
+      operationId: deleteServiceGroup
+      summary: Usuwa grupę klucza wraz z dokumentami i chunkami (scope `groups`)
+      parameters:
+      - {name: group_id, in: path, required: true, schema: {type: string}}
+      responses:
+        '204':
+          description: Usunięto
+        '403':
+          $ref: '#/components/responses/Error'
+        '404':
+          description: Grupa nie istnieje lub nie jest przypięta do klucza (`group_not_found`)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
 components:
   securitySchemes:
     ApiKeyBearer:
@@ -212,6 +283,13 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    ServiceGroup:
+      type: object
+      required: [group_id, name, created_at]
+      properties:
+        group_id: {type: string}
+        name: {type: string}
+        created_at: {type: string}
     SearchRequest:
       type: object
       additionalProperties: false
@@ -238,6 +316,12 @@ components:
               items:
                 type: string
               maxItems: 200
+            metadata:
+              type: object
+              maxProperties: 4
+              description: 'RG-METADATA-FILTERS (1.1.0): filtr po metadanych dokumentu nadanych przez właściciela korpusu. Dozwolone klucze: `product`, `doc_type`; wartość to slug `^[a-z0-9][a-z0-9_.-]{0,63}$`. Zawęża wyniki (AND z ACL i resztą `scope`), nigdy nie rozszerza dostępu. Nieznany klucz lub zła wartość = 400 `invalid_scope`.'
+              additionalProperties:
+                type: string
         top_k:
           type: integer
           minimum: 1
@@ -294,7 +378,7 @@ components:
           - drex_max
           - gemini_decisions
           - none
-          default: drex_max
+          default: gemini_decisions
         gemini_model:
           type:
           - string
@@ -363,12 +447,12 @@ components:
           description: Komunikat dla clarify/refuse (bez wyszukiwania)
         degraded:
           type: array
-          description: Pominięte lub zastąpione etapy (fallbacki z ADR 0001)
+          description: >-
+            Pominięte lub zastąpione etapy (fallbacki z ADR 0001). `gemini_decisions_skipped`
+            pojawia się przy każdym deciderze (także `drex_max`). Wartość `drex_skipped` usunięta w 2.0.0.
           items:
             enum:
-            - router_timeout
             - embedding_unavailable
-            - drex_skipped
             - gemini_decisions_skipped
             - rerank_skipped
         results:
@@ -379,10 +463,20 @@ components:
           type: object
           additionalProperties:
             type: number
-          description: 'Czas per etap, np. {"bm25_knn": 41, "drex": 388, "rerank":
-            210, "total": 790}'
+          description: 'Czas per etap, np. {"bm25_knn": 41, "gemini_decisions": 388, "rerank":
+            210, "total": 790}. `gemini_decisions` to czas etapu decyzji
+            (każdy decider); klucz `drex` usunięty w 2.0.0.'
         trace:
           $ref: '#/components/schemas/SearchTrace'
+        gemini_decisions_rejected:
+          type:
+          - array
+          - 'null'
+          description: >-
+            debug=true: fragmenty odrzucone przez etap decyzji (P(tak) poniżej progu), niezależnie
+            od decidera. Zastąpiło `drex_rejected` (usunięte w 2.0.0).
+          items:
+            $ref: '#/components/schemas/DecisionRejectedItem'
           description: Tylko debug=true; request-local, eksport do Langfuse jest QA-01.
     Fragment:
       type: object
@@ -392,6 +486,7 @@ components:
       - doc_id
       - title
       - page
+      - content_hash
       - text
       - score
       - source
@@ -407,8 +502,11 @@ components:
         title:
           type: string
         page:
-          type: integer
+          type:
+          - integer
+          - 'null'
           minimum: 1
+          description: null dla DOCX (brak numeracji stron) — lokalizuj po `section`.
         page_end:
           type:
           - integer
@@ -417,6 +515,10 @@ components:
           type:
           - string
           - 'null'
+        content_hash:
+          type: string
+          pattern: '^[0-9a-f]{64}$'
+          description: RG-CITATION-SCHEMA — SHA-256 treści `text`; wersja cytowanego fragmentu (zmienia się, gdy dokument zaindeksowano z inną treścią).
         text:
           type: string
           description: Treść fragmentu do cytowania
@@ -425,7 +527,7 @@ components:
           description: Score ostatniego wykonanego etapu (Cohere albo fallback)
         source:
           type: object
-          description: Dane do pola `sources` w SimplyBocie (D-28)
+          description: 'Dane do pola `sources` w SimplyBocie (D-28). `label` jest tylko do wyświetlania (zawiera tytuł i stronę); nie parsować — dane cytatu to pola strukturalne fragmentu: `title`, `page`, `page_end`, `section`, `content_hash`, `chunk_id`, `doc_id`.'
           required:
           - label
           properties:
@@ -449,7 +551,7 @@ components:
 
         widać, co dał każdy retriever. `rank: null` = fragment nie trafił na tę listę.
 
-        `drex` i `rerank` pojawiają się od R1.
+        `gemini_decisions` i `rerank` pojawiają się od R1.
 
         '
       properties:
@@ -459,13 +561,46 @@ components:
           $ref: '#/components/schemas/StagePos'
         rrf:
           $ref: '#/components/schemas/StagePos'
-        drex:
-          type: object
+        gemini_decisions:
+          type:
+          - object
+          - 'null'
+          description: null gdy etap decyzji pominięty (degraded gemini_decisions_skipped) — RG-contract-tests. Wypełnione przy każdym deciderze.
           properties:
             p_yes:
               type: number
         rerank:
-          $ref: '#/components/schemas/StagePos'
+          description: null gdy rerank pominięty (degraded rerank_skipped).
+          anyOf:
+          - $ref: '#/components/schemas/StagePos'
+          - type: 'null'
+    DecisionRejectedItem:
+      type: object
+      additionalProperties: false
+      required:
+      - chunk_id
+      - source
+      - page
+      - p_yes
+      properties:
+        chunk_id:
+          type: string
+        source:
+          type: object
+          required:
+          - label
+          properties:
+            label:
+              type: string
+            url:
+              type:
+              - string
+              - 'null'
+        page:
+          type: integer
+          minimum: 1
+        p_yes:
+          type: number
     StagePos:
       type: object
       properties:
@@ -558,7 +693,7 @@ components:
       properties:
         error:
           type: string
-          description: Kod, np. forbidden_group, rate_limited, index_unavailable
+          description: Kod z zamkniętego katalogu docs/api/errors.md (np. forbidden_group, rate_limited, index_unavailable)
         detail:
           type: string
         trace_id:
@@ -581,9 +716,11 @@ components:
           title: Title
           type: string
         page:
-          minimum: 1
+          anyOf:
+          - minimum: 1
+            type: integer
+          - type: 'null'
           title: Page
-          type: integer
         page_end:
           anyOf:
           - type: integer
@@ -730,6 +867,7 @@ components:
           anyOf:
           - enum:
             - invalid_pdf
+            - invalid_docx
             - parse_failed
             - ingest_unavailable
             - index_unavailable
@@ -786,6 +924,7 @@ components:
           - local
           - user
           - api_key
+          - admin
           title: Principal Kind
           type: string
         principal_id:
@@ -844,6 +983,10 @@ components:
           format: date-time
           title: Created At
           type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
         deleted_at:
           anyOf:
           - format: date-time
@@ -860,6 +1003,7 @@ components:
       - group_ids
       - storage_key
       - created_at
+      - updated_at
       title: Document
       type: object
     ChunkContent:
@@ -885,8 +1029,11 @@ components:
         title:
           type: string
         page:
-          type: integer
+          type:
+          - integer
+          - 'null'
           minimum: 1
+          description: null dla DOCX (brak numeracji stron) — lokalizuj po `section`.
         page_end:
           anyOf:
           - type: integer
@@ -987,14 +1134,6 @@ components:
             $ref: '#/components/schemas/TraceCandidate'
           title: Rrf
           type: array
-        drex:
-          items:
-            $ref: '#/components/schemas/TraceCandidate'
-          title: Drex
-          type: array
-        drex_skipped:
-          type: boolean
-          description: debug=true — filtr Drex pominięty (timeout, brak klucza, błąd API)
         gemini_decisions:
           items:
             $ref: '#/components/schemas/TraceCandidate'

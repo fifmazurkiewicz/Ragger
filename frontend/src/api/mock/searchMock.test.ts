@@ -19,7 +19,9 @@ describe("searchMock (OpenAPI shape)", () => {
       source: expect.objectContaining({ label: expect.any(String) }),
       stages: expect.objectContaining({
         bm25: expect.any(Object),
-        drex: expect.objectContaining({ p_yes: expect.any(Number) }),
+        gemini_decisions: expect.objectContaining({
+          p_yes: expect.any(Number),
+        }),
       }),
     });
     expect(body.timings_ms).toMatchObject({

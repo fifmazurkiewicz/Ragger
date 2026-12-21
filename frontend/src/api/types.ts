@@ -78,11 +78,13 @@ export type DrexStage = {
   rank?: number | null;
 };
 
+export type GeminiDecisionsStage = DrexStage;
+
 export type Stages = {
   bm25?: StagePos;
   knn?: StagePos;
   rrf?: StagePos;
-  drex?: DrexStage;
+  gemini_decisions?: GeminiDecisionsStage;
   rerank?: StagePos;
 };
 
@@ -90,7 +92,7 @@ export type Stages = {
 export type DrexRejectedItem = {
   chunk_id: string;
   source: { label: string };
-  page: number;
+  page: number | null;
   p_yes: number;
 };
 
@@ -99,7 +101,7 @@ export type ChunkContent = {
   chunk_id: string;
   doc_id: string;
   title: string;
-  page: number;
+  page: number | null;
   page_end?: number | null;
   section?: string | null;
   kind: "text" | "table";
@@ -121,8 +123,6 @@ export type SearchTrace = {
   bm25: TraceCandidate[];
   knn: TraceCandidate[];
   rrf: TraceCandidate[];
-  drex?: TraceCandidate[] | null;
-  drex_skipped?: boolean | null;
   gemini_decisions?: TraceCandidate[] | null;
   gemini_decisions_skipped?: boolean | null;
   rerank?: TraceCandidate[] | null;
@@ -134,9 +134,11 @@ export type Fragment = {
   chunk_id: string;
   doc_id: string;
   title: string;
-  page: number;
+  page: number | null;
   page_end?: number | null;
   section?: string | null;
+  /** SHA-256 of `text` — version of the cited passage (RG-CITATION-SCHEMA). */
+  content_hash?: string;
   text: string;
   score: number;
   source: { label: string; url?: string | null };
@@ -152,14 +154,13 @@ export type SearchResponse = {
   degraded: Array<
     | "router_timeout"
     | "embedding_unavailable"
-    | "drex_skipped"
     | "gemini_decisions_skipped"
     | "rerank_skipped"
   >;
   results: Fragment[];
   timings_ms: Record<string, number>;
   trace?: SearchTrace | null;
-  drex_rejected?: DrexRejectedItem[];
+  gemini_decisions_rejected?: DrexRejectedItem[];
 };
 
 export type StageEvent = {
@@ -183,7 +184,7 @@ export type AnswerSource = {
   chunk_id: string;
   doc_id: string;
   title: string;
-  page: number;
+  page: number | null;
 };
 
 /** Ramka `answer` z API-02 (`POST /v1/answer`). */
@@ -193,7 +194,7 @@ export type AnswerPayload = {
   stub?: boolean;
   sources?: AnswerSource[];
   degraded?: Array<"answer_unavailable" | "answer_invalid" | "answer_timeout">;
-  /** Generation + merged search timings (`drex`, `ttft_ms`, `ttlt_ms`, `total_ms`). */
+  /** Generation + merged search timings (`gemini_decisions`, `ttft_ms`, `ttlt_ms`, `total_ms`). */
   timings_ms?: Record<string, number>;
 };
 
@@ -242,6 +243,7 @@ export type IngestJobStatus = {
   chunks_count: number;
   error_code:
     | "invalid_pdf"
+    | "invalid_docx"
     | "parse_failed"
     | "index_unavailable"
     | "embedding_unavailable"
@@ -260,7 +262,7 @@ export type DocumentChunk = {
   chunk_id: string;
   doc_id: string;
   title: string;
-  page: number;
+  page: number | null;
   page_end: number | null;
   section: string | null;
   path: string;
@@ -286,6 +288,7 @@ export type CatalogDocument = {
   group_ids: string[];
   storage_key: string;
   created_at: string;
+  updated_at: string;
   deleted_at?: string | null;
 };
 
@@ -300,6 +303,9 @@ export type DocumentSummary = {
   ingest_status: string | null;
   job_id: string | null;
   version?: number;
+  title: string;
+  created_at: string;
+  updated_at: string;
 };
 
 export type DocumentDetailResponse = DocumentSummary & {

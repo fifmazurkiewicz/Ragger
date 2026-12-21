@@ -127,8 +127,6 @@ def test_debug_trace_has_all_candidates_positions_without_content():
         "bm25": [],
         "knn": [],
         "rrf": [],
-        "drex": None,
-        "drex_skipped": None,
         "gemini_decisions": None,
         "gemini_decisions_skipped": None,
         "rerank": None,

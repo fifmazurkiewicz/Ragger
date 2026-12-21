@@ -64,10 +64,13 @@ Przy starcie backendu (gdy pieprz jest ustawiony) ten sam klucz jest upsertowany
 Drugi start z tym samym `.env` to no-op.
 Opcjonalne `RAGGER_API_KEY_GROUPS=simplybot` (slugi po przecinku) dopisuje kluczowi dodatkowe grupy przy starcie
 (addytywnie, bez rotacji i bez usuwania członkostw) — tak klucz z `.env` obsłuży `scope.group_ids=["simplybot"]`.
-Compose przekazuje `RAGGER_API_KEY_PEPPER`, `RAGGER_API_KEY` i `RAGGER_API_KEY_GROUPS` do backendu. Dokumenty ACL: `ragger-admin corpus grant --group local`.
+Opcjonalne `RAGGER_API_KEY_SCOPES=read,write,groups` (lista po przecinku; dozwolone `read`, `write`, `groups`) ustawia scope klucza
+przy każdym starcie, także na istniejącym kluczu i bez rotacji (zawężenie, np. `read`, też działa). Puste = `read,write` (bez zmiany zachowania;
+istniejące scope nietknięte). Nieznany scope przerywa start czytelnym błędem. `groups` jest potrzebny do `/v1/groups` (D-135), np. dla SimplyBot.
+Compose przekazuje `RAGGER_API_KEY_PEPPER`, `RAGGER_API_KEY`, `RAGGER_API_KEY_GROUPS` i `RAGGER_API_KEY_SCOPES` do backendu. Dokumenty ACL: `ragger-admin corpus grant --group local`.
 CLI `ragger-admin seed simplybot` nadal działa, ale happy path lokalny = tylko env.
 Optional `ANSWER_MIN_RERANK_SCORE` (API-08, 0..1): when set and the best Cohere score of all returned fragments is below it, `/v1/answer` replies "Nie wiem." without calling the answer LLM (fragments are still shown). Unset = off; it never applies when rerank was skipped (RRF scores are not comparable). With the same threshold, an answer whose every cited fragment scores below it is replaced with "Nie wiem." (F4; the pre-LLM gate checks only the best fragment). The value must be calibrated on the golden `must_abstain` cases by the owner's benchmark run; leave it unset until then.
-Drex Max `noul` (IDX-05, rerank po RRF) uses the same `OPENROUTER_API_KEY`; model `nace-ai/drex-max` and threshold P(yes) = 0.75 are code constants, not env variables. Without the key or on a Drex error search degrades to RRF order and reports `drex_skipped` (no automatic retries of paid calls).
+The decision stage (IDX-05, filter after RRF, before Cohere) uses the same `OPENROUTER_API_KEY`. Since D-132 the default decider is Gemini Decisions (`google/gemini-decision-1`); `pipeline.decider="drex_max"` (model `nace-ai/drex-max-v2`) is an explicit opt-in and `none` disables the stage. The query router (RT-01) also uses Gemini Decisions. Threshold P(yes) = 0.75 and models are code constants, not env variables. Without the key or on a provider error search degrades to RRF order and reports `gemini_decisions_skipped` (`drex_skipped` for Drex Max); no automatic retries of paid calls. `timings_ms.drex` always carries the decision-stage time.
 Embedding HTTP client is initialized at startup with keepalive limits; lifespan warm-up loads spaCy/BM25, pings Qdrant, opens OpenRouter, and issues one tiny query embed (`warmup`) so the first user search is not a cold start. Further paid embedding/Drex/rerank/LLM calls happen only on real indexing/search/answer. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01 / QA-15 (`docs/ops/langfuse-dashboard-qa15.md`); configured values alone do not activate telemetry.
 
 ## Ingest (backend)
@@ -78,9 +81,41 @@ local PDF path to full Markdown, per-page Markdown and table Markdown (no OCR, D
 Integration tests on the PKO corpus need `dane/PKOBP/` next to the repo root: `uv run --group ingest pytest tests/test_ingest_docling.py`.
 CI job `backend-ingest` installs the `ingest` group and runs `tests/test_ingest_docling_ci.py` on a checked-in PDF fixture (default `uv sync` in job `backend` does not install Docling).
 
+## Kontrakt `/v1` i błędy (stan 2026-12-20)
+
+- **Zamrożony kontrakt:** `docs/api/search.openapi.yaml` + migawka `docs/api/v1-baseline.json`; każda zmiana migawki wymaga
+  wpisu w `docs/api/CHANGELOG.md` (znacznik `baseline: <12 znaków sha256>`) i podbicia `info.version`
+  (`tests/test_v1_compat.py`, `tests/test_contract_governance.py`). Odświeżenie migawki po zgodnej zmianie:
+  `RAGGER_UPDATE_V1_BASELINE=1 uv run pytest tests/test_v1_compat.py`, potem wpis w CHANGELOG. Zasady: `docs/api/versioning.md`.
+  Konsument SimplyBot: `docs/api/consumers/simplybot.json`.
+- **Błędy:** zamknięty katalog kodów, `trace_id`, `Retry-After` — `docs/api/errors.md`, test `tests/test_error_contract.py`.
+- **Cytaty:** stałe pola źródła (`content_hash` jako wersja fragmentu, strony, sekcja; `source.label` tylko do wyświetlania).
+- **Pierwsza aplikacja w 10 minut:** `docs/client-onboarding.md`.
+
+## Klucze, limity, izolacja
+
+Każda aplikacja ma własne klucze (ważność, rotacja z oknem przejściowym, audyt zmian), zakresy `read`/`write` i grupy.
+`POST /v1/records` zapisuje rekordy pod kluczem (izolacja per klucz, `external_id` w obrębie klucza). Dzienny budżet kosztu
+LLM per klucz: `RAGGER_DAILY_COST_BUDGET_USD` (USD, UTC; `0` = bez limitu); po przekroczeniu odpowiedź 429 `budget_exceeded`.
+Limity i błędy 429: `docs/api/errors.md`, test `tests/test_rate_limits_quotas.py`. Izolacja klientów: `tests/test_client_identity.py`, `tests/test_auth07_acl_isolation.py`.
+
+## Laboratorium eksperymentów
+
+Specyfikacja: `docs/eval/experiments-lab.md`. Runner: `ragger-bench lab` (rozmiar fragmentów × `top_k`, `--dry-run` pokazuje koszt;
+płatny przebieg tylko z `--approve-cost-usd` i własną instancją Qdrant) zapisuje plik `experiment-run.v1`. Ekran **Laboratorium · chunk × top_k**
+(`frontend/src/features/lab`) czyta ten plik i wykresy; nie startuje płatnych przebiegów.
+
+## Monitoring i bezpieczeństwo (OPS-01 / GR-01)
+
+- **Sentry jest opt-in:** pusty `SENTRY_DSN` = wyłączony; DSN ustawia właściciel lokalnie. Wysyłamy tylko metadane techniczne
+  (allowlista, bez treści zapytań/dokumentów). Szczegóły i test wychodzącego zdarzenia: `docs/monitoring.md`.
+- **XSS/CSP:** dev i preview Vite wysyłają CSP, `nosniff` i `no-referrer` (`frontend/vite/csp.ts`); treść PDF zawsze jako tekst
+  (`PlainText`), testy wrogiego HTML w `PlainText.xss.test.tsx`.
+- **MCP:** serwer `search`/`answer` jest szkicem (PR #265), niescalony.
+
 ## Checks
 
-Backend: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy src`; `uv build`.
+Backend (CI: job `backend`): `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy src`; `uv build`.
 Ingest tests locally: `uv sync --frozen --group ingest` then `uv run --group ingest pytest tests/test_ingest_docling_ci.py tests/test_ragger_docling_options.py`.
 Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy`.
 Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
@@ -201,19 +236,19 @@ inne błędne wejście → 400 bez odbijania danych; niedostępny indeks → 503
 **Lejek:** AG-01 (normalizacja zawsze; Haiku 5.5 bez reasoning tylko dla
 `style=voice` albo po 0 trafieniach; D-127: rewrite po 0 trafieniach zamiast
 reindeksu „poza EOG”) → BM25 ‖ kNN (top 30, ACL, D-129) → RRF (k=60 → top 30)
-→ decider `noul` (domyślnie Drex Max; opcjonalnie Gemini decisions / none przez
+→ decider `noul` (domyślnie Gemini decisions, D-132; opcjonalnie Drex Max / none przez
 pole `pipeline`, D-123) → Cohere `rerank-5-pro` → top 5. `top_k` 1..30 (domyślnie 5),
 wyjście i tak max 5 po reranku. Brak `pipeline` = dotychczasowy SimplyBot.
 Opcjonalnie (D-126): `pipeline.agent.search_loop` (AG-02) i
 `pipeline.agent.verify_grounding` (AG-03) — domyślnie `false`.
 
 Niedostępny embedding → BM25 + `degraded=[embedding_unavailable]`. Timeout/brak
-klucza decidera → `drex_skipped` / `gemini_decisions_skipped`. Cohere fail →
+klucza decidera → `gemini_decisions_skipped`. Cohere fail →
 `rerank_skipped`. Puste wyniki → abstain=true. History (max 5): rewrite
 `standalone` gdy niepuste.
 
 `?debug=true` → `trace` (kandydaci per etap, `query_rewrite`, bez treści chunków).
-Langfuse: QA-01 / QA-15. Sentry poza zakresem (OPS-01).
+Langfuse: QA-01 / QA-15 (w tym span `query_rewrite`, bez treści zapytań). Monitoring błędów: opt-in Sentry, patrz [Monitoring i bezpieczeństwo](#monitoring-i-bezpieczeństwo-ops-01--gr-01).
 
 Warm-up przy starcie (#231): spaCy/BM25, ping Qdrant, OpenRouter, jeden mały embed.
 Odtwarzanie kolekcji: `docs/qdrant-restore.md` (OPS-02, alias).
@@ -276,11 +311,11 @@ po `POST /v1/admin/login` (albo równe `RAGGER_DEV_ADMIN_SESSION`).
 
 ## IDX-06 — OpenRouter rerank
 
-`OPENROUTER_API_KEY` (same key as embeddings/Drex/answer) enables a single POST to
-`https://openrouter.ai/api/v1/rerank`, model `cohere/rerank-5-pro`, after Drex. Only
+`OPENROUTER_API_KEY` (same key as embeddings/decider/answer) enables a single POST to
+`https://openrouter.ai/api/v1/rerank`, model `cohere/rerank-5-pro`, after the decision stage. Only
 ACL-scoped survivors' text and the query are sent; no history or document metadata.
 The call has a 15 s timeout, no retries or redirects. No key, HTTP/timeout or malformed
-response preserves Drex/RRF order, caps output at five and reports `rerank_skipped`
+response preserves decider/RRF order, caps output at five and reports `rerank_skipped`
 in `degraded` and the opt-in trace. Empty survivors make no rerank request.
 `top_k` remains accepted up to 30 for compatibility, but output is capped at five.
 Successful fragment scores come from the rerank provider; `stages.rrf` retains original scores.
@@ -297,7 +332,7 @@ stub=false, sources, degraded, timings_ms), `done` (trace_id), then EOF. The fra
 is sent before waiting for generation; the answer is buffered and validated,
 not token streamed. `fragments.abstain` describes retrieval only.
 `answer.timings_ms` exposes generation `ttft_ms` / `ttlt_ms` (HTTP first/last body
-byte via streamed OpenRouter response), optional search `drex`, and end-to-end
+byte via streamed OpenRouter response), optional search `gemini_decisions` (decision-stage time for any decider, D-132/D-136), and end-to-end
 `total_ms` from retrieval start through answer emission.
 
 With candidates and `OPENROUTER_API_KEY`, one request uses
@@ -322,3 +357,10 @@ Validation checks references and output shape; it does not prove factual entailm
 of every claim. No calibrated low-score threshold is added without golden evidence.
 Tests use synthetic HTTP mocks only; no paid/full benchmark is part of this change.
 Model reference: https://openrouter.ai/google/gemini-3.8-flash
+
+### Sygnał wartości w rankingu (RG-EVIDENCE-RANKING)
+Dla pytań o wartość (opłata, cena, prowizja, limit, „ile kosztuje”) `fuse(retrieval, query)` dodaje do wyniku RRF premię
+do `EVIDENCE_WEIGHT` (0,008) fragmentom, które mają kwotę/stawkę **w tym samym wierszu** co pojęcia z pytania
+(`ragger/evidence.py`; rdzenie 5-znakowe, odporne na odmianę). Premia jest ograniczona, nie zastępuje BM25/kNN, Drex ani
+rerankingu; pytania bez intencji wartości i wywołania bez `query` działają jak wcześniej. Kontrakt `/v1` bez zmian.
+Klient SimplyBota może po wdrożeniu zmniejszyć obejście `FEES_SEARCH_K` — po pomiarze na korpusie (osobna karta).

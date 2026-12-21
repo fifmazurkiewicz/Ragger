@@ -152,6 +152,9 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
                 "doc_id": hit.payload["doc_id"],
                 "title": hit.payload["title"],
                 "page": hit.payload["page"],
+                "page_end": hit.payload["page_end"],
+                "section": hit.payload["section"],
+                "content_hash": hit.payload["content_hash"],
             }
         ]
     )
@@ -160,8 +163,12 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
     if empty:
         assert "ttft_ms" not in timings and "ttlt_ms" not in timings
     # Search JSON timings are reused when Drex ran (may be absent if pipeline stub).
-    if "drex" in events[0][1].get("timings_ms", {}):
-        assert timings["drex"] == events[0][1]["timings_ms"]["drex"]
+    if "gemini_decisions" in events[0][1].get("timings_ms", {}):
+        assert (
+            timings["gemini_decisions"]
+            == events[0][1]["timings_ms"]["gemini_decisions"]
+        )
+    assert "drex" not in timings
 
 
 def test_answer_with_evidence_accepts_length_finish_json(authenticated):

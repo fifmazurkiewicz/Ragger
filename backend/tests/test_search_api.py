@@ -42,7 +42,13 @@ def frames(text):
 
 @pytest.mark.integration
 @pytest.mark.parametrize("degraded", [False, True])
-def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
+@pytest.mark.parametrize("decider", ["drex_max", "gemini_decisions"])
+def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded, decider):
+    # D-132: both deciders share one contract; only skip/trace/stage keys differ.
+    # 2.0.0: the `drex*` response fields are gone; both deciders use `gemini_decisions`.
+    stage = "gemini_decisions"
+    skipped = ["gemini_decisions_skipped"]
+
     async def scenario():
         client = AsyncQdrantClient(url=server_url)
         bm25 = PolishBM25(tmp_path / "terms", nlp=tokenizer())
@@ -68,14 +74,18 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                 async with httpx.AsyncClient(
                     transport=httpx.ASGITransport(app=app), base_url="http://test"
                 ) as api:
-                    body = {"query": "text", "top_k": 30}
+                    body = {
+                        "query": "text",
+                        "top_k": 30,
+                        "pipeline": {"decider": decider},
+                    }
                     json_response = await api.post("/v1/search", json=body)
                     assert json_response.status_code == 200
                     data = json_response.json()
                     assert data["trace_id"] == json_response.headers["x-trace-id"]
                     assert data["query_class"] == "retrieve" and not data["abstain"]
                     assert data["degraded"] == (
-                        ["embedding_unavailable", "drex_skipped", "rerank_skipped"]
+                        ["embedding_unavailable", *skipped, "rerank_skipped"]
                         if degraded
                         else ["rerank_skipped"]
                     )
@@ -86,12 +96,16 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                     assert "trace" not in data
                     for rank, row in enumerate(data["results"], 1):
                         assert row["rank"] == rank
+                        assert len(row["content_hash"]) == 64
                         assert row["stages"]["rrf"]["rank"] >= 1
                         assert row["score"] == row["stages"]["rrf"]["score"]
                         if degraded:
-                            assert row["stages"].get("drex") is None
+                            assert row["stages"].get("gemini_decisions") is None
                         else:
-                            assert row["stages"]["drex"]["p_yes"] == pytest.approx(0.9)
+                            assert row["stages"]["gemini_decisions"][
+                                "p_yes"
+                            ] == pytest.approx(0.9)
+                        assert "drex" not in row["stages"]
                         assert row["stages"]["bm25"]["rank"] >= 1
                         assert (
                             row["stages"]["knn"]["rank"] is None
@@ -104,14 +118,16 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                         str(shared.chunk_id),
                     }
                     if degraded:
-                        assert debug["trace"]["drex_skipped"] is True
-                        assert debug["trace"].get("drex") is None
+                        assert debug["trace"][f"{stage}_skipped"] is True
+                        assert debug["trace"].get(stage) is None
                     else:
-                        assert debug["trace"]["drex"] is not None
-                        assert debug["trace"].get("drex_skipped") is not True
+                        assert debug["trace"][stage] is not None
+                        assert debug["trace"].get(f"{stage}_skipped") is not True
                         assert all(
-                            p["p_yes"] is not None for p in debug["trace"]["drex"]
+                            p["p_yes"] is not None for p in debug["trace"][stage]
                         )
+                    assert "gemini_decisions" in debug["timings_ms"]
+                    assert "drex" not in debug["timings_ms"]
                     stream = await api.post(
                         "/v1/search", json=body, headers={"Accept": "text/event-stream"}
                     )
@@ -129,7 +145,8 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
                     assert [e[1]["stage"] for e in events[:4]] == [
                         "bm25_knn",
                         "rrf",
-                        "drex",
+                        # SSE `stage` event name per decider is unchanged.
+                        "drex" if decider == "drex_max" else stage,
                         "rerank",
                     ]
                     assert all("text" not in e[1] for e in events[:4])

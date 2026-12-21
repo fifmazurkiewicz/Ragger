@@ -18,6 +18,7 @@ import { SearchFeature } from "./features/search/SearchFeature";
 import { useRaggerWorkspace } from "./features/useRaggerWorkspace";
 import { AppShell } from "./shell/AppShell";
 import { QualityPage } from "./features/quality/QualityPage";
+import { LabPage } from "./features/lab/LabPage";
 
 export default function App() {
   const ws = useRaggerWorkspace();
@@ -131,12 +132,10 @@ export default function App() {
         <>
           <header className="mb-6 border-b border-slate-200 pb-4">
             <h1 className="text-2xl font-semibold tracking-tight">
-              Answer · rozmowy (UI-09)
+              Answer · Rozmowy
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              SQLite <code className="text-xs">/v1/conversations</code> +
-              <code className="text-xs"> conversation_id</code> w{" "}
-              <code className="text-xs">POST /v1/answer</code> (API-09).
+              Zadawaj pytania i wracaj do zapisanej historii odpowiedzi.
             </p>
           </header>
           <ChatAnswerFeature
@@ -179,6 +178,9 @@ export default function App() {
       break;
     case "quality":
       main = <QualityPage />;
+      break;
+    case "laboratorium":
+      main = <LabPage />;
       break;
     case "admin":
       main = (

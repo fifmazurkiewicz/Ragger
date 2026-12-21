@@ -159,7 +159,11 @@ class AnswerSource(BaseModel):
     chunk_id: str
     doc_id: str
     title: str
-    page: int
+    page: int | None
+    # RG-CITATION-SCHEMA: same structured citation fields as a search Fragment.
+    page_end: int | None = None
+    section: str | None = None
+    content_hash: str | None = None
 
 
 class GroundingReport(BaseModel):
@@ -318,6 +322,9 @@ def _payload_from_content(
                 doc_id=selected[n - 1].doc_id,
                 title=selected[n - 1].title,
                 page=selected[n - 1].page,
+                page_end=selected[n - 1].page_end,
+                section=selected[n - 1].section,
+                content_hash=selected[n - 1].content_hash,
             )
             for n in citations
         ],

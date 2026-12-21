@@ -201,7 +201,11 @@ def test_api_reranks_only_drex_survivors(sse, key, top_k):
         with TestClient(app) as api:
             response = api.post(
                 "/v1/search?debug=true",
-                json={"query": "q", "top_k": top_k},
+                json={
+                    "query": "q",
+                    "top_k": top_k,
+                    "pipeline": {"decider": "drex_max"},
+                },
                 headers={"Accept": "text/event-stream"} if sse else {},
             )
         asyncio.run(provider.aclose())
@@ -280,7 +284,7 @@ def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
                 event
                 async for event in search_events(
                     Pipeline(),
-                    SearchRequest(query="q"),
+                    SearchRequest(query="q", pipeline={"decider": "drex_max"}),
                     Principal(owner_id="alice", group_ids=()),
                     None,
                     "trace",
@@ -289,10 +293,13 @@ def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
             ]
         result = events[-1][1].model_dump()
         assert events[-1][0] == "result"
-        assert result["trace"]["drex_skipped"] is True
+        assert "drex_skipped" not in result["trace"]
+        assert result["trace"]["gemini_decisions_skipped"] is True
         assert result["trace"]["rerank_skipped"] is (not bool(key))
         assert result["degraded"] == (
-            ["drex_skipped"] if key else ["drex_skipped", "rerank_skipped"]
+            ["gemini_decisions_skipped"]
+            if key
+            else ["gemini_decisions_skipped", "rerank_skipped"]
         )
         expected = [7, 6, 5, 4, 3] if key else [0, 1, 2, 3, 4]
         assert [r["chunk_id"] for r in result["results"]] == [

@@ -24,9 +24,13 @@ function summary(docId: string): DocumentSummary {
       group_ids: [],
       storage_key: "k",
       created_at: "2026-01-01T00:00:00Z",
+      updated_at: "2026-01-01T00:00:00Z",
     },
     ingest_status: "completed",
     job_id: "j",
+    title: docId,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
   };
 }
 

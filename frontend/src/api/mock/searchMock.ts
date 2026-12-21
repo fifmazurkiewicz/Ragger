@@ -75,7 +75,7 @@ export function mockSearchResults(query: string) {
         bm25: { rank: bm25Rank, score: 12.4 - index },
         knn: { rank: knnRank, score: 0.88 - index * 0.05 },
         rrf: { rank: rrfRank, score: 0.031 - index * 0.004 },
-        drex: { p_yes: pYes },
+        gemini_decisions: { p_yes: pYes },
         rerank: { rank: cohereRank, score: 0.91 - index * 0.04 },
       },
     };
@@ -103,11 +103,11 @@ export function buildMockSearchTrace(
       bm25: r.stages.bm25,
       knn: r.stages.knn,
     })),
-    drex: results.map((r) => ({
+    gemini_decisions: results.map((r) => ({
       chunk_id: r.chunk_id,
       rank: r.stages.rrf.rank ?? 1,
       score: r.stages.rrf.score ?? 0,
-      p_yes: r.stages.drex?.p_yes ?? null,
+      p_yes: r.stages.gemini_decisions?.p_yes ?? null,
     })),
     rerank: results.map((r) => ({
       chunk_id: r.chunk_id,
@@ -135,12 +135,12 @@ export function buildMockSearchResultPayload(
     message: null,
     degraded: degradedQuery ? (["rerank_skipped"] as const) : ([] as const),
     results,
-    drex_rejected: MOCK_DREX_REJECTED,
+    gemini_decisions_rejected: MOCK_DREX_REJECTED,
     ...(trace ? { trace } : {}),
     timings_ms: {
       bm25_knn: 41,
       rrf: 3,
-      drex: 388,
+      gemini_decisions: 388,
       rerank: degradedQuery ? undefined : 210,
       total: degradedQuery ? 432 : 642,
     },

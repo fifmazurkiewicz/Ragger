@@ -25,7 +25,7 @@ if [[ "$status" -ne 0 ]]; then
   exit "$status"
 fi
 
-report="$(printf '%s\n' "$output" | sed -n 's/^[[:space:]]*\(reports\/[^[:space:]]*\.json\)$/\1/p' | tail -1)"
+report="$(printf '%s\n' "$output" | sed -n 's/^[[:space:]]*\(.*reports\/[^/]*\.json\)$/\1/p' | tail -1)"
 if [[ -z "$report" || ! -f "$report" ]]; then
   echo "Nie znaleziono raportu JSON smoke; porównanie nie zostało wykonane." >&2
   exit 2

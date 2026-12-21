@@ -18,13 +18,16 @@ async def _set_searchable(state: AppState, doc_id: UUID, searchable: bool) -> No
             pass
 
 
-async def _delete_index_chunks(state: AppState, doc_id: UUID) -> None:
+async def _delete_index_chunks(
+    state: AppState, doc_id: UUID, *, strict: bool = False
+) -> None:
     indexer = state.indexer
     if hasattr(indexer, "delete_document_chunks"):
         try:
             await indexer.delete_document_chunks(doc_id)
         except IndexingError:
-            pass
+            if strict:
+                raise
     store = getattr(indexer, "chunks", None)
     if isinstance(store, dict):
         for chunk_id in [cid for cid, c in store.items() if c.doc_id == doc_id]:
@@ -57,6 +60,18 @@ async def purge_document(state: AppState, doc_id: UUID) -> None:
     remove_pdf(state.settings, doc_id)
     if not state.store.purge_document(doc_id, LOCAL_OWNER):
         raise LookupError("not_found")
+
+
+async def purge_group_documents(state: AppState, group_id: str) -> int:
+    doc_ids = state.store.document_ids_for_group(group_id)
+    from ragger.storage import remove_pdf
+
+    for doc_id in doc_ids:
+        # strict: gdy indeks zawiedzie, nie kasujemy wiersza dokumentu (możliwy retry)
+        await _delete_index_chunks(state, doc_id, strict=True)
+        remove_pdf(state.settings, doc_id)
+        state.store.purge_document_any_owner(doc_id)
+    return len(doc_ids)
 
 
 async def purge_expired_trash(state: AppState) -> int:

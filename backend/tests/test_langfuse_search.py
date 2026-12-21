@@ -1,10 +1,11 @@
-"""QA-01: Langfuse trace input mirrors /v1/search query (D-120)."""
+"""QA-01: Langfuse gets technical metadata over OTLP, never content (D-137)."""
 
 import json
 
 import httpx
 import pytest
 from fastapi import FastAPI
+from otlp import events as otlp_events
 from pydantic import SecretStr
 from secret_leak import SECRETS, assert_no_leak, capture_all_logs
 from test_search_auth import authenticated  # noqa: F401
@@ -20,7 +21,7 @@ class EmptyPipeline:
         return Retrieval([], [], [])
 
 
-def test_record_search_input_sends_trace_create_body() -> None:
+def test_root_span_is_sent_without_query() -> None:
     captured: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -44,8 +45,7 @@ def test_record_search_input_sends_trace_create_body() -> None:
             request = Request({"type": "http", "app": app})
             await start_trace(
                 request,
-                trace_id="trace-abc",
-                query="pytanie użytkownika",
+                trace_id="a" * 32,
                 name="v1/search",
             )
             await flush_trace(request)
@@ -55,19 +55,18 @@ def test_record_search_input_sends_trace_create_body() -> None:
     asyncio.run(scenario())
     assert len(captured) == 1
     req = captured[0]
-    assert req.url.path == "/api/public/ingestion"
-    body = json.loads(req.content)
-    event = body["batch"][0]
+    assert req.url.path == "/api/public/otel/v1/traces"
+    assert req.headers["x-langfuse-ingestion-version"] == "4"
+    (event,) = otlp_events(req.content)
     assert event["type"] == "trace-create"
-    assert event["body"]["id"] == "trace-abc"
+    assert event["body"]["id"] == "a" * 32
     assert event["body"]["name"] == "v1/search"
-    assert event["body"]["input"] == "pytanie użytkownika"
     authorization = req.headers.get("authorization", "")
     assert authorization.lower().startswith("basic ")
 
 
 @pytest.mark.parametrize("accept", ["application/json", "text/event-stream"])
-def test_search_emits_langfuse_input_when_configured(accept: str, caplog) -> None:
+def test_search_emits_langfuse_trace_without_query(accept: str, caplog) -> None:
     captured: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -102,21 +101,12 @@ def test_search_emits_langfuse_input_when_configured(accept: str, caplog) -> Non
                 assert_no_leak(response.text, caplog)
                 trace_id = response.headers["x-trace-id"]
                 assert len(captured) == 1
-                body = json.loads(captured[0].content)
-                assert body["batch"][0]["body"]["input"] == "co to jest RAG?"
-                assert body["batch"][0]["body"]["id"] == trace_id
-                names = {
-                    event["body"]["name"]
-                    for event in body["batch"]
-                    if event["type"] == "span-create"
-                }
-                assert "search_outcome" in names
-                outcome = next(
-                    event["body"]
-                    for event in body["batch"]
-                    if event["type"] == "span-create"
-                    and event["body"]["name"] == "search_outcome"
-                )
+                sent = otlp_events(captured[0].content)
+                assert sent[0]["type"] == "trace-create"
+                assert sent[0]["body"]["id"] == trace_id
+                assert b"co to jest" not in captured[0].content
+                spans = {e["body"]["name"]: e["body"] for e in sent[1:]}
+                outcome = spans["search_outcome"]
                 assert outcome["metadata"]["budget_ms"] == 2000
                 assert "budget_exceeded" in outcome["metadata"]
                 assert "p_yes_values" not in outcome["metadata"]  # empty retrieval
@@ -172,15 +162,15 @@ def test_provider_fields_drop_untrusted_usage_and_nonfinite_cost() -> None:
     ) == {"model": "provider/model", "usageDetails": {"input": 2}}
 
 
-def test_concurrent_queries_export_separate_redacted_batches():
+def test_concurrent_queries_export_separate_batches():
     import asyncio
 
     batches = []
 
     async def collect(request):
         await asyncio.sleep(0)
-        batches.append(json.loads(request.content)["batch"])
-        return httpx.Response(207, json={"errors": []})
+        batches.append(otlp_events(request.content))
+        return httpx.Response(200, json={})
 
     async def run():
         app = FastAPI()
@@ -213,13 +203,11 @@ def test_concurrent_queries_export_separate_redacted_batches():
                 )
             )
         assert [r.status_code for r in responses] == [200, 200]
-        expected = {
-            r.headers["x-trace-id"]: f"{i} [REDACTED]" for i, r in enumerate(responses)
-        }
+        expected = {r.headers["x-trace-id"] for r in responses}
         assert len(batches) == 2
         for root, *stages in batches:
             trace_id = root["body"]["id"]
-            assert root["body"]["input"] == expected.pop(trace_id)
+            expected.remove(trace_id)
             assert stages and all(s["body"]["traceId"] == trace_id for s in stages)
         assert not expected
         assert secret not in json.dumps(batches)
@@ -241,7 +229,15 @@ def test_failed_export_preserves_api_response(
     def fail(request):
         attempts.append(request.url.path)
         if partial:
-            return httpx.Response(207, json={"errors": ["synthetic-sensitive-error"]})
+            return httpx.Response(
+                200,
+                json={
+                    "partialSuccess": {
+                        "rejectedSpans": "1",
+                        "errorMessage": "synthetic-sensitive-error",
+                    }
+                },
+            )
         raise httpx.ReadTimeout("synthetic-sensitive-error")
 
     client.app.state.langfuse = LangfuseTracer(
@@ -257,6 +253,6 @@ def test_failed_export_preserves_api_response(
     )
     assert response.status_code == 200
     assert response.headers["x-trace-id"] in response.text
-    assert attempts == ["/api/public/ingestion"]
+    assert attempts == ["/api/public/otel/v1/traces"]
     assert "langfuse_unavailable" in caplog.text
     assert "synthetic-sensitive-error" not in response.text + caplog.text

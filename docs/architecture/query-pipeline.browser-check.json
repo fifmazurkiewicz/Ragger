@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "4c2eb7a1-b7dc-4901-b0e7-2d800dd6999f",
+  "deliveryReceiptId": "acfc11e4-99a6-4157-ac6a-6ce68aa0f287",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/query-pipeline.html",
-    "sha256": "a80e8aaebd543b157912ae1b5578b3b40c59f63ab3966db6652574ff1a95a66e",
-    "bytes": 761105
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.html",
+    "sha256": "2bc378311ca2cd10ab519e353de276e605680520bd9e73d9b0265dd066a9f7af",
+    "bytes": 761160
   },
   "state": {
     "detail": "read",

@@ -32,14 +32,20 @@ export { HttpError } from "./http";
 
 async function parseJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    const body = await parseApiError(response);
-    throw new HttpError(
-      body?.detail ?? body?.error ?? `HTTP ${response.status}`,
-      response.status,
-      body ?? undefined,
-    );
+    await throwResponseError(response);
   }
   return response.json() as Promise<T>;
+}
+
+async function throwResponseError(response: Response): Promise<never> {
+  const body = await parseApiError(response);
+  throw new HttpError(
+    response.status === 401
+      ? describeSearchHttpError(response.status, body)
+      : (body?.detail ?? body?.error ?? `HTTP ${response.status}`),
+    response.status,
+    body ?? undefined,
+  );
 }
 
 export function describeAnswerHttpError(
@@ -73,6 +79,11 @@ export function describeSearchHttpError(
   const trace = body?.trace_id ? ` (trace_id: ${body.trace_id})` : "";
   const detail = body?.detail ?? body?.error;
   switch (status) {
+    case 401:
+      if (body?.error === "invalid_session") {
+        return `Sesja wygasła — zaloguj się ponownie.${trace}`;
+      }
+      return `Brak dostępu do API (klucz nieprawidłowy).${trace}`;
     case 404:
     case 405:
       return `Wyszukiwanie niedostępne — endpoint API-11 nie jest jeszcze wdrożony.${trace}`;
@@ -462,12 +473,7 @@ export async function deleteConversation(
     { method: "DELETE", signal },
   );
   if (!response.ok && response.status !== 204) {
-    const body = await parseApiError(response);
-    throw new HttpError(
-      body?.detail ?? body?.error ?? `HTTP ${response.status}`,
-      response.status,
-      body ?? undefined,
-    );
+    await throwResponseError(response);
   }
 }
 

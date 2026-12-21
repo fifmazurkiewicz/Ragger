@@ -34,3 +34,4 @@ def test_milestones_fold_is_open_by_default_and_page_has_toggle_all():
     page = board.render(ms, [], {}, DECISIONS, [])
     assert 'data-fold="milestones" open' in page
     assert 'id="foldall"' in page and "roadmap-folds" in page
+    assert 'href="roadmap-phases.html"' in page

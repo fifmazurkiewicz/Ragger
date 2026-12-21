@@ -219,3 +219,32 @@ def test_rewriter_without_key_does_not_call_provider():
             return await rw.normalize("pytanie")
 
     assert asyncio.run(run()) is None
+
+
+def test_product_name_survives_deterministic_and_llm_normalisation(
+    tmp_path, monkeypatch
+):
+    """SimplyBot report: 'Konto za Zero' reached retrieval as 'Konto za 0'."""
+    seen_by_llm: list[str] = []
+
+    class Rewriter:
+        async def normalize(self, query):  # noqa: ANN001
+            seen_by_llm.append(query)
+            # a model that follows "liczby zapisz cyframi" literally
+            from ragger.query_text import restore_protected
+
+            return restore_protected(query, "opłata konto za 0 prowizja")
+
+    body, pipeline = _post(
+        tmp_path,
+        monkeypatch,
+        Rewriter(),
+        env={"QUERY_NORMALIZE_ENABLED": "true"},
+        query="Ile kosztuje Konto za Zero?",
+    )
+    assert seen_by_llm in ([], ["Ile kosztuje Konto za Zero?"])  # never the digit form
+    assert all("za 0" not in q for q in pipeline.seen)
+    assert body["trace"]["query_rewrite"]["normalized_query"] == (
+        "Ile kosztuje Konto za Zero?"
+    )
+    assert "za 0" not in (body.get("rewritten_query") or "")

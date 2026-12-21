@@ -173,6 +173,15 @@ async function goToQuality() {
   await screen.findByRole("heading", { name: /Jakość/i });
 }
 
+it("opens Laboratorium from the main navigation", async () => {
+  stubHealth();
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Sekcja Laboratorium" }));
+  expect(
+    await screen.findByRole("heading", { name: /Laboratorium/i }),
+  ).toBeTruthy();
+});
+
 const jobStatuses = new Map<string, Record<string, unknown>>();
 
 beforeEach(() => {
@@ -230,7 +239,7 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
     "",
     "",
     "event: result",
-    'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03},"drex":{"p_yes":0.97},"rerank":{"rank":1,"score":0.91}}}],"timings_ms":{"bm25_knn":41,"rrf":3,"drex":388,"rerank":210,"total":642}}',
+    'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03},"gemini_decisions":{"p_yes":0.97},"rerank":{"rank":1,"score":0.91}}}],"timings_ms":{"bm25_knn":41,"rrf":3,"gemini_decisions":388,"rerank":210,"total":642}}',
     "",
     "",
   ].join("\n");
@@ -276,7 +285,7 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   expect(funnel?.open).toBe(false);
   fireEvent.click(screen.getByText(/Jak to znaleziono/));
   expect(funnel?.open).toBe(true);
-  expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
+  expect(screen.getByRole("rowheader", { name: /Gemini/i })).toBeTruthy();
 });
 
 it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async () => {
@@ -285,7 +294,9 @@ it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async (
     bm25: [{ chunk_id: "chk_a", rank: 1, score: 10 }],
     knn: [{ chunk_id: "chk_a", rank: 2, score: 0.8 }],
     rrf: [{ chunk_id: "chk_a", rank: 1, score: 0.03 }],
-    drex: [{ chunk_id: "chk_a", rank: 1, score: 0.03, p_yes: 0.97 }],
+    gemini_decisions: [
+      { chunk_id: "chk_a", rank: 1, score: 0.03, p_yes: 0.97 },
+    ],
     rerank: [{ chunk_id: "chk_a", rank: 1, score: 0.91 }],
     rerank_skipped: false,
   };
@@ -343,7 +354,7 @@ it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async (
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
   await waitFor(() => {
-    expect(screen.getByText(/kandydaci po etapie/)).toBeTruthy();
+    expect(screen.getByText(/Kandydaci na kolejnych etapach/)).toBeTruthy();
   });
   const stageDetails = Array.from(document.querySelectorAll("details")).find(
     (el) => {
@@ -1342,4 +1353,92 @@ it("shows index_unavailable on failed ingest job", async () => {
     },
   });
   expect(await screen.findByText(/Indeks niedostępny \(503\)/)).toBeTruthy();
+});
+
+function catalogSummary(docId: string, title: string, groupIds: string[] = []) {
+  return {
+    document: {
+      doc_id: docId,
+      filename: `${docId}.pdf`,
+      title,
+      content_hash: "a".repeat(64),
+      owner_id: "local",
+      group_ids: groupIds,
+      storage_key: `docs/${docId}.pdf`,
+      created_at: "2026-11-30T12:00:00Z",
+      deleted_at: null,
+    },
+    ingest_status: "completed",
+    job_id: `job-${docId}`,
+    version: 1,
+  };
+}
+
+it("filters catalog by my and group and shows the empty state", async () => {
+  const requested: string[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((input: RequestInfo, init?: RequestInit) => {
+      const url = typeof input === "string" ? input : input.url;
+      if (url === "/health") {
+        return Promise.resolve(new Response(JSON.stringify({ status: "ok" })));
+      }
+      const method = init?.method ?? "GET";
+      if (
+        method === "GET" &&
+        (url === "/v1/documents" || url.startsWith("/v1/documents?"))
+      ) {
+        requested.push(url);
+        const target = new URL(url, "http://local.test").searchParams.get(
+          "target",
+        );
+        if (target === "my") {
+          return Promise.resolve(
+            catalogListJson([catalogSummary("doc-my", "Prywatny regulamin")]),
+          );
+        }
+        if (target === "group") {
+          return Promise.resolve(catalogListJson([]));
+        }
+        return Promise.resolve(
+          catalogListJson([
+            catalogSummary("doc-my", "Prywatny regulamin"),
+            catalogSummary("doc-hr", "Regulamin HR", ["g-hr"]),
+          ]),
+        );
+      }
+      const ingest = maybeDocumentIngest(url);
+      if (ingest) return Promise.resolve(ingest);
+      return Promise.reject(new Error(`unexpected ${url}`));
+    }),
+  );
+
+  render(<App />);
+  await screen.findByText(/tryb lokalny/);
+  await goToDocuments();
+  expect(await screen.findByText("Prywatny regulamin")).toBeTruthy();
+  expect(screen.getByText("Regulamin HR")).toBeTruthy();
+
+  const catalogScope = screen.getByRole("radiogroup", {
+    name: "Zakres listy katalogu",
+  });
+  fireEvent.click(
+    within(catalogScope).getByRole("radio", { name: /mój katalog/i }),
+  );
+  await waitFor(() => {
+    expect(requested.some((url) => url.includes("target=my"))).toBe(true);
+    expect(screen.queryByText("Regulamin HR")).toBeNull();
+  });
+  expect(screen.getByText("Prywatny regulamin")).toBeTruthy();
+
+  fireEvent.click(
+    within(catalogScope).getByRole("radio", { name: /dokumenty grup/i }),
+  );
+  await waitFor(() => {
+    expect(requested.some((url) => url.includes("target=group"))).toBe(true);
+    expect(screen.queryByText("Prywatny regulamin")).toBeNull();
+  });
+  expect(
+    screen.getByText("Brak dokumentów — wgraj PDF lub DOCX powyżej."),
+  ).toBeTruthy();
 });

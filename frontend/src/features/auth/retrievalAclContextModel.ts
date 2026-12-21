@@ -10,6 +10,7 @@ export type RetrievalAclContextModel =
       login: string;
       role?: string;
       groupNames: string[];
+      fullAccess: boolean;
     };
 
 export function buildRetrievalAclContextModel(
@@ -25,5 +26,6 @@ export function buildRetrievalAclContextModel(
     login: user.login,
     role: user.role,
     groupNames,
+    fullAccess: user.access === "full",
   };
 }

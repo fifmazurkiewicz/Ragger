@@ -1,49 +1,65 @@
 # Langfuse live smoke — RG-qa10-langfuse-live
 
-Ta receptura domyka QA-10 jednym przypadkiem: synchronizuje `golden-v1`,
-uruchamia nazwany eksperyment Langfuse i porównuje wynik retrievalu z baseline
-QA-08. Nie uruchamia `/answer` ani pełnego golden-v1.
+Jeden przypadek: sync datasetu `golden-v1`, eksperyment Langfuse, porównanie z
+baseline QA-08. Nie uruchamia `/answer` ani pełnego benchmarku (D-125).
 
 ## Warunki
 
-- Uruchom własny backend i Qdrant na portach innych niż współdzielone
-  `8000/5175/6333`; domyślny backend receptury to `127.0.0.1:8010`.
-- W lokalnym `.env` ustaw `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`,
-  `OPENROUTER_API_KEY` i `RAGGER_API_KEY`. Nie wklejaj wartości do polecenia,
-  raportu ani czatu.
-- Backend i CLI muszą wskazywać ten sam projekt Langfuse.
-- Przed uruchomieniem ustaw po stronie projektu/dostawcy twardy limit kosztu
-  smoke nie większy niż 0,20 USD. Runner wykonuje tylko jeden przypadek, ale
-  sam nie potrafi zatrzymać pojedynczego wywołania providera po przekroczeniu
-  budżetu.
-- Smoke jest ograniczony do jednego przypadku zgodnie z D-125. Pełny przebieg
-  94 przypadków wykonuje wyłącznie właściciel.
+- W `.env` (ustawia właściciel): `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`,
+  `LANGFUSE_BASE_URL` (region projektu), `OPENROUTER_API_KEY`,
+  `RAGGER_API_KEY`, `RAGGER_API_KEY_PEPPER`. Nie wklejaj wartości nigdzie indziej.
+- `RAGGER_API_KEY_GROUPS` musi zawierać `banki-toip` (grupa przypadku golden),
+  jeśli klucz jeszcze jej nie ma.
+- PDF-y korpusu w `dane/` (gitignored, D-108). W worktree ich nie ma: uruchom z
+  checkoutu, który je ma, albo dowiąż `ln -s ../../dane dane` i `ln -s ../../.env .env`.
+- Limit kosztu po stronie OpenRouter ≤ 0,20 USD.
 
 ## Wykonanie
 
-Z katalogu repozytorium:
+Własny Qdrant i backend (nie ruszaj `ragger-local` na 8000/5175/6333).
+Terminal 1, z katalogu repozytorium:
 
 ```bash
-LANGFUSE_SMOKE_BACKEND_URL=http://127.0.0.1:8010 \
-  ./scripts/run-langfuse-smoke.sh
+docker run -d --rm --name rg-smoke-qdrant -p 127.0.0.1:26346:6333 qdrant/qdrant:v1.16.3
+cd backend
+QDRANT_URL=http://127.0.0.1:26346 RAGGER_DATA_DIR=.data/smoke \
+  RAGGER_API_KEY_GROUPS=banki-toip \
+  uv run --group ingest --env-file ../.env uvicorn ragger.main:app --host 127.0.0.1 --port 8010
 ```
 
-Skrypt ładuje sekrety tylko przez `uv run --env-file ../.env`. Najpierw
-synchronizuje pełny dataset ze stabilnymi UUID, potem uruchamia jeden case i
-przekazuje do Langfuse osobny eksperyment powiązany z trace backendu. Na końcu
-`ragger-bench compare` porównuje raport z
-`bench/reports/qa08-baseline-smoke-1pct.json`; regresja daje niezerowy kod.
+Terminal 2, z katalogu repozytorium:
 
-Powtórzenie jest bezpieczne: sync aktualizuje ten sam element datasetu. Każdy
-pomiar zachowuje osobny eksperyment, aby historia nie była nadpisywana.
+```bash
+./scripts/run-langfuse-smoke.sh
+```
 
-## Odbiór live
+Zmienne podane w poleceniu mają pierwszeństwo przed `.env`. Po zakończeniu:
+Ctrl+C w terminalu 1, `docker stop rg-smoke-qdrant`.
 
-1. Uruchom skrypt dwukrotnie.
-2. W Langfuse potwierdź jeden element datasetu dla identyfikatora wypisanego
-   przez `ragger-bench sync --dry-run` oraz dwa osobne eksperymenty smoke.
-3. Dla ostatniego eksperymentu potwierdź powiązanie `backend_trace_id`.
-4. Zachowaj lokalnie nazwę eksperymentu i wynik `PASS`/`REGRESSION`; nie zapisuj
-   sekretów ani treści `.env`.
+Skrypt kończy się `PASS` albo `REGRESSION` (kod niezerowy). Baseline pochodzi z
+2026-11-29 (inny decyder i starszy indeks), więc `REGRESSION` przy udanej
+publikacji oznacza różnicę jakości do obejrzenia, a nie błąd telemetrii.
 
-Brak obu kluczy lub tylko jeden klucz zatrzymuje polecenie przed ingestem.
+## Co zobaczyć w Langfuse
+
+1. **Tracing** — trace `v1/search` o `trace_id` z odpowiedzi backendu, pod nim
+   spany `bm25`, `knn`, `rrf`, `gemini_decisions`, `rerank`, `search_outcome`
+   oraz generacje `gemini_decisions_batch` i `cohere_rerank` (model, tokeny,
+   koszt, jeśli dostawca je zwraca).
+2. **Brak treści** — pola Input/Output trace'u i spanów backendu są puste; w
+   metadanych tylko ID, wyniki liczbowe, liczniki, flagi i czasy.
+3. **Datasets → `golden-v1`** — przypadki golden (pytania i oczekiwane
+   odpowiedzi to publiczny zestaw testowy, nie dane użytkowników).
+4. **Eksperymenty** — nazwa to konfiguracja lejka (`"decider":"gemini_decisions"`)
+   i znacznik przebiegu; output zawiera tylko ID, strony, ranki i score'y, a
+   `backend_trace_id` wskazuje trace z punktu 1.
+5. Uruchom skrypt dwa razy: ten sam element datasetu, dwa eksperymenty.
+
+W logu backendu **nie** powinno być `langfuse_unavailable`. Skrypt tego nie
+sprawdza. `status=401` oznacza złe klucze lub region.
+
+## Dashboard
+
+Widgety (latencja i koszt per etap, fallbacki, P(tak), „nie wiem”) opisuje
+[`../ops/langfuse-dashboard-qa15.md`](../ops/langfuse-dashboard-qa15.md). Trzeba
+je wyklikać raz w Langfuse Cloud.

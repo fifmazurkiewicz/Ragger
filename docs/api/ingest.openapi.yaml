@@ -61,6 +61,9 @@ paths:
                       - document
                       - ingest_status
                       - job_id
+                      - title
+                      - created_at
+                      - updated_at
                       properties:
                         document:
                           $ref: search.openapi.yaml#/components/schemas/Document
@@ -73,6 +76,9 @@ paths:
                           - string
                           - 'null'
                           format: uuid
+                        title: {type: string, minLength: 1}
+                        created_at: {type: string, format: date-time}
+                        updated_at: {type: string, format: date-time}
         '422':
           description: Nieprawidłowa wartość filtra.
           content:
@@ -81,8 +87,12 @@ paths:
                 $ref: search.openapi.yaml#/components/schemas/Error
     post:
       operationId: uploadDocuments
-      description: 202 również gdy wszystkie rejected. Jeden job na przyjęty PDF;
-        kolejność items jak files[]. MIME application/pdf i sygnatura PDF; błąd pliku
+      description: 202 również gdy wszystkie rejected. Jeden job na przyjęty PDF lub DOCX;
+        kolejność items jak files[]. PDF - MIME application/pdf i sygnatura PDF (błąd invalid_pdf).
+        DOCX (od 1.5.0) - rozszerzenie .docx, MIME application/vnd.openxmlformats-officedocument.wordprocessingml.document,
+        ZIP z word/document.xml; odrzucane (kod invalid_docx) - makra (.docm, vbaProject), pliki zaszyfrowane,
+        archiwa >2000 wpisów lub >100 MiB po rozpakowaniu (zip-bomba). Chunki z DOCX mają page=null
+        (lokalizator to section). Błąd pliku
         nie odrzuca reszty. Uszkodzenie wykryte później daje failed. Bez limitu rozmiaru;
         filename tylko basename. Miejsce dokumentu wybiera target albo group_id (nie
         oba; 422). Bez nich zachowanie sprzed F1 - sesja i klucz API zapisują do
@@ -397,6 +407,9 @@ paths:
                 - job_id
                 - version
                 - version_history
+                - title
+                - created_at
+                - updated_at
                 properties:
                   document:
                     $ref: search.openapi.yaml#/components/schemas/Document
@@ -429,10 +442,13 @@ paths:
                         ingested_at:
                           type: string
                           format: date-time
+                  title: {type: string, minLength: 1}
+                  created_at: {type: string, format: date-time}
+                  updated_at: {type: string, format: date-time}
         '404': *id002
     put:
       operationId: replaceDocumentVersion
-      description: 'ING-09 (wycinek): nowa wersja PDF dla istniejącego doc_id (multipart
+      description: 'ING-09 (wycinek): nowa wersja PDF lub DOCX (ten sam typ co dokument; inaczej 422) dla istniejącego doc_id (multipart
         pole file). Ten sam hash co bieżąca ukończona wersja -> unchanged bez joba.
         Ingest w toku -> 409 document_not_ready. Po zakończeniu ingestu chunki są atomowo
         podmienione (stare usunięte przed indeksem).'

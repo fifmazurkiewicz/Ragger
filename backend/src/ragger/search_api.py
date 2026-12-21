@@ -28,20 +28,21 @@ from ragger.contracts.index import IndexingError
 from ragger.contracts.search import (
     DEFAULT_GEMINI_DECISION_MODEL,
     AgentStepTrace,
-    DrexStage,
     Error,
     Fragment,
+    GeminiDecisionsStage,
     QueryRewriteTrace,
     SearchPipelineSettings,
     SearchRequest,
     SearchResponse,
-    Source,
     StageEvent,
     StagePos,
     Stages,
     TraceCandidate,
+    source_for,
 )
 from ragger.db.store import LOCAL_OWNER
+from ragger.doc_metadata import validate_metadata
 from ragger.drex import (
     P_YES_THRESHOLD,
     OpenRouterDrexNoul,
@@ -89,6 +90,8 @@ def get_principal(
     key = session_principal(request) if credentials is None else None
     if key is None:
         key = _read_key(request, credentials)
+    if key.kind == "api_key":
+        request.state.spend_key_id = key.id
     if key.kind == "local":
         return Principal(
             owner_id=LOCAL_OWNER,
@@ -113,7 +116,7 @@ class ChunkContentResponse(BaseModel):
     chunk_id: UUID
     doc_id: UUID
     title: str
-    page: int
+    page: int | None
     page_end: int | None = None
     section: str | None = None
     kind: Literal["text", "table"]
@@ -205,7 +208,11 @@ def validate_scope(
     if body.scope is None:
         return None
     groups = body.scope.group_ids
-    foreign = foreign_groups(principal.group_ids, groups or [])
+    foreign = (
+        []
+        if principal.kind == "admin"
+        else foreign_groups(principal.group_ids, groups or [])
+    )
     if foreign:
         log_forbidden_group(
             principal.kind,
@@ -219,6 +226,9 @@ def validate_scope(
             group_ids=tuple(groups) if groups is not None else None,
             doc_ids=tuple(UUID(v) for v in body.scope.doc_ids)
             if body.scope.doc_ids is not None
+            else None,
+            metadata=validate_metadata(body.scope.metadata)
+            if body.scope.metadata is not None
             else None,
         )
     except ValueError:
@@ -246,7 +256,7 @@ def _resolve_decider(
     settings: SearchPipelineSettings | None,
 ) -> tuple[OpenRouterDrexNoul | None, Literal["drex", "gemini_decisions"] | None]:
     """Return (client, stage_name). On/off is `decider` only."""
-    decider = settings.decider if settings is not None else "drex_max"
+    decider = settings.decider if settings is not None else "gemini_decisions"
     if decider == "none":
         return None, None
     base = getattr(pipeline, "drex", None)
@@ -324,7 +334,15 @@ async def search_events(
     async def llm_rewrite(coro: Awaitable[str | None]) -> str | None:
         nonlocal rewrite_ms
         t0 = perf_counter()
-        result = await coro
+        # Luka w śladzie: przepisanie zapytania (LLM) było niewidoczne w Langfuse.
+        # Tylko metadane — bez treści zapytania.
+        with observation("query_rewrite") as span:
+            result = await coro
+            span["metadata"] = {
+                "reason": llm_reason,
+                "rewritten": bool(result),
+                "budget_s": rewrite_budget_s,
+            }
         rewrite_ms = (rewrite_ms or 0.0) + (perf_counter() - t0) * 1000
         if rewrite_ms > rewrite_budget_s * 1000:
             # Soft budget: flag only, the finished rewrite is still used.
@@ -379,7 +397,7 @@ async def search_events(
                 ),
             )
             with observation("rrf") as span:
-                fused = fuse(retrieval)
+                fused = fuse(retrieval, effective_query)
                 span["metadata"] = candidate_metadata(
                     (c.chunk_id, c.score) for c in fused
                 )
@@ -389,7 +407,9 @@ async def search_events(
                 StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
             )
             decider_client, stage_name = _resolve_decider(pipeline, settings)
-            decider_choice = settings.decider if settings is not None else "drex_max"
+            decider_choice = (
+                settings.decider if settings is not None else "gemini_decisions"
+            )
             decision_model = (
                 (
                     settings.gemini_model
@@ -601,10 +621,10 @@ async def search_events(
         fragments = []
         for rank, candidate in enumerate(ranked[: body.top_k], 1):
             chunk = chunk_from_index_payload(candidate.point.payload)
-            drex_stage = None
+            decision_stage = None
             p_yes = decision.scores.get(candidate.chunk_id)
             if not decision.skipped and p_yes is not None:
-                drex_stage = DrexStage(p_yes=p_yes)
+                decision_stage = GeminiDecisionsStage(p_yes=p_yes)
             fragments.append(
                 Fragment(
                     rank=rank,
@@ -614,9 +634,10 @@ async def search_events(
                     page=chunk.page,
                     page_end=chunk.page_end,
                     section=chunk.section,
+                    content_hash=chunk.content_hash,
                     text=chunk.text,
                     score=rerank.scores.get(candidate.chunk_id, candidate.score),
-                    source=Source(label=f"{chunk.title}, s. {chunk.page}"),
+                    source=source_for(chunk.title, chunk.page),
                     stages=Stages(
                         bm25=StagePos(rank=candidate.bm25[0], score=candidate.bm25[1]),
                         knn=StagePos(rank=candidate.knn[0], score=candidate.knn[1]),
@@ -624,7 +645,7 @@ async def search_events(
                             rank=rrf_rank[candidate.chunk_id],
                             score=candidate.score,
                         ),
-                        drex=drex_stage,
+                        gemini_decisions=decision_stage,
                         rerank=StagePos(
                             rank=rank, score=rerank.scores[candidate.chunk_id]
                         )
@@ -636,7 +657,6 @@ async def search_events(
         degraded: list[
             Literal[
                 "embedding_unavailable",
-                "drex_skipped",
                 "gemini_decisions_skipped",
                 "rerank_skipped",
             ]
@@ -644,10 +664,7 @@ async def search_events(
         if "embedding_unavailable" in retrieval.degraded:
             degraded.append("embedding_unavailable")
         if decision.skipped and decider_client is not None:
-            if stage_name == "gemini_decisions":
-                degraded.append("gemini_decisions_skipped")
-            else:
-                degraded.append("drex_skipped")
+            degraded.append("gemini_decisions_skipped")
         if rerank.skipped and rerank_on:
             degraded.append("rerank_skipped")
         trace_payload = None
@@ -678,15 +695,10 @@ async def search_events(
                 trace_payload.agent_loop_chosen_step = chosen_step
             if decision.skipped and decision.skip_reason:
                 trace_payload.decision_skip_reason = decision.skip_reason
-            if stage_name == "gemini_decisions":
-                if decision.skipped:
-                    trace_payload.gemini_decisions_skipped = True
-                elif decision.scores:
-                    trace_payload.gemini_decisions = drex_trace(fused, decision.scores)
-            elif decider_client is not None and decision.skipped:
-                trace_payload.drex_skipped = True
+            if decider_client is not None and decision.skipped:
+                trace_payload.gemini_decisions_skipped = True
             elif not decision.skipped and decision.scores:
-                trace_payload.drex = drex_trace(fused, decision.scores)
+                trace_payload.gemini_decisions = drex_trace(fused, decision.scores)
         total_ms = (perf_counter() - start) * 1000
         timings: dict[str, float] = {
             "bm25_knn": retrieval_ms,
@@ -696,10 +708,9 @@ async def search_events(
             **({"agent": agent_ms} if agent_steps else {}),
             "total": total_ms,
         }
-        if stage_name == "gemini_decisions":
+        if stage_name is not None:
+            # `timings_ms.gemini_decisions` = decision-stage time whichever decider ran.
             timings["gemini_decisions"] = decision_ms
-        elif stage_name == "drex":
-            timings["drex"] = decision_ms
         # Soft budget (UI flag only); export for QA-15 Langfuse dashboards.
         with observation("search_outcome") as span:
             span["metadata"] = {
@@ -708,9 +719,7 @@ async def search_events(
                 "budget_ms": SEARCH_BUDGET_MS,
                 "budget_exceeded": total_ms > SEARCH_BUDGET_MS,
                 "total_ms": total_ms,
-                "drex_skipped": decision.skipped and stage_name != "gemini_decisions",
-                "gemini_decisions_skipped": decision.skipped
-                and stage_name == "gemini_decisions",
+                "gemini_decisions_skipped": decision.skipped,
                 "rerank_skipped": rerank.skipped,
                 "decision_cost": getattr(decider_client, "last_cost", None),
             } | _pipeline_meta(settings)
@@ -726,7 +735,7 @@ async def search_events(
                 results=fragments,
                 timings_ms=timings,
                 trace=trace_payload,
-                drex_rejected=list(decision.rejected)
+                gemini_decisions_rejected=list(decision.rejected)
                 if debug and decision.rejected
                 else None,
             ),
@@ -804,9 +813,7 @@ async def search(
         return failure("not_acceptable", trace_id, 406)
     background = None
     if parent_id is None:
-        await start_trace(
-            request, trace_id=trace_id, query=body.query, name="v1/search"
-        )
+        await start_trace(request, trace_id=trace_id, name="v1/search")
         background = BackgroundTask(flush_trace, request)
     scope = validate_scope(body, principal, trace_id)
     if isinstance(scope, Response):

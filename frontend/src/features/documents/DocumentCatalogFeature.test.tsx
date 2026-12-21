@@ -14,11 +14,15 @@ const sample: DocumentSummary[] = [
       group_ids: [],
       storage_key: "docs/doc-1.pdf",
       created_at: "2026-11-30T12:00:00Z",
+      updated_at: "2026-11-30T12:00:00Z",
       deleted_at: null,
     },
     ingest_status: "completed",
     job_id: "job-1",
     version: 1,
+    title: "Regulamin",
+    created_at: "2026-11-30T12:00:00Z",
+    updated_at: "2026-11-30T12:00:00Z",
   },
 ];
 
@@ -236,5 +240,53 @@ describe("DocumentCatalogFeature", () => {
     );
     fireEvent.click(screen.getByRole("radio", { name: /dokumenty grup/i }));
     expect(onListTargetChange).toHaveBeenCalledWith("group");
+  });
+
+  it("shows empty catalog copy when the active list has no documents", () => {
+    render(
+      <DocumentCatalogFeature
+        view="active"
+        onViewChange={() => {}}
+        items={[]}
+        loading={false}
+        error={null}
+        activeDocId={null}
+        busyDocId={null}
+        onRefresh={() => {}}
+        onSelect={() => {}}
+        onTrash={() => {}}
+        onRestore={() => {}}
+        onPurge={() => {}}
+        onReplace={() => {}}
+        catalogChunkCounts={{}}
+        {...listTargetProps}
+      />,
+    );
+    expect(
+      screen.getByText("Brak dokumentów — wgraj PDF lub DOCX powyżej."),
+    ).toBeTruthy();
+  });
+
+  it("shows empty trash copy when the trash list has no documents", () => {
+    render(
+      <DocumentCatalogFeature
+        view="trash"
+        onViewChange={() => {}}
+        items={[]}
+        loading={false}
+        error={null}
+        activeDocId={null}
+        busyDocId={null}
+        onRefresh={() => {}}
+        onSelect={() => {}}
+        onTrash={() => {}}
+        onRestore={() => {}}
+        onPurge={() => {}}
+        onReplace={() => {}}
+        catalogChunkCounts={{}}
+        {...listTargetProps}
+      />,
+    );
+    expect(screen.getByText("Kosz jest pusty.")).toBeTruthy();
   });
 });

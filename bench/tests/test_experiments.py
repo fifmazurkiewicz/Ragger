@@ -1,4 +1,6 @@
-from ragger_bench.experiments import item_id
+import pytest
+
+from ragger_bench.experiments import item_id, pipeline_metadata
 
 
 def test_repeated_sync_and_run_share_one_item_per_case() -> None:
@@ -65,11 +67,14 @@ def test_sync_and_two_runs_link_trace_to_same_remote_item() -> None:
 
 
 def test_partial_credentials_fail_before_requests(monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    import pytest
-
     from ragger_bench.experiments import connection
 
     monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "synthetic")
     monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
     with pytest.raises(ValueError, match="LANGFUSE_SECRET_KEY"):
         connection()
+
+
+@pytest.mark.parametrize("raw", [None, {"stages": {"rerank": False}}])
+def test_experiment_without_decider_is_named_after_backend_default(raw) -> None:  # type: ignore[no-untyped-def]
+    assert pipeline_metadata(raw, 30)["decider"] == "gemini_decisions"

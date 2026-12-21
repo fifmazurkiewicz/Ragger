@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from ragger.api.deps import app_state
-from ragger.api.errors import ErrorBody, api_error
+from ragger.api.errors import GENERIC_CODES, ErrorBody, api_error
 from ragger.api.job_view import job_status_for_api
 from ragger.app_state import AppState
 from ragger.auth.acl import (
@@ -32,14 +32,18 @@ from ragger.auth.acl import (
 from ragger.auth.deps import require_api_key_if_configured
 from ragger.auth.keys import Principal
 from ragger.contracts.chunks import Chunk
+from ragger.contracts.index import IndexingError
 from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
 from ragger.db.store import LOCAL_OWNER, utc_now
+from ragger.doc_metadata import MetadataError, parse_metadata_json
+from ragger.document_title import document_title
 from ragger.ingest.trash import purge_document, restore_document, soft_delete_document
 from ragger.storage import (
+    document_suffix,
     remove_pdf,
     sha256_bytes,
     storage_key_for,
-    validate_pdf_upload,
+    validate_upload,
     write_pdf,
 )
 
@@ -146,6 +150,9 @@ class DocumentSummary(BaseModel):
     ingest_status: str | None
     job_id: UUID | None
     version: int = Field(ge=1)
+    title: str
+    created_at: datetime
+    updated_at: datetime
 
 
 class DocumentDetailResponse(DocumentSummary):
@@ -189,6 +196,17 @@ def _document_summary(state: AppState, doc: Document) -> DocumentSummary:
         ingest_status=None if job is None else job.status,
         job_id=None if job is None else job.job_id,
         version=_document_version(state, doc.doc_id),
+        title=doc.title,
+        created_at=doc.created_at,
+        updated_at=doc.updated_at,
+    )
+
+
+def _invalid_detail(rejection: str) -> str:
+    return (
+        "file is not a valid DOCX"
+        if rejection == "invalid_docx"
+        else ("file is not a valid PDF")
     )
 
 
@@ -324,9 +342,9 @@ async def _enqueue_document_version(
     replaces_version = completed if completed > 0 else None
     job_id = uuid4()
     batch = batch_id or uuid4()
-    title = filename.removesuffix(".pdf") or filename
+    title = document_title(filename, body)
     try:
-        write_pdf(state.settings, doc_id, body)
+        write_pdf(state.settings, doc_id, body, document_suffix(filename))
         state.store.queue_document_version(
             doc_id=doc_id,
             job_id=job_id,
@@ -365,13 +383,16 @@ async def replace_document_version(
     if doc.deleted_at is not None:
         raise api_error(409, "document_in_trash", "document is in trash")
     filename, body = await _read_upload(file)
-    rejection = validate_pdf_upload(
+    rejection = validate_upload(
         filename=filename,
         content_type=file.content_type,
         body=body,
     )
     if rejection:
-        raise api_error(422, "validation_error", "file is not a valid PDF")
+        raise api_error(422, "validation_error", _invalid_detail(rejection))
+    existing_key = state.store.document_storage_key(doc_id) or ""
+    if not existing_key.endswith(document_suffix(filename)):
+        raise api_error(422, "validation_error", "file type differs from document")
     content_hash = sha256_bytes(body)
     result = await _enqueue_document_version(
         state,
@@ -468,7 +489,7 @@ def _upload_groups(
                 403, "target_forbidden", "an API key has no private catalog"
             )
         return [] if principal.kind == "local" else [personal_group(principal.id)]
-    if principal.kind != "local":
+    if principal.kind not in ("local", "admin"):
         # A private catalog is targeted with `owner`, never as a group.
         shared = (
             g for g in principal.group_ids if not g.startswith(PERSONAL_GROUP_PREFIX)
@@ -490,19 +511,25 @@ async def upload_documents(
     files: Annotated[list[UploadFile] | None, File(alias="files[]")] = None,
     target: Annotated[str | None, Form(max_length=2000)] = None,
     group_id: Annotated[str | None, Form(max_length=200)] = None,
+    metadata: Annotated[str | None, Form(max_length=1000)] = None,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> UploadResponse | Response:
     if not files:
         raise api_error(422, "validation_error", "files[] is required")
     groups = _upload_groups(principal, target, group_id)
+    doc_metadata = _upload_metadata(metadata)
     if idempotency_key is None:
-        return await _process_upload(state, files, groups=groups)
+        return await _process_upload(state, files, groups=groups, metadata=doc_metadata)
     if not _IDEMPOTENCY_KEY.fullmatch(idempotency_key):
         raise api_error(
             422, "validation_error", "Idempotency-Key must be 1-255 printable ASCII"
         )
     owner_key = f"{principal.kind}:{principal.id}"
     fingerprint = await _fingerprint(files)
+    if metadata is not None:
+        fingerprint = hashlib.sha256(
+            f"{fingerprint}|{json.dumps(doc_metadata, sort_keys=True)}".encode()
+        ).hexdigest()
     if target is not None or group_id is not None:
         # Same files to another place is a different request; untargeted keys keep
         # their pre-target fingerprint.
@@ -525,7 +552,9 @@ async def upload_documents(
                 media_type="application/json",
                 headers={"Idempotency-Replayed": "true"},
             )
-        result = await _process_upload(state, files, groups=groups)
+        result = await _process_upload(
+            state, files, groups=groups, metadata=doc_metadata
+        )
         state.store.save_idempotent(
             owner_key, idempotency_key, fingerprint, result.model_dump_json()
         )
@@ -545,14 +574,27 @@ async def _fingerprint(files: list[UploadFile]) -> str:
     return hashlib.sha256(json.dumps(parts).encode()).hexdigest()
 
 
+def _upload_metadata(raw: str | None) -> dict[str, str]:
+    if raw is None:
+        return {}
+    try:
+        return parse_metadata_json(raw)
+    except MetadataError as exc:
+        raise api_error(422, "validation_error", f"metadata: {exc}") from None
+
+
 async def _process_upload(
-    state: AppState, files: list[UploadFile], *, groups: list[str]
+    state: AppState,
+    files: list[UploadFile],
+    *,
+    groups: list[str],
+    metadata: dict[str, str] | None = None,
 ) -> UploadResponse:
     batch_id = uuid4()
     items: list[QueuedItem | RejectedItem | UnchangedItem] = []
     for upload in files:
         filename, body = await _read_upload(upload)
-        rejection = validate_pdf_upload(
+        rejection = validate_upload(
             filename=filename,
             content_type=upload.content_type,
             body=body,
@@ -563,7 +605,7 @@ async def _process_upload(
                     filename=filename,
                     error=UploadError(
                         error=rejection,
-                        detail="file is not a valid PDF",
+                        detail=_invalid_detail(rejection),
                     ),
                 )
             )
@@ -611,6 +653,8 @@ async def _process_upload(
                 items.append(UnchangedItem(filename=filename, doc_id=same_name))
                 continue
             job_id, version, replaces_version = result
+            if metadata:
+                state.store.set_document_metadata(same_name, metadata)
             items.append(
                 QueuedItem(
                     filename=filename,
@@ -623,9 +667,9 @@ async def _process_upload(
             continue
         doc_id = uuid4()
         job_id = uuid4()
-        title = filename.removesuffix(".pdf") or filename
+        title = document_title(filename, body)
         try:
-            write_pdf(state.settings, doc_id, body)
+            write_pdf(state.settings, doc_id, body, document_suffix(filename))
             state.store.queue_document(
                 doc_id=doc_id,
                 job_id=job_id,
@@ -633,9 +677,10 @@ async def _process_upload(
                 filename=filename,
                 title=title,
                 content_hash=content_hash,
-                storage_key=storage_key_for(doc_id),
+                storage_key=storage_key_for(doc_id, document_suffix(filename)),
                 created_at=utc_now(),
                 group_ids=groups,
+                metadata=metadata,
             )
             await state.worker.enqueue(job_id)
         except Exception:
@@ -793,7 +838,7 @@ async def restore_trashed_document(
 
 
 @router.get("/documents/{doc_id}/chunks")
-def list_document_chunks(
+async def list_document_chunks(
     principal: IngestReadPrincipal,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
@@ -816,7 +861,20 @@ def list_document_chunks(
             "index_unavailable",
             "chunk index not available for this document",
         )
-    chunks = state.chunks_for_document(doc_id)
+    try:
+        chunks = await state.chunks_for_document(doc_id)
+    except IndexingError:
+        raise api_error(
+            503,
+            "index_unavailable",
+            "chunk index not available for this document",
+        ) from None
+    if job.chunks_count > 0 and not chunks:
+        raise api_error(
+            503,
+            "index_unavailable",
+            "chunk index not available for this document",
+        )
     page = chunks[offset : offset + limit]
     next_offset = offset + len(page)
     if next_offset >= len(chunks):
@@ -861,5 +919,8 @@ def starlette_http_exception_handler(
         return JSONResponse(status_code=exc.status_code, content=detail)
     return JSONResponse(
         status_code=exc.status_code,
-        content=ErrorBody(error="error", detail=str(detail)).model_dump(),
+        content=ErrorBody(
+            error=GENERIC_CODES.get(exc.status_code, "error"), detail=str(detail)
+        ).model_dump(),
+        headers=exc.headers,
     )

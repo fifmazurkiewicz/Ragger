@@ -22,7 +22,10 @@ NDCG_CUTOFF = 10
 def stages_active(response: SearchResponse) -> set[StageName]:
     """Etapy oceniane w tym przebiegu (Drex/Cohere tylko gdy pipeline je wykonał)."""
     active = {StageName.BM25, StageName.KNN, StageName.RRF}
-    if "drex_skipped" not in response.degraded and "drex" in response.timings_ms:
+    if (
+        "gemini_decisions_skipped" not in response.degraded
+        and "gemini_decisions" in response.timings_ms
+    ):
         active.add(StageName.DREX)
     if any(
         frag.stages is not None
@@ -39,7 +42,11 @@ def fragments_for_stage(response: SearchResponse, stage: StageName) -> list[Sear
     if stage is StageName.DREX:
         for frag in response.results:
             stages = frag.stages
-            if stages is None or stages.drex is None or stages.drex.p_yes is None:
+            if (
+                stages is None
+                or stages.gemini_decisions is None
+                or stages.gemini_decisions.p_yes is None
+            ):
                 continue
             rrf_rank = stages.rrf.rank if stages.rrf and stages.rrf.rank is not None else frag.rank
             keyed.append((rrf_rank, frag))
@@ -178,8 +185,8 @@ def build_evidence_trail(
                 result = match_evidence(
                     evidence, SearchFragment.model_validate(frag), refs, doc_id_map=doc_id_map
                 )
-                if result.hit and frag.stages and frag.stages.drex:
-                    trail["p_drex"] = frag.stages.drex.p_yes
+                if result.hit and frag.stages and frag.stages.gemini_decisions:
+                    trail["p_drex"] = frag.stages.gemini_decisions.p_yes
                     return trail
         trail["p_drex"] = None
     return trail

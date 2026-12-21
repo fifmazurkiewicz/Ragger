@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -112,6 +112,7 @@ class IngestStore:
         storage_key: str,
         created_at: datetime,
         group_ids: Sequence[str] = (),
+        metadata: Mapping[str, str] | None = None,
     ) -> None:
         now = _iso(created_at)
 
@@ -120,8 +121,8 @@ class IngestStore:
                 """
                 INSERT INTO documents
                 (doc_id, filename, title, content_hash, owner_id, group_ids,
-                 storage_key, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                 storage_key, created_at, updated_at, metadata)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     str(doc_id),
@@ -132,6 +133,8 @@ class IngestStore:
                     _groups_json(group_ids),
                     storage_key,
                     now,
+                    now,
+                    json.dumps(dict(metadata or {}), sort_keys=True),
                 ),
             )
             self._conn.execute(
@@ -174,10 +177,10 @@ class IngestStore:
             cur = self._conn.execute(
                 """
                 UPDATE documents
-                SET filename = ?, title = ?, content_hash = ?
+                SET filename = ?, title = ?, content_hash = ?, updated_at = ?
                 WHERE doc_id = ? AND owner_id = ?
                 """,
-                (filename, title, content_hash, str(doc_id), LOCAL_OWNER),
+                (filename, title, content_hash, now, str(doc_id), LOCAL_OWNER),
             )
             if cur.rowcount != 1:
                 raise LookupError("document not found")
@@ -294,10 +297,10 @@ class IngestStore:
             cur = self._conn.execute(
                 """
                 UPDATE documents
-                SET deleted_at = ?
+                SET deleted_at = ?, updated_at = ?
                 WHERE doc_id = ? AND owner_id = ? AND deleted_at IS NULL
                 """,
-                (stamp, str(doc_id), owner_id),
+                (stamp, stamp, str(doc_id), owner_id),
             )
             found = cur.rowcount == 1
 
@@ -306,16 +309,17 @@ class IngestStore:
 
     def restore_document(self, doc_id: UUID, owner_id: str) -> bool:
         found = False
+        stamp = _iso(utc_now())
 
         def work() -> None:
             nonlocal found
             cur = self._conn.execute(
                 """
                 UPDATE documents
-                SET deleted_at = NULL
+                SET deleted_at = NULL, updated_at = ?
                 WHERE doc_id = ? AND owner_id = ? AND deleted_at IS NOT NULL
                 """,
-                (str(doc_id), owner_id),
+                (stamp, str(doc_id), owner_id),
             )
             found = cur.rowcount == 1
 
@@ -345,6 +349,30 @@ class IngestStore:
             cur = self._conn.execute(
                 "DELETE FROM documents WHERE doc_id = ? AND owner_id = ?",
                 (str(doc_id), owner_id),
+            )
+            found = cur.rowcount == 1
+
+        self._run_tx(work)
+        return found
+
+    def document_ids_for_group(self, group_id: str) -> list[UUID]:
+        rows = self._conn.execute(
+            "SELECT DISTINCT d.doc_id FROM documents d, json_each(d.group_ids) g "
+            "WHERE g.value = ? ORDER BY d.doc_id",
+            (group_id,),
+        ).fetchall()
+        return [UUID(str(r["doc_id"])) for r in rows]
+
+    def purge_document_any_owner(self, doc_id: UUID) -> bool:
+        found = False
+
+        def work() -> None:
+            nonlocal found
+            self._conn.execute(
+                "DELETE FROM ingest_jobs WHERE doc_id = ?", (str(doc_id),)
+            )
+            cur = self._conn.execute(
+                "DELETE FROM documents WHERE doc_id = ?", (str(doc_id),)
             )
             found = cur.rowcount == 1
 
@@ -642,6 +670,26 @@ class IngestStore:
         self._run_tx(work)
         return found
 
+    def document_metadata(self, doc_id: UUID) -> dict[str, str]:
+        row = self._conn.execute(
+            "SELECT metadata FROM documents WHERE doc_id = ?", (str(doc_id),)
+        ).fetchone()
+        return {} if row is None else dict(json.loads(row["metadata"]))
+
+    def set_document_metadata(self, doc_id: UUID, metadata: Mapping[str, str]) -> bool:
+        found = False
+
+        def work() -> None:
+            nonlocal found
+            cur = self._conn.execute(
+                "UPDATE documents SET metadata = ? WHERE doc_id = ?",
+                (json.dumps(dict(metadata), sort_keys=True), str(doc_id)),
+            )
+            found = cur.rowcount == 1
+
+        self._run_tx(work)
+        return found
+
     def document_title(self, doc_id: UUID) -> str | None:
         row = self._conn.execute(
             "SELECT title FROM documents WHERE doc_id = ?", (str(doc_id),)
@@ -769,6 +817,7 @@ def _row_to_document(row: sqlite3.Row) -> Document:
         group_ids=list(json.loads(row["group_ids"])),
         storage_key=str(row["storage_key"]),
         created_at=_parse_iso(str(row["created_at"])),
+        updated_at=_parse_iso(str(row["updated_at"])),
         deleted_at=deleted_at,
     )
 

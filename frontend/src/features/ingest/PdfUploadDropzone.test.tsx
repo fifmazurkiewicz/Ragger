@@ -56,6 +56,22 @@ describe("PdfUploadDropzone", () => {
     expect(list[0].name).toBe("report.pdf");
   });
 
+  it("accepts a .docx file next to a PDF and skips other types", () => {
+    const onFiles = vi.fn();
+    const { container } = render(
+      <PdfUploadDropzone disabled={false} onFiles={onFiles} />,
+    );
+    const zone = within(container).getByRole("button", {
+      name: /przeciągnij tutaj pliki pdf/i,
+    });
+    const dt = new DataTransfer();
+    dt.items.add(new File(["PK"], "regulamin.docx", { type: "" }));
+    dt.items.add(new File(["x"], "makro.docm", { type: "" }));
+    fireEvent.drop(zone, { dataTransfer: dt });
+    const list = onFiles.mock.calls[0][0] as FileList;
+    expect(Array.from(list).map((f) => f.name)).toEqual(["regulamin.docx"]);
+  });
+
   it("ignores drop when disabled", () => {
     const onFiles = vi.fn();
     const { container } = render(

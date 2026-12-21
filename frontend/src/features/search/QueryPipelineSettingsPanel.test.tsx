@@ -54,13 +54,11 @@ describe("QueryPipelineSettingsPanel", () => {
     );
     fireEvent.click(screen.getByText("Ustawienia zapytania"));
     expect(screen.queryByRole("checkbox", { name: /^Drex Max$/i })).toBeNull();
-    expect(
-      screen.getByRole("radio", { name: /Gemini decisions/i }),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: /Gemini decisions/i }));
+    expect(screen.getByRole("radio", { name: /Drex Max/i })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /Drex Max/i }));
     expect(onChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        decider: "gemini_decisions",
+        decider: "drex_max",
         stages: expect.objectContaining({ drex: true }),
       }),
     );

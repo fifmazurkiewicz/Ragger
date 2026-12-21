@@ -104,7 +104,7 @@ async def answer(
     debug: Annotated[bool, Query()] = False,
 ) -> Response:
     trace_id = uuid4().hex
-    await start_trace(request, trace_id=trace_id, query=body.query, name="v1/answer")
+    await start_trace(request, trace_id=trace_id, name="v1/answer")
     with bind_trace(request):
         response = await _answer(body, request, principal, trace_id, debug=debug)
     response.background = BackgroundTask(flush_trace, request)
@@ -448,11 +448,11 @@ def _with_answer_timings(
     search_timings: dict[str, float],
     request_started: float,
 ) -> AnswerPayload:
-    """Merge generation timings with search `drex` and end-to-end `total_ms`."""
+    """Merge generation timings with search `gemini_decisions` and `total_ms`."""
     timings = dict(result.timings_ms)
-    drex = search_timings.get("drex")
-    if isinstance(drex, (int, float)):
-        timings["drex"] = float(drex)
+    decision = search_timings.get("gemini_decisions")
+    if isinstance(decision, (int, float)):
+        timings["gemini_decisions"] = float(decision)
     timings["total_ms"] = (perf_counter() - request_started) * 1000
     return result.model_copy(update={"timings_ms": timings})
 

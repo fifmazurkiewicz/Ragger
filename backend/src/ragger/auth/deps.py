@@ -4,24 +4,29 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Annotated
+from uuid import uuid4
 
 from fastapi import HTTPException, Request, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from ragger.auth.acl import session_groups
+from ragger.auth.cookies import (
+    SESSION_COOKIE,
+    clear_stale_session_headers,
+    is_admin_session,
+)
 from ragger.auth.keys import ApiKeyService, AuthError, Principal, Scope
 from ragger.db.store import LOCAL_OWNER
 from ragger.db.users import UserStore
 
 bearer = HTTPBearer(auto_error=False, scheme_name="ApiKeyBearer")
-# Same cookie as ragger.auth.session (not imported from there: it would be circular).
-SESSION_COOKIE = "ragger_session"
-
 _STATUS = {
     "invalid_key": 401,
     "revoked": 401,
+    "expired": 401,
     "insufficient_scope": 403,
     "rate_limited": 429,
+    "budget_exceeded": 429,
 }
 
 
@@ -33,8 +38,16 @@ def session_principal(request: Request) -> Principal | None:
     where there is no per-user ACL to apply."""
     if getattr(request.app.state, "api_keys", None) is None:
         return None
-    store: UserStore | None = getattr(request.app.state, "user_store", None)
     token = request.cookies.get(SESSION_COOKIE)
+    if is_admin_session(request, token):
+        return Principal(
+            kind="admin",
+            id="admin",
+            owner_id=None,
+            group_ids=frozenset(),
+            scopes=frozenset({"read", "write"}),
+        )
+    store: UserStore | None = getattr(request.app.state, "user_store", None)
     user = store.user_for_session(token) if store is not None and token else None
     if store is None or user is None:
         return None
@@ -44,6 +57,30 @@ def session_principal(request: Request) -> Principal | None:
         owner_id=None,
         group_ids=session_groups(user.id, store.user_group_ids(user.id)),
         scopes=frozenset({"read", "write"}),
+    )
+
+
+def _auth_failure(exc: AuthError, *, stale_session: bool = False) -> HTTPException:
+    """RG-ERROR-CONTRACT: unknown, revoked and expired keys look the same; every
+    failure carries `trace_id` / `X-Trace-Id`, 429 also `Retry-After`."""
+    code = (
+        "invalid_api_key"
+        if exc.code in ("invalid_key", "revoked", "expired")
+        else exc.code
+    )
+    trace_id = uuid4().hex
+    headers = {"X-Trace-Id": trace_id}
+    if stale_session:
+        code = "invalid_session"
+        headers.update(clear_stale_session_headers())
+    if exc.retry_after:
+        headers["Retry-After"] = str(exc.retry_after)
+    if _STATUS[exc.code] == 401:
+        headers["WWW-Authenticate"] = "Bearer"
+    return HTTPException(
+        status_code=_STATUS[exc.code],
+        detail={"error": code, "detail": code, "trace_id": trace_id},
+        headers=headers,
     )
 
 
@@ -60,20 +97,7 @@ def require_api_key(scope: Scope) -> Callable[..., Principal]:
             client = request.client.host if request.client else "unknown"
             return service.authenticate(key, scope, client)
         except AuthError as exc:
-            # Unknown and revoked keys look the same to the caller.
-            code = (
-                "invalid_api_key"
-                if exc.code in ("invalid_key", "revoked")
-                else exc.code
-            )
-            headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else {}
-            if _STATUS[exc.code] == 401:
-                headers["WWW-Authenticate"] = "Bearer"
-            raise HTTPException(
-                status_code=_STATUS[exc.code],
-                detail={"error": code, "detail": code},
-                headers=headers,
-            ) from None
+            raise _auth_failure(exc) from None
 
     return dependency
 
@@ -93,8 +117,9 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
                 owner_id=LOCAL_OWNER,
                 group_ids=frozenset(),
             )
+        session_token = request.cookies.get(SESSION_COOKIE)
+        session = session_principal(request)
         if credentials is None:
-            session = session_principal(request)
             if session is not None:
                 if scope not in session.scopes:
                     raise HTTPException(
@@ -110,18 +135,9 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
             client = request.client.host if request.client else "unknown"
             return service.authenticate(key, scope, client)
         except AuthError as exc:
-            code = (
-                "invalid_api_key"
-                if exc.code in ("invalid_key", "revoked")
-                else exc.code
-            )
-            headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else {}
-            if _STATUS[exc.code] == 401:
-                headers["WWW-Authenticate"] = "Bearer"
-            raise HTTPException(
-                status_code=_STATUS[exc.code],
-                detail={"error": code, "detail": code},
-                headers=headers,
+            raise _auth_failure(
+                exc,
+                stale_session=bool(session_token) and session is None,
             ) from None
 
     return dependency

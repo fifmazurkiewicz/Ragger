@@ -29,7 +29,7 @@ class Principal(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
     owner_id: str | None = Field(default=None, min_length=1)
     group_ids: tuple[str, ...]
-    kind: Literal["local", "user", "api_key"] = "user"
+    kind: Literal["local", "user", "api_key", "admin"] = "user"
     id: str | None = None
 
     @model_validator(mode="after")
@@ -46,12 +46,34 @@ class Scope(BaseModel):
     owner_id: str | None = None
     group_ids: tuple[str, ...] | None = None
     doc_ids: tuple[UUID, ...] | None = None
+    # RG-METADATA-FILTERS: zawęża po metadanych dokumentu; nie dodaje dostępu.
+    metadata: Mapping[str, str] | None = None
 
 
 def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Filter:
     """(owner OR groups) AND scope; incomplete ACL never grants access."""
     if principal is None:
         raise PermissionError("principal_required")
+    if principal.kind == "admin":
+        admin_required: list[m.Condition] = []
+        if scope is not None:
+            if scope.owner_id is not None:
+                admin_required.append(
+                    m.FieldCondition(
+                        key="owner_id", match=m.MatchValue(value=scope.owner_id)
+                    )
+                )
+            for key, values in (
+                ("group_ids", scope.group_ids),
+                ("doc_id", scope.doc_ids),
+            ):
+                if values is not None:
+                    admin_required.append(
+                        m.FieldCondition(
+                            key=key, match=m.MatchAny(any=[str(v) for v in values])
+                        )
+                    )
+        return m.Filter(must=admin_required)
     allowed: list[m.Condition] = []
     if principal.owner_id is not None:
         allowed.append(
@@ -82,6 +104,13 @@ def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Fil
                         key=key, match=m.MatchAny(any=[str(v) for v in values])
                     )
                 )
+    if scope is not None and scope.metadata:
+        for name, value in sorted(scope.metadata.items()):
+            required.append(
+                m.FieldCondition(
+                    key=f"metadata.{name}", match=m.MatchValue(value=value)
+                )
+            )
     required.append(
         m.FieldCondition(key="group_ids", values_count=m.ValuesCount(gte=0))
     )
@@ -305,6 +334,29 @@ class QdrantIndex:
         if result.status != m.UpdateStatus.COMPLETED:
             raise IndexingError("index_unavailable")
 
+    async def set_document_metadata(
+        self, doc_id: UUID, metadata: Mapping[str, str]
+    ) -> None:
+        """Attach owner-assigned metadata to a document's chunks (payload only)."""
+        async with self._write_lock:
+            try:
+                result = await self._client.set_payload(
+                    self.collection_name,
+                    {"metadata": dict(metadata)},
+                    points=m.Filter(
+                        must=[
+                            m.FieldCondition(
+                                key="doc_id", match=m.MatchValue(value=str(doc_id))
+                            )
+                        ]
+                    ),
+                    wait=True,
+                )
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+        if result.status != m.UpdateStatus.COMPLETED:
+            raise IndexingError("index_unavailable")
+
     async def set_document_searchable(self, doc_id: UUID, *, searchable: bool) -> None:
         doc_filter = m.Filter(
             must=[m.FieldCondition(key="doc_id", match=m.MatchValue(value=str(doc_id)))]
@@ -360,6 +412,41 @@ class QdrantIndex:
             return chunk_from_index_payload(payload)
         except Exception:
             return None
+
+    async def list_chunks_for_document(self, doc_id: UUID) -> list[Chunk]:
+        """Scroll current searchable chunks of one document; caller applies ACL."""
+        if not self.ready:
+            raise IndexingError("index_unavailable")
+        chunks: list[Chunk] = []
+        offset: str | UUID | int | None = None
+        doc_filter = m.Filter(
+            must=[m.FieldCondition(key="doc_id", match=m.MatchValue(value=str(doc_id)))]
+        )
+        try:
+            while True:
+                points, offset = await self._client.scroll(
+                    self.collection_name,
+                    scroll_filter=doc_filter,
+                    limit=128,
+                    offset=offset,
+                    with_payload=True,
+                    with_vectors=False,
+                )
+                for point in points:
+                    payload = point.payload
+                    if payload is None or payload.get("searchable") is False:
+                        continue
+                    try:
+                        chunks.append(chunk_from_index_payload(payload))
+                    except Exception:
+                        continue
+                if offset is None:
+                    break
+        except IndexingError:
+            raise
+        except Exception:
+            raise IndexingError("index_unavailable") from None
+        return sorted(chunks, key=lambda c: (c.page or 0, c.chunk_id))
 
     async def query(
         self,

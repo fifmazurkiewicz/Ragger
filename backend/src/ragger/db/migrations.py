@@ -20,6 +20,11 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (10, "prompt_overrides.sql"),
     (11, "users.sql"),
     (12, "memberships.sql"),
+    (13, "client_identity.sql"),
+    (14, "key_usage.sql"),
+    (15, "doc_metadata.sql"),
+    (16, "group_audit.sql"),
+    (17, "document_updated_at.sql"),
 )
 
 
@@ -30,6 +35,11 @@ def _documents_has_column(conn: sqlite3.Connection, name: str) -> bool:
 
 def _ingest_jobs_has_column(conn: sqlite3.Connection, name: str) -> bool:
     rows = conn.execute("PRAGMA table_info(ingest_jobs)").fetchall()
+    return any(row[1] == name for row in rows)
+
+
+def _api_keys_has_column(conn: sqlite3.Connection, name: str) -> bool:
+    rows = conn.execute("PRAGMA table_info(api_keys)").fetchall()
     return any(row[1] == name for row in rows)
 
 
@@ -56,6 +66,24 @@ def migrate(conn: sqlite3.Connection) -> None:
                 conn.execute(f"PRAGMA user_version={target}")
                 continue
             if target == 6 and _documents_has_column(conn, "deleted_at"):
+                conn.execute(f"PRAGMA user_version={target}")
+                continue
+            if target == 13 and not _api_keys_has_column(conn, "expires_at"):
+                try:
+                    conn.execute("ALTER TABLE api_keys ADD COLUMN expires_at TEXT")
+                except sqlite3.OperationalError:  # concurrent process added it
+                    if not _api_keys_has_column(conn, "expires_at"):
+                        raise
+            if target == 14 and not _documents_has_column(conn, "metadata"):
+                try:
+                    conn.execute(
+                        "ALTER TABLE documents ADD COLUMN metadata TEXT "
+                        "NOT NULL DEFAULT '{}' CHECK(json_valid(metadata))"
+                    )
+                except sqlite3.OperationalError:  # concurrent process added it
+                    if not _documents_has_column(conn, "metadata"):
+                        raise
+            if target == 17 and _documents_has_column(conn, "updated_at"):
                 conn.execute(f"PRAGMA user_version={target}")
                 continue
             conn.executescript((CONTRACTS / script).read_text())

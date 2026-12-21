@@ -39,17 +39,17 @@ describe("queryPipelineSettings", () => {
   it("toApiPipeline omits gemini_model unless gemini_decisions", () => {
     expect(toApiPipeline(DEFAULT_QUERY_PIPELINE)).toEqual({
       stages: DEFAULT_QUERY_PIPELINE.stages,
-      decider: "drex_max",
+      decider: "gemini_decisions",
+      gemini_model: "google/gemini-decision-1",
     });
     expect(
       toApiPipeline({
         ...DEFAULT_QUERY_PIPELINE,
-        decider: "gemini_decisions",
+        decider: "drex_max",
       }),
     ).toEqual({
       stages: DEFAULT_QUERY_PIPELINE.stages,
-      decider: "gemini_decisions",
-      gemini_model: "google/gemini-decision-1",
+      decider: "drex_max",
     });
   });
 

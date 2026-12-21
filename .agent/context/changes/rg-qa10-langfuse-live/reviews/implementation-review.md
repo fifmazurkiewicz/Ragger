@@ -35,3 +35,17 @@ Brak nowych sekretów i telemetrii. `.env` jest przekazywany wyłącznie opcją
 `uv --env-file`; wartości nie trafiają do argv raportowanego przez runner,
 raportów ani dokumentacji. Dane golden są wysyłane dopiero po jawnym wykonaniu
 receptury z kluczami właściciela.
+
+## Drugi przegląd 2026-12-21 (po scaleniu main; nie niezależny)
+
+Znalezione i naprawione w tym przyroście:
+
+1. Backend wysyłał ślady na `/api/public/ingestion`, wyłączone w Cloud 2026-11-16 → OTLP/HTTP.
+2. Trace miał treść pytania jako input (D-120) wbrew poleceniu właściciela → usunięte (D-137).
+3. Eksperyment wysyłał tytuły i metadane fragmentów z indeksu → tylko ID, strony, ranki, score'y.
+4. Skrypt nie znajdował raportu (CLI wypisuje ścieżkę bezwzględną) → poprawione, sprawdzone z atrapą `uv`.
+5. Eksperyment bez `decider` nazywał się `drex_max` → `gemini_decisions`.
+
+Weryfikacja: ruff/format/mypy backend i bench PASS; pytest backend 1000 passed, 5 skipped (własny Qdrant
+`:26345`, usunięty); bench PASS. Niesprawdzone: live Langfuse (brak kluczy), w tym Basic auth na OTLP
+(dokumentacja opisuje dziś Bearer + `langfuse-project-id`) i wygląd atrybutów w UI.

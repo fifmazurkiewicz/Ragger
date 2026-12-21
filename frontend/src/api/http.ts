@@ -25,15 +25,36 @@ export async function parseApiError(
 
 export type HttpRequestInit = RequestInit & { signal?: AbortSignal };
 
+export const SESSION_EXPIRED_EVENT = "ragger:session-expired";
+export const AUTH_SESSION_CHANGED_EVENT = "ragger:auth-session-changed";
+const INVALID_SESSION_HEADER = "X-Ragger-Session-Invalid";
+
+function notifySessionExpired(): void {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
+}
+
 /** Wspólny wrapper fetch — same-origin, opcjonalny AbortSignal. */
 export async function httpFetch(
   input: string,
   init?: HttpRequestInit,
 ): Promise<Response> {
-  return fetch(input, {
+  const request = {
     credentials: "same-origin",
     ...init,
-  });
+  } satisfies HttpRequestInit;
+  const response = await fetch(input, request);
+  if (
+    response.status !== 401 ||
+    response.headers.get(INVALID_SESSION_HEADER) !== "1"
+  ) {
+    return response;
+  }
+
+  notifySessionExpired();
+  const retried = await fetch(input, request);
+  return retried.status === 401 ? response : retried;
 }
 
 export async function fetchJson<T>(

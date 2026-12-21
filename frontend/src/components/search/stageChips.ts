@@ -40,12 +40,13 @@ export function buildStageBadges(stages: Stages): StageBadge[] {
       variant: stages.rrf?.rank == null ? "muted" : "default",
     },
   ];
-  if (stages.drex?.p_yes != null) {
-    const low = stages.drex.p_yes < DREX_P_YES_THRESHOLD;
+  const decision = stages.gemini_decisions;
+  if (decision?.p_yes != null) {
+    const low = decision.p_yes < DREX_P_YES_THRESHOLD;
     badges.push({
       key: "drex",
-      label: "Drex",
-      detail: `P(tak) ${stages.drex.p_yes.toFixed(2)}`,
+      label: "Decyzja",
+      detail: `P(tak) ${decision.p_yes.toFixed(2)}`,
       variant: low ? "warn" : "default",
     });
   }
@@ -69,5 +70,5 @@ export function formatStageChips(stages: Stages): string[] {
 }
 
 export function drexRejectedLabel(pYes: number): string {
-  return `odpadł na Drex: P(tak) ${pYes.toFixed(2)} < ${DREX_P_YES_THRESHOLD}`;
+  return `odpadł na etapie decyzji: P(tak) ${pYes.toFixed(2)} < ${DREX_P_YES_THRESHOLD}`;
 }

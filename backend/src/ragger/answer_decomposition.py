@@ -96,7 +96,9 @@ async def decomposed_response(
         degraded=list(dict.fromkeys(d for p in retrievals for d in p.degraded)),
         results=fragments,
         timings_ms={
-            "drex": sum(p.timings_ms.get("drex", 0) for p in retrievals),
+            "gemini_decisions": sum(
+                p.timings_ms.get("gemini_decisions", 0) for p in retrievals
+            ),
             "total": (perf_counter() - started) * 1000,
         },
     )
@@ -162,7 +164,7 @@ async def decomposed_response(
                     ttft = (perf_counter() - started) * 1000
                 yield _frame("token", {"text": texts[-1]})
         timings = {
-            "drex": combined.timings_ms["drex"],
+            "gemini_decisions": combined.timings_ms["gemini_decisions"],
             "total_ms": (perf_counter() - started) * 1000,
         }
         if body.stream_tokens and ttft is not None:
