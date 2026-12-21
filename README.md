@@ -6,7 +6,7 @@ hybrydowe (AG-01 → BM25 ‖ kNN → RRF → decider Gemini Decisions → Coher
 przez OpenRouter. Jakość mierzymy benchmarkiem na golden secie, etap po etapie.
 Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 
-## Stan (2026-12-20, `main` po fazach I/J i F1–F3)
+## Stan (2026-12-21, `main` po fazach I/J i F1–F3)
 
 - **Backend / UI / Docker / CI:** działający stos lokalny; warm-up i keepalive (#231);
   ustawienia lejka per zapytanie (#234, D-123); snapshot/alias Qdrant (#236, OPS-02).
@@ -14,15 +14,16 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
   recall@5 ≥ 0,75, zatwierdzone); pełny bench QA-22 — właściciel.
 - **AG-01:** normalizacja zawsze (µs); Haiku bez reasoning tylko voice lub po 0 trafieniach (#233, D-127 bez reindeksu „poza EOG”).
 - **AG-02 / AG-03:** na `main` (#235, D-126) — opcjonalne `pipeline.agent.search_loop` / `verify_grounding`, domyślnie off.
-- **Decider:** domyślnie Gemini Decisions (`google/gemini-decision-1`, D-132, #271; mediana etapu 311 ms zamiast 964 ms), Drex Max v2 (`nace-ai/drex-max-v2`) tylko jawnie przez `pipeline.decider="drex_max"`; kontrakt `/v1` 1.3.0.
+- **Decider:** domyślnie Gemini Decisions (`google/gemini-decision-1`, D-132, #271; mediana etapu 311 ms zamiast 964 ms), Drex Max v2 (`nace-ai/drex-max-v2`) tylko jawnie przez `pipeline.decider="drex_max"`. Pola `drex*` usunięte z odpowiedzi `/v1` (D-136, #276) — zostały `gemini_decisions*`.
+- **Kontrakt `/v1` 2.0.0 (zmiana łamiąca, D-136):** DOCX obok PDF w ingeście (D-134, #275); aplikacja zarządza własnymi grupami przez scope `groups` i `/v1/groups` (D-135, #274); zakres klucza z `.env` przez `RAGGER_API_KEY_SCOPES` (#277). W przeglądzie: daty `created_at`/`updated_at` i czytelny `title` dokumentu (kontrakt 2.1.0, #278).
 - **Kontrakt `/v1` dla klientów (F1):** zamrożony kontrakt z migawką i `docs/api/CHANGELOG.md` (#242, #259), katalog błędów
   (#246), stałe pola cytatu (#247), klient z wieloma kluczami i audytem (#245), zapis rekordów per klucz (#255),
   izolacja klientów (#267), limity kosztu per klucz (#260), instrukcja podłączenia (#263).
 - **Jakość i pomiary (F2):** kontekst pytań uzupełniających (#251), strona źródła odporna na powtarzające się linie (#256),
   span `query_rewrite` w Langfuse (#257), laboratorium eksperymentów: runner `ragger-bench lab` (#262) i ekran w UI (#268).
 - **Gotowość (F3):** opt-in Sentry (#258, domyślnie wyłączony), CSP i testy XSS (#254).
-- **W przeglądzie / szkice:** filtry po metadanych (#261), ranking po wartości (#264), katalog prywatny/grupowy (#252),
-  stabilny test metadanych (#253), serwer MCP (#265, in review). Pełny bench na golden-v1 (QA-22) — właściciel.
+- **Dodatkowo na `main`:** filtry po metadanych (#261), ranking po wartości (#264), katalog prywatny/grupowy (#252),
+  stabilny test metadanych (#253), serwer MCP (#265). Pełny bench na golden-v1 (QA-22) — właściciel.
 
 ## Gdzie co jest
 

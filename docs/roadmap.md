@@ -132,7 +132,7 @@ wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna 
 | F1 | RG-client-onboarding — Instrukcja podłączenia nowego klienta | P1 | Done (#263) | RG-contract-v1 |
 | F1 | RG-admin-keys-ui — Admin zarządza dostępem w panelu | P1 | Planned | RG-write-key-records |
 | F1 | RG-ui-catalog-target-filter — Osobno dokumenty prywatne i grupowe | P1 | Done (#252) | — |
-| F1 | RG-mcp-server — Asystenci AI korzystają z Raggera | P2 | Draft (#265) | RG-contract-v1, RG-multi-client-isolation |
+| F1 | RG-mcp-server — Asystenci AI korzystają z Raggera | P2 | Done (#265) | RG-contract-v1, RG-multi-client-isolation |
 | F2 | RG-bench-full-golden — Pierwszy pełny pomiar jakości | P0 | Planned (właściciel) | RG-qa10-langfuse-live |
 | F2 | RG-METADATA-FILTERS — Zawężanie pytań do produktu | P0 | Done (#261) | RG-CITATION-SCHEMA, RG-CLIENT-IDENTITY |
 | F2 | RG-QUERY-CONTEXT — Ragger rozumie pytania uzupełniające | P0 | Done (#251) | RG-contract-v1 |
@@ -141,7 +141,7 @@ wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna 
 | F2 | RG-abstain-calibration — Rzadziej zmyślać, rzadziej odmawiać | P1 | Planned | RG-bench-full-golden |
 | F2 | RG-chunk-page-provenance — Cytat wskazuje właściwą stronę | P1 | Done (#256) | — |
 | F2 | RG-qa10-langfuse-live — Wyniki pomiarów porównywane automatycznie | P1 | Draft (#244) | — |
-| F2 | RG-EVIDENCE-RANKING — Wyżej fragmenty z potrzebną wartością | P1 | In review (#264) | RG-METADATA-FILTERS |
+| F2 | RG-EVIDENCE-RANKING — Wyżej fragmenty z potrzebną wartością | P1 | Done (#264) | RG-METADATA-FILTERS |
 | F2 | RG-eval-ragas-judges — Automatyczna ocena jakości odpowiedzi | P2 | Planned | RG-bench-full-golden |
 | F2 | RG-chunk-profiles — Wybrać najlepszy sposób dzielenia dokumentów | P2 | Planned | RG-bench-full-golden, RG-experiments-runner |
 | F2 | RG-golden-v2-banks — Dodać drugi bank do wiedzy | P2 | Planned | RG-bench-full-golden |
@@ -156,6 +156,12 @@ wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna 
 | F3 | RG-xss-csp — Zabezpieczyć widoki przed złośliwym dokumentem | P1 | Done (#254) | — |
 | F3 | RG-CONTRACT-GOVERNANCE — Pilnować zgodności wersji z klientami | P1 | Done (#259) | RG-contract-v1, SB-ragger-client-isolation |
 | F3 | RG-drop-drex — Szybszy decider: Gemini Decisions zamiast Drex Max (D-132) | P1 | Done (#271) | RG-CONTRACT-GOVERNANCE |
+| F3 | RG-rename-drex-fields — Pola etapu decyzji bez nazwy dostawcy (D-133) | P1 | Done (#273) | RG-drop-drex |
+| F3 | RG-docx-ingest — Wgrywanie dokumentów Word obok PDF (D-134) | P1 | Done (#275) | RG-contract-v1 |
+| F3 | RG-groups-service-api — Aplikacja zarządza własnymi grupami (scope `groups`, D-135) | P1 | Done (#274) | RG-CLIENT-IDENTITY |
+| F3 | RG-drop-drex-fields — Usunięcie pól `drex*` z `/v1` (kontrakt 2.0.0, D-136) | P1 | Done (#276) | RG-rename-drex-fields |
+| F3 | RG-env-key-scopes — Zakres klucza z `.env` (`RAGGER_API_KEY_SCOPES`) | P2 | Done (#277) | RG-groups-service-api |
+| F3 | RG-doc-dates-titles — Daty i czytelny tytuł dokumentu (kontrakt 2.1.0) | P2 | In review (#278) | RG-drop-drex-fields |
 | F3 | RG-flaky-tests-cleanup — Naprawić losowo padające testy | P2 | Done (#253) | — |
 
 Odrzucone (Won't do, decyzja właściciela): RG-acl-integration-flaky; RG-slo-alerts; RG-state-postgres; RG-restore-runbook; RG-docker-image-slim; RG-ci-docker-build-gate — lista z uzasadnieniem w `roadmap-phases.json`.
@@ -299,8 +305,8 @@ przyroście, bo skeleton i golden set powstały przed podziałem na przyrosty.
 | AUTH-04 | Pole ACL (`owner_id`, `group_ids`) w każdym punkcie Qdrant i filtr w każdym zapytaniu od pierwszego dnia | Done | 👤 codex · R0 · IDX-01; jeden lokalny właściciel, pole i filtr od pierwszego dnia; **obowiązkowy test integracyjny na prawdziwym Qdrant z próbą cudzego `owner_id`/`group_id`** (D-02, D-116) · 2026-11-30: PR #16 (`a6cbd55`) — `owner_id`/`group_ids` w każdym punkcie, filtr w każdym zapytaniu; `tests/test_qdrant.py::test_acl_real_qdrant` na prawdziwym Qdrant (cudzy `owner_id`/`group_id` → pusty wynik; CI wymaga `QDRANT_TEST_URL`) pokrywa D-116 |
 | API-11 | `POST /v1/search` w R0: SSE od startu (`text/event-stream`: zdarzenia `stage` + `result`, D-114) i JSON jako drugi tryb; BM25 ‖ kNN → RRF w kodzie, w każdym fragmencie pozycje i score z list BM25, kNN i RRF (D-113); grupa spoza uprawnień → 403 + log bezpieczeństwa (D-115); bez klucza (localhost) | Done | 👤 codex · R0 · IDX-04 · 2026-11-30: PR #16 (`5beb0e1`) — `search_api.py`: JSON i SSE (`stage` + `result`), grupa spoza uprawnień → 403 + log `ragger.security` |
 | UI-12 | Widok R0: upload PDF, status ingestu (SSE), lista chunków dokumentu, pytanie → wyniki strumieniowane z `/v1/search` (SSE) z pozycjami i score BM25 / kNN / RRF | Done | 👤 cursor · R0 · domknięcie luk verification UI-12 (scope, mock config, SSE limit, wyścig chunków); search do API-11; `feat/r0-ui` PR #5 · 2026-11-30: PR #52 scalony (`7a79efb`) — postęp ingestu SSE w Dokumentach (chipy etapów, hint otwierania strumienia) · 2026-11-30: Search/Dokumenty/SSE na `main` |
-| UI-14 | Podział `App.tsx` na features, `api/http.ts` z `ApiError`, `AbortController` na zapytaniach, współdzielony mock API (dev + testy) zgodny z OpenAPI | Done | 👤 cursor · R0 · P1 · UI-12; `feat/r1-ui-shell` · spec `docs/ux/frontend-spec.md` §7–8 |
-| UI-15 | Klient SSE: parser `fetch`+stream, backoff, fallback polling ingestu; POST search SSE; bez `Last-Event-ID` na ingest (snapshot) | Done | 👤 cursor · R0 · P1 · UI-14, SH-13; `feat/r1-ui-sse` · `frontend-spec.md` §4.2 |
+| UI-14 | Podział `App.tsx` na features, `api/http.ts` z `ApiError`, `AbortController` na zapytaniach, współdzielony mock API (dev + testy) zgodny z OpenAPI | Done | 👤 cursor · R0 · P1 · UI-12; `feat/r1-ui-shell` · specyfikacja UI usunięta z repo |
+| UI-15 | Klient SSE: parser `fetch`+stream, backoff, fallback polling ingestu; POST search SSE; bez `Last-Event-ID` na ingest (snapshot) | Done | 👤 cursor · R0 · P1 · UI-14, SH-13; `feat/r1-ui-sse` |
 | UI-16 | Shell i nawigacja docelowa (Szukaj, Dokumenty, Jakość, Admin), baner trybu lokalnego, pasek stanu usług | Done | 👤 cursor · R0 · P1 · UI-12; puste stany Jakość/Admin; 2026-11-30: PR #49 scalony (`d413238`) — zakładka Jakość pokazuje raport `golden-smoke-1pct` (hit@1/5/10 BM25/kNN/RRF) z `bench/reports/`, nie werdykt vs baseline (UI-06 nadal Planned); proxy Qdrant `/qdrant/readyz` |
 | QA-03 | Format golden case (`expected_evidence` po dokumencie, stronie i cytacie, `expected_facts`, `reference_answer`, `must_abstain`, `query_class`, `kind`) + walidator | Done | 2026-11-29: `bench/` (`ragger-bench validate`), D-105–D-107 |
 | QA-04 | Golden set: LLM generuje ~150 kandydatów ze stron zebranych dokumentów → weryfikacja w lokalnym widoku przeglądu (D-109) → cel 80–100 w `bench/golden/golden-v1.yaml` | Done | 👤 Filip (przegląd) · R0 · 2026-11-29: 150 kandydatów (48 wywołań, $0.3727, budżet < 1 USD); golden-v1 ROBOCZY = pierwsze 40 (`status: draft`, `review_status: pending`, D-119, zastępuje 100 z D-118); czeka na przegląd właściciela (`ragger-bench review`, http://127.0.0.1:8767) · **Blocked: czeka na przegląd właściciela** w `ragger-bench review` — narzędzia (generator, widok przeglądu, `promote`) są Done; agenci nie prowadzą tej pracy · **2026-12-06: przegląd właściciela zakończony** — 150 kandydatów: 74 zaakceptowane (table_lookup 24, colloquial 24, prose 18, multi_hop 8), 76 odrzuconych (m.in. pytania o numer strony / spis treści, błędne abstain); `golden-v1.yaml` zweryfikowany (`status: reviewed`). Dodatkowo na polecenie właściciela: 50 kandydatów `abstain` wygenerowanych (0,087 USD; łącznie golden 0,46 USD), sprawdzonych wyszukiwaniem w całym korpusie przez koordynatora — 20 zaakceptowanych (brak odpowiedzi w korpusie), 30 odrzuconych. **Razem 94 case'y, w tym 20 `must_abstain`.** |

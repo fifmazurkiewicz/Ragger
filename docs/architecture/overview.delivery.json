@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "a848eb8f-3fdf-4d92-b8aa-f80b8adff04a",
+  "receiptId": "c9390a9c-bf7d-4059-8f29-5ab25988c75c",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.architecture.json",
-  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-d132/docs/architecture/overview.html",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.architecture.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
   "specification": {
-    "sha256": "1305ab5444ec35747a5e68a60cf1bde0a1e6371ffcd2eb64959dd7952e628730",
-    "bytes": 9818
+    "sha256": "8406d65dc27aa576bb27d854d219992af048172c296cf2103d5e9ca23ba484e6",
+    "bytes": 9967
   },
   "artifact": {
-    "sha256": "e253fc3903c966700f5969e6f9bd7417859fa356d49663c30643ad66f218bec2",
-    "bytes": 772593
+    "sha256": "2881324f443003f8fb21f8b5fa17865abf86b5a1bf07a914392c5ee7c130d78d",
+    "bytes": 772758
   }
 }
