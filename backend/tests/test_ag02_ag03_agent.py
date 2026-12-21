@@ -335,7 +335,7 @@ def test_answer_verify_grounding_removes_unsupported_sentence(authenticated):  #
         },
     )
     answer = _answer_event(r)
-    assert answer["text"] == "Na podstawie Test, opłata to 5 zł [1]."
+    assert answer["text"] == "Opłata to 5 zł [1]."
     assert answer["grounding"]["removed"] == ["Konto jest za darmo."]
 
 
@@ -348,9 +348,7 @@ def test_answer_without_agent_is_unchanged(authenticated):  # noqa: F811
             json={"query": "ile kosztuje?", "pipeline": {"decider": "drex_max"}},
         )
     )
-    assert answer["text"] == (
-        "Na podstawie Test, opłata to 5 zł [1]. Konto jest za darmo [1]."
-    )
+    assert answer["text"] == "Opłata to 5 zł [1]. Konto jest za darmo [1]."
     assert answer["grounding"] is None
 
 

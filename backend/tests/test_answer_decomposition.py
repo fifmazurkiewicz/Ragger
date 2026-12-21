@@ -141,7 +141,7 @@ def test_one_part_preserves_original_question_and_legacy_events(authenticated, s
     events = frames(response.text)
     assert [n for n, _ in events] == ["fragments", "answer", "done"]
     assert events[0][1]["query_class"] == "retrieve"
-    assert events[1][1]["text"] == "Na podstawie Test, dowód 1 [1]"
+    assert events[1][1]["text"] == "Dowód 1 [1]"
     assert "sections" not in events[1][1]
 
 
@@ -251,7 +251,7 @@ def test_real_decomposer_failure_keeps_original_answer_offline(authenticated, fa
         response = client.post("/v1/answer", headers=auth(key), json={"query": QUERY})
         events = frames(response.text)
         assert [n for n, _ in events] == ["fragments", "answer", "done"]
-        assert events[1][1]["text"] == "Na podstawie Test, dowód 1 [1]"
+        assert events[1][1]["text"] == "Dowód 1 [1]"
         assert "sections" not in events[1][1]
     finally:
         asyncio.run(http.aclose())

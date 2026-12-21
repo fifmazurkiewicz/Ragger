@@ -130,7 +130,6 @@ function TurnBlock({
             <AnswerCitedText
               text={answerText ?? ""}
               sources={sources}
-              attribution={liveAnswer?.attribution}
               fragments={fragments}
               activeCitation={activeCitation}
               onCitationClick={onCitationClick}
@@ -496,7 +495,6 @@ export function ChatAnswerFeature({
                 <AnswerCitedText
                   text={streamingText ?? ""}
                   sources={answer?.sources ?? []}
-                  attribution={answer?.attribution}
                   fragments={fragments}
                   activeCitation={activeCitation}
                   onCitationClick={onCitationClick}

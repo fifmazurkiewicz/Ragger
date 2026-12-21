@@ -189,16 +189,12 @@ export type AnswerSource = {
   source_url?: string | null;
 };
 
-/** Źródło nazwane w przypisaniu „Na podstawie …” na początku odpowiedzi. */
-export type AnswerAttribution = { title: string; url?: string | null };
-
 /** Ramka `answer` z API-02 (`POST /v1/answer`). */
 export type AnswerPayload = {
   text: string;
   abstain: boolean;
   stub?: boolean;
   sources?: AnswerSource[];
-  attribution?: AnswerAttribution[];
   degraded?: Array<"answer_unavailable" | "answer_invalid" | "answer_timeout">;
   /** Generation + merged search timings (`gemini_decisions`, `ttft_ms`, `ttlt_ms`, `total_ms`). */
   timings_ms?: Record<string, number>;

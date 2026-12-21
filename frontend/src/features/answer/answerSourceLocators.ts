@@ -25,7 +25,8 @@ export function answerTextHasCitationMarkers(text: string): boolean {
 
 /** Tekst odpowiedzi bez numerów cytatów `[n]` — pod syntezę mowy w przeglądarce. */
 export function answerTextForSpeech(text: string): string {
-  return splitAnswerCitations(text)
+  const plain = text.replace(/\[([^\]]+)\]\(https?:\/\/[^)\s]+\)/g, "$1");
+  return splitAnswerCitations(plain)
     .filter((segment) => segment.kind === "text")
     .map((segment) => segment.value)
     .join("")

@@ -141,7 +141,7 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
     assert result["stub"] is False
     assert result["abstain"] is empty
     assert len(calls) == (0 if empty else 1)
-    assert result["text"] == ("Nie wiem." if empty else "Na podstawie Test, treść [1]")
+    assert result["text"] == ("Nie wiem." if empty else "Treść [1]")
     assert result["sources"] == (
         []
         if empty
@@ -222,7 +222,7 @@ def test_answer_with_evidence_accepts_length_finish_json(authenticated):
     assert len(events[0][1]["results"]) == 1
     answer = events[-2][1]
     assert answer["abstain"] is False
-    assert answer["text"] == "Na podstawie Test, treść z dokumentu [1]"
+    assert answer["text"] == "Treść z dokumentu [1]"
     assert answer["sources"][0]["chunk_id"] == str(hit.id)
 
 
@@ -322,7 +322,7 @@ def test_answer_stream_emits_tokens_before_answer(authenticated):
     names = [name for name, _ in events]
     assert names.index("fragments") < names.index("token") < names.index("answer")
     assert names.count("token") >= 2
-    assert events[-2][1]["text"] == "Na podstawie Test, alfa [1]"
+    assert events[-2][1]["text"] == "Alfa [1]"
 
 
 def test_answer_stream_tokens_false_skips_token_events(authenticated):
@@ -364,7 +364,7 @@ def test_answer_stream_tokens_false_skips_token_events(authenticated):
     asyncio.run(provider.aclose())
     events = frames(response.text)
     assert [name for name, _ in events] == ["fragments", "answer", "done"]
-    assert events[-2][1]["text"] == "Na podstawie Test, bez tokenów [1]"
+    assert events[-2][1]["text"] == "Bez tokenów [1]"
 
 
 @pytest.mark.parametrize("stream_tokens", [True, False])

@@ -1,89 +1,96 @@
-"""RG-answer-attribution: the answer opens with the sources it actually cites."""
+"""RG-answer-attribution: the model names the source document (prompt, not code).
 
-import pytest
+The wording of the attribution is the model's; these tests pin only what the server
+controls: the instruction in the system prompt, the title/url given as context and
+the link allowlist (no other address survives in the answer text).
+"""
 
-from ragger.answer_llm import AnswerPayload, AnswerSource
-from ragger.attribution import short_title, with_attribution
+import json
+from pathlib import Path
 
-URL_A = "https://www.pkobp.pl/a.pdf"
+from test_answer_llm import fragments
 
-
-def src(n, title, doc, url=None):
-    return AnswerSource(
-        citation=n,
-        chunk_id=f"c{n}",
-        doc_id=doc,
-        title=title,
-        page=1,
-        source_url=url,
-    )
-
-
-def answer(sources, text="Opłata wynosi 5 zł [1].", abstain=False):
-    return AnswerPayload(text=text, abstain=abstain, sources=sources)
-
-
-def test_single_source_is_named_before_the_answer():
-    out = with_attribution(answer([src(1, "Tabela opłat", "d1", URL_A)]))
-    assert out.text == "Na podstawie Tabela opłat, opłata wynosi 5 zł [1]."
-    assert [(a.title, a.url) for a in out.attribution] == [("Tabela opłat", URL_A)]
-
-
-def test_two_documents_are_joined_and_a_third_is_skipped():
-    out = with_attribution(
-        answer(
-            [
-                src(1, "A", "d1"),
-                src(2, "B", "d2"),
-                src(3, "C", "d3"),
-            ],
-            "Tak [1][2][3].",
-        )
-    )
-    assert out.text.startswith("Na podstawie A i B, ")
-    assert [a.title for a in out.attribution] == ["A", "B"]
-
-
-def test_two_citations_of_the_same_document_name_it_once():
-    out = with_attribution(answer([src(1, "A", "d1"), src(2, "A", "d1")]))
-    assert out.text.startswith("Na podstawie A, ")
-    assert len(out.attribution) == 1
-
-
-def test_only_cited_sources_are_named_in_citation_order():
-    out = with_attribution(answer([src(2, "Drugi", "d2"), src(1, "Pierwszy", "d1")]))
-    assert out.text.startswith("Na podstawie Pierwszy i Drugi, ")
-
-
-@pytest.mark.parametrize(
-    "payload",
-    [
-        AnswerPayload(),  # "Nie wiem."
-        AnswerPayload(text="Doprecyzuj pytanie.", abstain=True),
-        answer([]),  # no citations
-        answer([src(1, "A", "d1")], abstain=True),
-    ],
+from ragger.answer_llm import (
+    _payload_from_content,
+    build_llm_context,
+    llm_fragment_entry,
+    neutralize_links,
 )
-def test_refusal_clarification_or_no_citations_get_no_attribution(payload):
-    assert with_attribution(payload) == payload
+
+URL = "https://www.pkobp.pl/api/public/tabela.pdf"
+PROMPT = (Path(__file__).parents[2] / "prompts" / "answer.md").read_text("utf-8")
 
 
-def test_title_without_url_is_plain_and_acronym_start_keeps_its_case():
-    out = with_attribution(answer([src(1, "A", "d1")], "PKO oferuje konto [1]."))
-    assert out.text == "Na podstawie A, PKO oferuje konto [1]."
-    assert out.attribution[0].url is None
+def _fragment(url=URL):
+    return fragments()[0].model_copy(update={"source_url": url})
 
 
-def test_long_title_is_shortened_to_a_prefix_not_invented():
-    long = (
-        "Regulamin kart płatniczych — Tabela opłat i prowizji dla klientów "
-        "indywidualnych banku"
+def test_system_prompt_asks_for_source_document_without_forcing_one_phrase():
+    section = PROMPT.split("Przypisanie dokumentu")[1].split("Sprzeczne fragmenty")[0]
+    assert "document_title_untrusted" in section and "document_source_url" in section
+    assert "2 dokumenty" in section  # at most two documents
+    assert "link markdown" in section
+    assert (
+        "Nie wiem" in section and "nie dodawaj" in section
+    )  # no attribution on refusal
+    # several natural examples, so the model is not pushed into a single formula
+    assert section.count("<tytuł>") >= 3
+    assert "nie jest stała formuła" in section
+
+
+def test_prompt_no_longer_forbids_the_title_link():
+    assert "przypisze je serwer" not in PROMPT.replace("Numery stron i fragmenty", "")
+    assert "jedyny dozwolony adres URL" in PROMPT
+
+
+def test_context_gives_exact_title_and_url_of_each_fragment():
+    fragment = _fragment()
+    entry = llm_fragment_entry(1, fragment)
+    assert entry["document_title_untrusted"] == fragment.title
+    assert entry["document_source_url"] == URL
+    context = build_llm_context("pytanie", [fragment])
+    assert (
+        json.loads(json.dumps(context))["document_excerpts_untrusted"][0][
+            "document_source_url"
+        ]
+        == URL
     )
-    assert short_title(long) == "Regulamin kart płatniczych"
-    unbroken = (
-        "Dział I. Rachunki oszczędnościowo-rozliczeniowe oraz karty debetowe "
-        "w formie tradycyjnej"
+
+
+def test_context_has_no_url_field_when_the_source_is_unknown():
+    assert "document_source_url" not in llm_fragment_entry(1, _fragment(None))
+
+
+def test_only_an_allowlisted_title_link_survives():
+    text = f"Zgodnie z [Tabela]({URL}) oraz [inny](https://evil.example/x) [1]."
+    assert neutralize_links(text, frozenset({URL})) == (
+        f"Zgodnie z [Tabela]({URL}) oraz inny [1]."
     )
-    got = short_title(unbroken)
-    assert len(got) <= 81 and got.endswith("…") and unbroken.startswith(got[:-1])
-    assert short_title("Postanowienia ogólne") == "Postanowienia ogólne"
+    assert neutralize_links(text) == "Zgodnie z Tabela oraz inny [1]."
+
+
+def test_allowlisted_url_cannot_be_extended_to_carry_data():
+    leaky = f"[Tabela]({URL}?q=sekret) i ![x]({URL})"
+    out = neutralize_links(leaky, frozenset({URL}))
+    assert "sekret" not in out and "](" not in out
+
+
+def _content(text: str, abstain: bool = False) -> str:
+    return json.dumps({"text": text, "abstain": abstain})
+
+
+def test_answer_payload_keeps_the_link_to_a_given_source_and_drops_others():
+    selected = [_fragment()]
+    text = f"Jak podaje [Tabela]({URL}), opłata to 5 zł [1]. Zob. [x](https://e.pl/a)."
+    payload = _payload_from_content(_content(text), "stop", selected, {})
+    assert not payload.abstain
+    assert f"[Tabela]({URL})" in payload.text
+    assert "e.pl" not in payload.text
+    assert payload.sources[0].source_url == URL
+
+
+def test_refusal_stays_a_plain_refusal():
+    payload = _payload_from_content(
+        _content("Nie wiem.", True), "stop", [_fragment()], {}
+    )
+    assert payload.text == "Nie wiem." and payload.abstain

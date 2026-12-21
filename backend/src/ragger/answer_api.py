@@ -20,7 +20,6 @@ from ragger.answer_llm import (
     AnswerPayload,
     AnswerToken,
 )
-from ragger.attribution import with_attribution
 from ragger.contracts.search import (
     Error,
     Fragment,
@@ -283,8 +282,6 @@ async def _answer(
                     "removed": len(result.grounding.removed) if result.grounding else 0,
                     "skipped": "grounding_skipped" in result.degraded,
                 }
-        if not voice:
-            result = with_attribution(result)
         if body.stream_tokens and (
             client_ttft_ms is not None or client_ttlt_ms is not None
         ):

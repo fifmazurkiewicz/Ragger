@@ -183,7 +183,6 @@ export function AnswerFeature({
               <AnswerCitedText
                 text={displayText}
                 sources={sources}
-                attribution={answer?.attribution}
                 fragments={fragments}
                 activeCitation={activeCitation}
                 onCitationClick={onCitationClick}
