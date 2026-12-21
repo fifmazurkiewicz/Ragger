@@ -164,6 +164,7 @@ class AnswerSource(BaseModel):
     page_end: int | None = None
     section: str | None = None
     content_hash: str | None = None
+    source_url: str | None = None
 
 
 class GroundingReport(BaseModel):
@@ -325,6 +326,7 @@ def _payload_from_content(
                 page_end=selected[n - 1].page_end,
                 section=selected[n - 1].section,
                 content_hash=selected[n - 1].content_hash,
+                source_url=selected[n - 1].source_url,
             )
             for n in citations
         ],

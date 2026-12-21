@@ -131,13 +131,30 @@ dokumentu (nowa wersja istniejącego dokumentu z `metadata` je nadpisuje) i po i
 chunków. Dla dokumentów już zaindeksowanych: `ragger-admin corpus set-metadata --doc DOC_ID [--product SLUG] [--doc-type SLUG]`
 (tylko payload, bez ponownego embeddingu).
 
-Tytuł dokumentu (`title`) wyznacza się w kolejności: metadane PDF/DOCX (`Title`), pierwszy nagłówek H1 z Docling
-(lub H2 otwierający dokument), a na końcu uczłowieczona nazwa pliku (`-`→spacja, `--`→` — `, wielka pierwsza litera;
-polskie znaki nie są zgadywane). Dla dokumentów, których tytuł to nadal surowy slug pliku:
-`ragger-admin corpus backfill-titles [--dry-run]` (idempotentne; tylko SQLite + `title`/`path` w payloadzie Qdrant,
-bez embeddingu). Źródła w kolejności: już zaindeksowana treść (pierwszy nagłówek lub pierwsze linie pierwszego chunka —
-z polskimi znakami, bez numerów stron, max ~90 znaków), metadane zapisanego pliku, uczłowieczona nazwa pliku.
-Dry-run tylko czyta indeks; gdy indeks jest niedostępny, kończy się błędem.
+### Tytuł i źródło z manifestu banku (RG-manifest-titles)
+
+Tytuł dokumentu pochodzi z linku na stronie banku, czyli z `dane/PKOBP/manifest.yaml` (pola `title`, `url`,
+`source_page`, `effective_from`, `sha256` każdego pliku). Dopasowanie po `sha256` = `documents.content_hash`.
+Treść dokumentu **nie** służy do zgadywania tytułu.
+
+- Istniejące dokumenty: `ragger-admin corpus import-manifest --manifest PATH [--dry-run]`. Ustawia `title`
+  (SQLite + payload Qdrant) i addytywnie dopisuje do metadanych `source_url`, `source_page`, `effective_from`
+  (bez ponownego embeddingu; istniejące `product`/`doc_type` zostają). Idempotentne. Raport: dopasowane
+  (zaktualizowane / już aktualne), wpisy manifestu bez dokumentu, oraz lista dokumentów bez wpisu w manifeście
+  (np. testowe `ingest-ci`), które zostają bez zmian.
+- Nowe wgrania: gdy ustawiono `RAGGER_MANIFEST_PATH`, upload (`POST /v1/documents`) o znanym `sha256` bierze
+  tytuł i metadane źródła z manifestu. Bez ustawienia lub bez wpisu: tytuł jak niżej.
+- Fallback (dokument bez wpisu w manifeście): metadane PDF/DOCX (`Title`), a na końcu uczłowieczona nazwa pliku
+  (`-`→spacja, `--`→` — `, wielka pierwsza litera; polskie znaki nie są zgadywane).
+  `ragger-admin corpus backfill-titles [--dry-run]` poprawia tylko tytuły będące jeszcze surowym slugiem
+  (metadane pliku, potem nazwa pliku); heurystyka „tytuł z treści” została usunięta.
+- `/v1/search` (`results[].title`, `results[].source_url`) i `/v1/answer` (`sources[]`) zwracają tytuł i link
+  do oryginału (kontrakt 2.2.0).
+
+Uruchomienie w kontenerze: manifest nie jest zamontowany w `backend` (jest tylko `./bench:/bench`). Jednorazowo:
+`docker compose -p ragger-local cp dane/PKOBP/manifest.yaml backend:/tmp/manifest.yaml`, potem
+`docker compose -p ragger-local exec -T backend /app/.venv/bin/ragger-admin corpus import-manifest --manifest /tmp/manifest.yaml --dry-run`
+(i bez `--dry-run`). Dla stałego użycia `RAGGER_MANIFEST_PATH` wskaż zamontowany plik (np. wolumen `./dane:/dane:ro`).
 
 Klient filtruje w `POST /v1/search` i `/v1/answer`: `scope.metadata`, np. `{"scope": {"metadata": {"product": "pko_konto_za_zero"}}}`.
 Filtr jest łączony przez AND z ACL i resztą `scope`: **zawęża, nigdy nie rozszerza dostępu**. Dokumenty bez metadanych

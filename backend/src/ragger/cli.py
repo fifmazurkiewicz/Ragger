@@ -11,6 +11,7 @@
     ragger-admin seed simplybot            (idempotent: group + app + first key)
     ragger-admin corpus grant --group NAME [--doc DOC_ID]...
     ragger-admin corpus set-metadata --doc DOC_ID... [--product SLUG] [--doc-type SLUG]
+    ragger-admin corpus import-manifest --manifest PATH [--dry-run]
     ragger-admin corpus backfill-titles [--dry-run]
 
 A new key is printed once on stdout; only its keyed hash is stored.
@@ -23,6 +24,7 @@ import asyncio
 import getpass
 import sqlite3
 import sys
+from pathlib import Path
 from uuid import UUID
 
 from ragger.auth.keys import DEFAULT_RATE_LIMIT, SCOPES, ApiKeyService, ConfigError
@@ -85,6 +87,9 @@ def _parser() -> argparse.ArgumentParser:
     set_meta.add_argument(
         "--doc", action="append", dest="docs", type=UUID, required=True
     )
+    manifest = corpus.add_parser("import-manifest")
+    manifest.add_argument("--manifest", type=Path, required=True)
+    manifest.add_argument("--dry-run", action="store_true")
     backfill = corpus.add_parser("backfill-titles")
     backfill.add_argument("--dry-run", action="store_true")
     return p
@@ -164,8 +169,9 @@ async def _set_metadata(
             print("unknown document id", file=sys.stderr)
             return 2
         for doc_id in doc_ids:
-            await index.set_document_metadata(doc_id, metadata)
-            store.set_document_metadata(doc_id, metadata)
+            merged = {**store.document_metadata(doc_id), **metadata}
+            await index.set_document_metadata(doc_id, merged)
+            store.set_document_metadata(doc_id, merged)
             print(f"metadata set {doc_id}")
         return 0
     except IndexingError:
@@ -193,8 +199,7 @@ async def _backfill_titles(settings: Settings, dry_run: bool) -> int:
     done = 0
     changes: list[tuple[UUID, str, str]] = []
     try:
-        # Titles come from already indexed chunks (diacritics intact).
-        changes = await plan_title_backfill(store, settings.ragger_data_dir, index)
+        changes = plan_title_backfill(store, settings.ragger_data_dir)
         if dry_run:
             for doc_id, old, new in changes:
                 print(f"{doc_id}\t{old}\t->\t{new}")
@@ -213,6 +218,71 @@ async def _backfill_titles(settings: Settings, dry_run: bool) -> int:
     finally:
         if not dry_run:
             print(f"{done} of {len(changes)} title(s) updated", file=sys.stderr)
+        await client.close()
+
+
+async def _import_manifest(settings: Settings, path: Path, dry_run: bool) -> int:
+    from qdrant_client import AsyncQdrantClient
+
+    from ragger.contracts.index import IndexingError
+    from ragger.db.store import IngestStore
+    from ragger.manifest import ManifestError, load_manifest
+    from ragger.qdrant import QdrantIndex
+
+    try:
+        entries = load_manifest(path)
+    except ManifestError as exc:
+        print(f"rejected: {exc}", file=sys.stderr)
+        return 2
+    store = IngestStore(settings.sqlite_path())
+    store.init_schema()
+    by_hash = store.documents_by_content_hash()
+    matched = [(h, d) for h, docs in by_hash.items() if h in entries for d in docs]
+    unlisted = [
+        (d, f) for h, docs in by_hash.items() if h not in entries for d, f in docs
+    ]
+    absent = [e for h, e in entries.items() if h not in by_hash]
+    client = AsyncQdrantClient(url=str(settings.qdrant_url), check_compatibility=False)
+    index = QdrantIndex(client)
+    if settings.qdrant_collection_alias:
+        index.collection_name = settings.qdrant_collection_alias
+    index.ready = True  # payload-only; never provisions the collection
+    updated = unchanged = 0
+    try:
+        for sha, (doc_id, _filename) in matched:
+            entry = entries[sha]
+            merged = {**store.document_metadata(doc_id), **entry.metadata()}
+            title_ok = store.document_title(doc_id) == entry.title
+            meta_ok = store.document_metadata(doc_id) == merged
+            if title_ok and meta_ok:
+                unchanged += 1
+                continue
+            updated += 1
+            if dry_run:
+                print(f"{doc_id}\t->\t{entry.title}")
+                continue
+            # Index first: a failure leaves SQLite untouched, so a rerun retries.
+            if not title_ok:
+                await index.set_document_title(doc_id, entry.title)
+                store.update_document_title(doc_id, entry.title)
+            if not meta_ok:
+                await index.set_document_metadata(doc_id, merged)
+                store.set_document_metadata(doc_id, merged)
+            print(f"manifest applied {doc_id}")
+        return 0
+    except IndexingError:
+        print("index unavailable; remaining documents unchanged", file=sys.stderr)
+        return 1
+    finally:
+        suffix = " (dry run)" if dry_run else ""
+        print(
+            f"matched {len(matched)} (updated {updated}, already current {unchanged}); "
+            f"{len(absent)} manifest entries without a document; "
+            f"{len(unlisted)} documents without a manifest entry{suffix}",
+            file=sys.stderr,
+        )
+        for doc_id, filename in unlisted:
+            print(f"no manifest entry: {doc_id}\t{filename}")
         await client.close()
 
 
@@ -344,6 +414,8 @@ def main(argv: list[str] | None = None) -> int:
             return run_user(args, users)
         finally:
             users.close()
+    if args.area == "corpus" and args.cmd == "import-manifest":
+        return asyncio.run(_import_manifest(settings, args.manifest, args.dry_run))
     if args.area == "corpus" and args.cmd == "backfill-titles":
         return asyncio.run(_backfill_titles(settings, args.dry_run))
     try:

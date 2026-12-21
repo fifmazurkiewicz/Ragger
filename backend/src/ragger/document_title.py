@@ -12,14 +12,13 @@ _PDF_TITLE = re.compile(rb"/Title\s*(\((?:\\.|[^\\)])*\)|<[0-9A-Fa-f\s]+>)")
 _DC_TITLE = "{http://purl.org/dc/elements/1.1/}title"
 
 
-_HEADING = re.compile(r"^(#{1,6})\s+(.+)$")
-_MAX_HEADING_TITLE = 160
+def document_title(filename: str, body: bytes) -> str:
+    """Fallback title: file metadata, else humanized file name (never the content).
 
-
-def document_title(filename: str, body: bytes, markdown: str | None = None) -> str:
-    """Title order: file metadata, first document heading, humanized file name."""
+    The authoritative title comes from the bank manifest (ragger.manifest).
+    """
     raw = _docx_title(body) if filename.lower().endswith(".docx") else _pdf_title(body)
-    return _safe_title(raw) or heading_title(markdown) or humanize_filename(filename)
+    return _safe_title(raw) or humanize_filename(filename)
 
 
 def humanize_filename(filename: str) -> str:
@@ -35,29 +34,6 @@ def humanize_filename(filename: str) -> str:
 def is_filename_title(title: str, filename: str) -> bool:
     """True when `title` is just the raw (slug) file name stem."""
     return title in (PurePath(filename).stem, filename)
-
-
-def heading_title(markdown: str | None) -> str | None:
-    """First H1 (or an H2 opening the document) as a safe, sensible title."""
-    if not markdown:
-        return None
-    first = True
-    for line in markdown.splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        match = _HEADING.match(line)
-        level = len(match.group(1)) if match else 0
-        if match and (level == 1 or (level == 2 and first)):
-            title = _safe_title(match.group(2).replace("*", "").replace("\\", ""))
-            if (
-                title
-                and len(title) <= _MAX_HEADING_TITLE
-                and any(c.isalpha() for c in title)
-            ):
-                return title
-        first = False
-    return None
 
 
 def _docx_title(body: bytes) -> str | None:

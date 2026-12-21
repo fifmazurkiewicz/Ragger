@@ -155,6 +155,7 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
                 "page_end": hit.payload["page_end"],
                 "section": hit.payload["section"],
                 "content_hash": hit.payload["content_hash"],
+                "source_url": None,
             }
         ]
     )

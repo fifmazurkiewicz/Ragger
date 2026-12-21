@@ -5,7 +5,6 @@ import pytest
 
 from ragger.document_title import (
     document_title,
-    heading_title,
     humanize_filename,
     is_filename_title,
 )
@@ -52,28 +51,10 @@ def test_filename_is_humanized_without_guessing_diacritics(filename, expected):
     assert humanize_filename(filename) == expected
 
 
-def test_title_order_is_metadata_then_heading_then_filename():
-    md = "# Tytuł z nagłówka\n\nTreść."
+def test_title_is_file_metadata_then_filename_never_the_content():
     with_meta = b"%PDF-1.4\n/Title (Z metadanych)"
-    assert document_title("a-b.pdf", with_meta, md) == "Z metadanych"
-    assert document_title("a-b.pdf", b"%PDF-1.4", md) == "Tytuł z nagłówka"
-    assert document_title("a-b.pdf", b"%PDF-1.4", "Sama treść.") == "A b"
-
-
-@pytest.mark.parametrize(
-    ("markdown", "expected"),
-    [
-        ("\n# **Regulamin karty**\n\ntekst", "Regulamin karty"),
-        ("## Tytuł jako H2\n\n# Dalej", "Tytuł jako H2"),
-        ("tekst\n\n## Podrozdział\n\n# Późniejszy H1", "Późniejszy H1"),
-        ("### Zbyt głęboki\n\ntekst", None),
-        ("# 2024\n", None),
-        ("# " + "x" * 200, None),
-        (None, None),
-    ],
-)
-def test_heading_title_is_sensible_or_none(markdown, expected):
-    assert heading_title(markdown) == expected
+    assert document_title("a-b.pdf", with_meta) == "Z metadanych"
+    assert document_title("a-b.pdf", "%PDF-1.4\n# Tytuł z treści".encode()) == "A b"
 
 
 def test_is_filename_title_detects_raw_slug_only():

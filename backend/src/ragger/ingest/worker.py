@@ -6,7 +6,7 @@ import asyncio
 import logging
 import time
 from collections import deque
-from pathlib import Path, PurePath
+from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
 from uuid import UUID
 
@@ -17,7 +17,6 @@ from ragger.contracts.ingest import (
     IngestStepRecord,
     JobStatus,
 )
-from ragger.document_title import heading_title, humanize_filename
 from ragger.ingest import ingest_docx, ingest_pdf, structural_chunks
 from ragger.ingest.chunking import ChunkingError
 from ragger.ingest.docling import IngestPdfResult
@@ -204,13 +203,6 @@ class IngestWorker:
 
         chunk_started = time.perf_counter()
         title = self._store.document_title(job.doc_id) or path.suffix[1:].upper()
-        filename = self._store.document_filename(job.doc_id) or ""
-        if title in (humanize_filename(filename), PurePath(filename).stem):
-            # No usable file metadata at upload: prefer the document's own heading.
-            heading = heading_title(ingested.markdown)
-            if heading and heading != title:
-                self._store.update_document_title(job.doc_id, heading)
-                title = heading
         try:
             chunks = structural_chunks(
                 job.doc_id,
