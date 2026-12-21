@@ -71,7 +71,10 @@ def test_gated_answer_exports_router_usage_under_original_question(traced_answer
     assert generation["usageDetails"]["input"] == 13
     assert generation["costDetails"]["total"] == 0.001
     assert "synthetic-router" not in json.dumps(events)
-    assert "Co u Was" not in json.dumps(events, ensure_ascii=False)
+    assert roots[0]["input"]["query"] == "Co u Was słychać?"
+    assert roots[0]["output"]
+    assert routing["input"] == "Co u Was słychać?"
+    assert generation["output"]["route"]["choice"] == "clarify"
 
 
 def test_fanout_exports_one_root_and_correlates_every_section(traced_answer):
@@ -83,9 +86,8 @@ def test_fanout_exports_one_root_and_correlates_every_section(traced_answer):
     assert [s["trace_id"] for s in fragments["sections"]] == [trace_id, trace_id]
     roots = [e["body"] for e in events if e["type"] == "trace-create"]
     assert [r["id"] for r in roots] == [trace_id]
-    exported = json.dumps(events, ensure_ascii=False)
-    for content in [QUERY, *PARTS[:2]]:
-        assert content not in exported
+    assert roots[0]["input"]["query"] == QUERY
+    assert [s["query"] for s in roots[0]["output"]["sections"]] == PARTS[:2]
     observations = [e["body"] for e in events if e["type"] != "trace-create"]
     assert sum(o["name"] == "router" for o in observations) == 3
     assert {o["traceId"] for o in observations} == {trace_id}
@@ -102,7 +104,8 @@ def test_forbidden_scope_keeps_question_trace_without_retrieval(traced_answer):
     (root,) = events
     assert root["type"] == "trace-create"
     assert root["body"]["id"] == response.headers["x-trace-id"]
-    assert "pytanie" not in json.dumps(events)
+    assert root["body"]["input"]["query"] == "pytanie"
+    assert "output" not in root["body"]
 
 
 def test_rules_report_selected_class_without_inventing_score(traced_answer):

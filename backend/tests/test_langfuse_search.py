@@ -1,4 +1,4 @@
-"""QA-01: Langfuse gets technical metadata over OTLP, never content (D-137)."""
+"""QA-01: Langfuse gets content over OTLP, never credentials (D-138)."""
 
 import json
 
@@ -15,13 +15,18 @@ from ragger.qdrant import Principal
 from ragger.search import Retrieval
 from ragger.search_api import get_principal, router
 
+CREDENTIALS = (
+    "pytanie rgr_0123456789abcdef.clientSecretValue "
+    "sk-or-v1-abcdefgh12345678 Bearer abcdefgh12345678.zz"
+)
+
 
 class EmptyPipeline:
     async def retrieve(self, *_args: object, **_kwargs: object) -> Retrieval:
         return Retrieval([], [], [])
 
 
-def test_root_span_is_sent_without_query() -> None:
+def test_root_span_carries_input_and_redacts_credentials() -> None:
     captured: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -42,11 +47,12 @@ def test_root_span_is_sent_without_query() -> None:
 
             app = FastAPI()
             app.state.langfuse = tracer
-            request = Request({"type": "http", "app": app})
+            request = Request({"type": "http", "app": app, "headers": []})
             await start_trace(
                 request,
                 trace_id="a" * 32,
                 name="v1/search",
+                input={"query": CREDENTIALS},
             )
             await flush_trace(request)
 
@@ -61,12 +67,15 @@ def test_root_span_is_sent_without_query() -> None:
     assert event["type"] == "trace-create"
     assert event["body"]["id"] == "a" * 32
     assert event["body"]["name"] == "v1/search"
+    assert event["body"]["input"] == {
+        "query": "pytanie [REDACTED] [REDACTED] [REDACTED]"
+    }
     authorization = req.headers.get("authorization", "")
     assert authorization.lower().startswith("basic ")
 
 
 @pytest.mark.parametrize("accept", ["application/json", "text/event-stream"])
-def test_search_emits_langfuse_trace_without_query(accept: str, caplog) -> None:
+def test_search_trace_has_input_output_and_client_ids(accept: str, caplog) -> None:
     captured: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -96,7 +105,13 @@ def test_search_emits_langfuse_trace_without_query(accept: str, caplog) -> None:
                     response = await api.post(
                         "/v1/search",
                         json={"query": "co to jest RAG?", "top_k": 5},
-                        headers={"Accept": accept},
+                        headers={
+                            "Accept": accept,
+                            "X-Session-Id": "sess-1",
+                            "X-User-Id": "user-7",
+                            "X-Conversation-Id": "conv-3",
+                            "X-Request-Id": "bad id with spaces",
+                        },
                     )
                 assert_no_leak(response.text, caplog)
                 trace_id = response.headers["x-trace-id"]
@@ -104,7 +119,15 @@ def test_search_emits_langfuse_trace_without_query(accept: str, caplog) -> None:
                 sent = otlp_events(captured[0].content)
                 assert sent[0]["type"] == "trace-create"
                 assert sent[0]["body"]["id"] == trace_id
-                assert b"co to jest" not in captured[0].content
+                assert sent[0]["body"]["input"]["query"] == "co to jest RAG?"
+                assert sent[0]["body"]["output"]["trace_id"] == trace_id
+                for event in sent:
+                    trace = event["body"]["trace"]
+                    assert trace["langfuse.session.id"] == "sess-1"
+                    assert trace["langfuse.user.id"] == "user-7"
+                    assert "langfuse.trace.metadata.conversation_id" in trace
+                    # An id that is not identifier-shaped is ignored.
+                    assert "langfuse.trace.metadata.request_id" not in trace
                 spans = {e["body"]["name"]: e["body"] for e in sent[1:]}
                 outcome = spans["search_outcome"]
                 assert outcome["metadata"]["budget_ms"] == 2000
@@ -256,3 +279,32 @@ def test_failed_export_preserves_api_response(
     assert attempts == ["/api/public/otel/v1/traces"]
     assert "langfuse_unavailable" in caplog.text
     assert "synthetic-sensitive-error" not in response.text + caplog.text
+
+
+def test_search_with_api_key_is_tagged_with_the_calling_application(
+    authenticated,  # noqa: F811
+) -> None:
+    client, _, key, _ = authenticated
+    events = []
+
+    def collect(request):
+        events.extend(otlp_events(request.content))
+        return httpx.Response(200, json={})
+
+    client.app.state.langfuse = LangfuseTracer(
+        httpx.AsyncClient(transport=httpx.MockTransport(collect)),
+        base_url="https://lf.test",
+        public_key="public-key",
+        secret_key=SecretStr("private-key"),
+    )
+    response = client.post(
+        "/v1/search",
+        json={"query": "pytanie"},
+        headers={"Authorization": f"Bearer {key.key}"},
+    )
+    assert response.status_code in (200, 503)
+    (app_name,) = {
+        e["body"]["trace"]["langfuse.trace.metadata.app_name"] for e in events
+    }
+    assert events[0]["body"]["trace"]["langfuse.trace.tags"] == [f"app:{app_name}"]
+    assert key.key not in json.dumps(events)

@@ -201,6 +201,10 @@ class OpenRouterDrexNoul:
         try:
             with observation(self.observation_name, generation=True) as generation:
                 generation["model"] = self.model
+                generation["input"] = {
+                    "state": {"query": query},
+                    "questions": questions,
+                }
                 response = await self._post(questions, query)
                 response.raise_for_status()
                 payload = response.json()
@@ -217,6 +221,7 @@ class OpenRouterDrexNoul:
                 if isinstance(cost, (int, float)) and math.isfinite(float(cost)):
                     self.last_cost = (self.last_cost or 0.0) + float(cost)
                 answers = payload.get("answers") or {}
+                generation["output"] = answers
         except Exception as exc:
             reason = _failure_reason(exc)
             # Reason code only: never provider text, query or chunk content.

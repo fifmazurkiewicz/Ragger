@@ -1,12 +1,14 @@
 """Request-scoped Langfuse tracing (OTLP/HTTP) for Search and Answer.
 
-Technical metadata only (D-137): no queries, fragments, answers or user data.
+Full content (D-138, non-production): queries, fragments, prompts and answers.
+Never credentials: configured secrets and key-shaped strings are redacted.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
@@ -20,10 +22,15 @@ from pydantic import SecretStr
 from starlette.requests import Request
 
 from ragger.config import Settings
-from ragger.logging_safety import redact, secret_values
+from ragger.logging_safety import REDACTED, redact, secret_values
+from ragger.request_context import client_id
 from ragger.spend import add_cost
 
 _LOG = logging.getLogger(__name__)
+# Keys that are not ours to know in advance (client keys pasted into content).
+_KEY_SHAPED = re.compile(
+    r"rgr_[0-9a-f]{16}\.[A-Za-z0-9_-]+|\bsk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}"
+)
 
 
 class LangfuseTracer:
@@ -88,9 +95,17 @@ class LangfuseTracer:
         ):
             raise ValueError("langfuse_rejected_spans")
 
+    def _clean(self, value: Any) -> Any:
+        if isinstance(value, str):
+            return _KEY_SHAPED.sub(REDACTED, redact(value, self._secrets))
+        if isinstance(value, list):
+            return [self._clean(item) for item in value]
+        return value
+
     def _otlp(self, span: dict[str, Any]) -> dict[str, Any]:
         fields = span["fields"]
         values: dict[str, Any] = {
+            **span["trace_attributes"],
             "langfuse.trace.name": span["trace_name"],
             "langfuse.observation.type": (
                 "generation" if span["generation"] else "span"
@@ -100,6 +115,14 @@ class LangfuseTracer:
             "langfuse.observation.prompt.name": fields.get("promptName"),
             "langfuse.observation.prompt.version": fields.get("promptVersion"),
         }
+        for key in ("input", "output"):
+            content = fields.get(key)
+            if content is not None:
+                values[f"langfuse.observation.{key}"] = (
+                    content
+                    if isinstance(content, str)
+                    else json.dumps(content, ensure_ascii=False, default=str)
+                )
         for key, name in (
             ("usageDetails", "usage_details"),
             ("costDetails", "cost_details"),
@@ -117,10 +140,7 @@ class LangfuseTracer:
             "startTimeUnixNano": str(span["start"]),
             "endTimeUnixNano": str(span["end"]),
             "attributes": [
-                _attribute(
-                    key,
-                    redact(value, self._secrets) if isinstance(value, str) else value,
-                )
+                _attribute(key, self._clean(value))
                 for key, value in values.items()
                 if value is not None
             ],
@@ -130,7 +150,10 @@ class LangfuseTracer:
         return body
 
 
-def _attribute(key: str, value: str | int) -> dict[str, Any]:
+def _attribute(key: str, value: str | int | list[str]) -> dict[str, Any]:
+    if isinstance(value, list):
+        items = [{"stringValue": item} for item in value]
+        return {"key": key, "value": {"arrayValue": {"values": items}}}
     kind = "intValue" if isinstance(value, int) else "stringValue"
     return {"key": key, "value": {kind: value}}
 
@@ -141,9 +164,11 @@ def _span(
     name: str,
     *,
     parent_id: str | None,
+    trace_attributes: dict[str, Any],
     generation: bool = False,
 ) -> dict[str, Any]:
     return {
+        "trace_attributes": trace_attributes,
         "trace_id": trace_id,
         "trace_name": trace_name,
         "span_id": uuid4().hex[:16],
@@ -165,11 +190,47 @@ class _Trace:
 _active: ContextVar[_Trace | None] = ContextVar("langfuse_trace", default=None)
 
 
-async def start_trace(request: Request, *, trace_id: str, name: str) -> None:
+def _trace_attributes(request: Request, conversation_id: str | None) -> dict[str, Any]:
+    """Trace-level filters, copied to every span as Langfuse v4 expects."""
+    conversation = client_id(request, "X-Conversation-Id") or conversation_id
+    app_name = getattr(request.state, "app_name", None)
+    attributes = {
+        "langfuse.session.id": client_id(request, "X-Session-Id") or conversation,
+        "langfuse.user.id": client_id(request, "X-User-Id"),
+        "langfuse.trace.tags": [f"app:{app_name}"] if app_name else None,
+        "langfuse.trace.metadata.app_name": app_name,
+        "langfuse.trace.metadata.conversation_id": conversation,
+        "langfuse.trace.metadata.request_id": client_id(request, "X-Request-Id"),
+    }
+    return {key: value for key, value in attributes.items() if value}
+
+
+async def start_trace(
+    request: Request,
+    *,
+    trace_id: str,
+    name: str,
+    input: object = None,
+    conversation_id: str | None = None,
+) -> None:
     request.state.pipeline_trace_id = trace_id
     if getattr(request.app.state, "langfuse", None) is not None:
-        root = _span(trace_id, name, name, parent_id=None)
+        root = _span(
+            trace_id,
+            name,
+            name,
+            parent_id=None,
+            trace_attributes=_trace_attributes(request, conversation_id),
+        )
+        root["fields"]["input"] = input
         request.state.pipeline_trace = _Trace(root, [])
+
+
+def set_trace_output(name: str, output: object) -> None:
+    """Output of the whole request; a nested search inside an answer is ignored."""
+    trace = _active.get()
+    if trace is not None and trace.root["name"] == name:
+        trace.root["fields"]["output"] = output
 
 
 @contextmanager
@@ -210,6 +271,7 @@ def observation(name: str, *, generation: bool = False) -> Iterator[dict[str, An
         trace.root["trace_name"],
         name,
         parent_id=trace.root["span_id"],
+        trace_attributes=trace.root["trace_attributes"],
         generation=generation,
     )
     fields: dict[str, Any] = span["fields"]
@@ -224,6 +286,14 @@ def observation(name: str, *, generation: bool = False) -> Iterator[dict[str, An
 
 
 def provider_fields(packet: object) -> dict[str, Any]:
+    """Model, tokens and cost of a provider packet; the cost counts as spend."""
+    fields = usage_fields(packet)
+    if "costDetails" in fields:
+        add_cost(float(fields["costDetails"]["total"]))
+    return fields
+
+
+def usage_fields(packet: object) -> dict[str, Any]:
     fields: dict[str, Any] = {}
     if not isinstance(packet, dict):
         return fields
@@ -251,7 +321,6 @@ def provider_fields(packet: object) -> dict[str, Any]:
         and 0 <= cost <= 1e308
     ):
         fields["costDetails"] = {"total": cost}
-        add_cost(float(cost))
     return fields
 
 

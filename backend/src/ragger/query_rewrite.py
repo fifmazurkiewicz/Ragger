@@ -9,6 +9,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ragger.contracts.search import HistoryTurn
+from ragger.langfuse_trace import observation, usage_fields
 from ragger.prompt_loader import PromptLoader
 from ragger.query_text import restore_protected
 
@@ -98,20 +99,25 @@ class OpenRouterQueryRewriter:
             }
         )
         try:
-            response = await self._client.post(
-                ENDPOINT,
-                headers={"Authorization": f"Bearer {self._api_key}"},
-                json={
-                    "model": model,
-                    **(extra or {}),
-                    "messages": messages,
-                    "response_format": {"type": "json_object"},
-                },
-                timeout=timeout,
-            )
-            response.raise_for_status()
-            payload = response.json()
-            content = payload["choices"][0]["message"]["content"]
+            with observation("query_rewrite_llm", generation=True) as generation:
+                generation["model"] = model
+                generation["input"] = messages
+                response = await self._client.post(
+                    ENDPOINT,
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    json={
+                        "model": model,
+                        **(extra or {}),
+                        "messages": messages,
+                        "response_format": {"type": "json_object"},
+                    },
+                    timeout=timeout,
+                )
+                response.raise_for_status()
+                payload = response.json()
+                content = payload["choices"][0]["message"]["content"]
+                generation.update(usage_fields(payload))
+                generation["output"] = content
             parsed = _RewriteJson.model_validate_json(content)
             text = restore_protected(query, parsed.standalone_query.strip())
             return text or None

@@ -100,6 +100,7 @@ class DrexRouter:
             return _fallback()
         with observation("router-drex", generation=True) as generation:
             generation["model"] = MODEL
+            generation["input"] = {"question": query, "criteria": CRITERIA}
             try:
                 response = await asyncio.wait_for(
                     self._client.post(
@@ -126,6 +127,7 @@ class DrexRouter:
                 response.raise_for_status()
                 data = response.json()
                 generation.update(provider_fields(data))
+                generation["output"] = data.get("answers")
                 answer = data["answers"][QUESTION_KEY]
                 if answer.get("type") != "choice":
                     raise ValueError("not a choice answer")

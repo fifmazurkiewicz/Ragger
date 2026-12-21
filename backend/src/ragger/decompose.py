@@ -12,6 +12,7 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from ragger.answer_llm import ENDPOINT, MODEL
+from ragger.langfuse_trace import observation, usage_fields
 from ragger.prompt_loader import PromptLoader
 
 DECOMPOSE_PROMPT_NAME = "decompose"
@@ -66,30 +67,37 @@ class QuestionDecomposer:
             return [query]
         try:
             system_prompt = await self._prompt_loader.get(DECOMPOSE_PROMPT_NAME)
-            response = await self._client.post(
-                ENDPOINT,
-                headers={"Authorization": f"Bearer {self._api_key}"},
-                json={
-                    "model": MODEL,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {
-                            "role": "user",
-                            "content": json.dumps(
-                                build_decompose_context(query), ensure_ascii=False
-                            ),
-                        },
-                    ],
-                    "response_format": {"type": "json_object"},
-                    "max_tokens": 400,
-                    "temperature": 0,
-                    "provider": {"allow_fallbacks": False},
+            messages = [
+                {"role": "system", "content": system_prompt},
+                {
+                    "role": "user",
+                    "content": json.dumps(
+                        build_decompose_context(query), ensure_ascii=False
+                    ),
                 },
-                timeout=10,
-                follow_redirects=False,
-            )
-            response.raise_for_status()
-            choice = response.json()["choices"][0]
+            ]
+            with observation("decompose", generation=True) as generation:
+                generation["model"] = MODEL
+                generation["input"] = messages
+                response = await self._client.post(
+                    ENDPOINT,
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    json={
+                        "model": MODEL,
+                        "messages": messages,
+                        "response_format": {"type": "json_object"},
+                        "max_tokens": 400,
+                        "temperature": 0,
+                        "provider": {"allow_fallbacks": False},
+                    },
+                    timeout=10,
+                    follow_redirects=False,
+                )
+                response.raise_for_status()
+                payload = response.json()
+                generation.update(usage_fields(payload))
+                generation["output"] = payload.get("choices")
+            choice = payload["choices"][0]
             if choice["finish_reason"] != "stop":
                 raise ValueError("incomplete decomposition")
             parsed = DecomposedQuestions.model_validate_json(

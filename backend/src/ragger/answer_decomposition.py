@@ -25,7 +25,7 @@ from ragger.answer_llm import (
     neutralize_links,
 )
 from ragger.contracts.search import Fragment, SearchRequest, SearchResponse
-from ragger.langfuse_trace import traced_stream
+from ragger.langfuse_trace import set_trace_output, traced_stream
 from ragger.qdrant import Principal
 from ragger.router import QueryClass
 from ragger.search_api import search
@@ -177,6 +177,7 @@ async def decomposed_response(
             degraded=list(dict.fromkeys(d for s in sections for d in s.degraded)),
             timings_ms=timings,
         )
+        set_trace_output("v1/answer", answer.model_dump(mode="json"))
         if body.conversation_id is not None:
             try:
                 request.app.state.ragger.store.add_turn(

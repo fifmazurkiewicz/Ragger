@@ -17,7 +17,7 @@ Konfiguracja w **Langfuse Cloud** na istniejących spanach Raggera. **Bez nowych
 | `search_outcome` | span | `budget_exceeded` (miękki próg 2000 ms), `total_ms`, `abstain`, `gemini_decisions_skipped`, `rerank_skipped` |
 | `answer_outcome` | span | `abstain` („nie wiem” / dopytanie po stronie odpowiedzi), `degraded`, `total_ms` |
 
-Trace root: `v1/search` albo `v1/answer`, bez input/output (D-137, [`../monitoring.md`](../monitoring.md)). Soft budżet UI = 2 s — **nie przerywa** odpowiedzi; flaga w UI i `search_outcome.metadata.budget_exceeded`.
+Trace root: `v1/search` albo `v1/answer`, z input/output, `session.id` i tagiem `app:<app_name>` (D-138, [`../monitoring.md`](../monitoring.md)). Soft budżet UI = 2 s — **nie przerywa** odpowiedzi; flaga w UI i `search_outcome.metadata.budget_exceeded`.
 
 ## Widgety dashboardu (Cloud UI)
 

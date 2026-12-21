@@ -118,6 +118,16 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
         else:
             assert generation["costDetails"]["total"] == 0.012
             assert generation["usageDetails"]["input"] == 4
-    assert "private-fragment" not in json.dumps(events)
     assert "private-key" not in json.dumps(events)
-    assert "pytanie" not in json.dumps(events)
+    # D-138: the trace carries the question, the chunks and the result.
+    (root,) = [e["body"] for e in events if e["type"] == "trace-create"]
+    assert root["input"]["query"] == "pytanie"
+    assert root["output"]["results"][0]["text"] == "private-fragment"
+    for stage in ("bm25", "rrf", "drex", "rerank"):
+        assert spans[stage]["input"] == "pytanie"
+        assert spans[stage]["output"][0]["text"] == "private-fragment"
+    decided = spans["drex"]["output"][0]
+    assert (decided["p_yes"] is None) is provider_down
+    batch = next(g for g in generations if g["model"] == "nace-ai/drex-max-v2")
+    assert "private-fragment" in json.dumps(batch["input"])
+    assert ("output" in batch) is not provider_down

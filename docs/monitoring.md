@@ -24,11 +24,20 @@ Włączony tylko przy obu kluczach `LANGFUSE_PUBLIC_KEY` i `LANGFUSE_SECRET_KEY`
 wysyłane, a API działa bez zmian. Transport: OTLP/HTTP (`/api/public/otel/v1/traces`); stare
 `/api/public/ingestion` Langfuse Cloud wyłączył 2026-11-16.
 
-**Wysyłamy (D-137):** nazwy etapów i czasy, ID chunków, wyniki liczbowe i liczniki, klasę zapytania, flagi i
-kody degradacji, ustawienia lejka, nazwę modelu, tokeny, koszt, nazwę i wersję promptu.
+**Pełna treść (D-138, środowisko nieprodukcyjne).** Trace i spany mają wypełnione Input/Output: pytania i historię,
+przepisane zapytania, fragmenty (tekst, tytuł, strona, score), prompty, pytania i odpowiedzi modeli decyzyjnych,
+odpowiedź LLM, a do tego nazwy etapów, czasy, model, tokeny i koszt. Gemini Decisions zwraca score P(tak), nie
+opisowe uzasadnienie.
 
-**Nie wysyłamy:** pytań, przepisanych zapytań, treści i tytułów fragmentów, odpowiedzi, historii rozmów,
-tożsamości użytkownika ani klucza API. Awaria wysyłki daje tylko log `langfuse_unavailable`.
+**Filtry:** `session.id` = `X-Session-Id`, inaczej `X-Conversation-Id` albo `conversation_id` z body;
+`user.id` = `X-User-Id`; metadane `request_id` (`X-Request-Id`), `conversation_id`, `app_name`; tag `app:<app_name>`
+z klucza API. Nagłówki spoza wzorca `[A-Za-z0-9._:@-]{1,128}` są ignorowane.
+
+**Nigdy:** nagłówki autoryzacji i ciasteczka (nie są czytane do śladu); skonfigurowane sekrety oraz ciągi
+wyglądające na klucz (`rgr_…`, `sk-…`, `Bearer …`) są zastępowane `[REDACTED]` także w treści.
+Awaria wysyłki daje tylko log `langfuse_unavailable`.
+
+**Warunek ponownej oceny:** wdrożenie produkcyjne albo dane prawdziwych klientów. Sentry (wyżej) się nie zmienia.
 
 Osobno od śladów: `ragger-bench sync`/`run` (uruchamiane ręcznie przez właściciela) publikują zestaw golden
-(pytania, oczekiwane dowody i odpowiedzi) jako dataset i eksperymenty. Nie wolno tam dodawać danych użytkowników.
+(pytania, oczekiwane dowody i odpowiedzi) jako dataset i eksperymenty.

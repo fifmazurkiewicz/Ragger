@@ -606,7 +606,7 @@ def test_answer_generation_exports_actual_prompt_and_openrouter_usage(streaming)
 
     async def run():
         app = FastAPI()
-        request = Request({"type": "http", "app": app, "state": {}})
+        request = Request({"type": "http", "app": app, "state": {}, "headers": []})
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
             app.state.langfuse = LangfuseTracer(
                 client,
@@ -628,9 +628,10 @@ def test_answer_generation_exports_actual_prompt_and_openrouter_usage(streaming)
     asyncio.run(run())
     (generation,) = [e["body"] for e in events if e["type"] == "generation-create"]
     assert generation["traceId"] == "ab" * 16
-    exported = json.dumps(events, ensure_ascii=False)
-    for content in ("cost?", prompt, "Opłata", selected[0].text):
-        assert content not in exported
+    assert generation["input"][0] == {"role": "system", "content": prompt}
+    assert selected[0].text in generation["input"][1]["content"]
+    assert generation["output"]["text"] == "Opłata [1]"
+    assert secret not in json.dumps(events)
     assert generation["model"] == packet["model"]
     assert generation["usageDetails"] == {"input": 19, "output": 8, "total": 27}
     assert generation["costDetails"] == {"total": 0.00042}
@@ -642,4 +643,3 @@ def test_answer_generation_exports_actual_prompt_and_openrouter_usage(streaming)
         0.9,
     )
     assert generation["startTime"] <= generation["endTime"]
-    assert secret not in json.dumps(events) and prompt not in json.dumps(events)

@@ -15,3 +15,8 @@
 - [x] Poprawiony parser ścieżki raportu w skrypcie (ćwiczenie z atrapą `uv`); domyślny decyder w nazwie eksperymentu.
 - [ ] Live smoke — u właściciela (`docs/eval/langfuse-live-smoke.md`). Niesprawdzone na żywo: Basic auth na OTLP,
   mapowanie atrybutów w UI.
+
+## 2026-12-22
+
+- [x] D-138: pełna treść w śladach, `session.id`/`user.id`, tag aplikacji; D-137 cofnięta.
+- [x] Backend: ruff, mypy, pytest 1001 passed, 5 skipped (własny Qdrant, usunięty). Przegląd: drugi przebieg, nie niezależny.

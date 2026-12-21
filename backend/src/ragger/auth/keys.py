@@ -60,6 +60,7 @@ class Principal:
     owner_id: str | None
     group_ids: frozenset[str]
     scopes: frozenset[str] = frozenset()
+    app_name: str | None = None
 
     def can_access(self, owner_id: str, group_ids: list[str]) -> bool:
         if self.kind == "admin":
@@ -878,6 +879,7 @@ class ApiKeyService:
             owner_id=None,
             group_ids=frozenset(info.group_ids),
             scopes=frozenset(info.scopes),
+            app_name=str(row["app_name"]),
         )
 
     def spent_today(self, key_id: str) -> float:

@@ -10,8 +10,8 @@ baseline QA-08. Nie uruchamia `/answer` ani pełnego benchmarku (D-125).
   `RAGGER_API_KEY`, `RAGGER_API_KEY_PEPPER`. Nie wklejaj wartości nigdzie indziej.
 - `RAGGER_API_KEY_GROUPS` musi zawierać `banki-toip` (grupa przypadku golden),
   jeśli klucz jeszcze jej nie ma.
-- PDF-y korpusu w `dane/` (gitignored, D-108). W worktree ich nie ma: uruchom z
-  checkoutu, który je ma, albo dowiąż `ln -s ../../dane dane` i `ln -s ../../.env .env`.
+- Uruchamiaj po merge z głównego checkoutu (`git switch main && git pull`): tam są
+  `.env` i PDF-y korpusu w `dane/` (gitignored, D-108).
 - Limit kosztu po stronie OpenRouter ≤ 0,20 USD.
 
 ## Wykonanie
@@ -46,12 +46,13 @@ publikacji oznacza różnicę jakości do obejrzenia, a nie błąd telemetrii.
    spany `bm25`, `knn`, `rrf`, `gemini_decisions`, `rerank`, `search_outcome`
    oraz generacje `gemini_decisions_batch` i `cohere_rerank` (model, tokeny,
    koszt, jeśli dostawca je zwraca).
-2. **Brak treści** — pola Input/Output trace'u i spanów backendu są puste; w
-   metadanych tylko ID, wyniki liczbowe, liczniki, flagi i czasy.
+2. **Treść (D-138)** — Input/Output trace'u to zapytanie i wynik; spany pokazują
+   fragmenty z tekstem, a `gemini_decisions` score i `kept` dla każdego. Kluczy
+   nigdzie nie ma.
 3. **Datasets → `golden-v1`** — przypadki golden (pytania i oczekiwane
    odpowiedzi to publiczny zestaw testowy, nie dane użytkowników).
 4. **Eksperymenty** — nazwa to konfiguracja lejka (`"decider":"gemini_decisions"`)
-   i znacznik przebiegu; output zawiera tylko ID, strony, ranki i score'y, a
+   i znacznik przebiegu; output zawiera ID, strony, ranki i score'y (pełna treść jest w trace), a
    `backend_trace_id` wskazuje trace z punktu 1.
 5. Uruchom skrypt dwa razy: ten sam element datasetu, dwa eksperymenty.
 

@@ -50,12 +50,24 @@ from ragger.drex import (
     drex_trace,
     filter_with_drex,
 )
-from ragger.langfuse_trace import flush_trace, observation, start_trace, traced_stream
+from ragger.langfuse_trace import (
+    flush_trace,
+    observation,
+    set_trace_output,
+    start_trace,
+    traced_stream,
+)
 from ragger.qdrant import Principal, Scope
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.query_text import normalize_query
 from ragger.rerank import RerankResult, rerank_candidates
-from ragger.search import SearchPipeline, candidate_metadata, fuse, stage_trace
+from ragger.search import (
+    SearchPipeline,
+    candidate_content,
+    candidate_metadata,
+    fuse,
+    stage_trace,
+)
 
 
 class SearchRoute(APIRoute):
@@ -92,6 +104,7 @@ def get_principal(
         key = _read_key(request, credentials)
     if key.kind == "api_key":
         request.state.spend_key_id = key.id
+        request.state.app_name = key.app_name
     if key.kind == "local":
         return Principal(
             owner_id=LOCAL_OWNER,
@@ -331,13 +344,17 @@ async def search_events(
     rewrite_ms: float | None = None
     log = logging.getLogger(__name__)
 
-    async def llm_rewrite(coro: Awaitable[str | None]) -> str | None:
+    async def llm_rewrite(coro: Awaitable[str | None], query: str) -> str | None:
         nonlocal rewrite_ms
         t0 = perf_counter()
         # Luka w śladzie: przepisanie zapytania (LLM) było niewidoczne w Langfuse.
-        # Tylko metadane — bez treści zapytania.
         with observation("query_rewrite") as span:
+            span["input"] = {
+                "query": query,
+                "history": [turn.model_dump() for turn in body.history],
+            }
             result = await coro
+            span["output"] = result
             span["metadata"] = {
                 "reason": llm_reason,
                 "rewritten": bool(result),
@@ -351,13 +368,17 @@ async def search_events(
 
     if rewriter is not None and body.history:
         llm_reason = "history"
-        standalone = await llm_rewrite(rewriter.standalone(body.query, body.history))
+        standalone = await llm_rewrite(
+            rewriter.standalone(body.query, body.history), body.query
+        )
         if standalone:
             effective_query = rewritten_query = standalone
     elif rewriter is not None and llm_upfront:
         # AG-01 (2): spoken/colloquial turns only; typical text queries skip the LLM.
         llm_reason = "voice"
-        standalone = await llm_rewrite(rewriter.normalize(effective_query))
+        standalone = await llm_rewrite(
+            rewriter.normalize(effective_query), effective_query
+        )
         if standalone:
             effective_query = rewritten_query = standalone
     try:
@@ -398,6 +419,10 @@ async def search_events(
             )
             with observation("rrf") as span:
                 fused = fuse(retrieval, effective_query)
+                span["input"] = effective_query
+                span["output"] = candidate_content(
+                    (c.chunk_id, c.score, c.point.payload) for c in fused
+                )
                 span["metadata"] = candidate_metadata(
                     (c.chunk_id, c.score) for c in fused
                 )
@@ -459,6 +484,18 @@ async def search_events(
                         }
                         | _pipeline_meta(settings)
                     )
+                    span["input"] = effective_query
+                    span["output"] = [
+                        row
+                        | {
+                            "p_yes": decision.scores.get(str(row["id"])),
+                            "kept": row["id"]
+                            in {c.chunk_id for c in decision.survivors},
+                        }
+                        for row in candidate_content(
+                            (c.chunk_id, c.score, c.point.payload) for c in fused
+                        )
+                    ]
                 decision_ms = decision.elapsed_ms
                 if decision.skipped:
                     status: Literal["ok", "disabled", "skipped", "error", "timeout"] = (
@@ -503,6 +540,15 @@ async def search_events(
                     (c.chunk_id, rerank.scores.get(c.chunk_id, c.score))
                     for c in rerank.ranked
                 ) | {"skipped": rerank.skipped}
+                span["input"] = effective_query
+                span["output"] = candidate_content(
+                    (
+                        c.chunk_id,
+                        rerank.scores.get(c.chunk_id, c.score),
+                        c.point.payload,
+                    )
+                    for c in rerank.ranked
+                )
             yield (
                 "stage",
                 StageEvent(
@@ -548,6 +594,8 @@ async def search_events(
                         "sufficient": sufficient,
                         "refined": refined is not None,
                     }
+                    span["input"] = {"query": effective_query, "texts": hit_texts}
+                    span["output"] = {"sufficiency": suff, "refined_query": refined}
                 agent_ms += (perf_counter() - t_agent) * 1000
                 agent_steps.append(
                     AgentStepTrace(
@@ -588,7 +636,9 @@ async def search_events(
                 break
             # AG-01 (2): weak result (0 hits after Drex): one LLM rewrite, second pass.
             llm_reason = "weak_result"
-            standalone = await llm_rewrite(rewriter.normalize(effective_query))
+            standalone = await llm_rewrite(
+                rewriter.normalize(effective_query), effective_query
+            )
             if not standalone or standalone == effective_query:
                 break
             effective_query = rewritten_query = standalone
@@ -723,23 +773,22 @@ async def search_events(
                 "rerank_skipped": rerank.skipped,
                 "decision_cost": getattr(decider_client, "last_cost", None),
             } | _pipeline_meta(settings)
-        yield (
-            "result",
-            SearchResponse(
-                trace_id=trace_id,
-                query_class="retrieve",
-                rewritten_query=rewritten_query
-                or (effective_query if effective_query != body.query else None),
-                abstain=not fragments,
-                degraded=degraded,
-                results=fragments,
-                timings_ms=timings,
-                trace=trace_payload,
-                gemini_decisions_rejected=list(decision.rejected)
-                if debug and decision.rejected
-                else None,
-            ),
+        response = SearchResponse(
+            trace_id=trace_id,
+            query_class="retrieve",
+            rewritten_query=rewritten_query
+            or (effective_query if effective_query != body.query else None),
+            abstain=not fragments,
+            degraded=degraded,
+            results=fragments,
+            timings_ms=timings,
+            trace=trace_payload,
+            gemini_decisions_rejected=list(decision.rejected)
+            if debug and decision.rejected
+            else None,
         )
+        set_trace_output("v1/search", response.model_dump(mode="json"))
+        yield "result", response
     except Exception:
         # No SDK messages, payloads, query text, or tracebacks leave this boundary.
         logging.getLogger(__name__).warning("index_unavailable")
@@ -813,7 +862,12 @@ async def search(
         return failure("not_acceptable", trace_id, 406)
     background = None
     if parent_id is None:
-        await start_trace(request, trace_id=trace_id, name="v1/search")
+        await start_trace(
+            request,
+            trace_id=trace_id,
+            name="v1/search",
+            input=body.model_dump(mode="json"),
+        )
         background = BackgroundTask(flush_trace, request)
     scope = validate_scope(body, principal, trace_id)
     if isinstance(scope, Response):

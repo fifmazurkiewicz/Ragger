@@ -32,6 +32,14 @@ def events(content: bytes) -> list[dict]:
                 if k.startswith(PREFIX + "metadata.")
             },
         }
+        for key in ("input", "output"):
+            if PREFIX + key in attrs:
+                body[key] = _value(attrs[PREFIX + key])
+        body["trace"] = {
+            k: [v["stringValue"] for v in val["values"]] if k.endswith(".tags") else val
+            for k, val in attrs.items()
+            if k.startswith(("langfuse.session", "langfuse.user", "langfuse.trace."))
+        }
         for key, name in (
             ("model.name", "model"),
             ("prompt.name", "promptName"),

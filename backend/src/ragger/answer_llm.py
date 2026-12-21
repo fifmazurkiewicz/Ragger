@@ -435,11 +435,13 @@ class OpenRouterAnswer:
                 }
                 if prompt.source == "langfuse" and isinstance(prompt.version, int):
                     fields.update(promptName=prompt_name, promptVersion=prompt.version)
+                request_body = _request_body(prompt.text, query, selected)
+                fields["input"] = request_body["messages"]
                 async with self._client.stream(
                     "POST",
                     ENDPOINT,
                     headers={"Authorization": f"Bearer {self._api_key}"},
-                    json=_request_body(prompt.text, query, selected),
+                    json=request_body,
                     timeout=15,
                     follow_redirects=False,
                 ) as response:
@@ -464,6 +466,7 @@ class OpenRouterAnswer:
                                 if not piece:
                                     continue
                                 content_buf += piece
+                                fields["output"] = content_buf
                                 delta, text_emitted_len = (
                                     _token_delta_from_json_content(
                                         content_buf, text_emitted_len
@@ -482,6 +485,7 @@ class OpenRouterAnswer:
                             raise ValueError("missing choices")
                         choice = choices[0]
                         content_buf = _message_content(choice["message"])
+                        fields["output"] = content_buf
                         finish_reason = choice.get("finish_reason")
                         if isinstance(finish_reason, str) and content_buf:
                             delta, text_emitted_len = _token_delta_from_json_content(
