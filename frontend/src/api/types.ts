@@ -288,6 +288,7 @@ export type CatalogDocument = {
   group_ids: string[];
   storage_key: string;
   created_at: string;
+  updated_at: string;
   deleted_at?: string | null;
 };
 
@@ -302,6 +303,9 @@ export type DocumentSummary = {
   ingest_status: string | null;
   job_id: string | null;
   version?: number;
+  title: string;
+  created_at: string;
+  updated_at: string;
 };
 
 export type DocumentDetailResponse = DocumentSummary & {

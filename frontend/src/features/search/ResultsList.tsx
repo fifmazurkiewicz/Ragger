@@ -44,7 +44,10 @@ export function ResultsList({
                 `#${item.rank}`
               )}
             </span>
-            <span className="text-sm text-slate-700">{item.source.label}</span>
+            <span className="text-sm text-slate-700">
+              {item.title}
+              {item.page != null ? `, s. ${item.page}` : ""}
+            </span>
             <span className="text-xs text-slate-500">
               score {item.score.toFixed(3)}
             </span>

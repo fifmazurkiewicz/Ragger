@@ -24,6 +24,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (14, "key_usage.sql"),
     (15, "doc_metadata.sql"),
     (16, "group_audit.sql"),
+    (17, "document_updated_at.sql"),
 )
 
 
@@ -82,6 +83,9 @@ def migrate(conn: sqlite3.Connection) -> None:
                 except sqlite3.OperationalError:  # concurrent process added it
                     if not _documents_has_column(conn, "metadata"):
                         raise
+            if target == 17 and _documents_has_column(conn, "updated_at"):
+                conn.execute(f"PRAGMA user_version={target}")
+                continue
             conn.executescript((CONTRACTS / script).read_text())
             conn.execute(f"PRAGMA user_version={target}")
     conn.commit()

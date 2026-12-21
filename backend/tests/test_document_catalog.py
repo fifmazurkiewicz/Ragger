@@ -54,7 +54,7 @@ def _wait_job(client: TestClient, job_id: UUID, *, timeout: float = 5.0) -> dict
 
 
 def test_catalog_lists_active_and_respects_trash(client):
-    test_client, _state = client
+    test_client, state = client
     empty = test_client.get("/v1/documents")
     assert empty.status_code == 200
     assert empty.json()["items"] == []
@@ -73,6 +73,7 @@ def test_catalog_lists_active_and_respects_trash(client):
     assert item["document"]["doc_id"] == doc_id
     assert item["ingest_status"] == "completed"
     assert item["job_id"] == job_id
+    assert {chunk.title for chunk in state.indexer.chunks.values()} == {"a"}
 
     test_client.delete(f"/v1/documents/{doc_id}")
     assert test_client.get("/v1/documents").json()["items"] == []
@@ -85,12 +86,25 @@ def test_get_document_metadata(client):
     test_client, _ = client
     upload = test_client.post(
         "/v1/documents",
-        files=[("files[]", ("b.pdf", MINIMAL_PDF, "application/pdf"))],
+        files=[
+            (
+                "files[]",
+                (
+                    "b.pdf",
+                    MINIMAL_PDF + b"\n/Title (Czytelny tytul)",
+                    "application/pdf",
+                ),
+            )
+        ],
     )
     doc_id = upload.json()["items"][0]["doc_id"]
     detail = test_client.get(f"/v1/documents/{doc_id}")
     assert detail.status_code == 200
     assert detail.json()["document"]["filename"] == "b.pdf"
+    assert detail.json()["title"] == "Czytelny tytul"
+    assert detail.json()["created_at"].endswith("Z")
+    assert detail.json()["updated_at"].endswith("Z")
+    assert detail.json()["document"]["updated_at"] == detail.json()["updated_at"]
     # Worker działa w tle: w chwili odczytu job może być w dowolnym
     # etapie poza "failed".
     assert detail.json()["ingest_status"] in (
