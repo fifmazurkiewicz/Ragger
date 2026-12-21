@@ -711,6 +711,16 @@ class IngestStore:
             )
         return out
 
+    def active_document_by_name(self, filename: str) -> tuple[UUID, str] | None:
+        """(doc_id, content_hash) of the newest live document with this file name."""
+        row = self._conn.execute(
+            "SELECT doc_id, content_hash FROM documents "
+            "WHERE filename = ? AND deleted_at IS NULL "
+            "ORDER BY created_at DESC, rowid DESC LIMIT 1",
+            (filename,),
+        ).fetchone()
+        return None if row is None else (UUID(row["doc_id"]), str(row["content_hash"]))
+
     def document_title(self, doc_id: UUID) -> str | None:
         row = self._conn.execute(
             "SELECT title FROM documents WHERE doc_id = ?", (str(doc_id),)

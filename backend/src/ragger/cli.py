@@ -11,7 +11,9 @@
     ragger-admin seed simplybot            (idempotent: group + app + first key)
     ragger-admin corpus grant --group NAME [--doc DOC_ID]...
     ragger-admin corpus set-metadata --doc DOC_ID... [--product SLUG] [--doc-type SLUG]
-    ragger-admin corpus import-manifest --manifest PATH [--dry-run]
+    ragger-admin corpus import-manifest --manifest PATH [--products FILE] [--dry-run]
+    ragger-admin corpus purge --doc ID [--doc ID ...] [--dry-run]
+    ragger-admin corpus refetch-manifest --manifest PATH [--file PATH ...] [--dry-run]
     ragger-admin corpus backfill-titles [--dry-run]
 
 A new key is printed once on stdout; only its keyed hash is stored.
@@ -90,6 +92,15 @@ def _parser() -> argparse.ArgumentParser:
     manifest = corpus.add_parser("import-manifest")
     manifest.add_argument("--manifest", type=Path, required=True)
     manifest.add_argument("--dry-run", action="store_true")
+    manifest.add_argument("--products", type=Path, help="slug: Polish product name")
+    purge = corpus.add_parser("purge")
+    purge.add_argument("--doc", action="append", dest="docs", type=UUID, required=True)
+    purge.add_argument("--dry-run", action="store_true")
+    refetch = corpus.add_parser("refetch-manifest")
+    refetch.add_argument("--manifest", type=Path, required=True)
+    refetch.add_argument("--file", action="append", dest="files", default=[])
+    refetch.add_argument("--products", type=Path)
+    refetch.add_argument("--dry-run", action="store_true")
     backfill = corpus.add_parser("backfill-titles")
     backfill.add_argument("--dry-run", action="store_true")
     return p
@@ -221,17 +232,20 @@ async def _backfill_titles(settings: Settings, dry_run: bool) -> int:
         await client.close()
 
 
-async def _import_manifest(settings: Settings, path: Path, dry_run: bool) -> int:
+async def _import_manifest(
+    settings: Settings, path: Path, dry_run: bool, products: Path | None = None
+) -> int:
     from qdrant_client import AsyncQdrantClient
 
     from ragger.contracts.index import IndexingError
+    from ragger.corpus_ops import load_products
     from ragger.db.store import IngestStore
     from ragger.manifest import ManifestError, load_manifest
     from ragger.qdrant import QdrantIndex
 
     try:
-        entries = load_manifest(path)
-    except ManifestError as exc:
+        entries = load_manifest(path, products=load_products(products))
+    except (ManifestError, OSError, ValueError) as exc:
         print(f"rejected: {exc}", file=sys.stderr)
         return 2
     store = IngestStore(settings.sqlite_path())
@@ -415,7 +429,26 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             users.close()
     if args.area == "corpus" and args.cmd == "import-manifest":
-        return asyncio.run(_import_manifest(settings, args.manifest, args.dry_run))
+        return asyncio.run(
+            _import_manifest(settings, args.manifest, args.dry_run, args.products)
+        )
+    if args.area == "corpus" and args.cmd == "purge":
+        from ragger.corpus_ops import purge
+
+        return asyncio.run(purge(settings, args.docs, args.dry_run))
+    if args.area == "corpus" and args.cmd == "refetch-manifest":
+        from ragger.corpus_ops import load_products, refetch_manifest
+
+        try:
+            products = load_products(args.products)
+        except (OSError, ValueError) as exc:
+            print(f"rejected: {exc}", file=sys.stderr)
+            return 2
+        return asyncio.run(
+            refetch_manifest(
+                settings, args.manifest, args.files, args.dry_run, products
+            )
+        )
     if args.area == "corpus" and args.cmd == "backfill-titles":
         return asyncio.run(_backfill_titles(settings, args.dry_run))
     try:
