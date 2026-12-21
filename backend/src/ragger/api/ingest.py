@@ -210,13 +210,6 @@ def _invalid_detail(rejection: str) -> str:
     )
 
 
-def _title_from_filename(filename: str) -> str:
-    for suffix in (".pdf", ".docx"):
-        if filename.lower().endswith(suffix):
-            return filename[: -len(suffix)] or filename
-    return filename
-
-
 def _basename(name: str) -> str:
     return name.replace("\\", "/").split("/")[-1]
 
