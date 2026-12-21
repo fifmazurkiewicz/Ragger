@@ -84,7 +84,7 @@ describe("ChatAnswerFeature user-facing copy", () => {
         onDiagnosticModeChange={() => {}}
         answerBusy
         answer={{ text: "Test", abstain: false, stub: true }}
-        answerSearchTrace={{ bm25: [], knn: [], rrf: [], drex: [] }}
+        answerSearchTrace={{ bm25: [], knn: [], rrf: [], gemini_decisions: [] }}
       />,
     );
 
@@ -145,7 +145,7 @@ describe("ChatAnswerFeature operator panel", () => {
     const answer: AnswerPayload = {
       text: "Odpowiedź testowa",
       abstain: false,
-      timings_ms: { drex: 8, ttft_ms: 120, total_ms: 500 },
+      timings_ms: { gemini_decisions: 8, ttft_ms: 120, total_ms: 500 },
     };
     render(
       <ChatAnswerFeature
@@ -155,7 +155,7 @@ describe("ChatAnswerFeature operator panel", () => {
         traceId="trace-1"
       />,
     );
-    const line = screen.getAllByText(/Drex 8ms/)[0]!;
+    const line = screen.getAllByText(/Gemini 8ms/)[0]!;
     expect(line.textContent).toMatch(/TTFT 120ms/);
     expect(line.textContent).toMatch(/BM25\+kNN 40ms/);
   });

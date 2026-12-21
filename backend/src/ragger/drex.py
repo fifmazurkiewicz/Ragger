@@ -15,7 +15,11 @@ from typing import TYPE_CHECKING
 import httpx
 
 from ragger.contracts.chunks import chunk_from_index_payload
-from ragger.contracts.search import DrexRejectedItem, TraceCandidate, source_for
+from ragger.contracts.search import (
+    GeminiDecisionsRejectedItem,
+    TraceCandidate,
+    source_for,
+)
 from ragger.langfuse_trace import observation, provider_fields
 
 if TYPE_CHECKING:
@@ -97,7 +101,7 @@ def _retry_hint_s(response: httpx.Response) -> float | None:
 @dataclass(frozen=True)
 class DrexFilterResult:
     survivors: tuple[FusedCandidate, ...]
-    rejected: tuple[DrexRejectedItem, ...]
+    rejected: tuple[GeminiDecisionsRejectedItem, ...]
     scores: dict[str, float]
     skipped: bool
     elapsed_ms: float
@@ -322,9 +326,9 @@ def drex_trace(
 def apply_drex_scores(
     fused: list[FusedCandidate],
     scores: dict[str, float],
-) -> tuple[tuple[FusedCandidate, ...], tuple[DrexRejectedItem, ...]]:
+) -> tuple[tuple[FusedCandidate, ...], tuple[GeminiDecisionsRejectedItem, ...]]:
     survivors: list[FusedCandidate] = []
-    rejected: list[DrexRejectedItem] = []
+    rejected: list[GeminiDecisionsRejectedItem] = []
     for candidate in fused:
         p_yes = scores.get(candidate.chunk_id)
         if p_yes is None:
@@ -334,7 +338,7 @@ def apply_drex_scores(
             continue
         chunk = chunk_from_index_payload(candidate.point.payload)
         rejected.append(
-            DrexRejectedItem(
+            GeminiDecisionsRejectedItem(
                 chunk_id=candidate.chunk_id,
                 source=source_for(chunk.title, chunk.page),
                 page=chunk.page,

@@ -40,7 +40,7 @@ export function buildStageBadges(stages: Stages): StageBadge[] {
       variant: stages.rrf?.rank == null ? "muted" : "default",
     },
   ];
-  const decision = stages.gemini_decisions ?? stages.drex;
+  const decision = stages.gemini_decisions;
   if (decision?.p_yes != null) {
     const low = decision.p_yes < DREX_P_YES_THRESHOLD;
     badges.push({

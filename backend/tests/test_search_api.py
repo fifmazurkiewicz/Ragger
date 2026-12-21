@@ -45,13 +45,9 @@ def frames(text):
 @pytest.mark.parametrize("decider", ["drex_max", "gemini_decisions"])
 def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded, decider):
     # D-132: both deciders share one contract; only skip/trace/stage keys differ.
-    stage = "gemini_decisions" if decider == "gemini_decisions" else "drex"
-    # 1.4.0: drex_max reports both the deprecated and the stage-neutral name.
-    skipped = (
-        ["drex_skipped", "gemini_decisions_skipped"]
-        if stage == "drex"
-        else ["gemini_decisions_skipped"]
-    )
+    # 2.0.0: the `drex*` response fields are gone; both deciders use `gemini_decisions`.
+    stage = "gemini_decisions"
+    skipped = ["gemini_decisions_skipped"]
 
     async def scenario():
         client = AsyncQdrantClient(url=server_url)
@@ -104,15 +100,12 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded, dec
                         assert row["stages"]["rrf"]["rank"] >= 1
                         assert row["score"] == row["stages"]["rrf"]["score"]
                         if degraded:
-                            assert row["stages"].get("drex") is None
                             assert row["stages"].get("gemini_decisions") is None
                         else:
-                            assert row["stages"]["drex"]["p_yes"] == pytest.approx(0.9)
-                            # 1.4.0: stage-neutral name, same value as `drex`.
-                            assert (
-                                row["stages"]["gemini_decisions"]
-                                == row["stages"]["drex"]
-                            )
+                            assert row["stages"]["gemini_decisions"][
+                                "p_yes"
+                            ] == pytest.approx(0.9)
+                        assert "drex" not in row["stages"]
                         assert row["stages"]["bm25"]["rank"] >= 1
                         assert (
                             row["stages"]["knn"]["rank"] is None
@@ -133,8 +126,8 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded, dec
                         assert all(
                             p["p_yes"] is not None for p in debug["trace"][stage]
                         )
-                    # Backward-compatible alias: timings_ms.drex always present.
-                    assert "drex" in debug["timings_ms"]
+                    assert "gemini_decisions" in debug["timings_ms"]
+                    assert "drex" not in debug["timings_ms"]
                     stream = await api.post(
                         "/v1/search", json=body, headers={"Accept": "text/event-stream"}
                     )
@@ -152,7 +145,8 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded, dec
                     assert [e[1]["stage"] for e in events[:4]] == [
                         "bm25_knn",
                         "rrf",
-                        stage,
+                        # SSE `stage` event name per decider is unchanged.
+                        "drex" if decider == "drex_max" else stage,
                         "rerank",
                     ]
                     assert all("text" not in e[1] for e in events[:4])

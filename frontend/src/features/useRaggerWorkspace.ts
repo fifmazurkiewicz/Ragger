@@ -937,9 +937,7 @@ export function useRaggerWorkspace() {
       setSearchAbstainMessage(data.message ?? null);
       setSearchDegraded(data.degraded ?? []);
       setSearchTimingsMs(data.timings_ms ?? {});
-      setSearchDrexRejected(
-        data.gemini_decisions_rejected ?? data.drex_rejected ?? [],
-      );
+      setSearchDrexRejected(data.gemini_decisions_rejected ?? []);
       setSearchTrace(diagnosticMode ? (data.trace ?? null) : null);
       if (data.mock) setSearchMockBanner(true);
       const count = data.results.length;
@@ -1026,11 +1024,7 @@ export function useRaggerWorkspace() {
               diagnosticMode ? (payload.trace ?? null) : null,
             );
             setAnswerDrexRejected(
-              diagnosticMode
-                ? (payload.gemini_decisions_rejected ??
-                    payload.drex_rejected ??
-                    [])
-                : [],
+              diagnosticMode ? (payload.gemini_decisions_rejected ?? []) : [],
             );
             setAnswerPhase("generating");
           },

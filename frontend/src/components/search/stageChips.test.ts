@@ -6,7 +6,7 @@ it("formats R1 stage chips with drex and cohere", () => {
     bm25: { rank: 3, score: 12 },
     knn: { rank: 1, score: 0.88 },
     rrf: { rank: 1, score: 0.03 },
-    drex: { p_yes: 0.97 },
+    gemini_decisions: { p_yes: 0.97 },
     rerank: { rank: 1, score: 0.91 },
   });
   expect(chips).toContain("BM25 #3 (12.0)");
@@ -19,7 +19,7 @@ it("buildStageBadges covers bm25/knn/rrf/drex/cohere keys", () => {
     bm25: { rank: 1, score: 1 },
     knn: { rank: 1, score: 1 },
     rrf: { rank: 1, score: 1 },
-    drex: { p_yes: 0.5 },
+    gemini_decisions: { p_yes: 0.5 },
     rerank: { rank: 2, score: 0.5 },
   }).map((b) => b.key);
   expect(keys).toEqual(["bm25", "knn", "rrf", "drex", "cohere"]);

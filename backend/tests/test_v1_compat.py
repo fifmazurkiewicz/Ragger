@@ -82,4 +82,10 @@ def test_detector_flags_breaking_and_allows_additive_changes():
 
 def test_search_contract_file_declares_its_version():
     info = yaml.safe_load((DOCS / "search.openapi.yaml").read_text())["info"]
-    assert info["version"].split(".")[0] == "1"
+    major = int(info["version"].split(".")[0])
+    assert major >= 1
+    if major > 1:
+        # A major bump (2.0.0, D-136) is a deliberate breaking release: the latest
+        # changelog entry must say so, with the removed fields and the SimplyBot card.
+        latest = (DOCS / "CHANGELOG.md").read_text().split("\n## ")[1]
+        assert latest.startswith(info["version"]) and "ŁAMIĄCE" in latest

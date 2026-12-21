@@ -21,7 +21,7 @@ export function StageBadges({
   compact?: boolean;
 }) {
   const badges = buildStageBadges(stages);
-  const decisionP = (stages.gemini_decisions ?? stages.drex)?.p_yes ?? null;
+  const decisionP = stages.gemini_decisions?.p_yes ?? null;
   const drexRejected = decisionP != null && decisionP < DREX_P_YES_THRESHOLD;
 
   return (

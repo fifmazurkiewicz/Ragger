@@ -293,13 +293,13 @@ def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
             ]
         result = events[-1][1].model_dump()
         assert events[-1][0] == "result"
-        assert result["trace"]["drex_skipped"] is True
+        assert "drex_skipped" not in result["trace"]
         assert result["trace"]["gemini_decisions_skipped"] is True
         assert result["trace"]["rerank_skipped"] is (not bool(key))
         assert result["degraded"] == (
-            ["drex_skipped", "gemini_decisions_skipped"]
+            ["gemini_decisions_skipped"]
             if key
-            else ["drex_skipped", "gemini_decisions_skipped", "rerank_skipped"]
+            else ["gemini_decisions_skipped", "rerank_skipped"]
         )
         expected = [7, 6, 5, 4, 3] if key else [0, 1, 2, 3, 4]
         assert [r["chunk_id"] for r in result["results"]] == [

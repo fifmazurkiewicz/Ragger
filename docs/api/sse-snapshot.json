@@ -65,7 +65,7 @@
    "keys": [
     "abstain",
     "degraded",
-    "drex_rejected",
+    "gemini_decisions_rejected",
     "message",
     "query_class",
     "results",
@@ -141,7 +141,7 @@
    "keys": [
     "abstain",
     "degraded",
-    "drex_rejected",
+    "gemini_decisions_rejected",
     "message",
     "query_class",
     "results",

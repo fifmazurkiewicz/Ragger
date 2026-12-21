@@ -234,7 +234,7 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
                 stage: {"rank": rank, "score": 0.5} for stage, rank in hit.ranks.items()
             }
             if hit.drex_p_yes is not None:
-                stages["drex"] = {"p_yes": hit.drex_p_yes}
+                stages["gemini_decisions"] = {"p_yes": hit.drex_p_yes}
             if hit.rerank_rank is not None:
                 stages["rerank"] = {"rank": hit.rerank_rank, "score": 0.91}
             frag = {
@@ -250,7 +250,7 @@ def _make_handler(state: FakeStackState) -> type[BaseHTTPRequestHandler]:
             }
             timings: dict[str, float] = {"bm25_knn": 2, "rrf": 1, "total": 3}
             if hit.drex_p_yes is not None:
-                timings["drex"] = 10.0
+                timings["gemini_decisions"] = 10.0
             self._json(
                 200,
                 {

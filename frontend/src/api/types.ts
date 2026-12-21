@@ -84,8 +84,6 @@ export type Stages = {
   bm25?: StagePos;
   knn?: StagePos;
   rrf?: StagePos;
-  /** @deprecated 1.4.0 — usunięte w kontrakcie 2.0.0; użyj `gemini_decisions`. */
-  drex?: DrexStage;
   gemini_decisions?: GeminiDecisionsStage;
   rerank?: StagePos;
 };
@@ -125,8 +123,6 @@ export type SearchTrace = {
   bm25: TraceCandidate[];
   knn: TraceCandidate[];
   rrf: TraceCandidate[];
-  drex?: TraceCandidate[] | null;
-  drex_skipped?: boolean | null;
   gemini_decisions?: TraceCandidate[] | null;
   gemini_decisions_skipped?: boolean | null;
   rerank?: TraceCandidate[] | null;
@@ -158,15 +154,12 @@ export type SearchResponse = {
   degraded: Array<
     | "router_timeout"
     | "embedding_unavailable"
-    | "drex_skipped"
     | "gemini_decisions_skipped"
     | "rerank_skipped"
   >;
   results: Fragment[];
   timings_ms: Record<string, number>;
   trace?: SearchTrace | null;
-  /** @deprecated 1.4.0 — usunięte w kontrakcie 2.0.0; użyj `gemini_decisions_rejected`. */
-  drex_rejected?: DrexRejectedItem[];
   gemini_decisions_rejected?: DrexRejectedItem[];
 };
 
@@ -201,7 +194,7 @@ export type AnswerPayload = {
   stub?: boolean;
   sources?: AnswerSource[];
   degraded?: Array<"answer_unavailable" | "answer_invalid" | "answer_timeout">;
-  /** Generation + merged search timings (`drex`, `ttft_ms`, `ttlt_ms`, `total_ms`). */
+  /** Generation + merged search timings (`gemini_decisions`, `ttft_ms`, `ttlt_ms`, `total_ms`). */
   timings_ms?: Record<string, number>;
 };
 

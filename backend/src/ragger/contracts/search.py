@@ -69,8 +69,6 @@ class SearchTrace(BaseModel):
     bm25: list[TraceCandidate]
     knn: list[TraceCandidate]
     rrf: list[TraceCandidate]
-    drex: list[TraceCandidate] | None = None
-    drex_skipped: bool | None = None
     gemini_decisions: list[TraceCandidate] | None = None
     gemini_decisions_skipped: bool | None = None
     rerank: list[TraceCandidate] | None = None
@@ -180,21 +178,17 @@ class SearchRequest(BaseModel):
         return value
 
 
-class DrexStage(BaseModel):
+class GeminiDecisionsStage(BaseModel):
+    """Decision-stage P(yes) of a fragment, whichever decider ran."""
+
     model_config = ConfigDict(extra="forbid")
     p_yes: FiniteFloat
-
-
-class GeminiDecisionsStage(DrexStage):
-    """RG-rename-drex-fields (1.4.0): stage-neutral name of `DrexStage`; same value."""
 
 
 class Stages(BaseModel):
     bm25: StagePos
     knn: StagePos
     rrf: StagePos
-    # `drex` is deprecated (removed next contract version): use `gemini_decisions`.
-    drex: DrexStage | None = None
     gemini_decisions: GeminiDecisionsStage | None = None
     rerank: StagePos | None = None
 
@@ -228,16 +222,12 @@ class Fragment(BaseModel):
     stages: Stages
 
 
-class DrexRejectedItem(BaseModel):
+class GeminiDecisionsRejectedItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
     chunk_id: str
     source: Source
     page: int | None = Field(ge=1)
     p_yes: FiniteFloat
-
-
-class GeminiDecisionsRejectedItem(DrexRejectedItem):
-    """RG-rename-drex-fields (1.4.0): stage-neutral name of `DrexRejectedItem`."""
 
 
 class SearchResponse(BaseModel):
@@ -249,7 +239,6 @@ class SearchResponse(BaseModel):
     degraded: list[
         Literal[
             "embedding_unavailable",
-            "drex_skipped",
             "gemini_decisions_skipped",
             "rerank_skipped",
         ]
@@ -257,8 +246,6 @@ class SearchResponse(BaseModel):
     results: list[Fragment]
     timings_ms: dict[str, float]
     trace: SearchTrace | None = None
-    # `drex_rejected` is deprecated (removed in the next contract version).
-    drex_rejected: list[DrexRejectedItem] | None = None
     gemini_decisions_rejected: list[GeminiDecisionsRejectedItem] | None = None
 
 

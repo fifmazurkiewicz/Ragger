@@ -28,7 +28,7 @@ i do tej tabeli; `backend/tests/test_error_contract.py` pilnuje obu.
 ## Tryb awaryjny (`degraded`)
 
 Odpowiedź `200` z niepustym `degraded` oznacza pominięty lub zastąpiony etap; wyniki są nadal poprawne, ale
-gorszej jakości. Zamknięta lista w `/v1/search`: `embedding_unavailable`, `drex_skipped`,
+gorszej jakości. Zamknięta lista w `/v1/search`: `embedding_unavailable`,
 `gemini_decisions_skipped`, `rerank_skipped`. `/v1/answer` dodaje `answer_unavailable`, `answer_timeout`,
 `grounding_skipped`. Klient traktuje nieznaną wartość jako degradację, nie jako błąd.
 

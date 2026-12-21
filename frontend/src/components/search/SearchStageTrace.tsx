@@ -241,9 +241,8 @@ export function SearchStageTrace({
 }) {
   const rrf = trace.rrf ?? [];
   // 1.4.0: `gemini_decisions` is filled for every decider; `drex` is its deprecated twin.
-  const decisionRows = trace.gemini_decisions ?? trace.drex ?? [];
-  const decisionSkipped =
-    trace.gemini_decisions_skipped ?? trace.drex_skipped ?? false;
+  const decisionRows = trace.gemini_decisions ?? [];
+  const decisionSkipped = trace.gemini_decisions_skipped ?? false;
   const decisionLabel =
     decider === "gemini_decisions" ? "Gemini decisions" : "Drex Max";
   const rerank = trace.rerank ?? [];

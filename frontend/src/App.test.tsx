@@ -239,7 +239,7 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
     "",
     "",
     "event: result",
-    'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03},"drex":{"p_yes":0.97},"rerank":{"rank":1,"score":0.91}}}],"timings_ms":{"bm25_knn":41,"rrf":3,"drex":388,"rerank":210,"total":642}}',
+    'data: {"trace_id":"tr_test","query_class":"retrieve","abstain":false,"degraded":[],"results":[{"rank":1,"chunk_id":"chk_a","doc_id":"doc_a","title":"Mock","page":4,"text":"Fragment testowy","score":0.9,"source":{"label":"Mock, s. 4"},"stages":{"bm25":{"rank":1,"score":10},"knn":{"rank":2,"score":0.8},"rrf":{"rank":1,"score":0.03},"gemini_decisions":{"p_yes":0.97},"rerank":{"rank":1,"score":0.91}}}],"timings_ms":{"bm25_knn":41,"rrf":3,"gemini_decisions":388,"rerank":210,"total":642}}',
     "",
     "",
   ].join("\n");
@@ -294,7 +294,9 @@ it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async (
     bm25: [{ chunk_id: "chk_a", rank: 1, score: 10 }],
     knn: [{ chunk_id: "chk_a", rank: 2, score: 0.8 }],
     rrf: [{ chunk_id: "chk_a", rank: 1, score: 0.03 }],
-    drex: [{ chunk_id: "chk_a", rank: 1, score: 0.03, p_yes: 0.97 }],
+    gemini_decisions: [
+      { chunk_id: "chk_a", rank: 1, score: 0.03, p_yes: 0.97 },
+    ],
     rerank: [{ chunk_id: "chk_a", rank: 1, score: 0.91 }],
     rerank_skipped: false,
   };

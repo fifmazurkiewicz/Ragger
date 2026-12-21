@@ -240,7 +240,7 @@ Opcjonalnie (D-126): `pipeline.agent.search_loop` (AG-02) i
 `pipeline.agent.verify_grounding` (AG-03) — domyślnie `false`.
 
 Niedostępny embedding → BM25 + `degraded=[embedding_unavailable]`. Timeout/brak
-klucza decidera → `drex_skipped` / `gemini_decisions_skipped`. Cohere fail →
+klucza decidera → `gemini_decisions_skipped`. Cohere fail →
 `rerank_skipped`. Puste wyniki → abstain=true. History (max 5): rewrite
 `standalone` gdy niepuste.
 
@@ -329,7 +329,7 @@ stub=false, sources, degraded, timings_ms), `done` (trace_id), then EOF. The fra
 is sent before waiting for generation; the answer is buffered and validated,
 not token streamed. `fragments.abstain` describes retrieval only.
 `answer.timings_ms` exposes generation `ttft_ms` / `ttlt_ms` (HTTP first/last body
-byte via streamed OpenRouter response), optional search `drex` (decision-stage time for any decider, D-132), and end-to-end
+byte via streamed OpenRouter response), optional search `gemini_decisions` (decision-stage time for any decider, D-132/D-136), and end-to-end
 `total_ms` from retrieval start through answer emission.
 
 With candidates and `OPENROUTER_API_KEY`, one request uses
