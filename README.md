@@ -2,7 +2,7 @@
 
 Samodzielny serwis RAG: przyjmuje PDF-y, a na pytanie zwraca właściwe fragmenty
 z cytatami i odpowiedź opartą wyłącznie na nich albo jawne „nie wiem”. Wyszukiwanie
-hybrydowe (AG-01 → BM25 ‖ kNN → RRF → decider Drex/Gemini → Cohere), wszystkie modele
+hybrydowe (AG-01 → BM25 ‖ kNN → RRF → decider Gemini Decisions → Cohere), wszystkie modele
 przez OpenRouter. Jakość mierzymy benchmarkiem na golden secie, etap po etapie.
 Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 
@@ -14,7 +14,7 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
   recall@5 ≥ 0,75, zatwierdzone); pełny bench QA-22 — właściciel.
 - **AG-01:** normalizacja zawsze (µs); Haiku bez reasoning tylko voice lub po 0 trafieniach (#233, D-127 bez reindeksu „poza EOG”).
 - **AG-02 / AG-03:** na `main` (#235, D-126) — opcjonalne `pipeline.agent.search_loop` / `verify_grounding`, domyślnie off.
-- **Decider:** Drex Max v2 (`nace-ai/drex-max-v2`, #266; poprzedni id zwracał 404 i lejek był zawsze `degraded`).
+- **Decider:** domyślnie Gemini Decisions (`google/gemini-decision-1`, D-132, #271; mediana etapu 311 ms zamiast 964 ms), Drex Max v2 (`nace-ai/drex-max-v2`) tylko jawnie przez `pipeline.decider="drex_max"`; kontrakt `/v1` 1.3.0.
 - **Kontrakt `/v1` dla klientów (F1):** zamrożony kontrakt z migawką i `docs/api/CHANGELOG.md` (#242, #259), katalog błędów
   (#246), stałe pola cytatu (#247), klient z wieloma kluczami i audytem (#245), zapis rekordów per klucz (#255),
   izolacja klientów (#267), limity kosztu per klucz (#260), instrukcja podłączenia (#263).

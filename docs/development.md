@@ -233,7 +233,7 @@ inne błędne wejście → 400 bez odbijania danych; niedostępny indeks → 503
 **Lejek:** AG-01 (normalizacja zawsze; Haiku 5.5 bez reasoning tylko dla
 `style=voice` albo po 0 trafieniach; D-127: rewrite po 0 trafieniach zamiast
 reindeksu „poza EOG”) → BM25 ‖ kNN (top 30, ACL, D-129) → RRF (k=60 → top 30)
-→ decider `noul` (domyślnie Drex Max; opcjonalnie Gemini decisions / none przez
+→ decider `noul` (domyślnie Gemini decisions, D-132; opcjonalnie Drex Max / none przez
 pole `pipeline`, D-123) → Cohere `rerank-5-pro` → top 5. `top_k` 1..30 (domyślnie 5),
 wyjście i tak max 5 po reranku. Brak `pipeline` = dotychczasowy SimplyBot.
 Opcjonalnie (D-126): `pipeline.agent.search_loop` (AG-02) i
@@ -308,11 +308,11 @@ po `POST /v1/admin/login` (albo równe `RAGGER_DEV_ADMIN_SESSION`).
 
 ## IDX-06 — OpenRouter rerank
 
-`OPENROUTER_API_KEY` (same key as embeddings/Drex/answer) enables a single POST to
-`https://openrouter.ai/api/v1/rerank`, model `cohere/rerank-5-pro`, after Drex. Only
+`OPENROUTER_API_KEY` (same key as embeddings/decider/answer) enables a single POST to
+`https://openrouter.ai/api/v1/rerank`, model `cohere/rerank-5-pro`, after the decision stage. Only
 ACL-scoped survivors' text and the query are sent; no history or document metadata.
 The call has a 15 s timeout, no retries or redirects. No key, HTTP/timeout or malformed
-response preserves Drex/RRF order, caps output at five and reports `rerank_skipped`
+response preserves decider/RRF order, caps output at five and reports `rerank_skipped`
 in `degraded` and the opt-in trace. Empty survivors make no rerank request.
 `top_k` remains accepted up to 30 for compatibility, but output is capped at five.
 Successful fragment scores come from the rerank provider; `stages.rrf` retains original scores.
@@ -329,7 +329,7 @@ stub=false, sources, degraded, timings_ms), `done` (trace_id), then EOF. The fra
 is sent before waiting for generation; the answer is buffered and validated,
 not token streamed. `fragments.abstain` describes retrieval only.
 `answer.timings_ms` exposes generation `ttft_ms` / `ttlt_ms` (HTTP first/last body
-byte via streamed OpenRouter response), optional search `drex`, and end-to-end
+byte via streamed OpenRouter response), optional search `drex` (decision-stage time for any decider, D-132), and end-to-end
 `total_ms` from retrieval start through answer emission.
 
 With candidates and `OPENROUTER_API_KEY`, one request uses

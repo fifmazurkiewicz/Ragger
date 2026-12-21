@@ -15,7 +15,7 @@
       1080,
       640
     ],
-    "subtitle": "kolejność kodu: RRF → decider (Drex/Gemini) → Cohere → answer"
+    "subtitle": "kolejność kodu: RRF → decider (Gemini domyślnie, D-132) → Cohere → answer"
   },
   "stages": [
     {
@@ -152,7 +152,7 @@
       "id": "decider",
       "type": "security",
       "label": "Decider noul",
-      "sublabel": "Drex | Gemini · D-123",
+      "sublabel": "Gemini · Drex opt-in",
       "stage": 3,
       "row": 1,
       "tag": "pipeline",
@@ -284,9 +284,9 @@
       "dot": "emerald",
       "title": "Kolejność = kod",
       "items": [
-        "search_events: RRF → _resolve_decider (Drex/Gemini/none) → Cohere",
+        "search_events: RRF → _resolve_decider (Gemini/Drex/none) → Cohere",
         "AG-01 przed retrieval; AG-02/03 tylko pipeline.agent.* (D-126), domyślnie off",
-        "Brak pipeline = SimplyBot (Drex Max)"
+        "Brak pipeline = SimplyBot (Gemini Decisions, D-132)"
       ]
     },
     {

@@ -31,7 +31,7 @@ domyślnych (dziś `MAX_TEXT_CHARS=1500`, `top_k=5`).
 |---|---|---|
 | `chunk_max_chars` | 600, 1000, **1500** (baza), 2200 | Tylko chunki tekstowe; wymaga reindeksu do osobnej kolekcji. |
 | `top_k` | 1, 3, **5** (baza), 8, 12, 20 | Zmienia się w żądaniu, bez reindeksu. |
-| Stałe | `pipeline` domyślny (decider Drex Max, Cohere), model odpowiedzi domyślny, korpus i golden bez zmian | Zmiana czegokolwiek innego unieważnia porównanie. |
+| Stałe | `pipeline` domyślny (decider Gemini Decisions od D-132, Cohere), model odpowiedzi domyślny, korpus i golden bez zmian | Zmiana czegokolwiek innego unieważnia porównanie. |
 
 **Strategia siatki (kontrola kosztu):** faza 1 = *one-at-a-time* wokół bazy: 4 + 6 − 1 = **9 konfiguracji**
 (wszystkie wartości `chunk` przy `top_k=5` oraz wszystkie `top_k` przy `chunk=1500`). Faza 2 (opcjonalna, po
@@ -148,7 +148,7 @@ zmiana schematu = nowa wartość `schema` (`experiment-run.v2`), UI odrzuca niez
 > **na własnym porcie** (domyślnie od 28000) z **własnym Qdrant** (`--qdrant-url`; porty 6333/8000/5175 oraz stacku
 > cursora 16333/18000/15173 są odrzucane), z własnym katalogiem danych i bez kluczy (tryb lokalny R0); po przebiegu
 > kolekcje i dane są usuwane (`--keep` je zostawia). Wspólny `corpus/doc_id_map.yaml` nie jest zapisywany.
-> Domyślny decider Drex Max zwracał 2026-12-19 HTTP 404 od dostawcy (`decision_skip_reason=http_404`), więc cały
+> Historyczne (przed D-132; od 2026-12-21 domyślny decider to Gemini Decisions). Domyślny decider Drex Max zwracał 2026-12-19 HTTP 404 od dostawcy (`decision_skip_reason=http_404`), więc cały
 > lejek był `degraded` i wypadał z agregatów — przebiegi używają jawnie `--pipeline '{"decider":"gemini_decisions"}'`
 > (zapisane w `params.pipeline`).
 >
