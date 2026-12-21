@@ -25,7 +25,7 @@ export type QueryPipelineSettings = {
 
 export const DEFAULT_QUERY_PIPELINE: QueryPipelineSettings = {
   stages: { bm25: true, knn: true, drex: true, rerank: true },
-  decider: "drex_max",
+  decider: "gemini_decisions",
   gemini_model: "google/gemini-decision-1",
   agent: { search_loop: false, verify_grounding: false },
 };

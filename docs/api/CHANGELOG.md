@@ -4,6 +4,15 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 1.3.0 — 2026-12-21
+baseline: da914f89cac4
+- Zgodne wstecz (RG-drop-drex, D-132): domyślny `pipeline.decider` to `gemini_decisions`
+  (`google/gemini-decision-1`) zamiast `drex_max`; mediana etapu decyzji 964 → 311 ms. Enum bez zmian,
+  `drex_max` nadal wybieralny. `timings_ms.drex` jest zawsze obecny (czas etapu decyzji, także dla Gemini;
+  `timings_ms.gemini_decisions` bez zmian), `drex_rejected` i `stages.drex` bez zmian. Gdy etap decyzji
+  zawodzi, `degraded` zawiera `gemini_decisions_skipped` (wartość już była w enum), nie `drex_skipped`.
+  Klasyfikator zapytań (`query_class`) używa Gemini Decisions zamiast Drex Max.
+
 ## 1.2.0 — 2026-12-20
 baseline: f9c791f284d0
 - Zgodne wstecz: osobny `POST /mcp` udostępnia narzędzia `search` i `answer`

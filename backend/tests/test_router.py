@@ -7,8 +7,8 @@ import logging
 import httpx
 import pytest
 
-from ragger.drex import ENDPOINT, MODEL
-from ragger.router import LABELS, DrexRouter, rule_class
+from ragger.drex import ENDPOINT
+from ragger.router import LABELS, MODEL, DrexRouter, rule_class
 
 
 def run(coro):

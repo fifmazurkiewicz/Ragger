@@ -69,7 +69,14 @@ AGENT = {"search_loop": True}
 
 def test_default_request_has_no_agent_and_runs_one_pass(tmp_path, monkeypatch):
     pipeline = _Pipeline({"opłata": ["a"]}, {})
-    body = _search(tmp_path, monkeypatch, pipeline, _Rewriter(["inne"]), query="opłata")
+    body = _search(
+        tmp_path,
+        monkeypatch,
+        pipeline,
+        _Rewriter(["inne"]),
+        query="opłata",
+        pipeline={"decider": "drex_max"},
+    )
     assert SearchRequest(query="x").pipeline is None
     assert pipeline.seen == ["opłata"] and pipeline.judged == []
     assert body["trace"].get("agent_loop") is None
@@ -87,7 +94,7 @@ def test_loop_refines_until_sufficient_and_returns_that_step(tmp_path, monkeypat
         pipeline,
         _Rewriter(["lepsze zapytanie"]),
         query="pytanie",
-        pipeline={"agent": AGENT},
+        pipeline={"agent": AGENT, "decider": "drex_max"},
     )
     assert pipeline.seen == ["pytanie", "lepsze zapytanie"]
     steps = body["trace"]["agent_loop"]
@@ -113,7 +120,7 @@ def test_loop_stops_at_three_steps_and_keeps_best_step(tmp_path, monkeypatch):
         pipeline,
         _Rewriter(["q2", "q3", "q4"]),
         query="q",
-        pipeline={"agent": AGENT},
+        pipeline={"agent": AGENT, "decider": "drex_max"},
     )
     assert pipeline.seen == ["q", "q2", "q3"]  # never a 4th search
     assert body["trace"]["agent_loop_chosen_step"] == 2
@@ -131,7 +138,7 @@ def test_judge_unavailable_stops_after_first_step_and_keeps_results(
         pipeline,
         _Rewriter(["x"]),
         query="q",
-        pipeline={"agent": AGENT},
+        pipeline={"agent": AGENT, "decider": "drex_max"},
     )
     assert pipeline.seen == ["q"]
     assert body["trace"]["agent_loop"][0]["sufficiency"] is None
@@ -146,7 +153,7 @@ def test_repeated_or_missing_refinement_stops(tmp_path, monkeypatch):
         pipeline,
         _Rewriter(["q"]),
         query="q",
-        pipeline={"agent": AGENT},
+        pipeline={"agent": AGENT, "decider": "drex_max"},
     )
     assert pipeline.seen == ["q"]
 
@@ -159,7 +166,7 @@ def test_empty_first_pass_is_refined_without_judge_call(tmp_path, monkeypatch):
         pipeline,
         _Rewriter(["q2"]),
         query="q",
-        pipeline={"agent": AGENT},
+        pipeline={"agent": AGENT, "decider": "drex_max"},
     )
     assert pipeline.seen == ["q", "q2"]
     assert pipeline.judged == ["q2"]
@@ -324,7 +331,7 @@ def test_answer_verify_grounding_removes_unsupported_sentence(authenticated):  #
         headers=headers,
         json={
             "query": "ile kosztuje?",
-            "pipeline": {"agent": {"verify_grounding": True}},
+            "pipeline": {"decider": "drex_max", "agent": {"verify_grounding": True}},
         },
     )
     answer = _answer_event(r)
@@ -335,7 +342,11 @@ def test_answer_verify_grounding_removes_unsupported_sentence(authenticated):  #
 def test_answer_without_agent_is_unchanged(authenticated):  # noqa: F811
     client, headers = _answer_client(authenticated, [0.0, 0.0])
     answer = _answer_event(
-        client.post("/v1/answer", headers=headers, json={"query": "ile kosztuje?"})
+        client.post(
+            "/v1/answer",
+            headers=headers,
+            json={"query": "ile kosztuje?", "pipeline": {"decider": "drex_max"}},
+        )
     )
     assert answer["text"] == "Opłata to 5 zł [1]. Konto jest za darmo [1]."
     assert answer["grounding"] is None

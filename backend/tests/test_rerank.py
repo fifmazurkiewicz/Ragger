@@ -201,7 +201,11 @@ def test_api_reranks_only_drex_survivors(sse, key, top_k):
         with TestClient(app) as api:
             response = api.post(
                 "/v1/search?debug=true",
-                json={"query": "q", "top_k": top_k},
+                json={
+                    "query": "q",
+                    "top_k": top_k,
+                    "pipeline": {"decider": "drex_max"},
+                },
                 headers={"Accept": "text/event-stream"} if sse else {},
             )
         asyncio.run(provider.aclose())
@@ -280,7 +284,7 @@ def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
                 event
                 async for event in search_events(
                     Pipeline(),
-                    SearchRequest(query="q"),
+                    SearchRequest(query="q", pipeline={"decider": "drex_max"}),
                     Principal(owner_id="alice", group_ids=()),
                     None,
                     "trace",
