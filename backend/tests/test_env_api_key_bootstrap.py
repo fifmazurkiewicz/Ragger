@@ -4,8 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+from fastapi.testclient import TestClient
+
 from ragger.auth.bootstrap import LOCAL_APP, ensure_env_api_key
 from ragger.auth.keys import ApiKeyService, hash_key
+from ragger.main import create_app
 
 PEPPER = "bootstrap-pepper-0123456789abcdef01234567"
 SAMPLE_KEY = "rgr_aaaaaaaaaaaaaaaa.localStableSecretValueForTestsOnly1"
@@ -114,3 +118,65 @@ def test_invalid_extra_group_slug_does_not_break_startup(tmp_path: Path) -> None
         assert service.authenticate(SAMPLE_KEY, "read").group_ids == {"local"}
     finally:
         service.close()
+
+
+def test_default_scopes_stay_read_write_without_groups_access(tmp_path: Path) -> None:
+    service = ApiKeyService(tmp_path / "ragger.db", PEPPER)
+    try:
+        assert (
+            ensure_env_api_key(service, SAMPLE_KEY, explicit_scopes=[""]) == "created"
+        )
+        assert set(service.get_key("aaaaaaaaaaaaaaaa").scopes) == {"read", "write"}  # type: ignore[union-attr]
+    finally:
+        service.close()
+
+
+def test_scopes_set_on_existing_key_idempotently_and_narrowing_works(
+    tmp_path: Path,
+) -> None:
+    service = ApiKeyService(tmp_path / "ragger.db", PEPPER)
+    try:
+        assert ensure_env_api_key(service, SAMPLE_KEY) == "created"
+        for _ in range(2):
+            ensure_env_api_key(
+                service, SAMPLE_KEY, explicit_scopes=["read", "write", "groups"]
+            )
+            info = service.get_key("aaaaaaaaaaaaaaaa")
+            assert info is not None and set(info.scopes) == {"groups", "read", "write"}
+        assert (
+            service.ensure_key_scopes("aaaaaaaaaaaaaaaa", ["groups", "read", "write"])
+            is False
+        )
+        ensure_env_api_key(service, SAMPLE_KEY, explicit_scopes=["read"])
+        assert set(service.get_key("aaaaaaaaaaaaaaaa").scopes) == {"read"}  # type: ignore[union-attr]
+        # Unset later: existing scopes untouched (no silent widening).
+        ensure_env_api_key(service, SAMPLE_KEY)
+        assert set(service.get_key("aaaaaaaaaaaaaaaa").scopes) == {"read"}  # type: ignore[union-attr]
+        assert len([k for k in service.list_keys() if k.revoked_at is None]) == 1
+    finally:
+        service.close()
+
+
+def test_unknown_scope_fails_startup_with_readable_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from pydantic import ValidationError
+
+    from ragger.config import Settings
+
+    monkeypatch.setenv("RAGGER_API_KEY_SCOPES", "read,admin")
+    with pytest.raises(ValidationError, match="unknown scope 'admin'"):
+        Settings()
+
+
+def test_groups_scope_from_env_opens_v1_groups(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("RAGGER_API_KEY_PEPPER", PEPPER)
+    monkeypatch.setenv("RAGGER_API_KEY", SAMPLE_KEY)
+    headers = {"Authorization": f"Bearer {SAMPLE_KEY}"}
+    for scopes, expected in (("", 403), ("read,write,groups", 200)):
+        monkeypatch.setenv("RAGGER_API_KEY_SCOPES", scopes)
+        with TestClient(create_app()) as client:
+            assert client.get("/v1/groups", headers=headers).status_code == expected
