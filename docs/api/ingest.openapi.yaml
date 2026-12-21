@@ -61,6 +61,9 @@ paths:
                       - document
                       - ingest_status
                       - job_id
+                      - title
+                      - created_at
+                      - updated_at
                       properties:
                         document:
                           $ref: search.openapi.yaml#/components/schemas/Document
@@ -73,6 +76,9 @@ paths:
                           - string
                           - 'null'
                           format: uuid
+                        title: {type: string, minLength: 1}
+                        created_at: {type: string, format: date-time}
+                        updated_at: {type: string, format: date-time}
         '422':
           description: Nieprawidłowa wartość filtra.
           content:
@@ -401,6 +407,9 @@ paths:
                 - job_id
                 - version
                 - version_history
+                - title
+                - created_at
+                - updated_at
                 properties:
                   document:
                     $ref: search.openapi.yaml#/components/schemas/Document
@@ -433,6 +442,9 @@ paths:
                         ingested_at:
                           type: string
                           format: date-time
+                  title: {type: string, minLength: 1}
+                  created_at: {type: string, format: date-time}
+                  updated_at: {type: string, format: date-time}
         '404': *id002
     put:
       operationId: replaceDocumentVersion

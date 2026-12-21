@@ -74,7 +74,8 @@ każdego połączenia; tylko dwie tabele, bez users/groups/memberships.
   title TEXT NOT NULL, content_hash TEXT NOT NULL (SHA-256 surowego PDF),
   owner_id TEXT NOT NULL, group_ids TEXT NOT NULL (JSON array),
   storage_key TEXT NOT NULL UNIQUE (klucz względny w wolumenie, bez `..`),
-  created_at TEXT NOT NULL (UTC RFC3339).
+  created_at/updated_at TEXT NOT NULL (UTC RFC3339); `updated_at` zmienia się
+  przy nowej wersji, przeniesieniu do kosza i przywróceniu dokumentu.
 - ingest_jobs: job_id TEXT PRIMARY KEY (UUID), batch_id TEXT NOT NULL (UUID),
   doc_id TEXT NOT NULL REFERENCES documents(doc_id) ON DELETE RESTRICT,
   status TEXT NOT NULL CHECK IN queued/parsing/chunking/indexing/completed/failed,

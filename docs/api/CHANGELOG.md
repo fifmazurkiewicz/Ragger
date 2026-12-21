@@ -4,6 +4,14 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 2.1.0 — 2026-12-21
+baseline: cb1b60845b12
+- Zgodne wstecz (RG-doc-dates-titles): lista i szczegóły dokumentu zwracają
+  addytywnie top-level `title`, `created_at` i `updated_at`; `Document` zawiera
+  także `updated_at`. Tytuł pochodzi z metadanych PDF/DOCX albo z nazwy pliku
+  bez rozszerzenia. Pole `title` wyników `/v1/search` pozostaje wymagane i niesie
+  ten czytelny tytuł zamiast technicznego sluga/stemu.
+
 ## 2.0.0 — 2026-12-21
 baseline: cb1b60845b12
 - **ŁAMIĄCE** (RG-drop-drex-fields, etap B, D-136; skoordynowane wydanie z SimplyBotem, który czyta już

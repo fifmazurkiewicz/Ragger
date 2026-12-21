@@ -14,11 +14,15 @@ const sample: DocumentSummary[] = [
       group_ids: [],
       storage_key: "docs/doc-1.pdf",
       created_at: "2026-11-30T12:00:00Z",
+      updated_at: "2026-11-30T12:00:00Z",
       deleted_at: null,
     },
     ingest_status: "completed",
     job_id: "job-1",
     version: 1,
+    title: "Regulamin",
+    created_at: "2026-11-30T12:00:00Z",
+    updated_at: "2026-11-30T12:00:00Z",
   },
 ];
 

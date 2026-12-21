@@ -7,7 +7,8 @@ CREATE TABLE documents (
  owner_id TEXT NOT NULL CHECK(length(trim(owner_id))>0),
  group_ids TEXT NOT NULL CHECK(json_valid(group_ids) AND json_type(group_ids)='array'),
  storage_key TEXT NOT NULL UNIQUE CHECK(length(storage_key)>0 AND substr(storage_key,1,1)<>'/' AND instr(storage_key,'..')=0 AND instr(storage_key,char(92))=0),
- created_at TEXT NOT NULL
+ created_at TEXT NOT NULL,
+ updated_at TEXT NOT NULL
 );
 CREATE TABLE ingest_jobs (
  job_id TEXT PRIMARY KEY NOT NULL,

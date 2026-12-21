@@ -121,8 +121,8 @@ class IngestStore:
                 """
                 INSERT INTO documents
                 (doc_id, filename, title, content_hash, owner_id, group_ids,
-                 storage_key, created_at, metadata)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 storage_key, created_at, updated_at, metadata)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     str(doc_id),
@@ -132,6 +132,7 @@ class IngestStore:
                     LOCAL_OWNER,
                     _groups_json(group_ids),
                     storage_key,
+                    now,
                     now,
                     json.dumps(dict(metadata or {}), sort_keys=True),
                 ),
@@ -176,10 +177,10 @@ class IngestStore:
             cur = self._conn.execute(
                 """
                 UPDATE documents
-                SET filename = ?, title = ?, content_hash = ?
+                SET filename = ?, title = ?, content_hash = ?, updated_at = ?
                 WHERE doc_id = ? AND owner_id = ?
                 """,
-                (filename, title, content_hash, str(doc_id), LOCAL_OWNER),
+                (filename, title, content_hash, now, str(doc_id), LOCAL_OWNER),
             )
             if cur.rowcount != 1:
                 raise LookupError("document not found")
@@ -296,10 +297,10 @@ class IngestStore:
             cur = self._conn.execute(
                 """
                 UPDATE documents
-                SET deleted_at = ?
+                SET deleted_at = ?, updated_at = ?
                 WHERE doc_id = ? AND owner_id = ? AND deleted_at IS NULL
                 """,
-                (stamp, str(doc_id), owner_id),
+                (stamp, stamp, str(doc_id), owner_id),
             )
             found = cur.rowcount == 1
 
@@ -308,16 +309,17 @@ class IngestStore:
 
     def restore_document(self, doc_id: UUID, owner_id: str) -> bool:
         found = False
+        stamp = _iso(utc_now())
 
         def work() -> None:
             nonlocal found
             cur = self._conn.execute(
                 """
                 UPDATE documents
-                SET deleted_at = NULL
+                SET deleted_at = NULL, updated_at = ?
                 WHERE doc_id = ? AND owner_id = ? AND deleted_at IS NOT NULL
                 """,
-                (str(doc_id), owner_id),
+                (stamp, str(doc_id), owner_id),
             )
             found = cur.rowcount == 1
 
@@ -815,6 +817,7 @@ def _row_to_document(row: sqlite3.Row) -> Document:
         group_ids=list(json.loads(row["group_ids"])),
         storage_key=str(row["storage_key"]),
         created_at=_parse_iso(str(row["created_at"])),
+        updated_at=_parse_iso(str(row["updated_at"])),
         deleted_at=deleted_at,
     )
 

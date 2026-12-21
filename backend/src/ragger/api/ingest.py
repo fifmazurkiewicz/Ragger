@@ -36,6 +36,7 @@ from ragger.contracts.index import IndexingError
 from ragger.contracts.ingest import Document, IngestJobTrace, JobStatus
 from ragger.db.store import LOCAL_OWNER, utc_now
 from ragger.doc_metadata import MetadataError, parse_metadata_json
+from ragger.document_title import document_title
 from ragger.ingest.trash import purge_document, restore_document, soft_delete_document
 from ragger.storage import (
     document_suffix,
@@ -149,6 +150,9 @@ class DocumentSummary(BaseModel):
     ingest_status: str | None
     job_id: UUID | None
     version: int = Field(ge=1)
+    title: str
+    created_at: datetime
+    updated_at: datetime
 
 
 class DocumentDetailResponse(DocumentSummary):
@@ -192,6 +196,9 @@ def _document_summary(state: AppState, doc: Document) -> DocumentSummary:
         ingest_status=None if job is None else job.status,
         job_id=None if job is None else job.job_id,
         version=_document_version(state, doc.doc_id),
+        title=doc.title,
+        created_at=doc.created_at,
+        updated_at=doc.updated_at,
     )
 
 
@@ -342,7 +349,7 @@ async def _enqueue_document_version(
     replaces_version = completed if completed > 0 else None
     job_id = uuid4()
     batch = batch_id or uuid4()
-    title = _title_from_filename(filename)
+    title = document_title(filename, body)
     try:
         write_pdf(state.settings, doc_id, body, document_suffix(filename))
         state.store.queue_document_version(
@@ -667,7 +674,7 @@ async def _process_upload(
             continue
         doc_id = uuid4()
         job_id = uuid4()
-        title = _title_from_filename(filename)
+        title = document_title(filename, body)
         try:
             write_pdf(state.settings, doc_id, body, document_suffix(filename))
             state.store.queue_document(
