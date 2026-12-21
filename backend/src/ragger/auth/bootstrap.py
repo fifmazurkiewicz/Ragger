@@ -8,7 +8,6 @@ from typing import Literal
 
 from ragger.auth.keys import (
     DEFAULT_RATE_LIMIT,
-    SCOPES,
     ApiKeyService,
     parse_key_id,
 )
@@ -43,7 +42,7 @@ def ensure_env_api_key(
     if parse_key_id(key) is None:
         log.warning("env_api_key_invalid_format")
         return "invalid"
-    resolved_scopes = list(scopes) if scopes is not None else list(SCOPES)
+    resolved_scopes = list(scopes) if scopes is not None else ["read", "write"]
     known_ids = {gid for gid, _ in service.list_groups()}
     group_id = (
         group_slug if group_slug in known_ids else service.group_id_by_name(group_slug)

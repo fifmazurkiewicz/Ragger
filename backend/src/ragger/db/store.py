@@ -353,6 +353,30 @@ class IngestStore:
         self._run_tx(work)
         return found
 
+    def document_ids_for_group(self, group_id: str) -> list[UUID]:
+        rows = self._conn.execute(
+            "SELECT DISTINCT d.doc_id FROM documents d, json_each(d.group_ids) g "
+            "WHERE g.value = ? ORDER BY d.doc_id",
+            (group_id,),
+        ).fetchall()
+        return [UUID(str(r["doc_id"])) for r in rows]
+
+    def purge_document_any_owner(self, doc_id: UUID) -> bool:
+        found = False
+
+        def work() -> None:
+            nonlocal found
+            self._conn.execute(
+                "DELETE FROM ingest_jobs WHERE doc_id = ?", (str(doc_id),)
+            )
+            cur = self._conn.execute(
+                "DELETE FROM documents WHERE doc_id = ?", (str(doc_id),)
+            )
+            found = cur.rowcount == 1
+
+        self._run_tx(work)
+        return found
+
     def expired_trash_doc_ids(self, *, before: datetime | None = None) -> list[UUID]:
         cutoff = before or (utc_now() - timedelta(days=TRASH_RETENTION_DAYS))
         stamp = _iso(cutoff)

@@ -5,12 +5,15 @@ from __future__ import annotations
 import re
 import sqlite3
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from ragger.api.deps import app_state
 from ragger.api.errors import api_error
+from ragger.api.groups import delete_group_cascade
+from ragger.app_state import AppState
 from ragger.auth.keys import ApiKeyService, IssuedKey, KeyInfo
 from ragger.auth.session import require_admin_session
 from ragger.db.prompts import EDITABLE_PROMPTS, PromptOverrideStore
@@ -25,7 +28,7 @@ router = APIRouter(
 )
 
 KEY_ID_PATTERN = re.compile(r"^[0-9a-f]{16}$")
-Scope = Literal["read", "write"]
+Scope = Literal["read", "write", "groups"]
 
 
 def _api_keys(request: Request) -> ApiKeyService:
@@ -194,12 +197,25 @@ def list_groups(request: Request) -> GroupList:
 def create_group(body: GroupCreate, request: Request) -> GroupOut:
     service = _api_keys(request)
     try:
-        group_id = service.create_group(body.name.strip())
+        group_id = service.create_group(body.name.strip(), actor="admin")
     except sqlite3.IntegrityError:
         raise api_error(409, "group_exists") from None
     row = service.get_group_row(group_id)
     assert row is not None
     return GroupOut(group_id=row[0], name=row[1], created_at=row[2])
+
+
+@router.delete("/groups/{group_id}", status_code=204)
+async def delete_group(
+    group_id: str,
+    request: Request,
+    state: Annotated[AppState, Depends(app_state)],
+) -> Response:
+    if not await delete_group_cascade(
+        _api_keys(request), state, group_id, actor="admin"
+    ):
+        raise api_error(404, "group_not_found")
+    return Response(status_code=204)
 
 
 @router.get("/applications")
