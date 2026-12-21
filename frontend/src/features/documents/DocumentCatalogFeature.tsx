@@ -90,7 +90,7 @@ export function DocumentCatalogFeature({
         ref={replaceInputRef}
         data-testid="catalog-replace-file"
         type="file"
-        accept="application/pdf,.pdf"
+        accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
         className="sr-only"
         tabIndex={-1}
         aria-hidden
@@ -156,7 +156,7 @@ export function DocumentCatalogFeature({
         <p className="mt-4 text-sm text-slate-500" role="status">
           {tabTrash
             ? "Kosz jest pusty."
-            : "Brak dokumentów — wgraj PDF powyżej."}
+            : "Brak dokumentów — wgraj PDF lub DOCX powyżej."}
         </p>
       ) : null}
 

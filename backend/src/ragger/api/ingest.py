@@ -38,10 +38,11 @@ from ragger.db.store import LOCAL_OWNER, utc_now
 from ragger.doc_metadata import MetadataError, parse_metadata_json
 from ragger.ingest.trash import purge_document, restore_document, soft_delete_document
 from ragger.storage import (
+    document_suffix,
     remove_pdf,
     sha256_bytes,
     storage_key_for,
-    validate_pdf_upload,
+    validate_upload,
     write_pdf,
 )
 
@@ -194,6 +195,21 @@ def _document_summary(state: AppState, doc: Document) -> DocumentSummary:
     )
 
 
+def _invalid_detail(rejection: str) -> str:
+    return (
+        "file is not a valid DOCX"
+        if rejection == "invalid_docx"
+        else ("file is not a valid PDF")
+    )
+
+
+def _title_from_filename(filename: str) -> str:
+    for suffix in (".pdf", ".docx"):
+        if filename.lower().endswith(suffix):
+            return filename[: -len(suffix)] or filename
+    return filename
+
+
 def _basename(name: str) -> str:
     return name.replace("\\", "/").split("/")[-1]
 
@@ -326,9 +342,9 @@ async def _enqueue_document_version(
     replaces_version = completed if completed > 0 else None
     job_id = uuid4()
     batch = batch_id or uuid4()
-    title = filename.removesuffix(".pdf") or filename
+    title = _title_from_filename(filename)
     try:
-        write_pdf(state.settings, doc_id, body)
+        write_pdf(state.settings, doc_id, body, document_suffix(filename))
         state.store.queue_document_version(
             doc_id=doc_id,
             job_id=job_id,
@@ -367,13 +383,16 @@ async def replace_document_version(
     if doc.deleted_at is not None:
         raise api_error(409, "document_in_trash", "document is in trash")
     filename, body = await _read_upload(file)
-    rejection = validate_pdf_upload(
+    rejection = validate_upload(
         filename=filename,
         content_type=file.content_type,
         body=body,
     )
     if rejection:
-        raise api_error(422, "validation_error", "file is not a valid PDF")
+        raise api_error(422, "validation_error", _invalid_detail(rejection))
+    existing_key = state.store.document_storage_key(doc_id) or ""
+    if not existing_key.endswith(document_suffix(filename)):
+        raise api_error(422, "validation_error", "file type differs from document")
     content_hash = sha256_bytes(body)
     result = await _enqueue_document_version(
         state,
@@ -575,7 +594,7 @@ async def _process_upload(
     items: list[QueuedItem | RejectedItem | UnchangedItem] = []
     for upload in files:
         filename, body = await _read_upload(upload)
-        rejection = validate_pdf_upload(
+        rejection = validate_upload(
             filename=filename,
             content_type=upload.content_type,
             body=body,
@@ -586,7 +605,7 @@ async def _process_upload(
                     filename=filename,
                     error=UploadError(
                         error=rejection,
-                        detail="file is not a valid PDF",
+                        detail=_invalid_detail(rejection),
                     ),
                 )
             )
@@ -648,9 +667,9 @@ async def _process_upload(
             continue
         doc_id = uuid4()
         job_id = uuid4()
-        title = filename.removesuffix(".pdf") or filename
+        title = _title_from_filename(filename)
         try:
-            write_pdf(state.settings, doc_id, body)
+            write_pdf(state.settings, doc_id, body, document_suffix(filename))
             state.store.queue_document(
                 doc_id=doc_id,
                 job_id=job_id,
@@ -658,7 +677,7 @@ async def _process_upload(
                 filename=filename,
                 title=title,
                 content_hash=content_hash,
-                storage_key=storage_key_for(doc_id),
+                storage_key=storage_key_for(doc_id, document_suffix(filename)),
                 created_at=utc_now(),
                 group_ids=groups,
                 metadata=metadata,

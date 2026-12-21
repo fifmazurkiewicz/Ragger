@@ -31,3 +31,9 @@ describe("ingestErrorLabel", () => {
     expect(ingestErrorLabel("cancelled")).toBe("Ingest anulowany.");
   });
 });
+
+describe("ingestErrorLabel docx", () => {
+  it("explains a rejected DOCX", () => {
+    expect(ingestErrorLabel("invalid_docx")).toMatch(/DOCX/);
+  });
+});

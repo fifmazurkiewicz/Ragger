@@ -259,7 +259,7 @@ describe("DocumentCatalogFeature", () => {
       />,
     );
     expect(
-      screen.getByText("Brak dokumentów — wgraj PDF powyżej."),
+      screen.getByText("Brak dokumentów — wgraj PDF lub DOCX powyżej."),
     ).toBeTruthy();
   });
 

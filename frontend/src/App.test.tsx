@@ -1436,5 +1436,7 @@ it("filters catalog by my and group and shows the empty state", async () => {
     expect(requested.some((url) => url.includes("target=group"))).toBe(true);
     expect(screen.queryByText("Prywatny regulamin")).toBeNull();
   });
-  expect(screen.getByText("Brak dokumentów — wgraj PDF powyżej.")).toBeTruthy();
+  expect(
+    screen.getByText("Brak dokumentów — wgraj PDF lub DOCX powyżej."),
+  ).toBeTruthy();
 });

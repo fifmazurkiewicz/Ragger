@@ -101,7 +101,8 @@ export function GoldenPlaygroundDraftPanel({
           >
             {fragments.map((f) => (
               <option key={f.chunk_id} value={f.rank}>
-                #{f.rank} · {f.source.label} · s. {f.page}
+                #{f.rank} · {f.source.label}{" "}
+                {f.page != null ? ` · s. ${f.page}` : ""}
               </option>
             ))}
           </select>

@@ -44,12 +44,12 @@ export function IngestFeature({
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
     >
       <h2 id="upload-heading" className="text-lg font-medium">
-        Wgraj PDF
+        Wgraj PDF lub DOCX
       </h2>
       <p className="mt-1 text-sm text-slate-600">
-        Przeciągnij jeden lub więcej plików PDF albo wybierz z dysku. Wybierz,
-        czy dokument ma trafić do Twojego prywatnego katalogu, czy do grupy.
-        Postęp indeksowania zobaczysz poniżej dla każdego pliku.
+        Przeciągnij jeden lub więcej plików PDF lub DOCX albo wybierz z dysku.
+        Wybierz, czy dokument ma trafić do Twojego prywatnego katalogu, czy do
+        grupy. Postęp indeksowania zobaczysz poniżej dla każdego pliku.
       </p>
       <UploadTargetPicker
         value={uploadTarget}
@@ -74,7 +74,7 @@ export function IngestFeature({
       ) : null}
       {!uploadBusy && uploadRows.length === 0 && !uploadError ? (
         <p className="mt-4 text-sm text-slate-500">
-          Brak wgranych plików — wybierz jeden lub więcej PDF.
+          Brak wgranych plików — wybierz jeden lub więcej PDF/DOCX.
         </p>
       ) : null}
       {uploadBatchId ? (

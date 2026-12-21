@@ -4,6 +4,16 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 1.5.0 — 2026-12-21
+baseline: e7abba6f5361
+- Zgodne wstecz wg polecenia właściciela (RG-docx-ingest, D-134): `POST /v1/documents` i `PUT /v1/documents/{id}`
+  przyjmują także `.docx` (MIME `application/vnd.openxmlformats-officedocument.wordprocessingml.document`,
+  ZIP z `word/document.xml`); nowy kod `invalid_docx` (odrzucone pliki, `error_code` joba) dla makr, plików
+  zaszyfrowanych, zip-bomb i uszkodzonych. Chunki z DOCX mają `page: null` i `page_end: null` (lokalizator to
+  `section`): `page` w `Fragment` (`/v1/search`), `/v1/chunks/{id}` i `Chunk` jest teraz `integer | null`.
+  **Uwaga:** formalnie to zmiana typu pola odpowiedzi (reguła 2 `versioning.md`); klient SimplyBot nie czyta
+  `page` (`consumers/simplybot.json`), ale klienci typowani jako `int` muszą obsłużyć `null`.
+
 ## 1.4.0 — 2026-12-21
 baseline: e8970532a02f
 - Zgodne wstecz (RG-rename-drex-fields, D-133): nowe nazwy pól etapu decyzji zamiast `drex*`:

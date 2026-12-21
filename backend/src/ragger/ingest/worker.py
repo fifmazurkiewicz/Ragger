@@ -17,7 +17,7 @@ from ragger.contracts.ingest import (
     IngestStepRecord,
     JobStatus,
 )
-from ragger.ingest import ingest_pdf, structural_chunks
+from ragger.ingest import ingest_docx, ingest_pdf, structural_chunks
 from ragger.ingest.chunking import ChunkingError
 from ragger.ingest.docling import IngestPdfResult
 from ragger.ingest.trace import page_text_warnings
@@ -32,7 +32,7 @@ MAX_PARALLEL_JOBS = 2
 
 
 class PdfIngestor(Protocol):
-    def __call__(self, pdf: Path, *, ocr: bool = False) -> IngestPdfResult: ...
+    def __call__(self, path: Path, /, *, ocr: bool = False) -> IngestPdfResult: ...
 
 
 class IngestWorker:
@@ -44,12 +44,14 @@ class IngestWorker:
         indexer: ChunkIndexer,
         hub: JobEventHub,
         ingest: PdfIngestor = ingest_pdf,
+        docx_ingest: PdfIngestor = ingest_docx,
     ) -> None:
         self._store = store
         self._settings = settings
         self._indexer = indexer
         self._hub = hub
         self._ingest = ingest
+        self._docx_ingest = docx_ingest
         self._queue: asyncio.Queue[UUID] = asyncio.Queue()
         self._pending: deque[UUID] = deque()
         self._slots = asyncio.Semaphore(MAX_PARALLEL_JOBS)
@@ -156,8 +158,9 @@ class IngestWorker:
 
         parse_started = time.perf_counter()
         try:
+            is_docx = path.suffix.lower() == ".docx"
             ingested: IngestPdfResult = await asyncio.to_thread(
-                self._ingest, path, ocr=False
+                self._docx_ingest if is_docx else self._ingest, path, ocr=False
             )
         except Exception as exc:
             LOGGER.warning(
@@ -170,7 +173,9 @@ class IngestWorker:
             ):
                 code = "ingest_unavailable"
             elif isinstance(exc, FileNotFoundError):
-                code = "invalid_pdf"
+                code = (
+                    "invalid_docx" if path.suffix.lower() == ".docx" else "invalid_pdf"
+                )
             else:
                 code = "parse_failed"
             status = self._fail(job_id, code, trace=trace)
@@ -197,7 +202,7 @@ class IngestWorker:
             return
 
         chunk_started = time.perf_counter()
-        title = self._store.document_title(job.doc_id) or "PDF"
+        title = self._store.document_title(job.doc_id) or path.suffix[1:].upper()
         try:
             chunks = structural_chunks(
                 job.doc_id,

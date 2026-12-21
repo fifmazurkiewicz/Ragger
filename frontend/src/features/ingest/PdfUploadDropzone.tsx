@@ -8,12 +8,16 @@ import {
   type KeyboardEvent,
 } from "react";
 
+const DOCX_MIME =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
 function isPdfFile(file: File): boolean {
   const name = file.name.toLowerCase();
   return (
     file.type === "application/pdf" ||
     name.endsWith(".pdf") ||
-    (file.type === "" && name.endsWith(".pdf"))
+    file.type === DOCX_MIME ||
+    name.endsWith(".docx")
   );
 }
 
@@ -57,16 +61,16 @@ export function PdfUploadDropzone({
       if (pdfs.length === 0) {
         setFilterNotice(
           all.length === 1
-            ? "Ten plik nie jest PDF — akceptujemy tylko .pdf."
-            : `Nie znaleziono plików PDF (wybrano ${all.length}).`,
+            ? "Ten plik nie jest PDF ani DOCX — akceptujemy tylko .pdf i .docx."
+            : `Nie znaleziono plików PDF ani DOCX (wybrano ${all.length}).`,
         );
         return;
       }
       if (skipped > 0) {
         setFilterNotice(
           skipped === 1
-            ? "Pominięto 1 plik, który nie jest PDF."
-            : `Pominięto ${skipped} plików niebędących PDF — wgrano ${pdfs.length}.`,
+            ? "Pominięto 1 plik, który nie jest PDF ani DOCX."
+            : `Pominięto ${skipped} plików niebędących PDF ani DOCX — wgrano ${pdfs.length}.`,
         );
       } else {
         setFilterNotice(null);
@@ -151,7 +155,7 @@ export function PdfUploadDropzone({
         ref={inputRef}
         id={inputId}
         type="file"
-        accept="application/pdf,.pdf"
+        accept={`application/pdf,.pdf,${DOCX_MIME},.docx`}
         multiple
         className="peer sr-only"
         disabled={disabled}
@@ -170,7 +174,7 @@ export function PdfUploadDropzone({
           id={`${inputId}-label`}
           className="text-sm font-medium text-slate-800"
         >
-          Przeciągnij tutaj pliki PDF
+          Przeciągnij tutaj pliki PDF lub DOCX
         </p>
         <p className="text-sm text-slate-600">
           lub{" "}
