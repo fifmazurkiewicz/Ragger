@@ -103,7 +103,7 @@ i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
 wszystkie modele idą przez OpenRouter.
 
 **Pipeline na `main`:** AG-01 → BM25 (spaCy) ‖ kNN (`baai/bge-m3`) → RRF (k=60) → top 30
-→ decider `noul` (Drex Max domyślnie; Gemini decisions / none w `pipeline`) →
+→ decider `noul` (Gemini decisions domyślnie, D-132; Drex Max / none w `pipeline`) →
 Cohere `rerank-5-pro` → top 5 → `google/gemini-3.8-flash` z cytatami.
 
 Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`. W kolumnie
@@ -112,7 +112,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 `API` API · `UI` frontend · `QA` jakość i ewaluacja · `RT` router (P1) ·
 `AG` agentic (P1) · `OPS` utrzymanie.
 
-## Fazy F1–F3 (decyzje właściciela 2026-12-19, stan 2026-12-20)
+## Fazy F1–F3 (decyzje właściciela 2026-12-19, stan 2026-12-21)
 
 Opis kart (title/technical/business/depends_on): [`docs/roadmap-phases.json`](roadmap-phases.json), tablica
 [`roadmap-phases.html`](roadmap-phases.html). Kontrakt współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową
@@ -155,6 +155,7 @@ wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna 
 | F3 | RG-sentry-monitoring — Natychmiast widzieć awarie | P1 | Done (#258; opt-in, DSN u właściciela) | — |
 | F3 | RG-xss-csp — Zabezpieczyć widoki przed złośliwym dokumentem | P1 | Done (#254) | — |
 | F3 | RG-CONTRACT-GOVERNANCE — Pilnować zgodności wersji z klientami | P1 | Done (#259) | RG-contract-v1, SB-ragger-client-isolation |
+| F3 | RG-drop-drex — Szybszy decider: Gemini Decisions zamiast Drex Max (D-132) | P1 | Done (#271) | RG-CONTRACT-GOVERNANCE |
 | F3 | RG-flaky-tests-cleanup — Naprawić losowo padające testy | P2 | Done (#253) | — |
 
 Odrzucone (Won't do, decyzja właściciela): RG-acl-integration-flaky; RG-slo-alerts; RG-state-postgres; RG-restore-runbook; RG-docker-image-slim; RG-ci-docker-build-gate — lista z uzasadnieniem w `roadmap-phases.json`.
@@ -315,7 +316,7 @@ Gotowe, gdy: To samo zapytanie przechodzi przez Drex Max i Cohere, a bench pokaz
 
 | ID | Zadanie | Status | Zależności / uwagi |
 |---|---|---|---|
-| IDX-05 | Drex Max: `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | Done | 👤 cursor · MVP · IDX-04 (D-47, D-48, D-50) · 2026-11-30: PR #26 scalony (`85b6c93`), CI zielone |
+| IDX-05 | Decider `noul` (pierwotnie Drex Max; od D-132 domyślnie Gemini Decisions, Drex Max opt-in): `noul` na każdego kandydata w jednym wywołaniu Decisions API; próg P(tak) = 0,75 (D-77), max 30 | Done | 👤 cursor · MVP · IDX-04 (D-47, D-48, D-50) · 2026-11-30: PR #26 scalony (`85b6c93`), CI zielone |
 | IDX-06 | Cohere `rerank-5-fast` na wszystkich kandydatach, którzy przeszli Drex Max | Done | 👤 codex · MVP · IDX-05 (D-45, D-50) · 2026-11-30: PR #31 scalony (`1bffb15`), CI zielone |
 | IDX-08 | Budżety czasu i fallbacki: bez Drex Max → Cohere na top 30; bez Cohere → kolejność Drex Max/RRF; oznaczenie w trace'ie | Done | 👤 cursor · MVP · IDX-06 · 2026-11-30: PR #30 scalony (`98b27ee`) — budżet 900 ms Drex Max, pass-through i `trace.drex_skipped`; gałęzie z Cohere (fallback Cohere top 30, bez Cohere → kolejność Drex/RRF) dopina IDX-06 (PR #31 scalony) |
 | IDX-09 | Ustawienia lejka przed zapytaniem (D-123): panel UI + opcjonalne `pipeline` (etapy, decider Drex/Gemini/brak, allowlista modeli Decisions); Langfuse metadata; porównanie Drex vs Gemini | Done | P1 · IDX-05, UI-03 · 2026-12-09: PR #234 scalony; domyślnie `google/gemini-decision-1`; modele decyzyjne bez rozumowania z definicji |

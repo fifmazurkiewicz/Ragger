@@ -24,7 +24,7 @@ projekt dokumentuje uruchomienie lokalne przez docker-compose (D-16) i SQLite (D
 | Metadane | SQLite (users, groups, documents, jobs, api_keys, conversations) | D-04 |
 | Wektory | Qdrant, named vectors `dense` (bge-m3, 1024) + `sparse` (BM25 na lematach spaCy) | D-09, D-22, D-46 |
 | Ingest | Docling bez OCR, kolejka w procesie + tabela jobów, 2 joby równolegle | D-23, D-24, D-99 |
-| Modele | OpenRouter: embeddingi, Drex Max (Decisions API), Cohere rerank, Gemini 3.8 Flash | D-44–D-48 |
+| Modele | OpenRouter: embeddingi, decider Decisions API (Gemini Decisions domyślnie od D-132; Drex Max opt-in), Cohere rerank, Gemini 3.8 Flash | D-44–D-48, D-132 |
 | Obserwowalność | Langfuse Cloud (trace per zapytanie), Sentry dla błędów (OPS-01) | D-35, D-42 |
 | Uruchomienie | docker-compose: qdrant + backend + frontend; dev bez Dockera dla backendu/frontendu | D-16, SH-07 |
 | Benchmark | `bench/` (`ragger-bench`), później `ragger bench` w backendzie | D-105 |

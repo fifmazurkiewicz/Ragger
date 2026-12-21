@@ -161,7 +161,7 @@
       "id": "openrouter",
       "type": "cloud",
       "label": "OpenRouter",
-      "sublabel": "bge-m3 · Drex/Gemini decisions · Cohere · Flash · Haiku",
+      "sublabel": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
       "pos": [
         1100,
         170
@@ -369,7 +369,7 @@
       "id": "be-or",
       "from": "backend",
       "to": "openrouter",
-      "label": "embed · Drex/Gemini · Cohere · LLM",
+      "label": "embed · Gemini decisions · Cohere · LLM",
       "variant": "dashed"
     },
     {
@@ -426,7 +426,7 @@
       "dot": "emerald",
       "title": "Stan po fazach I/J",
       "items": [
-        "Lejek: AG-01 → BM25‖kNN → RRF → decider (Drex/Gemini, D-123) → Cohere → answer",
+        "Lejek: AG-01 → BM25‖kNN → RRF → decider (Gemini domyślnie, D-132; Drex opt-in) → Cohere → answer",
         "Warm-up (#231); QA-17 w CI (0,75/0,75); OPS-02 alias (#236)",
         "AG-02/03 (#235, D-126): pipeline.agent.* domyślnie off"
       ]

@@ -4980,7 +4980,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <div class="pulse-dot"></div>
         <h1>Ragger — lejek wyszukiwania (main po fazach I/J)</h1>
       </div>
-      <p class="subtitle">kolejność kodu: RRF → decider (Drex/Gemini) → Cohere → answer</p>
+      <p class="subtitle">kolejność kodu: RRF → decider (Gemini domyślnie, D-132) → Cohere → answer</p>
     </div>
 
     <script id="archify-source-evidence-data" type="application/json">{"schemaVersion":1,"verified":true,"repository":{"url":"https://github.com/fifmazurkiewicz/Ragger","revision":"2d30168ec797ffec0b8a25506b0b9e7794189408","shortRevision":"2d30168","label":"fifmazurkiewicz/Ragger","linkMode":"local-only"},"referenceCount":11,"nodes":{"query":[{"path":"backend/src/ragger/contracts/search.py","line":132,"endLine":138,"label":"SearchRequest + pipeline"}],"ag01":[{"path":"backend/src/ragger/search_api.py","line":281,"endLine":313,"label":"normalize + LLM"},{"path":"backend/src/ragger/query_rewrite.py","line":47,"endLine":56,"label":"Haiku off"}],"knn":[{"path":"backend/src/ragger/search.py","line":92,"endLine":111,"label":"dense"}],"bm25":[{"path":"backend/src/ragger/search.py","line":74,"endLine":90,"label":"sparse"}],"rrf":[{"path":"backend/src/ragger/search_api.py","line":336,"endLine":345,"label":"fuse"}],"cohere":[{"path":"backend/src/ragger/rerank.py","line":19,"endLine":45,"label":"MODEL"}],"decider":[{"path":"backend/src/ragger/search_api.py","line":236,"endLine":264,"label":"_resolve_decider"},{"path":"backend/src/ragger/contracts/search.py","line":106,"endLine":129,"label":"pipeline.decider"}],"answer":[{"path":"backend/src/ragger/answer_llm.py","line":20,"endLine":29,"label":"MODEL"}],"search_out":[{"path":"docs/api/search.openapi.yaml","line":16,"endLine":60,"label":"kontrakt OpenAPI"}]}}</script>
@@ -4990,7 +4990,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
          data-preset-badge-editorial-plate="ARCHIFY / PLATE 04">
       <svg viewBox="0 0 1080 640" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-preset="classic" data-quality-profile="showcase">
         <title id="archify-diagram-title">Ragger — lejek wyszukiwania (main po fazach I/J)</title>
-        <desc id="archify-diagram-description">kolejność kodu: RRF → decider (Drex/Gemini) → Cohere → answer</desc>
+        <desc id="archify-diagram-description">kolejność kodu: RRF → decider (Gemini domyślnie, D-132) → Cohere → answer</desc>
         <!-- Definitions -->
         <defs>
           <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
@@ -5115,8 +5115,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="fine" x="960" y="294.1" class="t-cloud" font-size="7" text-anchor="middle">IDX-06</text>
         </g>
 
-        <g id="node-decider" data-node-id="decider" data-node-label="Decider noul" tabindex="0" role="button" aria-label="Focus Decider noul, Drex | Gemini · D-123, 04 / Decider" aria-pressed="false" data-node-kind="security" data-node-sublabel="Drex | Gemini · D-123" data-node-tag="pipeline" data-node-context="04 / Decider">
-          <title>Decider noul · Drex | Gemini · D-123 · 04 / Decider · pipeline</title>
+        <g id="node-decider" data-node-id="decider" data-node-label="Decider noul" tabindex="0" role="button" aria-label="Focus Decider noul, Gemini · Drex opt-in, 04 / Decider" aria-pressed="false" data-node-kind="security" data-node-sublabel="Gemini · Drex opt-in" data-node-tag="pipeline" data-node-context="04 / Decider">
+          <title>Decider noul · Gemini · Drex opt-in · 04 / Decider · pipeline</title>
           <rect x="680" y="242" width="130" height="58" rx="6" class="c-mask"/>
           <rect x="680" y="242" width="130" height="58" rx="6" class="c-security" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="security" class="semantic-sigil s-security" transform="translate(686 248) scale(0.6875)">
@@ -5124,7 +5124,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
             <path d="m5.8 8 1.5 1.5 3-3"/>
           </g>
           <text data-node-label="" data-detail-anchor="" x="745" y="273" class="t-primary" font-size="10" font-weight="600" text-anchor="middle">Decider noul</text>
-          <text data-detail="context" x="745" y="284" class="t-muted" font-size="7" text-anchor="middle">Drex | Gemini · D-123</text>
+          <text data-detail="context" x="745" y="284" class="t-muted" font-size="7" text-anchor="middle">Gemini · Drex opt-in</text>
         <text data-detail="fine" x="745" y="294.1" class="t-security" font-size="7" text-anchor="middle">pipeline</text>
         </g>
 
@@ -5388,9 +5388,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <h3>Kolejność = kod</h3>
         </div>
         <ul>
-          <li>search_events: RRF → _resolve_decider (Drex/Gemini/none) → Cohere</li>
+          <li>search_events: RRF → _resolve_decider (Gemini/Drex/none) → Cohere</li>
           <li>AG-01 przed retrieval; AG-02/03 tylko pipeline.agent.* (D-126), domyślnie off</li>
-          <li>Brak pipeline = SimplyBot (Drex Max)</li>
+          <li>Brak pipeline = SimplyBot (Gemini Decisions, D-132)</li>
         </ul>
       </div>
 

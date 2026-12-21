@@ -16,7 +16,7 @@ zapytanie + grupy (+ opcjonalne pipeline D-123)
   ├─ kNN (dense, baai/bge-m3)         top 30 ┤  ACL w Qdrant
   │                                          ▼
   ├─ RRF w kodzie Raggera  ──────────────► top 30
-  ├─ Decider `noul` (D-123): Drex Max (domyślnie) | Gemini decisions | none
+  ├─ Decider `noul` (D-123, D-132): Gemini decisions (domyślnie) | Drex Max (opt-in) | none
   │         P(tak) ≥ 0,75 · max 30; allowlista Gemini: gemini-decision-1, liquid/d1.2, clef-flash
   ├─ Cohere `rerank-5-pro` na ocalałych ─► top 5
   ├─ kontekst LLM: top 5 + sekcja-rodzic (small-to-big, D-102)
@@ -56,12 +56,12 @@ RRF(d) = Σ_listy  w_lista / (k + rank_lista(d))      rank liczony od 1, brak na
 - Parametry do strojenia w benchmarku: `k`, wagi list, limit list (50), wielkość
   wyjścia (30).
 
-### Decider (Drex Max / Gemini) → Cohere
+### Decider (Gemini Decisions / Drex Max) → Cohere
 
 - Decider dostaje stan „pytanie + 30 fragmentów (klucz = ID fragmentu)” i
   pytania `noul` (batch). Odpada wszystko z P(tak) < 0,75 (D-77).
-  Domyślnie `nace-ai/drex-max-v2`; w ustawieniach lejka (D-123) można wybrać
-  `google/gemini-decision-1` (Decisions API) albo wyłączyć filtr (`none`).
+  Domyślnie `google/gemini-decision-1` (Decisions API, D-132); w ustawieniach lejka
+  (D-123) można wybrać `nace-ai/drex-max-v2` (Drex Max, opt-in) albo wyłączyć filtr (`none`).
 - **Cohere `rerank-5-pro`** rankuje ocalałych → top 5. Gdy nie przejdzie nikt,
   Ragger odpowiada „nie wiem” bez LLM (Q-25).
 - Awarie: timeout/brak klucza → `drex_skipped` / `gemini_decisions_skipped`
