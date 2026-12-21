@@ -56,7 +56,7 @@ const trace: SearchTrace = {
       knn: { rank: 2, score: 0.5 },
     },
   ],
-  drex: [
+  gemini_decisions: [
     { chunk_id: "a0", rank: 1, score: 0.03, p_yes: 0.97 },
     { chunk_id: "z", rank: 2, score: 0.1, p_yes: 0.4 },
   ],

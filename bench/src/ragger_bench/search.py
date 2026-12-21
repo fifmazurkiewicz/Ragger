@@ -52,7 +52,7 @@ class FragmentStages(BaseModel):
     bm25: StagePos | None = None
     knn: StagePos | None = None
     rrf: StagePos | None = None
-    drex: DrexStage | None = None
+    gemini_decisions: DrexStage | None = None  # contract 2.0.0 (was `drex`)
     rerank: StagePos | None = None
 
 

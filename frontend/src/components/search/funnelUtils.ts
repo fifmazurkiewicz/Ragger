@@ -111,10 +111,7 @@ function decisionSkipLabel(
   }
   if (event?.status === "timeout") return "przekroczony budżet";
   if (event?.status === "error") return "błąd dostawcy";
-  if (
-    degraded.includes("drex_skipped") ||
-    degraded.includes("gemini_decisions_skipped")
-  ) {
+  if (degraded.includes("gemini_decisions_skipped")) {
     return "błąd dostawcy";
   }
   return undefined;
@@ -190,7 +187,8 @@ export function buildFunnelRows(
     decision?.decider ??
     (gemini != null || degraded.includes("gemini_decisions_skipped")
       ? "gemini_decisions"
-      : drex?.status === "disabled" && !degraded.includes("drex_skipped")
+      : drex?.status === "disabled" &&
+          !degraded.includes("gemini_decisions_skipped")
         ? "none"
         : "drex_max");
   const geminiModel = decision?.geminiModel ?? "google/gemini-decision-1";
@@ -202,7 +200,6 @@ export function buildFunnelRows(
         : (drex ?? gemini);
   const decisionKey =
     decider === "gemini_decisions" ? "gemini_decisions" : "drex";
-  const drexSkipped = degraded.includes("drex_skipped");
   const geminiSkipped = degraded.includes("gemini_decisions_skipped");
   const decisionSkipped =
     decider === "none" ||
@@ -210,16 +207,16 @@ export function buildFunnelRows(
     decisionEvent?.status === "error" ||
     decisionEvent?.status === "timeout" ||
     decisionEvent?.status === "skipped" ||
-    (decider === "gemini_decisions" ? geminiSkipped : drexSkipped);
+    geminiSkipped;
   const skipLabel = decisionSkipLabel(decisionEvent, degraded, decider);
   const decisionOut = decisionSkipped
     ? null
     : (decisionEvent?.candidates ?? afterRrf);
   const decisionMs = decisionSkipped
     ? decisionEvent?.status === "timeout" || decisionEvent?.status === "error"
-      ? (timingsMs[decisionKey] ?? decisionEvent?.elapsed_ms ?? null)
+      ? (timingsMs.gemini_decisions ?? decisionEvent?.elapsed_ms ?? null)
       : null
-    : (timingsMs[decisionKey] ?? decisionEvent?.elapsed_ms ?? null);
+    : (timingsMs.gemini_decisions ?? decisionEvent?.elapsed_ms ?? null);
 
   push({
     key: decisionKey,

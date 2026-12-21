@@ -85,7 +85,7 @@ def main() -> int:
                 "query": query,
                 "drex_ids": [f["chunk_id"] for f in drex.get("results", [])],
                 "gemini_ids": [f["chunk_id"] for f in gem.get("results", [])],
-                "drex_ms": drex.get("timings_ms", {}).get("drex"),
+                "drex_ms": drex.get("timings_ms", {}).get("gemini_decisions"),
                 "gemini_ms": gem.get("timings_ms", {}).get("gemini_decisions"),
                 "drex_degraded": drex.get("degraded"),
                 "gemini_degraded": gem.get("degraded"),

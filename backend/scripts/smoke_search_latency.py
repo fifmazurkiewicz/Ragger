@@ -52,7 +52,7 @@ def main() -> int:
     totals: list[float] = []
     stages: dict[str, list[float]] = {
         "bm25_knn": [],
-        "drex": [],
+        "gemini_decisions": [],
         "rerank": [],
         "total": [],
     }
@@ -83,7 +83,8 @@ def main() -> int:
                     stages[name].append(float(timings[name]))
             print(
                 f"#{i} total={total:.0f}ms bm25_knn={timings.get('bm25_knn')} "
-                f"drex={timings.get('drex')} rerank={timings.get('rerank')} "
+                f"decision={timings.get('gemini_decisions')} "
+                f"rerank={timings.get('rerank')} "
                 f"budget_exceeded={total > 2000}",
                 flush=True,
             )

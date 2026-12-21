@@ -3,15 +3,20 @@ import { describe, expect, it } from "vitest";
 import { AnswerTurnTimings } from "./AnswerTurnTimings";
 
 describe("AnswerTurnTimings", () => {
-  it("formats operator timing line with Drex, TTFT, TTLT, total", () => {
+  it("formats operator timing line with Gemini, TTFT, TTLT, total", () => {
     render(
       <AnswerTurnTimings
-        timings={{ drex: 12.4, ttft_ms: 180.2, ttlt_ms: 900.7, total_ms: 1100 }}
+        timings={{
+          gemini_decisions: 12.4,
+          ttft_ms: 180.2,
+          ttlt_ms: 900.7,
+          total_ms: 1100,
+        }}
         degraded={[]}
       />,
     );
     expect(screen.getByRole("status").textContent).toBe(
-      "Drex 12ms · TTFT 180ms · TTLT 901ms · total 1.10s",
+      "Gemini 12ms · TTFT 180ms · TTLT 901ms · total 1.10s",
     );
   });
 
@@ -39,15 +44,17 @@ describe("AnswerTurnTimings", () => {
     expect(screen.getByText(/Degradacja: LLM niedostępny/)).toBeTruthy();
   });
 
-  it("labels Drex timing as skip/timeout when drex_skipped", () => {
+  it("labels decision timing as skip/timeout when gemini_decisions_skipped", () => {
     render(
       <AnswerTurnTimings
-        timings={{ drex: 1200, rrf: 4 }}
-        degraded={["drex_skipped"]}
+        timings={{ gemini_decisions: 1200, rrf: 4 }}
+        degraded={["gemini_decisions_skipped"]}
       />,
     );
-    expect(screen.getByText("Drex skip/timeout 1.20s · RRF 4ms")).toBeTruthy();
-    expect(screen.getByText(/Degradacja: Drex pominięty/)).toBeTruthy();
+    expect(
+      screen.getByText("Gemini skip/timeout 1.20s · RRF 4ms"),
+    ).toBeTruthy();
+    expect(screen.getByText(/Degradacja: Gemini/)).toBeTruthy();
   });
 
   it("labels rerank timing as skip when rerank_skipped", () => {

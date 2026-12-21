@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 1.5.0
+  version: 2.0.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -380,13 +380,11 @@ components:
         degraded:
           type: array
           description: >-
-            Pominięte lub zastąpione etapy (fallbacki z ADR 0001). `drex_skipped` jest
-            DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu): używaj
-            `gemini_decisions_skipped`, które pojawia się przy każdym deciderze (także `drex_max`).
+            Pominięte lub zastąpione etapy (fallbacki z ADR 0001). `gemini_decisions_skipped`
+            pojawia się przy każdym deciderze (także `drex_max`). Wartość `drex_skipped` usunięta w 2.0.0.
           items:
             enum:
             - embedding_unavailable
-            - drex_skipped
             - gemini_decisions_skipped
             - rerank_skipped
         results:
@@ -398,28 +396,17 @@ components:
           additionalProperties:
             type: number
           description: 'Czas per etap, np. {"bm25_knn": 41, "gemini_decisions": 388, "rerank":
-            210, "total": 790}. Klucz `drex` jest DEPRECATED (1.4.0, usunięcie w następnej
-            wersji kontraktu) — to alias `gemini_decisions` (czas etapu decyzji, każdy decider).'
+            210, "total": 790}. `gemini_decisions` to czas etapu decyzji
+            (każdy decider); klucz `drex` usunięty w 2.0.0.'
         trace:
           $ref: '#/components/schemas/SearchTrace'
-        drex_rejected:
-          type:
-          - array
-          - 'null'
-          deprecated: true
-          description: >-
-            DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik:
-            `gemini_decisions_rejected` (identyczna zawartość). debug=true: fragmenty
-            odrzucone przez etap decyzji.
-          items:
-            $ref: '#/components/schemas/DecisionRejectedItem'
         gemini_decisions_rejected:
           type:
           - array
           - 'null'
           description: >-
             debug=true: fragmenty odrzucone przez etap decyzji (P(tak) poniżej progu), niezależnie
-            od decidera. Zastępuje `drex_rejected`.
+            od decidera. Zastąpiło `drex_rejected` (usunięte w 2.0.0).
           items:
             $ref: '#/components/schemas/DecisionRejectedItem'
           description: Tylko debug=true; request-local, eksport do Langfuse jest QA-01.
@@ -496,7 +483,7 @@ components:
 
         widać, co dał każdy retriever. `rank: null` = fragment nie trafił na tę listę.
 
-        `drex` i `rerank` pojawiają się od R1.
+        `gemini_decisions` i `rerank` pojawiają się od R1.
 
         '
       properties:
@@ -506,15 +493,6 @@ components:
           $ref: '#/components/schemas/StagePos'
         rrf:
           $ref: '#/components/schemas/StagePos'
-        drex:
-          type:
-          - object
-          - 'null'
-          deprecated: true
-          description: DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik `gemini_decisions` (ta sama wartość). null gdy etap pominięty.
-          properties:
-            p_yes:
-              type: number
         gemini_decisions:
           type:
           - object
@@ -1083,17 +1061,6 @@ components:
             $ref: '#/components/schemas/TraceCandidate'
           title: Rrf
           type: array
-        drex:
-          items:
-            $ref: '#/components/schemas/TraceCandidate'
-          title: Drex
-          type: array
-          deprecated: true
-          description: DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik `gemini_decisions`.
-        drex_skipped:
-          type: boolean
-          deprecated: true
-          description: DEPRECATED (1.4.0, usunięcie w następnej wersji kontraktu) — zamiennik `gemini_decisions_skipped`. debug=true — filtr decyzji pominięty (timeout, brak klucza, błąd API)
         gemini_decisions:
           items:
             $ref: '#/components/schemas/TraceCandidate'

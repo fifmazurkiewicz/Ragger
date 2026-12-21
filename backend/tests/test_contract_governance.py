@@ -59,3 +59,21 @@ def test_simplybot_consumer_contract_is_still_guaranteed() -> None:
         assert item["properties"][name]["type"] == kind
     source = item["properties"]["source"]
     assert set(need["source_required"]) <= set(source["required"])
+
+
+def test_search_response_has_no_drex_fields_since_2_0_0():
+    """RG-drop-drex-fields: removed fields must not come back by accident."""
+    text = BASELINE.read_text()
+    op = json.loads(text)["post /v1/search"]
+    response = op["responses"]["200"]["application/json"]["schema"]
+    props = response["properties"]
+    assert "drex_rejected" not in props and "gemini_decisions_rejected" in props
+    assert "drex_skipped" not in response["properties"]["degraded"]["items"]["enum"]
+    fragment = props["results"]["items"]["properties"]["stages"]["properties"]
+    assert "drex" not in fragment and "gemini_decisions" in fragment
+    trace = (
+        props["trace"]["anyOf"][0]["properties"]
+        if "anyOf" in props["trace"]
+        else props["trace"]["properties"]
+    )
+    assert "drex" not in trace and "drex_skipped" not in trace

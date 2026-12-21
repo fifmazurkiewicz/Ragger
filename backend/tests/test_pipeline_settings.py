@@ -208,10 +208,7 @@ def test_gemini_decisions_uses_allowlisted_model(server_url, tmp_path):
                 assert r.status_code == 200, r.text
                 data = r.json()
                 assert "gemini_decisions" in data["timings_ms"]
-                # Backward-compatible alias (D-132): `drex` = decision-stage time.
-                assert (
-                    data["timings_ms"]["drex"] == data["timings_ms"]["gemini_decisions"]
-                )
+                assert "drex" not in data["timings_ms"]  # removed in 2.0.0
                 assert calls
                 assert all(c["model"] == "google/gemini-decision-1" for c in calls)
 

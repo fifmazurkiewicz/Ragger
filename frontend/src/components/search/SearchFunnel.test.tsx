@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { SearchFunnel } from "./SearchFunnel";
 
 const degradedLabels = {
-  drex_skipped: "DREx pominięty",
+  gemini_decisions_skipped: "Decyzje pominięte",
   rerank_skipped: "Rerank pominięty",
 };
 
@@ -25,7 +25,13 @@ it("keeps funnel collapsed by default with summary in header", () => {
         { stage: "drex", elapsed_ms: 388, candidates: 11 },
         { stage: "rerank", elapsed_ms: 210, candidates: 5 },
       ]}
-      timingsMs={{ bm25_knn: 41, rrf: 3, drex: 388, rerank: 210, total: 6300 }}
+      timingsMs={{
+        bm25_knn: 41,
+        rrf: 3,
+        gemini_decisions: 388,
+        rerank: 210,
+        total: 6300,
+      }}
       degraded={[]}
       degradedLabels={degradedLabels}
       drexRejected={[]}
@@ -52,7 +58,13 @@ it("shows funnel table with stage names when expanded", () => {
         { stage: "drex", elapsed_ms: 388, candidates: 11 },
         { stage: "rerank", elapsed_ms: 210, candidates: 5 },
       ]}
-      timingsMs={{ bm25_knn: 41, rrf: 3, drex: 388, rerank: 210, total: 642 }}
+      timingsMs={{
+        bm25_knn: 41,
+        rrf: 3,
+        gemini_decisions: 388,
+        rerank: 210,
+        total: 642,
+      }}
       degraded={[]}
       degradedLabels={degradedLabels}
       drexRejected={[]}
@@ -114,7 +126,7 @@ it("marks skipped stages with text, not color alone", () => {
         },
       ]}
       timingsMs={{ bm25_knn: 41, rrf: 3, total: 44 }}
-      degraded={["drex_skipped", "rerank_skipped"]}
+      degraded={["gemini_decisions_skipped", "rerank_skipped"]}
       degradedLabels={degradedLabels}
       drexRejected={[]}
       diagnosticMode
@@ -201,7 +213,7 @@ it("lists decision rejections in diagnostic mode", () => {
         { stage: "rrf", elapsed_ms: 1, candidates: 30 },
         { stage: "drex", elapsed_ms: 1, candidates: 11 },
       ]}
-      timingsMs={{ total: 100, drex: 388 }}
+      timingsMs={{ total: 100, gemini_decisions: 388 }}
       degraded={[]}
       degradedLabels={degradedLabels}
       drexRejected={[

@@ -24,7 +24,7 @@ function longFragment(lines: number): Fragment {
       bm25: { rank: 1, score: 12 },
       knn: { rank: 2, score: 0.8 },
       rrf: { rank: 1, score: 0.03 },
-      drex: { p_yes: 0.95 },
+      gemini_decisions: { p_yes: 0.95 },
       rerank: { rank: 1, score: 0.91 },
     },
   };

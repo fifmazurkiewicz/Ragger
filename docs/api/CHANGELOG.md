@@ -4,6 +4,19 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 2.0.0 — 2026-12-21
+baseline: cb1b60845b12
+- **ŁAMIĄCE** (RG-drop-drex-fields, etap B, D-135; skoordynowane wydanie z SimplyBotem, który czyta już
+  `gemini_decisions` — PR SimplyBot #263; zamiast osobnej ścieżki `/v2` ścieżki pozostają `/v1/*`, wersja
+  dokumentu kontraktu skacze do 2.0.0). Usunięte z odpowiedzi, wycofane w 1.4.0: `drex_rejected`
+  (zamiennik `gemini_decisions_rejected`), `stages.drex` (`stages.gemini_decisions`), `timings_ms.drex`
+  (`timings_ms.gemini_decisions`; dotyczy też `timings_ms` w `/v1/answer`), `trace.drex` i `trace.drex_skipped`
+  (`trace.gemini_decisions[_skipped]`), wartość `degraded: drex_skipped` (`gemini_decisions_skipped`, dla każdego
+  decidera). Skrócono okres deprecjacji z 90 dni (reguła 3 `versioning.md`) na jawne polecenie właściciela.
+- Bez zmian: żądanie (`pipeline.stages.drex`, `decider: drex_max`) oraz zdarzenie SSE `stage: drex`
+  emitowane przy `decider: drex_max`. Migawka SSE (`sse-snapshot.json`) odświeżona (klucz `drex_rejected` →
+  `gemini_decisions_rejected`).
+
 ## 1.5.0 — 2026-12-21
 baseline: e7abba6f5361
 - Zgodne wstecz wg polecenia właściciela (RG-docx-ingest, D-134): `POST /v1/documents` i `PUT /v1/documents/{id}`
