@@ -36,6 +36,17 @@ def candidate_metadata(ranking: Iterable[tuple[str, float]]) -> dict[str, object
     }
 
 
+def candidate_content(
+    rows: Iterable[tuple[str, float, dict[str, object] | None]],
+) -> list[dict[str, object]]:
+    """Chunks with their text for the trace (D-138)."""
+    keys = ("doc_id", "title", "page", "text")
+    return [
+        {"id": key, "score": score} | {name: (payload or {}).get(name) for name in keys}
+        for key, score, payload in rows
+    ]
+
+
 @dataclass
 class Retrieval:
     bm25: list[m.ScoredPoint]
@@ -95,6 +106,10 @@ class SearchPipeline:
                 span["metadata"] = candidate_metadata(
                     (str(p.id), p.score) for p in points
                 )
+                span["input"] = query
+                span["output"] = candidate_content(
+                    (str(p.id), p.score, p.payload) for p in points
+                )
                 return points
 
         async def dense() -> tuple[list[m.ScoredPoint], list[str]]:
@@ -115,6 +130,10 @@ class SearchPipeline:
                 )
                 span["metadata"] = candidate_metadata(
                     (str(p.id), p.score) for p in points
+                )
+                span["input"] = query
+                span["output"] = candidate_content(
+                    (str(p.id), p.score, p.payload) for p in points
                 )
                 return points, []
 

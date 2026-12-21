@@ -8,6 +8,7 @@ import json
 
 import httpx
 from fastapi import FastAPI
+from otlp import events as otlp_events
 from pydantic import SecretStr
 
 from ragger.langfuse_trace import LangfuseTracer
@@ -36,7 +37,7 @@ def _run(rewriter: Rewriter) -> tuple[int, list[dict]]:
 
     def handler(request: httpx.Request) -> httpx.Response:
         captured.append(request)
-        return httpx.Response(207, json={"successes": [], "errors": []})
+        return httpx.Response(200, json={})
 
     async def scenario() -> int:
         app = FastAPI()
@@ -66,7 +67,7 @@ def _run(rewriter: Rewriter) -> tuple[int, list[dict]]:
                 return response.status_code
 
     status = asyncio.run(scenario())
-    events = [e for r in captured for e in json.loads(r.content)["batch"]]
+    events = [e for r in captured for e in otlp_events(r.content)]
     return status, events
 
 

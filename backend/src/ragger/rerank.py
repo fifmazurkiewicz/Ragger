@@ -39,16 +39,17 @@ class OpenRouterRerank:
     ) -> list[tuple[int, float]]:
         with observation("cohere_rerank", generation=True) as generation:
             generation["model"] = MODEL
+            documents = [
+                chunk_from_index_payload(c.point.payload).text for c in candidates
+            ]
+            generation["input"] = {"query": query, "documents": documents}
             response = await self._client.post(
                 ENDPOINT,
                 headers={"Authorization": f"Bearer {self._api_key}"},
                 json={
                     "model": MODEL,
                     "query": query,
-                    "documents": [
-                        chunk_from_index_payload(c.point.payload).text
-                        for c in candidates
-                    ],
+                    "documents": documents,
                     "top_n": min(self.top_n, len(candidates)),
                 },
                 timeout=15,
@@ -58,6 +59,7 @@ class OpenRouterRerank:
             payload = response.json()
             generation.update(provider_fields(payload))
             rows = payload["results"]
+            generation["output"] = rows
         if not isinstance(rows, list) or len(rows) != min(self.top_n, len(candidates)):
             raise ValueError("invalid rerank response")
         result: list[tuple[int, float]] = []

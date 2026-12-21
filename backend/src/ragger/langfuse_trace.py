@@ -1,13 +1,19 @@
-"""Request-scoped Langfuse ingestion for Search and Answer."""
+"""Request-scoped Langfuse tracing (OTLP/HTTP) for Search and Answer.
+
+Full content (D-138, non-production): queries, fragments, prompts and answers.
+Never credentials: configured secrets and key-shaped strings are redacted.
+"""
 
 from __future__ import annotations
 
+import json
 import logging
+import re
+import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -16,10 +22,15 @@ from pydantic import SecretStr
 from starlette.requests import Request
 
 from ragger.config import Settings
-from ragger.logging_safety import redact, secret_values
+from ragger.logging_safety import REDACTED, redact, secret_values
+from ragger.request_context import client_id
 from ragger.spend import add_cost
 
 _LOG = logging.getLogger(__name__)
+# Keys that are not ours to know in advance (client keys pasted into content).
+_KEY_SHAPED = re.compile(
+    r"rgr_[0-9a-f]{16}\.[A-Za-z0-9_-]+|\bsk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}"
+)
 
 
 class LangfuseTracer:
@@ -57,51 +68,169 @@ class LangfuseTracer:
             secrets=secret_values(settings),
         )
 
-    async def send(self, events: list[dict[str, Any]]) -> None:
-        def clean(value: Any) -> Any:
-            if isinstance(value, str):
-                return redact(value, self._secrets)
-            if isinstance(value, dict):
-                return {k: clean(v) for k, v in value.items()}
-            if isinstance(value, list):
-                return [clean(v) for v in value]
-            return value
-
+    async def send(self, spans: list[dict[str, Any]]) -> None:
+        payload = {
+            "resourceSpans": [
+                {
+                    "resource": {"attributes": [_attribute("service.name", "ragger")]},
+                    "scopeSpans": [
+                        {
+                            "scope": {"name": "ragger"},
+                            "spans": [self._otlp(span) for span in spans],
+                        }
+                    ],
+                }
+            ]
+        }
         response = await self._client.post(
-            f"{self._base}/api/public/ingestion",
-            json={"batch": clean(events)},
+            f"{self._base}/api/public/otel/v1/traces",
+            json=payload,
             auth=self._auth,
+            headers={"x-langfuse-ingestion-version": "4"},
             timeout=5.0,
         )
         response.raise_for_status()
-        if response.status_code == 207 and response.json().get("errors"):
-            raise ValueError("langfuse_ingestion_errors")
+        if response.content and int(
+            response.json().get("partialSuccess", {}).get("rejectedSpans", 0)
+        ):
+            raise ValueError("langfuse_rejected_spans")
+
+    def _clean(self, value: Any) -> Any:
+        if isinstance(value, str):
+            return _KEY_SHAPED.sub(REDACTED, redact(value, self._secrets))
+        if isinstance(value, list):
+            return [self._clean(item) for item in value]
+        return value
+
+    def _otlp(self, span: dict[str, Any]) -> dict[str, Any]:
+        fields = span["fields"]
+        values: dict[str, Any] = {
+            **span["trace_attributes"],
+            "langfuse.trace.name": span["trace_name"],
+            "langfuse.observation.type": (
+                "generation" if span["generation"] else "span"
+            ),
+            "langfuse.observation.level": fields.get("level"),
+            "langfuse.observation.model.name": fields.get("model"),
+            "langfuse.observation.prompt.name": fields.get("promptName"),
+            "langfuse.observation.prompt.version": fields.get("promptVersion"),
+        }
+        for key in ("input", "output"):
+            content = fields.get(key)
+            if content is not None:
+                values[f"langfuse.observation.{key}"] = (
+                    content
+                    if isinstance(content, str)
+                    else json.dumps(content, ensure_ascii=False, default=str)
+                )
+        for key, name in (
+            ("usageDetails", "usage_details"),
+            ("costDetails", "cost_details"),
+        ):
+            if key in fields:
+                values[f"langfuse.observation.{name}"] = json.dumps(fields[key])
+        for key, value in fields.get("metadata", {}).items():
+            values[f"langfuse.observation.metadata.{key}"] = (
+                value if isinstance(value, str) or value is None else json.dumps(value)
+            )
+        body = {
+            "traceId": span["trace_id"],
+            "spanId": span["span_id"],
+            "name": span["name"],
+            "startTimeUnixNano": str(span["start"]),
+            "endTimeUnixNano": str(span["end"]),
+            "attributes": [
+                _attribute(key, self._clean(value))
+                for key, value in values.items()
+                if value is not None
+            ],
+        }
+        if span["parent_id"] is not None:
+            body["parentSpanId"] = span["parent_id"]
+        return body
 
 
-def _now() -> str:
-    return datetime.now(UTC).isoformat(timespec="microseconds")
+def _attribute(key: str, value: str | int | list[str]) -> dict[str, Any]:
+    if isinstance(value, list):
+        items = [{"stringValue": item} for item in value]
+        return {"key": key, "value": {"arrayValue": {"values": items}}}
+    kind = "intValue" if isinstance(value, int) else "stringValue"
+    return {"key": key, "value": {kind: value}}
 
 
-def _event(kind: str, body: dict[str, Any]) -> dict[str, Any]:
-    return {"type": kind, "id": uuid4().hex, "timestamp": _now(), "body": body}
+def _span(
+    trace_id: str,
+    trace_name: str,
+    name: str,
+    *,
+    parent_id: str | None,
+    trace_attributes: dict[str, Any],
+    generation: bool = False,
+) -> dict[str, Any]:
+    return {
+        "trace_attributes": trace_attributes,
+        "trace_id": trace_id,
+        "trace_name": trace_name,
+        "span_id": uuid4().hex[:16],
+        "parent_id": parent_id,
+        "name": name,
+        "generation": generation,
+        "start": time.time_ns(),
+        "end": None,
+        "fields": {},
+    }
 
 
 @dataclass
 class _Trace:
-    id: str
-    events: list[dict[str, Any]]
+    root: dict[str, Any]
+    spans: list[dict[str, Any]]
 
 
 _active: ContextVar[_Trace | None] = ContextVar("langfuse_trace", default=None)
 
 
+def _trace_attributes(request: Request, conversation_id: str | None) -> dict[str, Any]:
+    """Trace-level filters, copied to every span as Langfuse v4 expects."""
+    conversation = client_id(request, "X-Conversation-Id") or conversation_id
+    app_name = getattr(request.state, "app_name", None)
+    attributes = {
+        "langfuse.session.id": client_id(request, "X-Session-Id") or conversation,
+        "langfuse.user.id": client_id(request, "X-User-Id"),
+        "langfuse.trace.tags": [f"app:{app_name}"] if app_name else None,
+        "langfuse.trace.metadata.app_name": app_name,
+        "langfuse.trace.metadata.conversation_id": conversation,
+        "langfuse.trace.metadata.request_id": client_id(request, "X-Request-Id"),
+    }
+    return {key: value for key, value in attributes.items() if value}
+
+
 async def start_trace(
-    request: Request, *, trace_id: str, query: str, name: str
+    request: Request,
+    *,
+    trace_id: str,
+    name: str,
+    input: object = None,
+    conversation_id: str | None = None,
 ) -> None:
     request.state.pipeline_trace_id = trace_id
     if getattr(request.app.state, "langfuse", None) is not None:
-        body = {"id": trace_id, "timestamp": _now(), "name": name, "input": query}
-        request.state.pipeline_trace = _Trace(trace_id, [_event("trace-create", body)])
+        root = _span(
+            trace_id,
+            name,
+            name,
+            parent_id=None,
+            trace_attributes=_trace_attributes(request, conversation_id),
+        )
+        root["fields"]["input"] = input
+        request.state.pipeline_trace = _Trace(root, [])
+
+
+def set_trace_output(name: str, output: object) -> None:
+    """Output of the whole request; a nested search inside an answer is ignored."""
+    trace = _active.get()
+    if trace is not None and trace.root["name"] == name:
+        trace.root["fields"]["output"] = output
 
 
 @contextmanager
@@ -134,31 +263,37 @@ async def traced_stream[T](
 @contextmanager
 def observation(name: str, *, generation: bool = False) -> Iterator[dict[str, Any]]:
     trace = _active.get()
-    fields: dict[str, Any] = {}
     if trace is None:
-        yield fields
+        yield {}
         return
-    start = _now()
+    span = _span(
+        trace.root["trace_id"],
+        trace.root["trace_name"],
+        name,
+        parent_id=trace.root["span_id"],
+        trace_attributes=trace.root["trace_attributes"],
+        generation=generation,
+    )
+    fields: dict[str, Any] = span["fields"]
     try:
         yield fields
     except Exception:
         fields["level"] = "ERROR"
         raise
     finally:
-        body = {
-            **fields,
-            "name": name,
-            "id": uuid4().hex,
-            "traceId": trace.id,
-            "startTime": start,
-            "endTime": _now(),
-        }
-        trace.events.append(
-            _event("generation-create" if generation else "span-create", body)
-        )
+        span["end"] = time.time_ns()
+        trace.spans.append(span)
 
 
 def provider_fields(packet: object) -> dict[str, Any]:
+    """Model, tokens and cost of a provider packet; the cost counts as spend."""
+    fields = usage_fields(packet)
+    if "costDetails" in fields:
+        add_cost(float(fields["costDetails"]["total"]))
+    return fields
+
+
+def usage_fields(packet: object) -> dict[str, Any]:
     fields: dict[str, Any] = {}
     if not isinstance(packet, dict):
         return fields
@@ -186,16 +321,23 @@ def provider_fields(packet: object) -> dict[str, Any]:
         and 0 <= cost <= 1e308
     ):
         fields["costDetails"] = {"total": cost}
-        add_cost(float(cost))
     return fields
 
 
 async def flush_trace(request: Request) -> None:
     trace = getattr(request.state, "pipeline_trace", None)
-    if trace is None or not trace.events:
+    if trace is None:
         return
-    events, trace.events = trace.events, []
+    spans, trace.spans = trace.spans, []
+    # The root span closes with the first flush and is sent exactly once.
+    if trace.root["end"] is None:
+        trace.root["end"] = time.time_ns()
+        spans.insert(0, trace.root)
+    if not spans:
+        return
     try:
-        await request.app.state.langfuse.send(events)
+        await request.app.state.langfuse.send(spans)
+    except httpx.HTTPStatusError as exc:
+        _LOG.warning("langfuse_unavailable status=%s", exc.response.status_code)
     except Exception:
         _LOG.warning("langfuse_unavailable")

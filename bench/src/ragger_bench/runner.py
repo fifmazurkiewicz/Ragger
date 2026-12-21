@@ -216,8 +216,14 @@ def run_benchmark(paths: Paths, config: RunConfig) -> RunOutcome:
                         resp.trace_id,
                         resp.model_dump(
                             mode="json",
-                            include={"query_class", "abstain", "results"},
-                            exclude={"results": {"__all__": {"text"}}},
+                            include={
+                                "query_class": True,
+                                "abstain": True,
+                                # IDs and scores only: no text or titles from the index.
+                                "results": {
+                                    "__all__": {"chunk_id", "doc_id", "page", "rank", "score"}
+                                },
+                            },
                         ),
                         started,
                     )

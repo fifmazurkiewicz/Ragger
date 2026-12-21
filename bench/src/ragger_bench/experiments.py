@@ -117,7 +117,7 @@ def pipeline_metadata(raw: dict[str, Any] | None, top_k: int) -> dict[str, Any]:
         raise ValueError("nieznane etapy lub niepoprawne przełączniki")
     if raw.keys() - {"stages", "decider", "gemini_model", "ag02", "ag03"}:
         raise ValueError("nieznane ustawienia lejka")
-    decider = raw.get("decider", "drex_max")
+    decider = raw.get("decider", "gemini_decisions")
     if decider not in ("drex_max", "gemini_decisions", "none"):
         raise ValueError("nieznany decider")
     merged = defaults | stages

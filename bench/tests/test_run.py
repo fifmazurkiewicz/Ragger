@@ -5,8 +5,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+import httpx
 import yaml
 
+from ragger_bench import runner
 from ragger_bench.fake_api import stack_from_corpus
 from ragger_bench.ingest import load_doc_id_map
 from ragger_bench.metrics import fragments_for_stage
@@ -158,3 +160,29 @@ def test_run_rejects_unset_key_variable(corpus: Corpus, monkeypatch: Any) -> Non
             corpus.paths,
             RunConfig(backend_url="http://127.0.0.1:1", api_key_env="BENCH_TEST_KEY"),
         )
+
+
+def test_experiment_output_carries_ids_and_scores_only(corpus: Corpus, monkeypatch: Any) -> None:
+    case = lookup_case()
+    golden_path = _golden_file(corpus, case)
+    stack = stack_from_corpus(corpus.docs, corpus.pages, [GoldenCase.model_validate(case)])
+    url = stack.start()
+    published: list[dict[str, Any]] = []
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"id": "dataset-id"})
+
+    monkeypatch.setattr(
+        runner,
+        "connection",
+        lambda: httpx.Client(base_url="https://lf.test", transport=httpx.MockTransport(handler)),
+    )
+    monkeypatch.setattr(runner, "link", lambda *args: published.append(args[5]))
+    try:
+        run_benchmark(corpus.paths, RunConfig(backend_url=url, golden_path=golden_path, top_k=5))
+    finally:
+        stack.close()
+    (output,) = published
+    assert output["results"]
+    for result in output["results"]:
+        assert set(result) <= {"chunk_id", "doc_id", "page", "rank", "score"}

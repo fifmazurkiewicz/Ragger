@@ -90,6 +90,12 @@ Nie są oceniane latencja ani odpowiedzi LLM; nie wypisujemy treści błędnych 
 
 ### QA-10 — dataset i eksperymenty
 
+Powtarzalny live smoke jednego przypadku wraz z porównaniem do baseline opisuje
+[`docs/eval/langfuse-live-smoke.md`](../docs/eval/langfuse-live-smoke.md). Z root
+repo uruchom `./scripts/run-langfuse-smoke.sh`; domyślnie używa własnego portu
+backendu `8010`, ładuje sekrety przez `uv --env-file` i kończy błędem przy
+regresji QA-08.
+
 Z katalogu bench uruchom `uv run --env-file ../.env ragger-bench sync`.
 Komenda synchronizuje przypadki z golden/golden-v1.yaml do datasetu golden-v1
 przez publiczne API Langfuse. Ponowienie używa tego samego UUID przypadku.

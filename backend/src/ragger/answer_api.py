@@ -31,6 +31,7 @@ from ragger.langfuse_trace import (
     bind_trace,
     flush_trace,
     observation,
+    set_trace_output,
     start_trace,
     traced_stream,
 )
@@ -104,7 +105,13 @@ async def answer(
     debug: Annotated[bool, Query()] = False,
 ) -> Response:
     trace_id = uuid4().hex
-    await start_trace(request, trace_id=trace_id, query=body.query, name="v1/answer")
+    await start_trace(
+        request,
+        trace_id=trace_id,
+        name="v1/answer",
+        input=body.model_dump(mode="json"),
+        conversation_id=str(body.conversation_id) if body.conversation_id else None,
+    )
     with bind_trace(request):
         response = await _answer(body, request, principal, trace_id, debug=debug)
     response.background = BackgroundTask(flush_trace, request)
@@ -179,6 +186,7 @@ async def _answer(
         scope = validate_scope(search_body, principal, trace_id)
         if isinstance(scope, JSONResponse):
             return scope
+        set_trace_output("v1/answer", GATE_MESSAGES[gated])
         return _gated_response(
             gated, body, store=store, owner_key=owner_key, trace_id=trace_id
         )
@@ -277,6 +285,7 @@ async def _answer(
                     result,
                     fragments,
                 )
+                span["output"] = result.model_dump(mode="json")
                 span["metadata"] = {
                     "checked": result.grounding.checked if result.grounding else 0,
                     "removed": len(result.grounding.removed) if result.grounding else 0,
@@ -292,7 +301,10 @@ async def _answer(
                 timings["ttlt_ms"] = client_ttlt_ms
             result = result.model_copy(update={"timings_ms": timings})
         result = _with_answer_timings(result, search_timings, request_started)
+        output = result.model_dump(mode="json") | {"rewritten_query": rewritten}
+        set_trace_output("v1/answer", output)
         with observation("answer_outcome") as span:
+            span["output"] = output
             span["metadata"] = {
                 "abstain": result.abstain,
                 "degraded": list(result.degraded),
@@ -378,6 +390,8 @@ async def _classify(request: Request, query: str, *, has_history: bool) -> Query
             label = decision.label
             source = decision.source
             probabilities = decision.probabilities
+        span["input"] = query
+        span["output"] = label
         metadata: dict[str, object] = {
             "query_class": label,
             "source": source,

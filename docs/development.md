@@ -248,7 +248,7 @@ klucza decidera → `gemini_decisions_skipped`. Cohere fail →
 `standalone` gdy niepuste.
 
 `?debug=true` → `trace` (kandydaci per etap, `query_rewrite`, bez treści chunków).
-Langfuse: QA-01 / QA-15 (w tym span `query_rewrite`, bez treści zapytań). Monitoring błędów: opt-in Sentry, patrz [Monitoring i bezpieczeństwo](#monitoring-i-bezpieczeństwo-ops-01--gr-01).
+Langfuse: QA-01 / QA-15 (pełna treść w śladach, D-138). Monitoring błędów: opt-in Sentry, patrz [Monitoring i bezpieczeństwo](#monitoring-i-bezpieczeństwo-ops-01--gr-01).
 
 Warm-up przy starcie (#231): spaCy/BM25, ping Qdrant, OpenRouter, jeden mały embed.
 Odtwarzanie kolekcji: `docs/qdrant-restore.md` (OPS-02, alias).
