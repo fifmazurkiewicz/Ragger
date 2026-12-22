@@ -73,7 +73,8 @@ def test_manifest_gives_title_link_and_validity_by_sha256(tmp_path):
     "bad",
     [
         {"title": ""},
-        {"title": "a/b"},
+        {"title": "/a"},
+        {"title": "a\\b"},
         {"title": "x" * 301},
         {"sha256": "nope"},
     ],
@@ -340,3 +341,40 @@ def test_answer_sources_carry_the_title_and_link_of_the_cited_fragment():
         source_url=linked.source_url,
     )
     assert source.source_url == URL and source.title == linked.title
+
+
+# --- regression: RG-manifest-match ---------------------------------------------------
+# Two real entries of dane/PKOBP/manifest.yaml were silently skipped because their link
+# text contains a slash, so `import-manifest` called their documents "no manifest entry"
+# and `refetch-manifest --file` said "not in manifest".
+
+REAL_ENTRIES = [
+    (
+        "toip/38-czesc-vii-przelewy-zagraniczne-walutowe.pdf",
+        "Część VII. Przelewy zagraniczne/walutowe",
+        "d71d2c254a9bae5d09450062b9139308daa932ee1a8b238753fb04ab3b8a0b6e",
+    ),
+    (
+        "produkty/kredyty/kredyt-lub-pozyczka-ze-stala-s--informacje-o-stalej-stopie-"
+        "procentowej-kredyt-pozy.pdf",
+        "Informacje o stałej stopie procentowej (kredyt/pożyczka 5 lat)",
+        "cb05891b8cfe556d07fc658180dbbbfb217604c074e0780d051454ade6cef21f",
+    ),
+]
+
+
+@pytest.mark.parametrize(("file", "title", "sha"), REAL_ENTRIES)
+def test_title_with_a_slash_is_matched_by_sha256(tmp_path, file, title, sha):
+    manifest = _manifest(tmp_path / "m.yaml", file=file, title=title, sha256=sha)
+    entry = load_manifest(manifest)[sha]
+    assert entry.title == title and entry.file == file
+
+
+def test_no_manifest_entry_is_skipped_for_a_slash_in_the_title(tmp_path):
+    docs = [
+        {"file": f, "title": t, "sha256": s, "url": URL, "area": "toip"}
+        for f, t, s in REAL_ENTRIES
+    ]
+    path = tmp_path / "m.yaml"
+    path.write_text(yaml.safe_dump({"documents": docs}, allow_unicode=True))
+    assert set(load_manifest(path)) == {s for _, _, s in REAL_ENTRIES}
