@@ -7,6 +7,7 @@ A record factory sees all loggers, including third-party ones, before any handle
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 from urllib.parse import urlsplit
 
@@ -17,6 +18,17 @@ from ragger.config import Settings
 REDACTED = "[REDACTED]"
 ACCESS_LOGGER = "uvicorn.access"
 MIN_SECRET_LEN = 8  # shorter values would also mangle unrelated text
+
+
+# Keys that are not ours to know in advance (client keys pasted into content).
+_KEY_SHAPED = re.compile(
+    r"rgr_[0-9a-f]{16}\.[A-Za-z0-9_-]+|\bsk-[A-Za-z0-9_-]{16,}|(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{16,}"
+)
+
+
+def redact_content(text: str, secrets: list[str]) -> str:
+    """Configured secrets and anything key-shaped."""
+    return _KEY_SHAPED.sub(REDACTED, redact(text, secrets))
 
 
 def secret_values(settings: Settings) -> list[str]:

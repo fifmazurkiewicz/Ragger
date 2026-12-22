@@ -64,7 +64,7 @@ Przy starcie backendu (gdy pieprz jest ustawiony) ten sam klucz jest upsertowany
 Drugi start z tym samym `.env` to no-op.
 Opcjonalne `RAGGER_API_KEY_GROUPS=simplybot` (slugi po przecinku) dopisuje kluczowi dodatkowe grupy przy starcie
 (addytywnie, bez rotacji i bez usuwania członkostw) — tak klucz z `.env` obsłuży `scope.group_ids=["simplybot"]`.
-Opcjonalne `RAGGER_API_KEY_SCOPES=read,write,groups` (lista po przecinku; dozwolone `read`, `write`, `groups`) ustawia scope klucza
+Opcjonalne `RAGGER_API_KEY_SCOPES=read,write,groups` (lista po przecinku; dozwolone `read`, `write`, `groups`, `logs`; logi: [`ops/log-console.md`](ops/log-console.md)) ustawia scope klucza
 przy każdym starcie, także na istniejącym kluczu i bez rotacji (zawężenie, np. `read`, też działa). Puste = `read,write` (bez zmiany zachowania;
 istniejące scope nietknięte). Nieznany scope przerywa start czytelnym błędem. `groups` jest potrzebny do `/v1/groups` (D-135), np. dla SimplyBot.
 Compose przekazuje `RAGGER_API_KEY_PEPPER`, `RAGGER_API_KEY`, `RAGGER_API_KEY_GROUPS` i `RAGGER_API_KEY_SCOPES` do backendu. Dokumenty ACL: `ragger-admin corpus grant --group local`.

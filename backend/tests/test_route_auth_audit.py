@@ -17,6 +17,7 @@ from ragger.auth.keys import ApiKeyService
 from ragger.main import create_app
 
 READ, WRITE, GROUPS, SESSION, PUBLIC = "read", "write", "groups", "session", "public"
+LOGS = "logs_or_session"
 
 # (METHOD, path) -> what the caller must present.
 CLASSIFICATION: dict[tuple[str, str], str] = {
@@ -33,6 +34,8 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("POST", "/v1/admin/keys"): SESSION,
     ("PUT", "/v1/admin/keys/{key_id}/groups"): SESSION,
     ("GET", "/v1/admin/audit"): SESSION,
+    ("GET", "/v1/admin/logs"): LOGS,
+    ("GET", "/v1/admin/logs/stream"): LOGS,
     ("POST", "/v1/admin/keys/{key_id}/revoke"): SESSION,
     ("POST", "/v1/admin/keys/{key_id}/rotate"): SESSION,
     ("GET", "/v1/admin/users"): SESSION,
@@ -89,7 +92,7 @@ def secured(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     service.create_application("Audit", [gid])
     keys = {
         scope: service.create_key(app_name="Audit", group_ids=[gid], scopes=[scope])
-        for scope in ("read", "write", "groups")
+        for scope in ("read", "write", "groups", "logs")
     }
     with TestClient(create_app()) as client:
         client.app.state.api_keys = service
@@ -143,15 +146,30 @@ def test_every_route_is_classified(secured):
         if kind == PUBLIC:
             assert not declared, key
         else:
-            assert declared == [{SECURITY_SCHEME[kind]: []}], key
+            expected = (
+                [{"ApiKeyBearer": []}, {"session": []}]
+                if kind == LOGS
+                else [{SECURITY_SCHEME[kind]: []}]
+            )
+            assert declared == expected, key
 
 
-@pytest.mark.parametrize("method,path", of_kind(READ, WRITE, GROUPS, SESSION))
+@pytest.mark.parametrize("method,path", of_kind(READ, WRITE, GROUPS, SESSION, LOGS))
 def test_no_credentials_is_401_everywhere(secured, method, path):
     client, _ = secured
     for headers in (None, {"Authorization": "Bearer not-a-real-key"}):
         response = call(client, method, path, headers)
         assert response.status_code == 401, (method, path, response.text[:200])
+
+
+@pytest.mark.parametrize("method,path", of_kind(LOGS))
+@pytest.mark.parametrize("scope", ["read", "write", "groups"])
+def test_only_the_logs_scope_reads_logs(secured, method, path, scope):
+    client, keys = secured
+    response = call(
+        client, method, path, {"Authorization": f"Bearer {keys[scope].key}"}
+    )
+    assert response.status_code == 403, (method, path, response.text[:200])
 
 
 @pytest.mark.parametrize("method,path", of_kind(WRITE))

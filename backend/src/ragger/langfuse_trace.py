@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import time
 from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
@@ -22,15 +21,11 @@ from pydantic import SecretStr
 from starlette.requests import Request
 
 from ragger.config import Settings
-from ragger.logging_safety import REDACTED, redact, secret_values
+from ragger.logging_safety import redact_content, secret_values
 from ragger.request_context import client_id
 from ragger.spend import add_cost
 
 _LOG = logging.getLogger(__name__)
-# Keys that are not ours to know in advance (client keys pasted into content).
-_KEY_SHAPED = re.compile(
-    r"rgr_[0-9a-f]{16}\.[A-Za-z0-9_-]+|\bsk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}"
-)
 
 
 class LangfuseTracer:
@@ -97,7 +92,7 @@ class LangfuseTracer:
 
     def _clean(self, value: Any) -> Any:
         if isinstance(value, str):
-            return _KEY_SHAPED.sub(REDACTED, redact(value, self._secrets))
+            return redact_content(value, self._secrets)
         if isinstance(value, list):
             return [self._clean(item) for item in value]
         return value
@@ -200,7 +195,8 @@ def _trace_attributes(request: Request, conversation_id: str | None) -> dict[str
         "langfuse.trace.tags": [f"app:{app_name}"] if app_name else None,
         "langfuse.trace.metadata.app_name": app_name,
         "langfuse.trace.metadata.conversation_id": conversation,
-        "langfuse.trace.metadata.request_id": client_id(request, "X-Request-Id"),
+        "langfuse.trace.metadata.request_id": getattr(request.state, "request_id", None)
+        or client_id(request, "X-Request-Id"),
     }
     return {key: value for key, value in attributes.items() if value}
 

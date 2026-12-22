@@ -800,6 +800,17 @@ async def search_events(
             else None,
         )
         set_trace_output("v1/search", response.model_dump(mode="json"))
+        # The question may be logged (D-138); chunk text stays out.
+        log.info(
+            "search",
+            extra={
+                "trace_id": trace_id,
+                "stages": {key: round(value, 1) for key, value in timings.items()},
+                "degraded": list(degraded),
+                "results": len(fragments),
+                "query": body.query,
+            },
+        )
         yield "result", response
     except Exception:
         # No SDK messages, payloads, query text, or tracebacks leave this boundary.

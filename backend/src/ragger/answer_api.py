@@ -35,6 +35,7 @@ from ragger.langfuse_trace import (
     start_trace,
     traced_stream,
 )
+from ragger.logs import set_log_context
 from ragger.qdrant import Principal
 from ragger.router import QueryClass, rule_class
 from ragger.search_api import (
@@ -112,6 +113,9 @@ async def answer(
         input=body.model_dump(mode="json"),
         conversation_id=str(body.conversation_id) if body.conversation_id else None,
     )
+    if body.conversation_id is not None:
+        set_log_context(conversation_id=str(body.conversation_id))
+    LOGGER.info("answer", extra={"trace_id": trace_id, "query": body.query})
     with bind_trace(request):
         response = await _answer(body, request, principal, trace_id, debug=debug)
     response.background = BackgroundTask(flush_trace, request)

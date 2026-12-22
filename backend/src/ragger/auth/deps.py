@@ -18,6 +18,7 @@ from ragger.auth.cookies import (
 from ragger.auth.keys import ApiKeyService, AuthError, Principal, Scope
 from ragger.db.store import LOCAL_OWNER
 from ragger.db.users import UserStore
+from ragger.logs import set_log_context
 
 bearer = HTTPBearer(auto_error=False, scheme_name="ApiKeyBearer")
 _STATUS = {
@@ -95,9 +96,11 @@ def require_api_key(scope: Scope) -> Callable[..., Principal]:
         key = credentials.credentials if credentials is not None else ""
         try:
             client = request.client.host if request.client else "unknown"
-            return service.authenticate(key, scope, client)
+            principal = service.authenticate(key, scope, client)
         except AuthError as exc:
             raise _auth_failure(exc) from None
+        set_log_context(app_name=principal.app_name)
+        return principal
 
     return dependency
 
@@ -133,11 +136,13 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
         key = credentials.credentials if credentials is not None else ""
         try:
             client = request.client.host if request.client else "unknown"
-            return service.authenticate(key, scope, client)
+            principal = service.authenticate(key, scope, client)
         except AuthError as exc:
             raise _auth_failure(
                 exc,
                 stale_session=bool(session_token) and session is None,
             ) from None
+        set_log_context(app_name=principal.app_name)
+        return principal
 
     return dependency

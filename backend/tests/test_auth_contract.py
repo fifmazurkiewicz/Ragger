@@ -87,6 +87,7 @@ def test_scopes_match_issued_key_model(admin):
         "read",
         "write",
         "groups",
+        "logs",
     ]
     assert admin["components"]["schemas"]["KeyCreate"]["properties"]["scopes"][
         "default"
