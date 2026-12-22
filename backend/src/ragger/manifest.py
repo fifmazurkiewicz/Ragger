@@ -153,6 +153,12 @@ def product_title(
     return f"{product} — {_OWU.sub('OWU', title)}"
 
 
+def _title_ok(title: str) -> bool:
+    """Same rule as `Chunk.title`: a slash inside is fine ("Przelewy zagraniczne/
+    walutowe"), only a leading slash or a backslash is rejected."""
+    return not title.startswith("/") and "\\" not in title
+
+
 def load_manifest(
     path: Path, *, products: Mapping[str, str] | None = None
 ) -> dict[str, ManifestEntry]:
@@ -179,7 +185,7 @@ def load_manifest(
             continue
         sha = str(item.get("sha256", "")).lower()
         title = _text(item.get("title"), _MAX_TITLE)
-        if not _SHA256.match(sha) or title is None or "/" in title or "\\" in title:
+        if not _SHA256.match(sha) or title is None or not _title_ok(title):
             continue
         slug = _product_slug(item)
         name = _text(item.get("product"), 100) or (
