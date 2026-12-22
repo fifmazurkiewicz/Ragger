@@ -35,6 +35,14 @@ describe("answerTextHasCitationMarkers", () => {
 });
 
 describe("answerTextForSpeech", () => {
+  it("reads a title link as its label, never the url", () => {
+    expect(
+      answerTextForSpeech(
+        "Jak podaje [Tabela opłat](https://www.pkobp.pl/a.pdf), opłata to 5 zł [1].",
+      ),
+    ).toBe("Jak podaje Tabela opłat, opłata to 5 zł .".replace(" .", "."));
+  });
+
   it("strips citation markers for TTS", () => {
     expect(
       answerTextForSpeech("Opłata wynosi 10 zł [1], zgodnie z taryfą."),

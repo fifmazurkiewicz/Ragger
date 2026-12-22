@@ -32,11 +32,12 @@ CANONICAL_REFUSAL = "Nie wiem."
 TITLE_MAX = 200
 
 # ING-06: a hostile document can make the model emit a markdown image or link whose URL
-# carries data out (the client fetches it when rendering). Sources are attributed by the
-# server, so the answer text never needs scheme-based links or images.
+# carries data out (the client fetches it when rendering). The one exception is the
+# document-title link of the "Na podstawie …" attribution: a markdown link whose URL is
+# exactly the `source_url` of a fragment given to the model (see `neutralize_links`).
 _SCHEME = r"(?:[A-Za-z][A-Za-z0-9+.\-]*:|//|www\.)"
 _MD_IMAGE = re.compile(rf"!\[[^\]]*\]\(\s*{_SCHEME}[^)]*\)")
-_MD_LINK = re.compile(rf"\[([^\]]*)\]\(\s*{_SCHEME}[^)]*\)")
+_MD_LINK = re.compile(rf"\[([^\]]*)\]\(\s*({_SCHEME}[^)]*)\)")
 _HTML_IMG = re.compile(r"<img\b[^>]*>", re.IGNORECASE)
 
 
@@ -44,14 +45,23 @@ def _is_canonical_refusal(text: str) -> bool:
     return text.strip().casefold() == CANONICAL_REFUSAL.casefold()
 
 
-def neutralize_links(text: str) -> str:
+def neutralize_links(text: str, allowed_urls: frozenset[str] = frozenset()) -> str:
     """Drop markdown/HTML images; reduce `[label](scheme:...)` to its label.
+
+    A link survives only when its URL is exactly one of `allowed_urls` (the manifest
+    `source_url` of the fragments the model saw), so a document cannot smuggle in
+    another address.
 
     `[1]` citations survive, also when the model glued a URL to them. Plain text and
     parentheses after a citation, e.g. `[1](zob. tabela)`, are left alone."""
     text = _HTML_IMG.sub("", _MD_IMAGE.sub("", text))
     return _MD_LINK.sub(
-        lambda m: f"[{m.group(1)}]" if m.group(1).isdigit() else m.group(1), text
+        lambda m: (
+            m.group(0)
+            if m.group(2).strip() in allowed_urls and m.group(1).strip()
+            else (f"[{m.group(1)}]" if m.group(1).isdigit() else m.group(1))
+        ),
+        text,
     ).strip()
 
 
@@ -272,6 +282,9 @@ def llm_fragment_entry(index: int, fragment: Fragment) -> dict[str, object]:
     }
     if fragment.section:
         entry["parent_section_untrusted"] = fragment.section
+    if fragment.source_url:
+        # Link target for the title in the answer's attribution; copied verbatim.
+        entry["document_source_url"] = fragment.source_url
     return entry
 
 
@@ -295,13 +308,14 @@ def _payload_from_content(
         return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
     if finish_reason is not None and finish_reason not in ("stop", "length"):
         return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
+    allowed = frozenset(f.source_url for f in selected if f.source_url)
     try:
         answer = GeneratedAnswer.model_validate_json(content)
         if _is_canonical_refusal(answer.text):
             # G2: "Nie wiem." flagged abstain=false is a refusal, not a broken answer.
             return AnswerPayload(timings_ms=timings)
         if answer.abstain:
-            text = clarification_only(neutralize_links(answer.text))
+            text = clarification_only(neutralize_links(answer.text, allowed))
             if text and not _is_canonical_refusal(text):
                 return AnswerPayload(text=text, abstain=True, timings_ms=timings)
             return AnswerPayload(timings_ms=timings)
@@ -310,7 +324,7 @@ def _payload_from_content(
             raise ValueError("invalid citations")
     except (ValueError, json.JSONDecodeError):
         return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
-    text = neutralize_links(answer.text)
+    text = neutralize_links(answer.text, allowed)
     if not text:
         return AnswerPayload(degraded=["answer_invalid"], timings_ms=timings)
     return AnswerPayload(

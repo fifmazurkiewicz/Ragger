@@ -185,6 +185,8 @@ export type AnswerSource = {
   doc_id: string;
   title: string;
   page: number | null;
+  /** Link do oryginału na stronie banku (manifest); `null`/brak, gdy nieznany. */
+  source_url?: string | null;
 };
 
 /** Ramka `answer` z API-02 (`POST /v1/answer`). */
