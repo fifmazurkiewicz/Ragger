@@ -19,7 +19,7 @@ from typing import Literal, get_args
 import httpx
 
 from ragger.contracts.search import DEFAULT_GEMINI_DECISION_MODEL as MODEL
-from ragger.drex import ENDPOINT
+from ragger.decisions import ENDPOINT
 from ragger.langfuse_trace import observation, provider_fields
 
 QueryClass = Literal["retrieve", "decompose", "clarify", "refuse"]
@@ -63,7 +63,7 @@ _CHITCHAT = frozenset(
 @dataclass(frozen=True)
 class RouterDecision:
     label: QueryClass
-    source: Literal["rule", "drex", "fallback"]
+    source: Literal["rule", "model", "fallback"]
     probabilities: dict[str, float] | None = None
 
 
@@ -87,7 +87,7 @@ def _fallback() -> RouterDecision:
     return RouterDecision(label="retrieve", source="fallback")
 
 
-class DrexRouter:
+class DecisionsRouter:
     def __init__(self, client: httpx.AsyncClient, api_key: str) -> None:
         self._client = client
         self._api_key = api_key
@@ -98,7 +98,7 @@ class DrexRouter:
             return RouterDecision(label=ruled, source="rule")
         if not self._api_key:
             return _fallback()
-        with observation("router-drex", generation=True) as generation:
+        with observation("router-decisions", generation=True) as generation:
             generation["model"] = MODEL
             generation["input"] = {"question": query, "criteria": CRITERIA}
             try:
@@ -148,7 +148,7 @@ class DrexRouter:
                 LOGGER.warning("router unavailable; routing as retrieve")
                 return _fallback()
             return RouterDecision(
-                label=label, source="drex", probabilities=probabilities
+                label=label, source="model", probabilities=probabilities
             )
 
 

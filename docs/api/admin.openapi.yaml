@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Admin API (aplikacja → grupy → klucz)
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Kontrakt zarządzania aplikacjami, grupami i kluczami API (AUTH-01/AUTH-06, D-12, D-120).
     Status: PROPOZYCJA kontraktu przed implementacją — backend (`ragger-codex`) i Admin UI
@@ -515,7 +515,7 @@ paths:
     get:
       operationId: listPrompts
       description: |
-        Edytowalne prompty (`answer`, `query_rewrite`, `decompose`, `drex_noul`).
+        Edytowalne prompty (`answer`, `query_rewrite`, `query_normalize`, `decompose`).
         `body` to treść obowiązująca (override albo plik z `prompts/`); bez sekretów.
       responses:
         '200':
@@ -683,7 +683,7 @@ components:
       required: true
       schema:
         type: string
-        enum: [answer, query_rewrite, decompose, drex_noul]
+        enum: [answer, query_rewrite, query_normalize, decompose]
   responses:
     Error:
       description: Błąd (kody 401 `unauthorized`, 422 `invalid_request`); bez odbicia wejścia
@@ -850,7 +850,7 @@ components:
       properties:
         name:
           type: string
-          enum: [answer, query_rewrite, decompose, drex_noul]
+          enum: [answer, query_rewrite, query_normalize, decompose]
         body:
           type: string
           description: Obowiązująca treść (override albo default)

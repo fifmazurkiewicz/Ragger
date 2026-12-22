@@ -15,7 +15,7 @@ describe("QueryPipelineSettingsPanel", () => {
       <QueryPipelineSettingsPanel
         settings={{
           ...DEFAULT_QUERY_PIPELINE,
-          stages: { bm25: false, knn: false, drex: true, rerank: true },
+          stages: { bm25: false, knn: false, rerank: true },
         }}
         onChange={onChange}
       />,
@@ -24,27 +24,7 @@ describe("QueryPipelineSettingsPanel", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/BM25 lub kNN/);
   });
 
-  it("exposes gemini model select for gemini_decisions", () => {
-    const onChange = vi.fn();
-    render(
-      <QueryPipelineSettingsPanel
-        settings={{
-          ...DEFAULT_QUERY_PIPELINE,
-          decider: "gemini_decisions",
-        }}
-        onChange={onChange}
-      />,
-    );
-    fireEvent.click(screen.getByText("Ustawienia zapytania"));
-    const select = screen.getByDisplayValue(
-      "google/gemini-decision-1",
-    ) as HTMLSelectElement;
-    expect(select.value).toBe("google/gemini-decision-1");
-    fireEvent.change(select, { target: { value: "liquid/d1.2" } });
-    expect(onChange).toHaveBeenCalled();
-  });
-
-  it("uses radio for decider and syncs stages.drex — no Drex Max checkbox", () => {
+  it("offers only an on/off switch for the Gemini Decisions filter", () => {
     const onChange = vi.fn();
     render(
       <QueryPipelineSettingsPanel
@@ -53,23 +33,11 @@ describe("QueryPipelineSettingsPanel", () => {
       />,
     );
     fireEvent.click(screen.getByText("Ustawienia zapytania"));
-    expect(screen.queryByRole("checkbox", { name: /^Drex Max$/i })).toBeNull();
-    expect(screen.getByRole("radio", { name: /Drex Max/i })).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: /Drex Max/i }));
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Gemini Decisions" }));
     expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        decider: "drex_max",
-        stages: expect.objectContaining({ drex: true }),
-      }),
-    );
-    fireEvent.click(
-      screen.getByRole("radio", { name: /brak \(etap wyłączony\)/i }),
-    );
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        decider: "none",
-        stages: expect.objectContaining({ drex: false }),
-      }),
+      expect.objectContaining({ decider: "none" }),
     );
   });
 });

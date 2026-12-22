@@ -18,7 +18,7 @@ from ragger.langfuse_trace import observation
 from ragger.qdrant import Principal, QdrantIndex, Scope, acl_filter
 
 if TYPE_CHECKING:
-    from ragger.drex import OpenRouterDrexNoul
+    from ragger.decisions import OpenRouterDecisions
     from ragger.rerank import OpenRouterRerank
 
 # D-129 default; Settings.retrieval_top_k / RETRIEVAL_TOP_K override via SearchPipeline.
@@ -60,7 +60,7 @@ class SearchPipeline:
         index: QdrantIndex,
         bm25: PolishBM25,
         embeddings: OpenRouterEmbeddings,
-        drex: OpenRouterDrexNoul | None = None,
+        decisions: OpenRouterDecisions | None = None,
         reranker: OpenRouterRerank | None = None,
         *,
         retrieval_top_k: int = DEFAULT_RETRIEVAL_TOP_K,
@@ -68,7 +68,7 @@ class SearchPipeline:
         self.index = index
         self.bm25 = bm25
         self.embeddings = embeddings
-        self.drex = drex
+        self.decisions = decisions
         self.reranker = reranker
         self.retrieval_top_k = retrieval_top_k
 

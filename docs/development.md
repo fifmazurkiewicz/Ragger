@@ -70,8 +70,8 @@ istniejące scope nietknięte). Nieznany scope przerywa start czytelnym błędem
 Compose przekazuje `RAGGER_API_KEY_PEPPER`, `RAGGER_API_KEY`, `RAGGER_API_KEY_GROUPS` i `RAGGER_API_KEY_SCOPES` do backendu. Dokumenty ACL: `ragger-admin corpus grant --group local`.
 CLI `ragger-admin seed simplybot` nadal działa, ale happy path lokalny = tylko env.
 Optional `ANSWER_MIN_RERANK_SCORE` (API-08, 0..1): when set and the best Cohere score of all returned fragments is below it, `/v1/answer` replies "Nie wiem." without calling the answer LLM (fragments are still shown). Unset = off; it never applies when rerank was skipped (RRF scores are not comparable). With the same threshold, an answer whose every cited fragment scores below it is replaced with "Nie wiem." (F4; the pre-LLM gate checks only the best fragment). The value must be calibrated on the golden `must_abstain` cases by the owner's benchmark run; leave it unset until then.
-The decision stage (IDX-05, filter after RRF, before Cohere) uses the same `OPENROUTER_API_KEY`. Since D-132 the default decider is Gemini Decisions (`google/gemini-decision-1`); `pipeline.decider="drex_max"` (model `nace-ai/drex-max-v2`) is an explicit opt-in and `none` disables the stage. The query router (RT-01) also uses Gemini Decisions. Threshold P(yes) = 0.75 and models are code constants, not env variables. Without the key or on a provider error search degrades to RRF order and reports `gemini_decisions_skipped` (`drex_skipped` for Drex Max); no automatic retries of paid calls. `timings_ms.drex` always carries the decision-stage time.
-Embedding HTTP client is initialized at startup with keepalive limits; lifespan warm-up loads spaCy/BM25, pings Qdrant, opens OpenRouter, and issues one tiny query embed (`warmup`) so the first user search is not a cold start. Further paid embedding/Drex/rerank/LLM calls happen only on real indexing/search/answer. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01 / QA-15 (`docs/ops/langfuse-dashboard-qa15.md`); configured values alone do not activate telemetry.
+The decision stage (IDX-05, filter after RRF, before Cohere) uses the same `OPENROUTER_API_KEY` and is always Gemini Decisions (`google/gemini-decision-1`, D-140); `pipeline.decider="none"` disables it. The query router (RT-01) and the agent judges (AG-02/AG-03) use the same model. Threshold P(yes) = 0.75 and models are code constants, not env variables. Without the key or on a provider error search degrades to RRF order and reports `gemini_decisions_skipped`; no automatic retries of paid calls (except the single 429 retry, D-128). `timings_ms.gemini_decisions` carries the decision-stage time.
+Embedding HTTP client is initialized at startup with keepalive limits; lifespan warm-up loads spaCy/BM25, pings Qdrant, opens OpenRouter, and issues one tiny query embed (`warmup`) so the first user search is not a cold start. Further paid embedding/decision/rerank/LLM calls happen only on real indexing/search/answer. Sentry ingestion/privacy verification remains OPS-01, Langfuse QA-01 / QA-15 (`docs/ops/langfuse-dashboard-qa15.md`); configured values alone do not activate telemetry.
 
 ## Ingest (backend)
 
@@ -228,7 +228,7 @@ Słownik SQLite ma trwały UUID, a kolekcja Qdrant marker tej samej epoki (bez A
 ### Wyszukiwanie (stan po fazach I/J)
 
 `POST /v1/search` domyślnie zwraca JSON. `Accept: text/event-stream` daje stage'e
-(`bm25_knn`, `rrf`, `drex`/`gemini_decisions`, `rerank`), jeden `result` i EOF.
+(`bm25_knn`, `rrf`, `gemini_decisions`, `rerank`), jeden `result` i EOF.
 Błąd po starcie streamu → `error` i EOF. Nie ma replay; bez automatycznych retry
 płatnych wywołań. Nieobsługiwany Accept → 406. Walidacja pipeline → **422**;
 inne błędne wejście → 400 bez odbijania danych; niedostępny indeks → 503 / SSE error.
@@ -236,7 +236,7 @@ inne błędne wejście → 400 bez odbijania danych; niedostępny indeks → 503
 **Lejek:** AG-01 (normalizacja zawsze; Haiku 5.5 bez reasoning tylko dla
 `style=voice` albo po 0 trafieniach; D-127: rewrite po 0 trafieniach zamiast
 reindeksu „poza EOG”) → BM25 ‖ kNN (top 30, ACL, D-129) → RRF (k=60 → top 30)
-→ decider `noul` (domyślnie Gemini decisions, D-132; opcjonalnie Drex Max / none przez
+→ decider `noul` (Gemini Decisions, D-140; `none` przez
 pole `pipeline`, D-123) → Cohere `rerank-5-pro` → top 5. `top_k` 1..30 (domyślnie 5),
 wyjście i tak max 5 po reranku. Brak `pipeline` = dotychczasowy SimplyBot.
 Opcjonalnie (D-126): `pipeline.agent.search_loop` (AG-02) i
@@ -295,7 +295,7 @@ Smoke na prawdziwym korpusie wymaga klucza SimplyBot ustawionego lokalnie przez 
 
 Panel „Admin” w frontendzie (`cd frontend && npm run dev`, proxy do backendu): lista aplikacji, przypisanie grup
 (`PUT /v1/admin/keys/{id}/groups`), tworzenie grup i pierwszego klucza, sekcja **Prompty**
-(`GET/PUT/DELETE /v1/admin/prompts` — nadpisania `answer` / `query_rewrite` / `decompose` / `drex_noul`
+(`GET/PUT/DELETE /v1/admin/prompts` — nadpisania `answer` / `query_rewrite` / `query_normalize` / `decompose`
 w SQLite; bez nadpisania obowiązuje plik z `prompts/`). Backend `/v1/admin/*` jest zamontowany
 (PR #22, kontrakt: `docs/api/admin.openapi.yaml`); uwierzytelnienie sesją: ciasteczko `ragger_session`
 po `POST /v1/admin/login` (albo równe `RAGGER_DEV_ADMIN_SESSION`).
@@ -361,6 +361,6 @@ Model reference: https://openrouter.ai/google/gemini-3.8-flash
 ### Sygnał wartości w rankingu (RG-EVIDENCE-RANKING)
 Dla pytań o wartość (opłata, cena, prowizja, limit, „ile kosztuje”) `fuse(retrieval, query)` dodaje do wyniku RRF premię
 do `EVIDENCE_WEIGHT` (0,008) fragmentom, które mają kwotę/stawkę **w tym samym wierszu** co pojęcia z pytania
-(`ragger/evidence.py`; rdzenie 5-znakowe, odporne na odmianę). Premia jest ograniczona, nie zastępuje BM25/kNN, Drex ani
+(`ragger/evidence.py`; rdzenie 5-znakowe, odporne na odmianę). Premia jest ograniczona, nie zastępuje BM25/kNN, filtra decyzji ani
 rerankingu; pytania bez intencji wartości i wywołania bez `query` działają jak wcześniej. Kontrakt `/v1` bez zmian.
 Klient SimplyBota może po wdrożeniu zmniejszyć obejście `FEES_SEARCH_K` — po pomiarze na korpusie (osobna karta).

@@ -8,9 +8,8 @@ Konfiguracja w **Langfuse Cloud** na istniejących spanach Raggera. **Bez nowych
 |---|---|---|
 | `bm25`, `knn` | span | Latencja retrieval; `metadata.candidate_count` |
 | `rrf` | span | Fuzja lokalna |
-| `gemini_decisions` | span | Filtr decydera (domyślnie); `metadata.skipped`, `metadata.p_yes_values` (rozkład P(tak)), `metadata.candidates` (ocalali) |
-| `gemini_decisions_batch` | generation | Koszt/usage Decisions (gdy OpenRouter zwróci `usage.cost`) |
-| `drex`, `drex_batch` | span / generation | Tylko przy jawnym `decider=drex_max` (oraz AG-02/AG-03, `drex_batch`) |
+| `gemini_decisions` | span | Filtr decyzji (brak przy `decider=none`); `metadata.skipped`, `metadata.p_yes_values` (rozkład P(tak)), `metadata.candidates` (ocalali) |
+| `gemini_decisions_batch` | generation | Koszt/usage Decisions, także AG-02/AG-03 (gdy OpenRouter zwróci `usage.cost`) |
 | `rerank` / `cohere_rerank` | span / generation | Latencja i koszt Cohere; `metadata.skipped` |
 | `llm` | generation | Odpowiedź Gemini; usage/cost |
 | `router` | span / generation | Klasa zapytania |

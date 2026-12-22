@@ -1,9 +1,8 @@
 import type {
-  DrexRejectedItem,
+  DecisionRejectedItem,
   SearchTrace,
   TraceCandidate,
 } from "../../api/types";
-import type { PipelineDecider } from "../../features/search/queryPipelineSettings";
 import { PersistentDetails } from "../ui/PersistentDetails";
 import { DETAILS_STORAGE_KEYS } from "../ui/detailsStorage";
 import {
@@ -167,12 +166,12 @@ function Bm25KnnCompareTable({
   );
 }
 
-function DrexRejectedTable({
+function DecisionRejectedTable({
   items,
   heading = "Odrzuceni na etapie decyzji",
   rrfById,
 }: {
-  items: DrexRejectedItem[];
+  items: DecisionRejectedItem[];
   heading?: string;
   rrfById?: Map<string, TraceCandidate>;
 }) {
@@ -232,25 +231,18 @@ function DrexRejectedTable({
 
 export function SearchStageTrace({
   trace,
-  drexRejected = [],
-  decider = "drex_max",
+  decisionRejected = [],
 }: {
   trace: SearchTrace;
-  drexRejected?: DrexRejectedItem[];
-  decider?: PipelineDecider;
+  decisionRejected?: DecisionRejectedItem[];
 }) {
   const rrf = trace.rrf ?? [];
-  // 1.4.0: `gemini_decisions` is filled for every decider; `drex` is its deprecated twin.
   const decisionRows = trace.gemini_decisions ?? [];
   const decisionSkipped = trace.gemini_decisions_skipped ?? false;
-  const decisionLabel =
-    decider === "gemini_decisions" ? "Gemini decisions" : "Drex Max";
+  const decisionLabel = "Gemini decisions";
   const rerank = trace.rerank ?? [];
   const rrfLookup = rrfByChunkId(rrf);
-  const rejectionHeading =
-    decider === "gemini_decisions"
-      ? "Odrzuceni na etapie decyzji (Gemini)"
-      : "Odrzuceni na etapie decyzji";
+  const rejectionHeading = "Odrzuceni na etapie decyzji (Gemini)";
 
   return (
     <section
@@ -319,9 +311,7 @@ export function SearchStageTrace({
 
       {!decisionSkipped && decisionRows.length > 0 ? (
         <PersistentDetails
-          storageKey={DETAILS_STORAGE_KEYS.searchStage(
-            decider === "gemini_decisions" ? "gemini_decisions" : "drex",
-          )}
+          storageKey={DETAILS_STORAGE_KEYS.searchStage("gemini_decisions")}
           className="rounded border border-slate-200 bg-white px-2 py-0.5"
           summary={
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-700">
@@ -338,8 +328,8 @@ export function SearchStageTrace({
             showPYes
             rrfById={rrfLookup}
           />
-          <DrexRejectedTable
-            items={drexRejected}
+          <DecisionRejectedTable
+            items={decisionRejected}
             heading={rejectionHeading}
             rrfById={rrfLookup}
           />

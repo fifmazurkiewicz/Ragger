@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "c9390a9c-bf7d-4059-8f29-5ab25988c75c",
+  "deliveryReceiptId": "a91bff49-6583-420d-ace5-1983ac5c6929",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
-    "sha256": "2881324f443003f8fb21f8b5fa17865abf86b5a1bf07a914392c5ee7c130d78d",
-    "bytes": 772758
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
+    "sha256": "a38aad34296c75429edb4a33256d0b70177e2e8dcfe723e5eb08fa079c4d6e52",
+    "bytes": 772688
   },
   "state": {
     "detail": "read",
@@ -52,14 +52,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.2492857142857146,
-        "minimumProjectedNonEdgeTextPx": 6.2492857142857146,
+        "minimumProjectedNodeTextPx": 7.691428571428571,
+        "minimumProjectedNonEdgeTextPx": 8.076,
         "minimumProjectedEdgeTextPx": 7.691428571428571,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -102,14 +104,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.5,
-        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.4,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -152,14 +156,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.5,
-        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.4,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -202,14 +208,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.5,
-        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.4,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -305,14 +313,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.2492857142857146,
-        "minimumProjectedNonEdgeTextPx": 6.2492857142857146,
+        "minimumProjectedNodeTextPx": 7.691428571428571,
+        "minimumProjectedNonEdgeTextPx": 8.076,
         "minimumProjectedEdgeTextPx": 7.691428571428571,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -355,14 +365,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.5,
-        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.4,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -405,14 +417,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.5,
-        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.4,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -455,14 +469,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.5,
-        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.4,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -510,14 +526,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.2492857142857146,
-        "minimumProjectedNonEdgeTextPx": 6.2492857142857146,
+        "minimumProjectedNodeTextPx": 7.691428571428571,
+        "minimumProjectedNonEdgeTextPx": 8.076,
         "minimumProjectedEdgeTextPx": 7.691428571428571,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -560,14 +578,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.5,
-        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.4,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -610,14 +630,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.5,
-        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.4,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,
@@ -660,14 +682,16 @@
           "viewBoxHeight": 772
         },
         "viewBoxWidth": 1400,
-        "minimumProjectedNodeTextPx": 6.5,
-        "minimumProjectedNonEdgeTextPx": 6.5,
+        "minimumProjectedNodeTextPx": 8,
+        "minimumProjectedNonEdgeTextPx": 8.4,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-        "minimumProjectedNodeTextDetail": "context",
+        "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+        "minimumProjectedNodeTextDetail": "edge",
         "minimumProjectedNodeTextOwner": {
-          "kind": "node",
-          "id": "openrouter"
+          "kind": "edge",
+          "id": "sb-be",
+          "from": "simplybot",
+          "to": "backend"
         },
         "minimumRequiredNodeTextPx": 6,
         "readabilityOk": true,

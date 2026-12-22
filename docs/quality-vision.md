@@ -16,8 +16,8 @@ zapytanie + grupy (+ opcjonalne pipeline D-123)
   ├─ kNN (dense, baai/bge-m3)         top 30 ┤  ACL w Qdrant
   │                                          ▼
   ├─ RRF w kodzie Raggera  ──────────────► top 30
-  ├─ Decider `noul` (D-123, D-132): Gemini decisions (domyślnie) | Drex Max (opt-in) | none
-  │         P(tak) ≥ 0,75 · max 30; allowlista Gemini: gemini-decision-1, liquid/d1.2, clef-flash
+  ├─ Filtr decyzji `noul` (D-140): Gemini Decisions | none (wyłączony)
+  │         P(tak) ≥ 0,75 · max 30
   ├─ Cohere `rerank-5-pro` na ocalałych ─► top 5
   ├─ kontekst LLM: top 5 + sekcja-rodzic (small-to-big, D-102)
   └─ google/gemini-3.8-flash ───────────► odpowiedź z cytatami [n] albo „nie wiem”
@@ -56,15 +56,15 @@ RRF(d) = Σ_listy  w_lista / (k + rank_lista(d))      rank liczony od 1, brak na
 - Parametry do strojenia w benchmarku: `k`, wagi list, limit list (50), wielkość
   wyjścia (30).
 
-### Decider (Gemini Decisions / Drex Max) → Cohere
+### Filtr decyzji (Gemini Decisions) → Cohere
 
-- Decider dostaje stan „pytanie + 30 fragmentów (klucz = ID fragmentu)” i
+- Model decyzyjny dostaje stan „pytanie + 30 fragmentów (klucz = ID fragmentu)” i
   pytania `noul` (batch). Odpada wszystko z P(tak) < 0,75 (D-77).
-  Domyślnie `google/gemini-decision-1` (Decisions API, D-132); w ustawieniach lejka
-  (D-123) można wybrać `nace-ai/drex-max-v2` (Drex Max, opt-in) albo wyłączyć filtr (`none`).
+  Zawsze Gemini Decisions (`google/gemini-decision-1`, D-140); w ustawieniach lejka
+  filtr można tylko wyłączyć (`none`).
 - **Cohere `rerank-5-pro`** rankuje ocalałych → top 5. Gdy nie przejdzie nikt,
   Ragger odpowiada „nie wiem” bez LLM (Q-25).
-- Awarie: timeout/brak klucza → `drex_skipped` / `gemini_decisions_skipped`
+- Awarie: timeout/brak klucza → `gemini_decisions_skipped`
   (Cohere na top 30 RRF). Cohere fail → kolejność decider/RRF + `rerank_skipped`.
 
 ## 2. Golden case
@@ -111,20 +111,20 @@ pozycji** jest oczekiwany fragment:
 | BM25 | Czy słowa kluczowe go znalazły? | `hit_bm25`, `rank_bm25` |
 | kNN | Czy embedding go znalazł? | `hit_knn`, `rank_knn` |
 | RRF | Czy przetrwał fuzję do top 30? | `hit_rrf`, `rank_rrf` |
-| Drex Max | Czy model decyzyjny go przepuścił? Z jakim P(tak)? | `hit_drex`, `p_drex` |
+| Decyzja | Czy model decyzyjny go przepuścił? Z jakim P(tak)? | `hit_gemini_decisions`, `p_decision` |
 | Cohere | Na którym miejscu ustawił go reranker? | `hit_rerank`, `rank_rerank` |
 | Kontekst LLM | Czy trafił do 5 fragmentów wysłanych do LLM? | `hit_context` |
 | Odpowiedź | Czy LLM go zacytował i podał oczekiwane fakty? | `cited`, `facts_covered` |
 
 Raport pokazuje **lejek**: na jakim etapie dobry fragment „ginie”. Przykład:
-„w 12 z 80 case'ów fragment był w BM25, ale Drex Max go odrzucił” to od razu
+„w 12 z 80 case'ów fragment był w BM25, ale filtr decyzji go odrzucił” to od razu
 wskazówka, że trzeba stroić próg albo prompt `noul`.
 
 ## 4. Metryki per etap
 
 ### Deterministyczne (bez LLM, w każdym przebiegu, także w CI)
 
-| Metryka | BM25 | kNN | RRF | Drex Max | Cohere | Kontekst LLM |
+| Metryka | BM25 | kNN | RRF | Decyzja | Cohere | Kontekst LLM |
 |---|---|---|---|---|---|---|
 | hit@1 / hit@5 / hit@10 | ✓ | ✓ | ✓ | — | ✓ | ✓ (hit@5) |
 | recall@k (wszystkie dowody case'u) | ✓ | ✓ | ✓ | ✓ (przepuszczone) | ✓ | ✓ |
@@ -136,7 +136,7 @@ wskazówka, że trzeba stroić próg albo prompt `noul`.
 
 | Metryka | Biblioteka | Liczona na |
 |---|---|---|
-| context precision / context recall | RAGAS | każdej liście kandydatów: BM25 top 10, kNN top 10, RRF top 10, po Drex Max, po Cohere top 5 |
+| context precision / context recall | RAGAS | każdej liście kandydatów: BM25 top 10, kNN top 10, RRF top 10, po filtrze decyzji, po Cohere top 5 |
 | contextual relevancy / precision / recall | DeepEval | to samo, jako drugi niezależny sędzia |
 | faithfulness | RAGAS + DeepEval | odpowiedź vs kontekst LLM |
 | answer relevancy / response relevancy | RAGAS + DeepEval | odpowiedź vs pytanie |
@@ -161,16 +161,16 @@ case'y i etap, na którym się zepsuły.
 
 | Funkcja Langfuse | Zastosowanie w Raggerze |
 |---|---|
-| **Tracing** | Jedno zapytanie = trace; span na etap (BM25, kNN, RRF, Drex Max, Cohere, LLM) z listą kandydatów, czasem i kosztem. Metadane: wersja konfiguracji, wersje promptów, grupy, `trace_id` zwracany w API. |
+| **Tracing** | Jedno zapytanie = trace; span na etap (BM25, kNN, RRF, filtr decyzji, Cohere, LLM) z listą kandydatów, czasem i kosztem. Metadane: wersja konfiguracji, wersje promptów, grupy, `trace_id` zwracany w API. |
 | **Scores** | Na trace'ie i spanach: flagi `hit_*` / `rank_*` z sekcji 3, metryki z sekcji 4, kciuk 👍/👎 z UI, oceny sędziów online. |
 | **Datasets** | `golden-v<N>` synchronizowany z `bench/golden/*.yaml` (repo jest źródłem, D-39). Każdy item ma `expected_evidence` i `reference_answer` w polu expected output. |
-| **Experiments (dataset runs)** | Każdy przebieg `ragger bench` = eksperyment z nazwą konfiguracji (np. `rrf-k60__drex-0.5__cohere-fast__answer@staging`). Porównanie dwóch eksperymentów w UI Langfuse = przegląd regresji case po case'ie. |
-| **Prompt management** | Prompty `answer`, `drex_noul`, `router`, `query_rewrite`, sędziowie. Etykiety `staging`/`production`, a wersja promptu przypięta do trace'u. |
+| **Experiments (dataset runs)** | Każdy przebieg `ragger bench` = eksperyment z nazwą konfiguracji (np. `rrf-k60__decision-0.75__cohere-fast__answer@staging`). Porównanie dwóch eksperymentów w UI Langfuse = przegląd regresji case po case'ie. |
+| **Prompt management** | Prompty `answer`, `router`, `query_rewrite`, sędziowie. Etykiety `staging`/`production`, a wersja promptu przypięta do trace'u. |
 | **LLM-as-a-judge (online)** | Sędzia faithfulness i „czy odpowiedź opiera się na dokumentach” na próbce ok. 10% prawdziwych zapytań; score w trace'ie. |
 | **Annotation queues** | (1) weryfikacja kandydatów do golden setu wygenerowanych przez LLM, (2) odpowiedzi z 👎, (3) case'y, w których sędziowie się nie zgadzają. |
-| **Dashboards** | Latencja i koszt per etap, odsetek fallbacków, rozkład P(tak) z Drex Max, odsetek „nie wiem”, trend score'ów online. |
+| **Dashboards** | Latencja i koszt per etap, odsetek fallbacków, rozkład P(tak) filtra decyzji, odsetek „nie wiem”, trend score'ów online. |
 
-Promptfoo: testy macierzowe promptów (`answer`, `drex_noul`) na golden secie z
+Promptfoo: testy macierzowe promptów (`answer`) na golden secie z
 promptami pobieranymi z Langfuse (`langfuse://answer@staging`) i providerem HTTP
 Raggera. Wyniki ogląda się w `promptfoo view`, a werdykt pipeline'u daje
 `ragger bench`.
@@ -178,7 +178,7 @@ Raggera. Wyniki ogląda się w `promptfoo view`, a werdykt pipeline'u daje
 ## 6. Router zapytań (bramka w MVP, decomposition w P1)
 
 Decyzje: D-62, D-63, Q-22–Q-24, zmienione przez D-91 (`chitchat` = `refuse`, więc 4 klasy). Każda klasa, która szuka, używa **tej samej
-ścieżki** BM25 ‖ kNN → RRF → Drex Max → Cohere. Router nie zmienia sposobu
+ścieżki** BM25 ‖ kNN → RRF → filtr decyzji → Cohere. Router nie zmienia sposobu
 wyszukiwania, decyduje tylko, *czy* i *ile razy* szukać.
 
 | Klasa | Przykład | Co robimy |
@@ -188,7 +188,7 @@ wyszukiwania, decyduje tylko, *czy* i *ile razy* szukać.
 | `clarify` | „A ile to kosztuje?” (bez historii) | LLM grzecznie pyta, w czym pomóc; bez wyszukiwania |
 | `refuse` | „Jaka będzie pogoda?”, „Cześć, jak się masz?” | Przyjazny komunikat, że pomagamy w pytaniach o dokumenty; bez wyszukiwania i bez LLM |
 
-Klasyfikacja to jedno wywołanie **Drex Max `choice`** z opisem klas, a reguły
+Klasyfikacja to jedno wywołanie **Gemini Decisions `choice`** z opisem klas, a reguły
 łapią oczywistości. Przy niskiej pewności domyślnie `retrieve`. Trafność
 routera mierzymy na `query_class` z golden setu (RT-03).
 

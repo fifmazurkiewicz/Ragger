@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "c9390a9c-bf7d-4059-8f29-5ab25988c75c",
+  "receiptId": "a91bff49-6583-420d-ace5-1983ac5c6929",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.architecture.json",
-  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.architecture.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
   "specification": {
-    "sha256": "8406d65dc27aa576bb27d854d219992af048172c296cf2103d5e9ca23ba484e6",
-    "bytes": 9967
+    "sha256": "467219248ac47a1fcf9f4552cb2b77e019196660d9109518dfc423ae6d724329",
+    "bytes": 9939
   },
   "artifact": {
-    "sha256": "2881324f443003f8fb21f8b5fa17865abf86b5a1bf07a914392c5ee7c130d78d",
-    "bytes": 772758
+    "sha256": "a38aad34296c75429edb4a33256d0b70177e2e8dcfe723e5eb08fa079c4d6e52",
+    "bytes": 772688
   }
 }

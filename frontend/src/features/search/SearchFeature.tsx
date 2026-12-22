@@ -2,7 +2,7 @@ import { useId } from "react";
 import { SearchFunnel } from "../../components/search/SearchFunnel";
 import { SearchStageTrace } from "../../components/search/SearchStageTrace";
 import type {
-  DrexRejectedItem,
+  DecisionRejectedItem,
   Fragment,
   SearchTrace,
   StageEvent,
@@ -38,7 +38,7 @@ export function SearchFeature({
   searchStages,
   searchTimingsMs,
   searchDegraded,
-  searchDrexRejected,
+  searchDecisionRejected,
   searchTrace,
   traceId,
   searchQueryClass,
@@ -69,7 +69,7 @@ export function SearchFeature({
   searchStages: StageEvent[];
   searchTimingsMs: Record<string, number>;
   searchDegraded: string[];
-  searchDrexRejected: DrexRejectedItem[];
+  searchDecisionRejected: DecisionRejectedItem[];
   searchTrace: SearchTrace | null;
   traceId: string | null;
   searchQueryClass: string;
@@ -178,18 +178,16 @@ export function SearchFeature({
         timingsMs={searchTimingsMs}
         degraded={searchDegraded}
         degradedLabels={DEGRADED_LABELS}
-        drexRejected={searchDrexRejected}
+        decisionRejected={searchDecisionRejected}
         diagnosticMode={diagnosticMode}
         decision={{
           decider: queryPipeline.decider,
-          geminiModel: queryPipeline.gemini_model,
         }}
       />
       {diagnosticMode && searchTrace ? (
         <SearchStageTrace
           trace={searchTrace}
-          drexRejected={searchDrexRejected}
-          decider={queryPipeline.decider}
+          decisionRejected={searchDecisionRejected}
         />
       ) : null}
       {traceId ? (

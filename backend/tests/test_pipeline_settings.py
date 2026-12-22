@@ -21,7 +21,7 @@ from ragger.contracts.search import (
     SearchPipelineSettings,
     SearchRequest,
 )
-from ragger.drex import OpenRouterDrexNoul
+from ragger.decisions import OpenRouterDecisions
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.qdrant import Principal
@@ -34,7 +34,7 @@ def _app(tmp_path, provider, *, runtime_key="fake"):
     # Real Qdrant via fixture in integration tests; unit validation needs no index.
     bm25 = PolishBM25(tmp_path / "terms", nlp=tokenizer())
     embeddings = OpenRouterEmbeddings(provider, runtime_key)
-    drex = OpenRouterDrexNoul(provider, runtime_key)
+    client_d = OpenRouterDecisions(provider, runtime_key)
     index = TextChunkIndexer(client, embeddings, bm25)
     index.collection_name = "test_" + uuid4().hex
     app = FastAPI()
@@ -42,31 +42,33 @@ def _app(tmp_path, provider, *, runtime_key="fake"):
     app.dependency_overrides[get_principal] = lambda: Principal(
         owner_id="alice", group_ids=()
     )
-    app.state.search = SearchPipeline(index, bm25, embeddings, drex)
+    app.state.search = SearchPipeline(index, bm25, embeddings, client_d)
     return app, index
 
 
-def test_resolve_decider_ignores_stages_drex_checkbox():
-    """decider is the sole on/off switch — stages.drex must not block Gemini."""
+def test_resolve_decider_uses_gemini_decisions():
     from types import SimpleNamespace
 
     from ragger.search_api import _resolve_decider
 
-    pipe = SimpleNamespace(drex=OpenRouterDrexNoul(httpx.AsyncClient(), "k"))
-    cfg = SearchPipelineSettings.model_validate(
-        {
-            "decider": "gemini_decisions",
-            "stages": {"bm25": True, "knn": True, "drex": False, "rerank": True},
-        }
-    )
-    client, stage = _resolve_decider(pipe, cfg)
-    assert stage == "gemini_decisions"
+    pipe = SimpleNamespace(decisions=OpenRouterDecisions(httpx.AsyncClient(), "k"))
+    client = _resolve_decider(pipe, SearchPipelineSettings())
     assert client is not None
     assert client.model == DEFAULT_GEMINI_DECISION_MODEL
-    off = SearchPipelineSettings.model_validate(
-        {"decider": "none", "stages": {"drex": True}}
-    )
-    assert _resolve_decider(pipe, off) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "pipeline",
+    [
+        {"decider": "drex_max"},
+        {"stages": {"bm25": True, "knn": True, "drex": True, "rerank": True}},
+    ],
+    ids=["decider_drex_max", "stages_drex"],
+)
+def test_removed_drex_settings_are_rejected(pipeline):
+    """3.0.0: Drex Max values are gone from the request contract (D-140)."""
+    with pytest.raises(ValueError):
+        SearchRequest.model_validate({"query": "opłata", "pipeline": pipeline})
 
 
 def test_pipeline_settings_require_retrieval_stage():
@@ -93,7 +95,10 @@ def test_pipeline_default_gemini_model():
 def test_pipeline_rejects_gemini_model_without_gemini_decider():
     with pytest.raises(ValueError, match="gemini_model only"):
         SearchPipelineSettings.model_validate(
-            {"decider": "drex_max", "gemini_model": DEFAULT_GEMINI_DECISION_MODEL}
+            {
+                "decider": "none",
+                "gemini_model": DEFAULT_GEMINI_DECISION_MODEL,
+            }
         )
 
 
@@ -101,16 +106,15 @@ def test_pipeline_rejects_gemini_model_without_gemini_decider():
     "pipeline",
     [
         None,
-        {"stages": {"bm25": True, "knn": True, "drex": True, "rerank": True}},
-        {"stages": {"bm25": True, "knn": False, "drex": True, "rerank": False}},
-        {"stages": {"bm25": False, "knn": True, "drex": False, "rerank": True}},
+        {"stages": {"bm25": True, "knn": True, "rerank": True}},
+        {"stages": {"bm25": True, "knn": False, "rerank": False}},
+        {"stages": {"bm25": False, "knn": True, "rerank": True}},
         {"decider": "none"},
         {"decider": "gemini_decisions"},
         {
             "decider": "gemini_decisions",
             "gemini_model": "liquid/d1.2",
         },
-        {"decider": "drex_max", "stages": {"drex": False}},
     ],
 )
 def test_search_request_accepts_pipeline_combos(pipeline):
@@ -184,10 +188,10 @@ def test_gemini_decisions_uses_allowlisted_model(server_url, tmp_path):
         )
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as provider:
             embeddings = OpenRouterEmbeddings(provider, "fake")
-            drex = OpenRouterDrexNoul(provider, "fake")
+            client_d = OpenRouterDecisions(provider, "fake")
             index = TextChunkIndexer(client, embeddings, bm25)
             index.collection_name = "test_" + uuid4().hex
-            app.state.search = SearchPipeline(index, bm25, embeddings, drex)
+            app.state.search = SearchPipeline(index, bm25, embeddings, client_d)
             await index.provision()
             await index.index_chunks([own])
             async with httpx.AsyncClient(
@@ -236,10 +240,10 @@ def test_decider_error_falls_back(server_url, tmp_path):
         )
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as provider:
             embeddings = OpenRouterEmbeddings(provider, "fake")
-            drex = OpenRouterDrexNoul(provider, "fake")
+            client_d = OpenRouterDecisions(provider, "fake")
             index = TextChunkIndexer(client, embeddings, bm25)
             index.collection_name = "test_" + uuid4().hex
-            app.state.search = SearchPipeline(index, bm25, embeddings, drex)
+            app.state.search = SearchPipeline(index, bm25, embeddings, client_d)
             await index.provision()
             await index.index_chunks([own])
             async with httpx.AsyncClient(
@@ -261,9 +265,7 @@ def test_decider_error_falls_back(server_url, tmp_path):
 
 
 def test_default_decider_is_gemini_decisions_with_default_model():
-    """D-132: a request without pipeline settings must not use Drex Max."""
+    """D-132: a request without pipeline settings runs Gemini Decisions."""
     cfg = SearchPipelineSettings()
     assert cfg.decider == "gemini_decisions"
     assert cfg.gemini_model == DEFAULT_GEMINI_DECISION_MODEL
-    explicit = SearchPipelineSettings.model_validate({"decider": "drex_max"})
-    assert explicit.decider == "drex_max" and explicit.gemini_model is None

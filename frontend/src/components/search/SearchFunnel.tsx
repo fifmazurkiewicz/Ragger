@@ -1,9 +1,9 @@
-import type { DrexRejectedItem, StageEvent } from "../../api/types";
+import type { DecisionRejectedItem, StageEvent } from "../../api/types";
 import type { DecisionFunnelContext } from "./funnelUtils";
 import { PersistentDetails } from "../ui/PersistentDetails";
 import { DETAILS_STORAGE_KEYS } from "../ui/detailsStorage";
 import {
-  DREX_P_YES_THRESHOLD,
+  DECISION_P_YES_THRESHOLD,
   SEARCH_BUDGET_MS,
   buildFunnelRows,
   decisionSkipNotes,
@@ -18,7 +18,7 @@ export type SearchFunnelProps = {
   timingsMs: Record<string, number>;
   degraded: string[];
   degradedLabels: Record<string, string>;
-  drexRejected: DrexRejectedItem[];
+  decisionRejected: DecisionRejectedItem[];
   diagnosticMode: boolean;
   /** Ustawienia lejka — zawsze wiersz etapu decyzji z właściwą etykietą. */
   decision?: DecisionFunnelContext | null;
@@ -29,7 +29,7 @@ export function SearchFunnel({
   timingsMs,
   degraded,
   degradedLabels,
-  drexRejected,
+  decisionRejected,
   diagnosticMode,
   decision = null,
 }: SearchFunnelProps) {
@@ -40,10 +40,7 @@ export function SearchFunnel({
   const rows = buildFunnelRows(stageEvents, timingsMs, degraded, decision);
   const summary = funnelSummaryLine(rows, totalMs, degraded, degradedLabels);
   const budgetExceeded = totalMs != null && totalMs > SEARCH_BUDGET_MS;
-  const rejectionLabel =
-    decision?.decider === "gemini_decisions"
-      ? "Odrzuceni na etapie decyzji (Gemini)"
-      : "Odrzuceni na etapie decyzji";
+  const rejectionLabel = "Odrzuceni na etapie decyzji (Gemini)";
 
   return (
     <div className="mt-4 space-y-3">
@@ -99,10 +96,9 @@ export function SearchFunnel({
                     key={row.key}
                     row={row}
                     rejectionLabel={rejectionLabel}
-                    drexRejected={
-                      (row.key === "drex" || row.key === "gemini_decisions") &&
-                      diagnosticMode
-                        ? drexRejected
+                    decisionRejected={
+                      row.key === "gemini_decisions" && diagnosticMode
+                        ? decisionRejected
                         : []
                     }
                   />
@@ -135,11 +131,11 @@ export function SearchFunnel({
 
 function FunnelTableRow({
   row,
-  drexRejected,
+  decisionRejected,
   rejectionLabel,
 }: {
   row: ReturnType<typeof buildFunnelRows>[number];
-  drexRejected: DrexRejectedItem[];
+  decisionRejected: DecisionRejectedItem[];
   rejectionLabel: string;
 }) {
   const flow = formatCandidateFlow(row.candidatesIn, row.candidatesOut);
@@ -188,19 +184,20 @@ function FunnelTableRow({
           {formatElapsed(row.elapsedMs)}
         </td>
       </tr>
-      {drexRejected.length > 0 ? (
+      {decisionRejected.length > 0 ? (
         <tr>
           <td colSpan={3} className="bg-slate-50 px-3 py-2">
             <details className="text-sm text-slate-700">
               <summary className="min-h-11 cursor-pointer font-medium text-slate-800">
-                {rejectionLabel} ({drexRejected.length})
+                {rejectionLabel} ({decisionRejected.length})
               </summary>
               <ul className="mt-2 space-y-1">
-                {drexRejected.map((item) => (
+                {decisionRejected.map((item) => (
                   <li key={item.chunk_id}>
                     <span className="font-medium">{item.source.label}</span>
                     {" · "}
-                    P(tak) {item.p_yes.toFixed(2)} &lt; {DREX_P_YES_THRESHOLD}
+                    P(tak) {item.p_yes.toFixed(2)} &lt;{" "}
+                    {DECISION_P_YES_THRESHOLD}
                   </li>
                 ))}
               </ul>

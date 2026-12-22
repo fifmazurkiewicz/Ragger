@@ -42,14 +42,14 @@ from ragger.contracts.search import (
     source_for,
 )
 from ragger.db.store import LOCAL_OWNER
-from ragger.doc_metadata import validate_metadata
-from ragger.drex import (
+from ragger.decisions import (
     P_YES_THRESHOLD,
-    OpenRouterDrexNoul,
+    OpenRouterDecisions,
+    decision_trace,
     describe_skip_reason,
-    drex_trace,
-    filter_with_drex,
+    filter_with_decisions,
 )
+from ragger.doc_metadata import validate_metadata
 from ragger.langfuse_trace import (
     flush_trace,
     observation,
@@ -278,36 +278,22 @@ def _pipeline_meta(settings: SearchPipelineSettings | None) -> dict[str, object]
 def _resolve_decider(
     pipeline: SearchPipeline,
     settings: SearchPipelineSettings | None,
-) -> tuple[OpenRouterDrexNoul | None, Literal["drex", "gemini_decisions"] | None]:
-    """Return (client, stage_name). On/off is `decider` only."""
-    decider = settings.decider if settings is not None else "gemini_decisions"
-    if decider == "none":
-        return None, None
-    base = getattr(pipeline, "drex", None)
-    if decider == "drex_max":
-        return base, "drex"
+) -> OpenRouterDecisions | None:
+    """Decision client for this request; None when unavailable."""
+    base = getattr(pipeline, "decisions", None)
     if base is None:
-        return None, "gemini_decisions"
+        return None
     model = (
         settings.gemini_model
         if settings and settings.gemini_model
         else DEFAULT_GEMINI_DECISION_MODEL
     )
-    return (
-        OpenRouterDrexNoul(
-            base._client,
-            base._api_key,
-            model=model,
-            timeout=base.timeout,
-            observation_name="gemini_decisions_batch",
-        ),
-        "gemini_decisions",
-    )
+    client: OpenRouterDecisions = base.for_model(model)
+    return client
 
 
 def _decision_stage_event(
     *,
-    stage: Literal["drex", "gemini_decisions"],
     candidates: int,
     elapsed_ms: float,
     status: Literal["ok", "disabled", "skipped", "error", "timeout"],
@@ -317,7 +303,7 @@ def _decision_stage_event(
     retry_after_s: float | None = None,
 ) -> StageEvent:
     return StageEvent(
-        stage=stage,
+        stage="gemini_decisions",
         elapsed_ms=elapsed_ms,
         candidates=candidates,
         status=status,
@@ -395,7 +381,7 @@ async def search_events(
     try:
         if pipeline is None:
             raise RuntimeError("index_unavailable")
-        judge_client = getattr(pipeline, "drex", None)
+        judge_client = getattr(pipeline, "decisions", None)
         agent_loop = bool(
             settings is not None
             and settings.agent.search_loop
@@ -442,27 +428,25 @@ async def search_events(
                 "stage",
                 StageEvent(stage="rrf", elapsed_ms=fusion_ms, candidates=len(fused)),
             )
-            decider_client, stage_name = _resolve_decider(pipeline, settings)
+            decision_enabled = settings is None or settings.decider != "none"
+            decider_client = (
+                _resolve_decider(pipeline, settings) if decision_enabled else None
+            )
             decider_choice = (
                 settings.decider if settings is not None else "gemini_decisions"
             )
             decision_model = (
-                (
-                    settings.gemini_model
-                    if settings and settings.gemini_model
-                    else DEFAULT_GEMINI_DECISION_MODEL
-                )
-                if decider_choice == "gemini_decisions"
-                else getattr(decider_client, "model", None) or "noul/drex-max"
+                settings.gemini_model
+                if settings and settings.gemini_model
+                else DEFAULT_GEMINI_DECISION_MODEL
             )
-            if stage_name is None:
-                decision = await filter_with_drex(None, effective_query, fused)
+            if not decision_enabled:
+                decision = await filter_with_decisions(None, effective_query, fused)
                 decision_ms = 0.0
                 # Zawsze wiersz w lejku: brak = wyłączony w ustawieniach.
                 yield (
                     "stage",
                     _decision_stage_event(
-                        stage="drex",
                         candidates=len(fused),
                         elapsed_ms=0.0,
                         status="disabled",
@@ -471,8 +455,8 @@ async def search_events(
                     ),
                 )
             else:
-                with observation(stage_name) as span:
-                    decision = await filter_with_drex(
+                with observation("gemini_decisions") as span:
+                    decision = await filter_with_decisions(
                         decider_client,
                         effective_query,
                         fused,
@@ -521,14 +505,11 @@ async def search_events(
                 yield (
                     "stage",
                     _decision_stage_event(
-                        stage=stage_name,
                         candidates=len(decision.survivors),
                         elapsed_ms=decision_ms,
                         status=status,
                         reason=reason,
-                        model=decision_model
-                        if stage_name == "gemini_decisions"
-                        else getattr(decider_client, "model", None),
+                        model=decision_model,
                         soft_budget_exceeded=decision.soft_budget_exceeded,
                         retry_after_s=decision.retry_after_s,
                     ),
@@ -570,7 +551,7 @@ async def search_events(
             )
             ranked = list(rerank.ranked)
             if agent_loop:
-                # AG-02: judge sufficiency (Drex Max noul), then refine and retry.
+                # AG-02: judge sufficiency (decision model noul), then refine and retry.
                 t_agent = perf_counter()
                 hit_texts = [
                     chunk_from_index_payload(c.point.payload).text
@@ -645,7 +626,7 @@ async def search_events(
                 or llm_reason is not None
             ):
                 break
-            # AG-01 (2): weak result (0 hits after Drex): one LLM rewrite, second pass.
+            # AG-01 (2): no hits left after decisions, so one LLM rewrite.
             llm_reason = "weak_result"
             standalone = await llm_rewrite(
                 rewriter.normalize(effective_query), effective_query
@@ -760,7 +741,7 @@ async def search_events(
             if decider_client is not None and decision.skipped:
                 trace_payload.gemini_decisions_skipped = True
             elif not decision.skipped and decision.scores:
-                trace_payload.gemini_decisions = drex_trace(fused, decision.scores)
+                trace_payload.gemini_decisions = decision_trace(fused, decision.scores)
         total_ms = (perf_counter() - start) * 1000
         timings: dict[str, float] = {
             "bm25_knn": retrieval_ms,
@@ -770,8 +751,7 @@ async def search_events(
             **({"agent": agent_ms} if agent_steps else {}),
             "total": total_ms,
         }
-        if stage_name is not None:
-            # `timings_ms.gemini_decisions` = decision-stage time whichever decider ran.
+        if decision_enabled:
             timings["gemini_decisions"] = decision_ms
         # Soft budget (UI flag only); export for QA-15 Langfuse dashboards.
         with observation("search_outcome") as span:

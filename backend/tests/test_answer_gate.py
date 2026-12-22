@@ -22,7 +22,7 @@ class FixedRouter:
 
     async def classify(self, query):
         self.calls.append(query)
-        return RouterDecision(label=self.label, source="drex")
+        return RouterDecision(label=self.label, source="model")
 
 
 class ForbiddenPipeline:

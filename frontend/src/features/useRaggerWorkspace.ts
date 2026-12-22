@@ -26,7 +26,7 @@ import type {
   DocumentChunk,
   DocumentIngestResponse,
   DocumentSummary,
-  DrexRejectedItem,
+  DecisionRejectedItem,
   Fragment,
   QueuedUploadItem,
   SearchTrace,
@@ -145,8 +145,8 @@ export function useRaggerWorkspace() {
   const [searchTimingsMs, setSearchTimingsMs] = useState<
     Record<string, number>
   >({});
-  const [searchDrexRejected, setSearchDrexRejected] = useState<
-    DrexRejectedItem[]
+  const [searchDecisionRejected, setSearchDecisionRejected] = useState<
+    DecisionRejectedItem[]
   >([]);
   const [searchTrace, setSearchTrace] = useState<SearchTrace | null>(null);
   const [diagnosticMode, setDiagnosticMode] = useState(readDiagnosticPref);
@@ -172,8 +172,8 @@ export function useRaggerWorkspace() {
   const [answerTraceId, setAnswerTraceId] = useState<string | null>(null);
   const [answerSearchTrace, setAnswerSearchTrace] =
     useState<SearchTrace | null>(null);
-  const [answerDrexRejected, setAnswerDrexRejected] = useState<
-    DrexRejectedItem[]
+  const [answerDecisionRejected, setAnswerDecisionRejected] = useState<
+    DecisionRejectedItem[]
   >([]);
   const [answerQueryClass, setAnswerQueryClass] = useState("retrieve");
   const [answerPhase, setAnswerPhase] = useState<AnswerPhase>("idle");
@@ -937,7 +937,7 @@ export function useRaggerWorkspace() {
       setSearchAbstainMessage(data.message ?? null);
       setSearchDegraded(data.degraded ?? []);
       setSearchTimingsMs(data.timings_ms ?? {});
-      setSearchDrexRejected(data.gemini_decisions_rejected ?? []);
+      setSearchDecisionRejected(data.gemini_decisions_rejected ?? []);
       setSearchTrace(diagnosticMode ? (data.trace ?? null) : null);
       if (data.mock) setSearchMockBanner(true);
       const count = data.results.length;
@@ -995,7 +995,7 @@ export function useRaggerWorkspace() {
     setAnswerPayload(null);
     setAnswerTraceId(null);
     setAnswerSearchTrace(null);
-    setAnswerDrexRejected([]);
+    setAnswerDecisionRejected([]);
     setAnswerQueryClass("retrieve");
     setAnswerStreamText("");
     setAnswerRewrittenQuery(null);
@@ -1023,7 +1023,7 @@ export function useRaggerWorkspace() {
             setAnswerSearchTrace(
               diagnosticMode ? (payload.trace ?? null) : null,
             );
-            setAnswerDrexRejected(
+            setAnswerDecisionRejected(
               diagnosticMode ? (payload.gemini_decisions_rejected ?? []) : [],
             );
             setAnswerPhase("generating");
@@ -1165,7 +1165,7 @@ export function useRaggerWorkspace() {
     searchAbstainMessage,
     searchDegraded,
     searchTimingsMs,
-    searchDrexRejected,
+    searchDecisionRejected,
     searchTrace,
     diagnosticMode,
     searchMockBanner,
@@ -1191,7 +1191,7 @@ export function useRaggerWorkspace() {
     answerPayload,
     answerTraceId,
     answerSearchTrace,
-    answerDrexRejected,
+    answerDecisionRejected,
     answerPhase,
     answerStreamText,
     answerRewrittenQuery,

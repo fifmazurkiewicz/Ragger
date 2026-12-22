@@ -4,7 +4,7 @@ import type {
   ConversationDetail,
   ConversationSummary,
   ConversationTurn,
-  DrexRejectedItem,
+  DecisionRejectedItem,
   Fragment,
   SearchTrace,
 } from "../../api/types";
@@ -214,7 +214,7 @@ export function ChatAnswerFeature({
   diagnosticMode = false,
   onDiagnosticModeChange,
   answerSearchTrace = null,
-  answerDrexRejected = [],
+  answerDecisionRejected = [],
   auth,
 }: {
   auth: Pick<AuthSession, "status" | "user">;
@@ -249,7 +249,7 @@ export function ChatAnswerFeature({
   diagnosticMode?: boolean;
   onDiagnosticModeChange?: (enabled: boolean) => void;
   answerSearchTrace?: SearchTrace | null;
-  answerDrexRejected?: DrexRejectedItem[];
+  answerDecisionRejected?: DecisionRejectedItem[];
 }) {
   const inputId = useId();
   const [activeCitation, setActiveCitation] = useState<number | null>(null);
@@ -538,7 +538,7 @@ export function ChatAnswerFeature({
           {diagnosticMode && answerSearchTrace ? (
             <SearchStageTrace
               trace={answerSearchTrace}
-              drexRejected={answerDrexRejected}
+              decisionRejected={answerDecisionRejected}
             />
           ) : null}
           {showOperatorPanel ? (

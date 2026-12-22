@@ -1,9 +1,9 @@
 import type { Stages } from "../../api/types";
-import { DREX_P_YES_THRESHOLD } from "./funnelUtils";
+import { DECISION_P_YES_THRESHOLD } from "./funnelUtils";
 
-export { DREX_P_YES_THRESHOLD };
+export { DECISION_P_YES_THRESHOLD };
 
-export type StageBadgeKey = "bm25" | "knn" | "rrf" | "drex" | "cohere";
+export type StageBadgeKey = "bm25" | "knn" | "rrf" | "decision" | "cohere";
 
 export type StageBadge = {
   key: StageBadgeKey;
@@ -42,9 +42,9 @@ export function buildStageBadges(stages: Stages): StageBadge[] {
   ];
   const decision = stages.gemini_decisions;
   if (decision?.p_yes != null) {
-    const low = decision.p_yes < DREX_P_YES_THRESHOLD;
+    const low = decision.p_yes < DECISION_P_YES_THRESHOLD;
     badges.push({
-      key: "drex",
+      key: "decision",
       label: "Decyzja",
       detail: `P(tak) ${decision.p_yes.toFixed(2)}`,
       variant: low ? "warn" : "default",
@@ -63,12 +63,12 @@ export function buildStageBadges(stages: Stages): StageBadge[] {
 
 export function formatStageChips(stages: Stages): string[] {
   return buildStageBadges(stages).map((badge) => {
-    if (badge.key === "drex") return badge.detail;
+    if (badge.key === "decision") return badge.detail;
     if (badge.detail === "—") return `${badge.label} —`;
     return `${badge.label} ${badge.detail}`;
   });
 }
 
-export function drexRejectedLabel(pYes: number): string {
-  return `odpadł na etapie decyzji: P(tak) ${pYes.toFixed(2)} < ${DREX_P_YES_THRESHOLD}`;
+export function decisionRejectedLabel(pYes: number): string {
+  return `odpadł na etapie decyzji: P(tak) ${pYes.toFixed(2)} < ${DECISION_P_YES_THRESHOLD}`;
 }

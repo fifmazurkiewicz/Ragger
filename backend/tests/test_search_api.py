@@ -21,7 +21,7 @@ from test_bm25 import tokenizer
 from test_qdrant import chunk
 
 from ragger.bm25 import PolishBM25
-from ragger.drex import OpenRouterDrexNoul
+from ragger.decisions import OpenRouterDecisions
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.qdrant import Principal
@@ -42,10 +42,7 @@ def frames(text):
 
 @pytest.mark.integration
 @pytest.mark.parametrize("degraded", [False, True])
-@pytest.mark.parametrize("decider", ["drex_max", "gemini_decisions"])
-def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded, decider):
-    # D-132: both deciders share one contract; only skip/trace/stage keys differ.
-    # 2.0.0: the `drex*` response fields are gone; both deciders use `gemini_decisions`.
+def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded):
     stage = "gemini_decisions"
     skipped = ["gemini_decisions_skipped"]
 
@@ -64,10 +61,10 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded, dec
             runtime_key = "" if degraded else "fake"
             index_embeddings = OpenRouterEmbeddings(provider, "fake")
             search_embeddings = OpenRouterEmbeddings(provider, runtime_key)
-            drex = OpenRouterDrexNoul(provider, runtime_key)
+            client_d = OpenRouterDecisions(provider, runtime_key)
             index = TextChunkIndexer(client, index_embeddings, bm25)
             index.collection_name = "test_" + uuid4().hex
-            app.state.search = SearchPipeline(index, bm25, search_embeddings, drex)
+            app.state.search = SearchPipeline(index, bm25, search_embeddings, client_d)
             try:
                 await index.provision()
                 await index.index_chunks(foreign + [own, shared])
@@ -77,7 +74,7 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded, dec
                     body = {
                         "query": "text",
                         "top_k": 30,
-                        "pipeline": {"decider": decider},
+                        "pipeline": {"decider": "gemini_decisions"},
                     }
                     json_response = await api.post("/v1/search", json=body)
                     assert json_response.status_code == 200
@@ -145,8 +142,7 @@ def test_search_json_sse_acl_scope_and_debug(server_url, tmp_path, degraded, dec
                     assert [e[1]["stage"] for e in events[:4]] == [
                         "bm25_knn",
                         "rrf",
-                        # SSE `stage` event name per decider is unchanged.
-                        "drex" if decider == "drex_max" else stage,
+                        stage,
                         "rerank",
                     ]
                     assert all("text" not in e[1] for e in events[:4])

@@ -152,7 +152,7 @@
       "id": "decider",
       "type": "security",
       "label": "Decider noul",
-      "sublabel": "Gemini · Drex opt-in",
+      "sublabel": "Gemini Decisions",
       "stage": 3,
       "row": 1,
       "tag": "pipeline",
@@ -284,7 +284,7 @@
       "dot": "emerald",
       "title": "Kolejność = kod",
       "items": [
-        "search_events: RRF → _resolve_decider (Gemini/Drex/none) → Cohere",
+        "search_events: RRF → _resolve_decider (Gemini Decisions / none) → Cohere",
         "AG-01 przed retrieval; AG-02/03 tylko pipeline.agent.* (D-126), domyślnie off",
         "Brak pipeline = SimplyBot (Gemini Decisions, D-132)"
       ]
@@ -302,7 +302,7 @@
       "dot": "violet",
       "title": "Fallbacki",
       "items": [
-        "Decider fail → gemini_decisions_skipped (drex_skipped usunięty w 2.0.0)",
+        "Decider fail → gemini_decisions_skipped (jedyny filtr, D-140)",
         "Cohere fail → rerank_skipped",
         "Miękki budżet search 2 s"
       ]

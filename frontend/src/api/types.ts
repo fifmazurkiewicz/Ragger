@@ -14,13 +14,12 @@ export type HistoryTurn = {
 export type SearchPipelineStages = {
   bm25?: boolean;
   knn?: boolean;
-  drex?: boolean;
   rerank?: boolean;
 };
 
 export type SearchPipelineBody = {
   stages?: SearchPipelineStages;
-  decider?: "drex_max" | "gemini_decisions" | "none";
+  decider?: "gemini_decisions" | "none";
   gemini_model?: string;
 };
 
@@ -73,12 +72,10 @@ export type StagePos = {
   score: number | null;
 };
 
-export type DrexStage = {
+export type GeminiDecisionsStage = {
   p_yes: number | null;
   rank?: number | null;
 };
-
-export type GeminiDecisionsStage = DrexStage;
 
 export type Stages = {
   bm25?: StagePos;
@@ -88,8 +85,8 @@ export type Stages = {
   rerank?: StagePos;
 };
 
-/** Propozycja UX (mock R1) — lista odrzuconych na Drex Max; docelowo SH-13. */
-export type DrexRejectedItem = {
+/** Propozycja UX (mock R1) — lista odrzuconych na etapie decyzji; docelowo SH-13. */
+export type DecisionRejectedItem = {
   chunk_id: string;
   source: { label: string };
   page: number | null;
@@ -160,11 +157,11 @@ export type SearchResponse = {
   results: Fragment[];
   timings_ms: Record<string, number>;
   trace?: SearchTrace | null;
-  gemini_decisions_rejected?: DrexRejectedItem[];
+  gemini_decisions_rejected?: DecisionRejectedItem[];
 };
 
 export type StageEvent = {
-  stage: "router" | "bm25_knn" | "rrf" | "drex" | "gemini_decisions" | "rerank";
+  stage: "router" | "bm25_knn" | "rrf" | "gemini_decisions" | "rerank";
   elapsed_ms: number;
   candidates: number;
   status?: "ok" | "disabled" | "skipped" | "error" | "timeout" | null;

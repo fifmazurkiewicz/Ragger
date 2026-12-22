@@ -35,7 +35,7 @@ class TraceCandidate(BaseModel):
 
 
 class QueryRewriteTrace(BaseModel):
-    """AG-01 debug view: what the caller sent vs what BM25/kNN/Drex received."""
+    """AG-01 debug view: what the caller sent vs what BM25/kNN/decisions received."""
 
     model_config = ConfigDict(extra="forbid")
     original_query: str
@@ -56,7 +56,7 @@ class AgentStepTrace(BaseModel):
     step: int = Field(ge=1)
     query: str
     hits: int = Field(ge=0)
-    # Drex Max `noul` P(yes) that the hits together suffice; None = judge unavailable.
+    # P(yes) that the hits together suffice; None = judge unavailable.
     sufficiency: FiniteFloat | None = None
     sufficient: bool = False
     # Query proposed for the next step (None on the last step / when it stops).
@@ -125,12 +125,11 @@ DEFAULT_GEMINI_DECISION_MODEL = "google/gemini-decision-1"
 
 
 class PipelineStages(BaseModel):
-    """Per-query stage toggles. `drex` enables the decision-filter stage."""
+    """Per-query stage toggles. The decision filter is switched by `decider`."""
 
     model_config = ConfigDict(extra="forbid")
     bm25: bool = True
     knn: bool = True
-    drex: bool = True
     rerank: bool = True
 
 
@@ -139,7 +138,7 @@ class SearchPipelineSettings(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     stages: PipelineStages = Field(default_factory=PipelineStages)
-    decider: Literal["drex_max", "gemini_decisions", "none"] = "gemini_decisions"
+    decider: Literal["gemini_decisions", "none"] = "gemini_decisions"
     gemini_model: str | None = None
     # Phase J (D-126): agent steps, off by default.
     agent: AgentSettings = Field(default_factory=AgentSettings)
@@ -179,7 +178,7 @@ class SearchRequest(BaseModel):
 
 
 class GeminiDecisionsStage(BaseModel):
-    """Decision-stage P(yes) of a fragment, whichever decider ran."""
+    """Decision-stage P(yes) of a fragment."""
 
     model_config = ConfigDict(extra="forbid")
     p_yes: FiniteFloat
@@ -252,7 +251,7 @@ class SearchResponse(BaseModel):
 
 
 class StageEvent(BaseModel):
-    stage: Literal["bm25_knn", "rrf", "drex", "gemini_decisions", "rerank"]
+    stage: Literal["bm25_knn", "rrf", "gemini_decisions", "rerank"]
     elapsed_ms: float = Field(ge=0)
     candidates: int = Field(ge=0)
     # Opcjonalne — głównie etap decyzji (lejek / diagnostyka).

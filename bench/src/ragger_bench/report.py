@@ -156,9 +156,9 @@ def render_markdown(report: RunReport) -> str:
                 )
                 rank = fields.get("rank")
                 extra = ""
-                if stage_key == "drex" and "p_drex" in fields:
-                    p = fields.get("p_drex")
-                    extra = f", p_drex={p if p is not None else '—'}"
+                if stage_key == "gemini_decisions" and "p_decision" in fields:
+                    p = fields.get("p_decision")
+                    extra = f", p_decision={p if p is not None else '—'}"
                 parts.append(
                     f"{stage_key}: {hits}, rank={rank if rank is not None else '—'}{extra}"
                 )

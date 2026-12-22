@@ -3,8 +3,9 @@
 Pytanie o opłatę/cenę wymaga fragmentu z kwotą przy właściwych pojęciach (np. wiersz
 tabeli „przelew BLIK | 0 zł”), a nie ogólnego opisu produktu. Sygnał jest mały i
 ograniczony: dodaje do wyniku RRF co najwyżej `EVIDENCE_WEIGHT`, więc przesuwa fragment
-z wartością w górę, ale nie zastępuje BM25/kNN, Drex ani rerankingu. Brak intencji
-wartości = brak zmian. Tylko liczby; nic nie jest logowane ani wysyłane do dostawców.
+z wartością w górę, ale nie zastępuje BM25/kNN, filtra decyzji ani rerankingu.
+Brak intencji wartości = brak zmian. Tylko liczby; nic nie jest logowane ani wysyłane
+do dostawców.
 """
 
 from __future__ import annotations

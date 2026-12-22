@@ -231,7 +231,7 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
     "",
     "",
     "event: stage",
-    'data: {"stage":"drex","elapsed_ms":388,"candidates":11}',
+    'data: {"stage":"gemini_decisions","elapsed_ms":388,"candidates":11}',
     "",
     "",
     "event: stage",

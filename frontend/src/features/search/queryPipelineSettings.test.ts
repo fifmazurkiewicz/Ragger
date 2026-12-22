@@ -18,7 +18,7 @@ describe("queryPipelineSettings", () => {
     expect(
       isPipelineValid({
         ...DEFAULT_QUERY_PIPELINE,
-        stages: { bm25: false, knn: false, drex: true, rerank: true },
+        stages: { bm25: false, knn: false, rerank: true },
       }),
     ).toBe(false);
   });
@@ -26,48 +26,33 @@ describe("queryPipelineSettings", () => {
   it("persists and restores settings", () => {
     const next = {
       ...DEFAULT_QUERY_PIPELINE,
-      decider: "gemini_decisions" as const,
-      gemini_model: "liquid/d1.2" as const,
+      decider: "none" as const,
     };
     saveQueryPipelineSettings(next);
-    expect(localStorage.getItem(QUERY_PIPELINE_STORAGE_KEY)).toContain(
-      "gemini_decisions",
-    );
+    expect(localStorage.getItem(QUERY_PIPELINE_STORAGE_KEY)).toContain("none");
     expect(readQueryPipelineSettings()).toEqual(next);
   });
 
-  it("toApiPipeline omits gemini_model unless gemini_decisions", () => {
+  it("sends only the stages and the on/off decider", () => {
     expect(toApiPipeline(DEFAULT_QUERY_PIPELINE)).toEqual({
-      stages: DEFAULT_QUERY_PIPELINE.stages,
+      stages: { bm25: true, knn: true, rerank: true },
       decider: "gemini_decisions",
-      gemini_model: "google/gemini-decision-1",
-    });
-    expect(
-      toApiPipeline({
-        ...DEFAULT_QUERY_PIPELINE,
-        decider: "drex_max",
-      }),
-    ).toEqual({
-      stages: DEFAULT_QUERY_PIPELINE.stages,
-      decider: "drex_max",
     });
   });
 
-  it("toApiPipeline syncs stages.drex with decider (single source of truth)", () => {
-    expect(
-      toApiPipeline({
-        ...DEFAULT_QUERY_PIPELINE,
+  it("moves a saved drex_max configuration to Gemini Decisions", () => {
+    localStorage.setItem(
+      QUERY_PIPELINE_STORAGE_KEY,
+      JSON.stringify({
+        stages: { bm25: true, knn: true, drex: true, rerank: false },
         decider: "gemini_decisions",
-        stages: { bm25: true, knn: true, drex: false, rerank: true },
-      }).stages.drex,
-    ).toBe(true);
-    expect(
-      toApiPipeline({
-        ...DEFAULT_QUERY_PIPELINE,
-        decider: "none",
-        stages: { bm25: true, knn: true, drex: true, rerank: true },
-      }).stages.drex,
-    ).toBe(false);
+        gemini_model: "liquid/d1.2",
+      }),
+    );
+    expect(toApiPipeline(readQueryPipelineSettings())).toEqual({
+      stages: { bm25: true, knn: true, rerank: false },
+      decider: "gemini_decisions",
+    });
   });
 });
 

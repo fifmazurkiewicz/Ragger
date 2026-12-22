@@ -26,7 +26,7 @@ from test_qdrant import chunk
 from ragger.bm25 import PolishBM25
 from ragger.cli import main as cli_main
 from ragger.db.store import IngestStore
-from ragger.drex import OpenRouterDrexNoul
+from ragger.decisions import OpenRouterDecisions
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.ingest.docling import IngestPdfResult
@@ -266,7 +266,7 @@ def test_import_manifest_updates_sqlite_and_payload_reports_and_is_idempotent(
                 index,
                 bm25_obj,
                 OpenRouterEmbeddings(provider, "fake"),
-                OpenRouterDrexNoul(provider, "fake"),
+                OpenRouterDecisions(provider, "fake"),
             )
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app), base_url="http://test"

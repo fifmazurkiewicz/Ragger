@@ -14,7 +14,7 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
   recall@5 ≥ 0,75, zatwierdzone); pełny bench QA-22 — właściciel.
 - **AG-01:** normalizacja zawsze (µs); Haiku bez reasoning tylko voice lub po 0 trafieniach (#233, D-127 bez reindeksu „poza EOG”).
 - **AG-02 / AG-03:** na `main` (#235, D-126) — opcjonalne `pipeline.agent.search_loop` / `verify_grounding`, domyślnie off.
-- **Decider:** domyślnie Gemini Decisions (`google/gemini-decision-1`, D-132, #271; mediana etapu 311 ms zamiast 964 ms), Drex Max v2 (`nace-ai/drex-max-v2`) tylko jawnie przez `pipeline.decider="drex_max"`. Pola `drex*` usunięte z odpowiedzi `/v1` (D-136, #276) — zostały `gemini_decisions*`.
+- **Filtr decyzji:** wyłącznie Gemini Decisions (`google/gemini-decision-1`, D-132); Drex Max usunięty (D-140, kontrakt `/v1` 3.0.0). `pipeline.decider` = `gemini_decisions` albo `none` (wyłączony).
 - **Kontrakt `/v1` 2.0.0 (zmiana łamiąca, D-136):** DOCX obok PDF w ingeście (D-134, #275); aplikacja zarządza własnymi grupami przez scope `groups` i `/v1/groups` (D-135, #274); zakres klucza z `.env` przez `RAGGER_API_KEY_SCOPES` (#277). W przeglądzie: daty `created_at`/`updated_at` i czytelny `title` dokumentu (kontrakt 2.1.0, #278).
 - **Kontrakt `/v1` dla klientów (F1):** zamrożony kontrakt z migawką i `docs/api/CHANGELOG.md` (#242, #259), katalog błędów
   (#246), stałe pola cytatu (#247), klient z wieloma kluczami i audytem (#245), zapis rekordów per klucz (#255),

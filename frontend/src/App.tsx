@@ -171,7 +171,7 @@ export default function App() {
             diagnosticMode={ws.diagnosticMode}
             onDiagnosticModeChange={ws.onDiagnosticModeChange}
             answerSearchTrace={ws.answerSearchTrace}
-            answerDrexRejected={ws.answerDrexRejected}
+            answerDecisionRejected={ws.answerDecisionRejected}
           />
         </>
       );
@@ -250,7 +250,7 @@ export default function App() {
             searchStages={ws.searchStages}
             searchTimingsMs={ws.searchTimingsMs}
             searchDegraded={ws.searchDegraded}
-            searchDrexRejected={ws.searchDrexRejected}
+            searchDecisionRejected={ws.searchDecisionRejected}
             searchTrace={ws.searchTrace}
             traceId={ws.traceId}
             searchQueryClass={ws.searchQueryClass}

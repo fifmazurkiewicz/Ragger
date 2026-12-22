@@ -281,10 +281,12 @@ async def _answer(
             and body.pipeline.agent.verify_grounding
             and not voice
         ):
-            # AG-03: per-sentence grounding check (Drex Max noul), opt-in.
+            # AG-03: per-sentence grounding check (decision model noul), opt-in.
             with observation("grounding") as span:
                 result = await verify_grounding(
-                    getattr(getattr(request.app.state, "search", None), "drex", None),
+                    getattr(
+                        getattr(request.app.state, "search", None), "decisions", None
+                    ),
                     body.query,
                     result,
                     fragments,

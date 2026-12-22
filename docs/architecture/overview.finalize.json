@@ -5,16 +5,16 @@
   "status": "pass",
   "type": "architecture",
   "quality": "showcase",
-  "startedAt": "2026-12-21T22:30:57.265Z",
+  "startedAt": "2026-12-22T12:17:24.877Z",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.architecture.json",
-    "sha256": "8406d65dc27aa576bb27d854d219992af048172c296cf2103d5e9ca23ba484e6",
-    "bytes": 9967
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.architecture.json",
+    "sha256": "467219248ac47a1fcf9f4552cb2b77e019196660d9109518dfc423ae6d724329",
+    "bytes": 9939
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
-    "sha256": "2881324f443003f8fb21f8b5fa17865abf86b5a1bf07a914392c5ee7c130d78d",
-    "bytes": 772758
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
+    "sha256": "a38aad34296c75429edb4a33256d0b70177e2e8dcfe723e5eb08fa079c4d6e52",
+    "bytes": 772688
   },
   "stages": {
     "validate": {
@@ -24,15 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.architecture.json",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.architecture.json",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex",
         "--json"
       ],
       "receipt": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "8406d65dc27aa576bb27d854d219992af048172c296cf2103d5e9ca23ba484e6",
-          "bytes": 9967
+          "sha256": "467219248ac47a1fcf9f4552cb2b77e019196660d9109518dfc423ae6d724329",
+          "bytes": 9939
         },
         "validation": {
           "checksPassed": 9,
@@ -56,35 +56,35 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 708,
+      "durationMs": 1082,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "architecture",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.architecture.json",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.architecture.json",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "c9390a9c-bf7d-4059-8f29-5ab25988c75c",
+        "receiptId": "a91bff49-6583-420d-ace5-1983ac5c6929",
         "ok": true,
         "command": "deliver",
         "type": "architecture",
-        "input": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.architecture.json",
-        "output": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
+        "input": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.architecture.json",
+        "output": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
         "specification": {
-          "sha256": "8406d65dc27aa576bb27d854d219992af048172c296cf2103d5e9ca23ba484e6",
-          "bytes": 9967
+          "sha256": "467219248ac47a1fcf9f4552cb2b77e019196660d9109518dfc423ae6d724329",
+          "bytes": 9939
         },
         "artifact": {
-          "sha256": "2881324f443003f8fb21f8b5fa17865abf86b5a1bf07a914392c5ee7c130d78d",
-          "bytes": 772758
+          "sha256": "a38aad34296c75429edb4a33256d0b70177e2e8dcfe723e5eb08fa079c4d6e52",
+          "bytes": 772688
         },
         "validation": {
           "checksPassed": 9,
@@ -117,20 +117,20 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 234,
+      "durationMs": 322,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
+        "file": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
         "artifact": {
-          "sha256": "2881324f443003f8fb21f8b5fa17865abf86b5a1bf07a914392c5ee7c130d78d",
-          "bytes": 772758
+          "sha256": "a38aad34296c75429edb4a33256d0b70177e2e8dcfe723e5eb08fa079c4d6e52",
+          "bytes": 772688
         },
         "checks": [
           {
@@ -200,7 +200,7 @@
             "minLabelRouteClearance": 12.2,
             "desktopReadabilityIssues": 0,
             "viewportHeightIssues": 0,
-            "minProjectedNodeTextPx": 6.2492857142857146,
+            "minProjectedNodeTextPx": 7.5,
             "maxBends": 4,
             "routesOverSuggestedBends": 2,
             "maxStretch": 1.32,
@@ -260,39 +260,41 @@
           "desktopReadability": {
             "budgetBasis": "recognized-declared-wide",
             "readerContract": "declared-wide-v1",
-            "availableDiagramWidth": 1346,
-            "actualBudgetPx": 1346,
-            "actualReaderWidth": 1376,
-            "desiredReaderWidth": 1430,
+            "availableDiagramWidth": 1312.5,
+            "actualBudgetPx": 1312.5,
+            "actualReaderWidth": 1342.5,
+            "desiredReaderWidth": 1342.5,
             "viewportCap": 1376,
-            "limit": "viewport-cap",
+            "limit": "source-size",
             "requestedTargetPx": 7.5,
-            "requestedTargetMet": false,
+            "requestedTargetMet": true,
             "hardFloorPx": 6,
             "hardFloorMet": true,
             "minimumOwner": {
-              "kind": "node",
-              "id": "openrouter"
+              "kind": "edge",
+              "id": "sb-be",
+              "from": "simplybot",
+              "to": "backend"
             },
-            "minimumSourceTextPx": 6.5,
-            "minimumProjectedTextPx": 6.2492857142857146,
+            "minimumSourceTextPx": 8,
+            "minimumProjectedTextPx": 7.5,
             "semanticTextCount": 35
           },
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "c9390a9c-bf7d-4059-8f29-5ab25988c75c"
+        "deliveryReceiptId": "a91bff49-6583-420d-ace5-1983ac5c6929"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 1021,
+      "durationMs": 1425,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/.claude/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
         "--json",
         "--require-provenance"
       ],
@@ -305,11 +307,11 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "c9390a9c-bf7d-4059-8f29-5ab25988c75c",
+        "deliveryReceiptId": "a91bff49-6583-420d-ace5-1983ac5c6929",
         "artifact": {
-          "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.html",
-          "sha256": "2881324f443003f8fb21f8b5fa17865abf86b5a1bf07a914392c5ee7c130d78d",
-          "bytes": 772758
+          "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
+          "sha256": "a38aad34296c75429edb4a33256d0b70177e2e8dcfe723e5eb08fa079c4d6e52",
+          "bytes": 772688
         },
         "state": {
           "detail": "read",
@@ -351,14 +353,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.2492857142857146,
-              "minimumProjectedNonEdgeTextPx": 6.2492857142857146,
+              "minimumProjectedNodeTextPx": 7.691428571428571,
+              "minimumProjectedNonEdgeTextPx": 8.076,
               "minimumProjectedEdgeTextPx": 7.691428571428571,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -401,14 +405,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.5,
-              "minimumProjectedNonEdgeTextPx": 6.5,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -451,14 +457,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.5,
-              "minimumProjectedNonEdgeTextPx": 6.5,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -501,14 +509,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.5,
-              "minimumProjectedNonEdgeTextPx": 6.5,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -604,14 +614,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.2492857142857146,
-              "minimumProjectedNonEdgeTextPx": 6.2492857142857146,
+              "minimumProjectedNodeTextPx": 7.691428571428571,
+              "minimumProjectedNonEdgeTextPx": 8.076,
               "minimumProjectedEdgeTextPx": 7.691428571428571,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -654,14 +666,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.5,
-              "minimumProjectedNonEdgeTextPx": 6.5,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -704,14 +718,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.5,
-              "minimumProjectedNonEdgeTextPx": 6.5,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -754,14 +770,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.5,
-              "minimumProjectedNonEdgeTextPx": 6.5,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -809,14 +827,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.2492857142857146,
-              "minimumProjectedNonEdgeTextPx": 6.2492857142857146,
+              "minimumProjectedNodeTextPx": 7.691428571428571,
+              "minimumProjectedNonEdgeTextPx": 8.076,
               "minimumProjectedEdgeTextPx": 7.691428571428571,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -859,14 +879,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.5,
-              "minimumProjectedNonEdgeTextPx": 6.5,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -909,14 +931,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.5,
-              "minimumProjectedNonEdgeTextPx": 6.5,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -959,14 +983,16 @@
                 "viewBoxHeight": 772
               },
               "viewBoxWidth": 1400,
-              "minimumProjectedNodeTextPx": 6.5,
-              "minimumProjectedNonEdgeTextPx": 6.5,
+              "minimumProjectedNodeTextPx": 8,
+              "minimumProjectedNonEdgeTextPx": 8.4,
               "minimumProjectedEdgeTextPx": 8,
-              "minimumProjectedNodeText": "bge-m3 · Gemini decisions (Drex opt-in) · Cohere · Flash · Haiku",
-              "minimumProjectedNodeTextDetail": "context",
+              "minimumProjectedNodeText": "Bearer /v1/search|/answer",
+              "minimumProjectedNodeTextDetail": "edge",
               "minimumProjectedNodeTextOwner": {
-                "kind": "node",
-                "id": "openrouter"
+                "kind": "edge",
+                "id": "sb-be",
+                "from": "simplybot",
+                "to": "backend"
               },
               "minimumRequiredNodeTextPx": 6,
               "readabilityOk": true,
@@ -998,13 +1024,13 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/overview.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-21T22:30:59.403Z",
-  "durationMs": 2138,
+  "finishedAt": "2026-12-22T12:17:27.924Z",
+  "durationMs": 3046,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",

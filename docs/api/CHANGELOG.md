@@ -4,6 +4,18 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 3.0.0 — 2026-12-22
+baseline: 10b7a74d580b
+- **ŁAMIĄCE** (RG-remove-drex, D-140): Drex Max usunięty, jedynym filtrem decyzji jest Gemini Decisions.
+  Z żądania `/v1/search` i `/v1/answer` znikają: wartość `pipeline.decider: drex_max` i pole
+  `pipeline.stages.drex` (oba dają teraz 422). Włącznikiem etapu jest `decider` (`gemini_decisions` | `none`).
+  Zdarzenie SSE `stage` nie ma już wartości `drex`; przy `decider: none` wiersz `disabled` ma
+  `stage: gemini_decisions`. Odpowiedzi poza tym bez zmian.
+  SimplyBot (`ragger_client.py`) nie wysyła `pipeline`, więc nie wymaga zmian kodu; do skopiowania jest tylko
+  pin `search.openapi.yaml`.
+- Zmiana semantyki: AG-02 i AG-03 oceniają przez Gemini Decisions (próg 0,75 bez zmian).
+- `admin.openapi.yaml` 0.3.0: usunięty prompt `drex_noul` (migracja 18 kasuje jego nadpisanie).
+
 ## 2.4.0 — 2026-12-22
 baseline: 75ce94557970
 - Zgodne wstecz (RG-admin-log-stream, D-139): każda odpowiedź ma nagłówek `X-Request-Id`; klient może przysłać

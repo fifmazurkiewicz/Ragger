@@ -29,7 +29,7 @@ class StageName(StrEnum):
     BM25 = "bm25"
     KNN = "knn"
     RRF = "rrf"
-    DREX = "drex"
+    DECISION = "gemini_decisions"
     RERANK = "rerank"
 
 
@@ -40,7 +40,7 @@ class StagePos(BaseModel):
     score: float | None = None
 
 
-class DrexStage(BaseModel):
+class DecisionStage(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     p_yes: float | None = None
@@ -52,7 +52,7 @@ class FragmentStages(BaseModel):
     bm25: StagePos | None = None
     knn: StagePos | None = None
     rrf: StagePos | None = None
-    gemini_decisions: DrexStage | None = None  # contract 2.0.0 (was `drex`)
+    gemini_decisions: DecisionStage | None = None
     rerank: StagePos | None = None
 
 

@@ -244,7 +244,7 @@ def test_bearer_search_real_qdrant_isolates_application_groups(
     from test_qdrant import chunk
 
     from ragger.bm25 import PolishBM25
-    from ragger.drex import OpenRouterDrexNoul
+    from ragger.decisions import OpenRouterDecisions
     from ragger.embeddings import OpenRouterEmbeddings
     from ragger.indexing import TextChunkIndexer
     from ragger.search import SearchPipeline
@@ -266,11 +266,11 @@ def test_bearer_search_real_qdrant_isolates_application_groups(
             runtime_key = "" if degraded else "fake"
             index_embeddings = OpenRouterEmbeddings(http, "fake")
             search_embeddings = OpenRouterEmbeddings(http, runtime_key)
-            drex = OpenRouterDrexNoul(http, runtime_key)
+            client_d = OpenRouterDecisions(http, runtime_key)
             bm25 = PolishBM25(tmp_path / "terms", nlp=tokenizer())
             index = TextChunkIndexer(client, index_embeddings, bm25)
             index.collection_name = "test_auth_" + uuid4().hex
-            app.state.search = SearchPipeline(index, bm25, search_embeddings, drex)
+            app.state.search = SearchPipeline(index, bm25, search_embeddings, client_d)
             try:
                 await index.provision()
                 await index.index_chunks(foreign + [visible, private])

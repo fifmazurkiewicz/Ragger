@@ -22,7 +22,7 @@ it("keeps funnel collapsed by default with summary in header", () => {
       stageEvents={[
         { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
         { stage: "rrf", elapsed_ms: 3, candidates: 30 },
-        { stage: "drex", elapsed_ms: 388, candidates: 11 },
+        { stage: "gemini_decisions", elapsed_ms: 388, candidates: 11 },
         { stage: "rerank", elapsed_ms: 210, candidates: 5 },
       ]}
       timingsMs={{
@@ -34,7 +34,7 @@ it("keeps funnel collapsed by default with summary in header", () => {
       }}
       degraded={[]}
       degradedLabels={degradedLabels}
-      drexRejected={[]}
+      decisionRejected={[]}
       diagnosticMode={false}
     />,
   );
@@ -55,7 +55,7 @@ it("shows funnel table with stage names when expanded", () => {
       stageEvents={[
         { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
         { stage: "rrf", elapsed_ms: 3, candidates: 30 },
-        { stage: "drex", elapsed_ms: 388, candidates: 11 },
+        { stage: "gemini_decisions", elapsed_ms: 388, candidates: 11 },
         { stage: "rerank", elapsed_ms: 210, candidates: 5 },
       ]}
       timingsMs={{
@@ -67,7 +67,7 @@ it("shows funnel table with stage names when expanded", () => {
       }}
       degraded={[]}
       degradedLabels={degradedLabels}
-      drexRejected={[]}
+      decisionRejected={[]}
       diagnosticMode={false}
     />,
   );
@@ -80,9 +80,13 @@ it("shows funnel table with stage names when expanded", () => {
   expect(screen.getByRole("rowheader", { name: /BM25/i })).toBeTruthy();
   expect(screen.getByRole("rowheader", { name: /kNN/i })).toBeTruthy();
   expect(screen.getByRole("rowheader", { name: /RRF/i })).toBeTruthy();
-  expect(screen.getByRole("rowheader", { name: /Drex Max/i })).toBeTruthy();
+  expect(
+    screen.getByRole("rowheader", { name: /Gemini decisions/i }),
+  ).toBeTruthy();
   expect(screen.getByRole("rowheader", { name: /Cohere/i })).toBeTruthy();
-  expect(screen.getByRole("row", { name: /Drex Max.*30 → 11/i })).toBeTruthy();
+  expect(
+    screen.getByRole("row", { name: /Gemini decisions.*30 → 11/i }),
+  ).toBeTruthy();
 });
 
 it("shows separate BM25 and kNN candidate counts from stage event", () => {
@@ -101,7 +105,7 @@ it("shows separate BM25 and kNN candidate counts from stage event", () => {
       timingsMs={{ bm25_knn: 40, rrf: 2, total: 50 }}
       degraded={[]}
       degradedLabels={degradedLabels}
-      drexRejected={[]}
+      decisionRejected={[]}
       diagnosticMode={false}
     />,
   );
@@ -118,7 +122,7 @@ it("marks skipped stages with text, not color alone", () => {
         { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
         { stage: "rrf", elapsed_ms: 3, candidates: 30 },
         {
-          stage: "drex",
+          stage: "gemini_decisions",
           elapsed_ms: 0,
           candidates: 30,
           status: "error",
@@ -128,11 +132,10 @@ it("marks skipped stages with text, not color alone", () => {
       timingsMs={{ bm25_knn: 41, rrf: 3, total: 44 }}
       degraded={["gemini_decisions_skipped", "rerank_skipped"]}
       degradedLabels={degradedLabels}
-      drexRejected={[]}
+      decisionRejected={[]}
       diagnosticMode
       decision={{
-        decider: "drex_max",
-        geminiModel: "google/gemini-decision-1",
+        decider: "gemini_decisions",
       }}
     />,
   );
@@ -161,11 +164,10 @@ it("always shows decision row for Gemini with model name", () => {
       timingsMs={{ total: 200, gemini_decisions: 100 }}
       degraded={[]}
       degradedLabels={degradedLabels}
-      drexRejected={[]}
+      decisionRejected={[]}
       diagnosticMode={false}
       decision={{
         decider: "gemini_decisions",
-        geminiModel: "google/gemini-decision-1",
       }}
     />,
   );
@@ -184,7 +186,7 @@ it("shows disabled decision reason when decider is none", () => {
         { stage: "bm25_knn", elapsed_ms: 10, candidates: 20 },
         { stage: "rrf", elapsed_ms: 2, candidates: 20 },
         {
-          stage: "drex",
+          stage: "gemini_decisions",
           elapsed_ms: 0,
           candidates: 20,
           status: "disabled",
@@ -194,9 +196,9 @@ it("shows disabled decision reason when decider is none", () => {
       timingsMs={{ total: 20 }}
       degraded={[]}
       degradedLabels={degradedLabels}
-      drexRejected={[]}
+      decisionRejected={[]}
       diagnosticMode={false}
-      decision={{ decider: "none", geminiModel: "google/gemini-decision-1" }}
+      decision={{ decider: "none" }}
     />,
   );
   fireEvent.click(container.querySelector("summary")!);
@@ -211,12 +213,12 @@ it("lists decision rejections in diagnostic mode", () => {
       stageEvents={[
         { stage: "bm25_knn", elapsed_ms: 1, candidates: 30 },
         { stage: "rrf", elapsed_ms: 1, candidates: 30 },
-        { stage: "drex", elapsed_ms: 1, candidates: 11 },
+        { stage: "gemini_decisions", elapsed_ms: 1, candidates: 11 },
       ]}
       timingsMs={{ total: 100, gemini_decisions: 388 }}
       degraded={[]}
       degradedLabels={degradedLabels}
-      drexRejected={[
+      decisionRejected={[
         {
           chunk_id: "chk_x",
           source: { label: "TOiP, s. 9" },
@@ -226,8 +228,7 @@ it("lists decision rejections in diagnostic mode", () => {
       ]}
       diagnosticMode
       decision={{
-        decider: "drex_max",
-        geminiModel: "google/gemini-decision-1",
+        decider: "gemini_decisions",
       }}
     />,
   );
@@ -258,7 +259,7 @@ it("names the reason in the fallback banner when Gemini decisions is skipped", (
       degradedLabels={{
         gemini_decisions_skipped: "Gemini decisions pominięty",
       }}
-      drexRejected={[]}
+      decisionRejected={[]}
       diagnosticMode={false}
     />,
   );
@@ -272,12 +273,17 @@ it("shows no reason note when nothing was skipped", () => {
     <SearchFunnel
       stageEvents={[
         { stage: "bm25_knn", elapsed_ms: 41, candidates: 30 },
-        { stage: "drex", elapsed_ms: 388, candidates: 11, status: "ok" },
+        {
+          stage: "gemini_decisions",
+          elapsed_ms: 388,
+          candidates: 11,
+          status: "ok",
+        },
       ]}
       timingsMs={{ total: 500 }}
       degraded={[]}
       degradedLabels={degradedLabels}
-      drexRejected={[]}
+      decisionRejected={[]}
       diagnosticMode={false}
     />,
   );
@@ -303,11 +309,10 @@ it("flags the soft 5 s budget and the 429 retry on a decision row that succeeded
       timingsMs={{ gemini_decisions: 12000, total: 12500 }}
       degraded={[]}
       degradedLabels={degradedLabels}
-      drexRejected={[]}
+      decisionRejected={[]}
       diagnosticMode={false}
       decision={{
         decider: "gemini_decisions",
-        geminiModel: "google/gemini-decision-1",
       }}
     />,
   );

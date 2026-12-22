@@ -4,7 +4,7 @@ import type {
   QueryPipelineSettings,
 } from "../../features/search/queryPipelineSettings";
 
-export const DREX_P_YES_THRESHOLD = 0.75;
+export const DECISION_P_YES_THRESHOLD = 0.75;
 export const SEARCH_BUDGET_MS = 2000;
 
 export type FunnelRow = {
@@ -23,7 +23,6 @@ export const STAGE_LABELS: Record<string, string> = {
   bm25: "BM25",
   knn: "kNN",
   rrf: "RRF",
-  drex: "Drex Max",
   gemini_decisions: "Gemini decisions",
   rerank: "Cohere",
   router: "Router",
@@ -31,22 +30,14 @@ export const STAGE_LABELS: Record<string, string> = {
 
 export type DecisionFunnelContext = {
   decider: PipelineDecider;
-  geminiModel: string;
 };
 
 export function decisionStageLabel(
   decider: PipelineDecider,
-  geminiModel: string,
   event?: StageEvent | null,
 ): string {
-  if (decider === "gemini_decisions") {
-    const model = event?.model ?? geminiModel;
-    return `Gemini · ${model}`;
-  }
-  if (decider === "drex_max") {
-    return event?.model ? `Drex Max · ${event.model}` : "Drex Max";
-  }
-  return "Etap decyzji";
+  if (decider === "none") return "Etap decyzji";
+  return event?.model ? `Gemini · ${event.model}` : "Gemini decisions";
 }
 
 export function formatCandidateFlow(
@@ -126,8 +117,6 @@ export function buildFunnelRows(
   const byStage = new Map(stageEvents.map((e) => [e.stage, e]));
   const bm25Knn = byStage.get("bm25_knn");
   const rrf = byStage.get("rrf");
-  const drex = byStage.get("drex");
-  const gemini = byStage.get("gemini_decisions");
   const rerank = byStage.get("rerank");
   const router = byStage.get("router");
 
@@ -183,31 +172,17 @@ export function buildFunnelRows(
     skipped: false,
   });
 
+  const decisionEvent = byStage.get("gemini_decisions");
   const decider: PipelineDecider =
     decision?.decider ??
-    (gemini != null || degraded.includes("gemini_decisions_skipped")
-      ? "gemini_decisions"
-      : drex?.status === "disabled" &&
-          !degraded.includes("gemini_decisions_skipped")
-        ? "none"
-        : "drex_max");
-  const geminiModel = decision?.geminiModel ?? "google/gemini-decision-1";
-  const decisionEvent =
-    decider === "gemini_decisions"
-      ? gemini
-      : decider === "none"
-        ? (drex ?? gemini)
-        : (drex ?? gemini);
-  const decisionKey =
-    decider === "gemini_decisions" ? "gemini_decisions" : "drex";
-  const geminiSkipped = degraded.includes("gemini_decisions_skipped");
+    (decisionEvent?.status === "disabled" ? "none" : "gemini_decisions");
   const decisionSkipped =
     decider === "none" ||
     decisionEvent?.status === "disabled" ||
     decisionEvent?.status === "error" ||
     decisionEvent?.status === "timeout" ||
     decisionEvent?.status === "skipped" ||
-    geminiSkipped;
+    degraded.includes("gemini_decisions_skipped");
   const skipLabel = decisionSkipLabel(decisionEvent, degraded, decider);
   const decisionOut = decisionSkipped
     ? null
@@ -219,8 +194,8 @@ export function buildFunnelRows(
     : (timingsMs.gemini_decisions ?? decisionEvent?.elapsed_ms ?? null);
 
   push({
-    key: decisionKey,
-    label: decisionStageLabel(decider, geminiModel, decisionEvent),
+    key: "gemini_decisions",
+    label: decisionStageLabel(decider, decisionEvent),
     candidatesIn: afterRrf,
     candidatesOut: decisionOut,
     elapsedMs: decisionMs,
@@ -304,7 +279,6 @@ export function decisionContextFromSettings(
 ): DecisionFunnelContext {
   return {
     decider: settings.decider,
-    geminiModel: settings.gemini_model,
   };
 }
 
@@ -313,12 +287,9 @@ export function decisionSkipNotes(events: StageEvent[]): string[] {
   return events
     .filter(
       (e) =>
-        (e.stage === "drex" || e.stage === "gemini_decisions") &&
+        e.stage === "gemini_decisions" &&
         (e.status === "error" || e.status === "timeout") &&
         Boolean(e.reason),
     )
-    .map(
-      (e) =>
-        `${e.stage === "gemini_decisions" ? "Gemini decisions" : "Drex Max"} pominięty: ${e.reason}`,
-    );
+    .map((e) => `Gemini decisions pominięty: ${e.reason}`);
 }

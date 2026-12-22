@@ -23,7 +23,7 @@ domyślnych (dziś `MAX_TEXT_CHARS=1500`, `top_k=5`).
 - Bench: `ragger-bench run --top-k N --pipeline '<json>'` mierzy hit@k/recall per etap na golden-v1 (QA-22);
   trafienie liczy się po **cytacie na stronie** (dopasowanie znormalizowane), więc golden **przeżywa zmianę
   chunkowania** (`docs/quality-vision.md` §2).
-- Pomiar czasu: `timings_ms` w odpowiedzi (`bm25_knn`, `drex`, `rerank`, `total`); SSE ma czasy etapów.
+- Pomiar czasu: `timings_ms` w odpowiedzi (`bm25_knn`, `gemini_decisions`, `rerank`, `total`); SSE ma czasy etapów.
 
 ## 3. Parametry
 
@@ -98,7 +98,7 @@ runner dopisuje to ostrzeżenie do `warnings`.
   każe egzekwować licznik konta (zawyża). Koszt nie jest więc „zmierzony per konfiguracja”, tylko policzony.
 - `--dry-run` drukuje plan: liczbę konfiguracji, wywołań i oszacowanie; `--trial` robi próbę (baza, 2 przypadki,
   limit 0,05 USD).
-- **Faza `retrieval`** wywołuje embedding, Drex Max i Cohere (płatne, ale małe), **faza `answer`** dodatkowo LLM
+- **Faza `retrieval`** wywołuje embedding, Gemini Decisions i Cohere (płatne, ale małe), **faza `answer`** dodatkowo LLM
   odpowiedzi — dlatego tylko `lab-core` × 2–3 konfiguracje.
 - Start przebiegu wymaga jawnej zgody człowieka na pokazany koszt (UI: przycisk potwierdzenia z kwotą; CLI:
   `--approve-cost-usd X`, bez tego tylko `--dry-run`). Agenci uruchamiają najwyżej smoke (1–2 przypadki, limit
@@ -219,7 +219,7 @@ Strona „Laboratorium” (zgodnie z bazą UI: VARIANCE 3, MOTION 2, DENSITY 6; 
   (inaczej szum pomiaru jest za duży i `reliable` zostaje `false`).
 - Ryzyka: (1) mały zbiór (n≈74 z dowodem) — wnioski ostrożne, stąd przedziały; (2) dostawca (429/limity) zniekształca
   czasy — wykluczanie `degraded`; (3) zmiana chunkowania zmienia liczbę chunków i koszt embeddingu — `ingest`
-  w wyniku; (4) ranking Drex/Cohere zależy od modelu dostawcy — zapis `git_sha` i modeli w `params.pipeline`.
+  w wyniku; (4) ranking filtra decyzji i Cohere zależy od modelu dostawcy — zapis `git_sha` i modeli w `params.pipeline`.
 - Do decyzji właściciela: czy wartości z §3 są właściwe; czy faza `answer` ma ruszyć po fazie 1; limity z §6.
 
 Diagram przepływu danych (Archify) zostanie dodany razem z implementacją runnera (B-3); ta specyfikacja go nie zawiera.

@@ -14,7 +14,6 @@ EDITABLE_PROMPTS: tuple[str, ...] = (
     "query_rewrite",
     "query_normalize",
     "decompose",
-    "drex_noul",
 )
 
 
