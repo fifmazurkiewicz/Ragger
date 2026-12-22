@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { PersistentDetails } from "../../components/ui/PersistentDetails";
 import { DETAILS_STORAGE_KEYS } from "../../components/ui/detailsStorage";
 import {
+  DECISION_THRESHOLD_MAX,
+  DECISION_THRESHOLD_MIN,
+  DECISION_THRESHOLD_STEP,
   type QueryPipelineSettings,
-  isPipelineValid,
+  isThresholdValid,
 } from "./queryPipelineSettings";
 
 export function QueryPipelineSettingsPanel({
@@ -12,7 +16,12 @@ export function QueryPipelineSettingsPanel({
   settings: QueryPipelineSettings;
   onChange: (next: QueryPipelineSettings) => void;
 }) {
-  const valid = isPipelineValid(settings);
+  const stagesOk = settings.stages.bm25 || settings.stages.knn;
+  const decisionOff = settings.decider === "none";
+  const thresholdOk = isThresholdValid(settings.decisionThreshold);
+  const [thresholdText, setThresholdText] = useState(
+    String(settings.decisionThreshold),
+  );
   const setStage = (key: "bm25" | "knn" | "rerank", value: boolean) => {
     onChange({
       ...settings,
@@ -72,6 +81,46 @@ export function QueryPipelineSettingsPanel({
             />
             Gemini Decisions
           </label>
+          <div className="space-y-1">
+            <label
+              htmlFor="decision-threshold"
+              className={`block font-medium ${decisionOff ? "text-slate-400" : ""}`}
+            >
+              Próg trafności Gemini Decisions
+            </label>
+            <input
+              id="decision-threshold"
+              type="number"
+              inputMode="decimal"
+              className="min-h-11 w-28 rounded border border-slate-300 px-2 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+              min={DECISION_THRESHOLD_MIN}
+              max={DECISION_THRESHOLD_MAX}
+              step={DECISION_THRESHOLD_STEP}
+              disabled={decisionOff}
+              value={thresholdText}
+              aria-describedby="decision-threshold-hint"
+              aria-invalid={!thresholdOk}
+              onChange={(e) => {
+                setThresholdText(e.target.value);
+                const n = e.target.value === "" ? NaN : Number(e.target.value);
+                onChange({ ...settings, decisionThreshold: n });
+              }}
+            />
+            <p
+              id="decision-threshold-hint"
+              className={`text-xs ${decisionOff ? "text-slate-400" : "text-slate-600"}`}
+            >
+              Od {DECISION_THRESHOLD_MIN} do {DECISION_THRESHOLD_MAX}, krok{" "}
+              {DECISION_THRESHOLD_STEP}. Wyżej = mniej, ale pewniejszych
+              fragmentów. Domyślnie 0.75.
+            </p>
+            {!thresholdOk && !decisionOff ? (
+              <p role="alert" className="text-sm text-red-700">
+                Podaj próg od {DECISION_THRESHOLD_MIN} do{" "}
+                {DECISION_THRESHOLD_MAX}.
+              </p>
+            ) : null}
+          </div>
         </fieldset>
 
         <fieldset className="space-y-2">
@@ -103,7 +152,7 @@ export function QueryPipelineSettingsPanel({
           ))}
         </fieldset>
 
-        {!valid ? (
+        {!stagesOk ? (
           <p role="alert" className="text-sm text-red-700">
             Włącz co najmniej jeden z etapów BM25 lub kNN.
           </p>

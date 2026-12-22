@@ -40,6 +40,9 @@ export function SearchFunnel({
   const rows = buildFunnelRows(stageEvents, timingsMs, degraded, decision);
   const summary = funnelSummaryLine(rows, totalMs, degraded, degradedLabels);
   const budgetExceeded = totalMs != null && totalMs > SEARCH_BUDGET_MS;
+  const usedThreshold =
+    stageEvents.find((e) => e.stage === "gemini_decisions")?.threshold ??
+    DECISION_P_YES_THRESHOLD;
   const rejectionLabel = "Odrzuceni na etapie decyzji (Gemini)";
 
   return (
@@ -96,6 +99,7 @@ export function SearchFunnel({
                     key={row.key}
                     row={row}
                     rejectionLabel={rejectionLabel}
+                    threshold={usedThreshold}
                     decisionRejected={
                       row.key === "gemini_decisions" && diagnosticMode
                         ? decisionRejected
@@ -133,10 +137,12 @@ function FunnelTableRow({
   row,
   decisionRejected,
   rejectionLabel,
+  threshold,
 }: {
   row: ReturnType<typeof buildFunnelRows>[number];
   decisionRejected: DecisionRejectedItem[];
   rejectionLabel: string;
+  threshold: number;
 }) {
   const flow = formatCandidateFlow(row.candidatesIn, row.candidatesOut);
   const barMax = row.candidatesIn ?? row.candidatesOut ?? 0;
@@ -196,8 +202,7 @@ function FunnelTableRow({
                   <li key={item.chunk_id}>
                     <span className="font-medium">{item.source.label}</span>
                     {" · "}
-                    P(tak) {item.p_yes.toFixed(2)} &lt;{" "}
-                    {DECISION_P_YES_THRESHOLD}
+                    P(tak) {item.p_yes.toFixed(2)} &lt; {threshold}
                   </li>
                 ))}
               </ul>

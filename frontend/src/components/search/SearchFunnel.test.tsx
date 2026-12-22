@@ -324,3 +324,36 @@ it("flags the soft 5 s budget and the 429 retry on a decision row that succeeded
   ).toBeTruthy();
   expect(screen.queryByText(/Tryb awaryjny rankingu/)).toBeNull();
 });
+
+it("shows the threshold used by the decision stage in debug (D-141)", () => {
+  render(
+    <SearchFunnel
+      stageEvents={[
+        { stage: "rrf", elapsed_ms: 3, candidates: 30 },
+        {
+          stage: "gemini_decisions",
+          elapsed_ms: 388,
+          candidates: 4,
+          status: "ok",
+          threshold: 0.9,
+        },
+      ]}
+      timingsMs={{ rrf: 3, gemini_decisions: 388, total: 500 }}
+      degraded={[]}
+      degradedLabels={degradedLabels}
+      decisionRejected={[
+        {
+          chunk_id: "c1",
+          source: { label: "Regulamin, s. 2" },
+          page: 2,
+          p_yes: 0.8,
+        },
+      ]}
+      diagnosticMode
+    />,
+  );
+  fireEvent.click(screen.getByText(/Jak to znaleziono/));
+  expect(screen.getAllByText(/próg P\(tak\) ≥ 0\.9/).length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByText(/Odrzuceni na etapie decyzji/));
+  expect(screen.getByText(/P\(tak\) 0\.80 < 0\.9/)).toBeTruthy();
+});

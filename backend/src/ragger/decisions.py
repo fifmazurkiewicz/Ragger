@@ -337,6 +337,7 @@ def decision_trace(
 def apply_decision_scores(
     fused: list[FusedCandidate],
     scores: dict[str, float],
+    threshold: float = P_YES_THRESHOLD,
 ) -> tuple[tuple[FusedCandidate, ...], tuple[GeminiDecisionsRejectedItem, ...]]:
     survivors: list[FusedCandidate] = []
     rejected: list[GeminiDecisionsRejectedItem] = []
@@ -344,7 +345,7 @@ def apply_decision_scores(
         p_yes = scores.get(candidate.chunk_id)
         if p_yes is None:
             continue
-        if p_yes >= P_YES_THRESHOLD:
+        if p_yes >= threshold:
             survivors.append(candidate)
             continue
         chunk = chunk_from_index_payload(candidate.point.payload)
@@ -365,6 +366,7 @@ async def filter_with_decisions(
     fused: list[FusedCandidate],
     *,
     hard_limit_s: float | None = None,
+    threshold: float = P_YES_THRESHOLD,
 ) -> DecisionFilterResult:
     start = perf_counter()
     if client is None:
@@ -416,7 +418,7 @@ async def filter_with_decisions(
         )
     finally:
         _CALL.reset(token)
-    survivors, rejected = apply_decision_scores(fused, scores)
+    survivors, rejected = apply_decision_scores(fused, scores, threshold)
     elapsed = (perf_counter() - start) * 1000
     return DecisionFilterResult(
         survivors=survivors,

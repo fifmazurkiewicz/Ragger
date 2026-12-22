@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 3.0.0
+  version: 3.1.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -381,6 +381,13 @@ components:
           - 'null'
           description: 'Tylko przy decider=gemini_decisions. Domyślnie google/gemini-decision-1.
             Allowlista Decisions-only: google/gemini-decision-1, liquid/d1.2, cloudflare/clef-flash.'
+        decision_threshold:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.75
+          description: D-141 — próg P(tak) filtra decyzji. Fragment przechodzi, gdy P(tak) >= próg; wyżej = mniej,
+            ale pewniejszych fragmentów. Pominięte = 0,75. Nie dotyczy wyłączonego etapu (decider=none).
         agent:
           $ref: '#/components/schemas/AgentSettings'
     AgentSettings:
@@ -655,6 +662,9 @@ components:
         retry_after_s:
           type: [number, 'null']
           description: D-128 — sekundy odczekane przed jednym ponowieniem po HTTP 429
+        threshold:
+          type: [number, 'null']
+          description: D-141 — próg P(tak) użyty na etapie decyzji (tylko stage=gemini_decisions)
         status:
           description: Status etapu decyzji (opcjonalne dla innych etapów)
           type:
