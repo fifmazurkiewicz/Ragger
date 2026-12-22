@@ -26,6 +26,7 @@ from ragger.api.ingest import (
     starlette_http_exception_handler,
     validation_exception_handler,
 )
+from ragger.api.logs import router as logs_router
 from ragger.api.records import router as records_router
 from ragger.app_state import build_state
 from ragger.auth.bootstrap import ensure_admin_user, ensure_env_api_key
@@ -40,7 +41,8 @@ from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.ingest.trash import purge_expired_trash
 from ragger.langfuse_trace import LangfuseTracer
-from ragger.logging_safety import install_log_redaction
+from ragger.logging_safety import install_log_redaction, secret_values
+from ragger.logs import RequestLogMiddleware, install_log_buffer
 from ragger.mcp_api import router as mcp_router
 from ragger.monitoring import init_monitoring
 from ragger.prompt_loader import PromptLoader
@@ -101,6 +103,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         url=str(settings.qdrant_url), timeout=2, check_compatibility=False
     )
     restore_logging = None
+    uninstall_logs = None
     try:
         indexer, index_ready, search = await _build_chunk_indexer(
             settings, http, qdrant
@@ -140,6 +143,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 "purged %s expired trash document(s)", purged
             )
         restore_logging = install_log_redaction(state.settings)
+        app.state.log_buffer, uninstall_logs = install_log_buffer(
+            secret_values(state.settings),
+            file=state.settings.ragger_data_dir / "logs" / "ragger.jsonl"
+            if state.settings.ragger_log_file
+            else None,
+        )
         init_monitoring(state.settings)
         pepper = settings.ragger_api_key_pepper.get_secret_value()
         app.state.api_keys = (
@@ -185,6 +194,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             if app.state.api_keys is not None:
                 app.state.api_keys.close()
     finally:
+        if uninstall_logs is not None:
+            uninstall_logs()
         if restore_logging is not None:
             restore_logging()
         await qdrant.close()
@@ -194,6 +205,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     application = FastAPI(title="Ragger", lifespan=lifespan)
     application.add_middleware(SpendMiddleware)
+    application.add_middleware(RequestLogMiddleware)  # outermost: times everything
     application.include_router(ingest_router)
     application.include_router(records_router)
     application.include_router(conversations_router)
@@ -204,6 +216,7 @@ def create_app() -> FastAPI:
     application.include_router(groups_router)
     application.include_router(admin_login_router)
     application.include_router(admin_router)
+    application.include_router(logs_router)
     application.include_router(admin_quality_router)
     application.include_router(admin_users_router)
     application.include_router(admin_members_router)

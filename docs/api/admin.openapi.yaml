@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Admin API (aplikacja → grupy → klucz)
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Kontrakt zarządzania aplikacjami, grupami i kluczami API (AUTH-01/AUTH-06, D-12, D-120).
     Status: PROPOZYCJA kontraktu przed implementacją — backend (`ragger-codex`) i Admin UI
@@ -601,6 +601,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/admin/logs:
+    get:
+      operationId: listLogs
+      description: RG-admin-log-stream — najnowsze pasujące wpisy z bufora w pamięci, od najstarszego. Sesja admina albo klucz ze scope `logs`.
+      security:
+      - session: []
+      - ApiKeyBearer: []
+      parameters:
+      - {name: level, in: query, required: false, description: Minimalny poziom, schema: {type: string, enum: [DEBUG, INFO, WARNING, ERROR, CRITICAL]}}
+      - {name: since, in: query, required: false, description: Od tej chwili (ze strefą), schema: {type: string, format: date-time}}
+      - {name: request_id, in: query, required: false, schema: {type: string, maxLength: 128}}
+      - {name: conversation_id, in: query, required: false, schema: {type: string, maxLength: 128}}
+      - {name: q, in: query, required: false, description: Tekst w dowolnym polu wpisu, schema: {type: string, maxLength: 200}}
+      - {name: limit, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 5000, default: 200}}
+      responses:
+        '200':
+          description: Wpisy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LogEntry'
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+  /v1/admin/logs/stream:
+    get:
+      operationId: streamLogs
+      description: "Ta sama lista na żywo (SSE, `event: log`, `id` = `seq`). `Last-Event-ID` wznawia z bufora. Połączenie kończy się po 300 s; klient łączy się ponownie."
+      security:
+      - session: []
+      - ApiKeyBearer: []
+      parameters:
+      - {name: level, in: query, required: false, description: Minimalny poziom, schema: {type: string, enum: [DEBUG, INFO, WARNING, ERROR, CRITICAL]}}
+      - {name: since, in: query, required: false, description: Od tej chwili (ze strefą), schema: {type: string, format: date-time}}
+      - {name: request_id, in: query, required: false, schema: {type: string, maxLength: 128}}
+      - {name: conversation_id, in: query, required: false, schema: {type: string, maxLength: 128}}
+      - {name: q, in: query, required: false, description: Tekst w dowolnym polu wpisu, schema: {type: string, maxLength: 200}}
+      - {name: Last-Event-ID, in: header, required: false, schema: {type: string}}
+      responses:
+        '200':
+          description: Strumień
+          content:
+            text/event-stream:
+              schema: {type: string}
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
 components:
   securitySchemes:
     session:
@@ -608,6 +665,10 @@ components:
       in: cookie
       name: ragger_session
       description: Sesja UI (D-01)
+    ApiKeyBearer:
+      type: http
+      scheme: bearer
+      description: Klucz API; tylko logi (scope `logs`, D-139)
   parameters:
     KeyId:
       name: key_id
@@ -639,9 +700,30 @@ components:
           type: string
         detail:
           type: string
+    LogEntry:
+      type: object
+      required: [seq, ts, level, logger, msg]
+      properties:
+        seq: {type: integer}
+        ts: {type: string, format: date-time}
+        level: {type: string}
+        logger: {type: string}
+        msg: {type: string}
+        request_id: {type: string}
+        conversation_id: {type: string}
+        app_name: {type: string}
+        route: {type: string}
+        method: {type: string}
+        status: {type: integer}
+        duration_ms: {type: number}
+        trace_id: {type: string}
+        stages: {type: object, additionalProperties: {type: number}}
+        degraded: {type: array, items: {type: string}}
+        results: {type: integer}
+        exception: {type: string}
     Scope:
       type: string
-      enum: [read, write, groups]
+      enum: [read, write, groups, logs]
     GroupIds:
       type: array
       minItems: 1

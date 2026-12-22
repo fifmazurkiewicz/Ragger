@@ -788,6 +788,16 @@ async def search_events(
             else None,
         )
         set_trace_output("v1/search", response.model_dump(mode="json"))
+        # Stage times and counts only: queries and chunk text do not go to logs.
+        log.info(
+            "search",
+            extra={
+                "trace_id": trace_id,
+                "stages": {key: round(value, 1) for key, value in timings.items()},
+                "degraded": list(degraded),
+                "results": len(fragments),
+            },
+        )
         yield "result", response
     except Exception:
         # No SDK messages, payloads, query text, or tracebacks leave this boundary.

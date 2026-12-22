@@ -28,8 +28,8 @@ from ragger.db.store import _iso, utc_now
 
 log = logging.getLogger("ragger.auth")
 
-Scope = Literal["read", "write", "groups"]
-SCOPES: tuple[str, ...] = ("read", "write", "groups")
+Scope = Literal["read", "write", "groups", "logs"]
+SCOPES: tuple[str, ...] = ("read", "write", "groups", "logs")
 MAX_GROUPS_PER_KEY = 100
 KEY_PREFIX = "rgr_"
 MIN_PEPPER_LEN = 32
@@ -466,7 +466,9 @@ class ApiKeyService:
             raise ValueError("expires_at must be in the future")
         bad = [s for s in scopes if s not in SCOPES]
         if bad or not scopes:
-            raise ValueError("scopes must be a non-empty subset of read, write, groups")
+            raise ValueError(
+                f"scopes must be a non-empty subset of {', '.join(SCOPES)}"
+            )
         key_id = secrets.token_hex(8)
         key = f"{KEY_PREFIX}{key_id}.{secrets.token_urlsafe(32)}"
         if not group_ids:
@@ -521,7 +523,9 @@ class ApiKeyService:
         """
         bad = [s for s in scopes if s not in SCOPES]
         if bad or not scopes:
-            raise ValueError("scopes must be a non-empty subset of read, write, groups")
+            raise ValueError(
+                f"scopes must be a non-empty subset of {', '.join(SCOPES)}"
+            )
         if not group_ids:
             raise ValueError("key requires at least one group")
         key_id = _split(key)
@@ -581,7 +585,9 @@ class ApiKeyService:
     def ensure_key_scopes(self, key_id: str, scopes: list[str]) -> bool:
         """Idempotently set a live key's scopes (narrowing allowed); no rotation."""
         if not scopes or [s for s in scopes if s not in SCOPES]:
-            raise ValueError("scopes must be a non-empty subset of read, write, groups")
+            raise ValueError(
+                f"scopes must be a non-empty subset of {', '.join(SCOPES)}"
+            )
         value = json.dumps(sorted(set(scopes)))
         with self._lock, self._conn:
             changed = self._conn.execute(

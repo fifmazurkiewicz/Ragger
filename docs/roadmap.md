@@ -162,6 +162,7 @@ wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna 
 | F3 | RG-drop-drex-fields — Usunięcie pól `drex*` z `/v1` (kontrakt 2.0.0, D-136) | P1 | Done (#276) | RG-rename-drex-fields |
 | F3 | RG-env-key-scopes — Zakres klucza z `.env` (`RAGGER_API_KEY_SCOPES`) | P2 | Done (#277) | RG-groups-service-api |
 | F3 | RG-doc-dates-titles — Daty i czytelny tytuł dokumentu (kontrakt 2.1.0) | P2 | In review (#278) | RG-drop-drex-fields |
+| F3 | RG-admin-log-stream — Konsola logów dla operatora (kontrakt 2.2.0, D-139) | P1 | In review | RG-qa10-langfuse-live |
 | F3 | RG-flaky-tests-cleanup — Naprawić losowo padające testy | P2 | Done (#253) | — |
 
 Odrzucone (Won't do, decyzja właściciela): RG-acl-integration-flaky; RG-slo-alerts; RG-state-postgres; RG-restore-runbook; RG-docker-image-slim; RG-ci-docker-build-gate — lista z uzasadnieniem w `roadmap-phases.json`.

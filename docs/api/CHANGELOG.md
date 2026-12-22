@@ -4,6 +4,12 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 2.2.0 — 2026-12-22
+baseline: cb1b60845b12
+- Zgodne wstecz (RG-admin-log-stream, D-139): każda odpowiedź ma nagłówek `X-Request-Id`; klient może przysłać
+  `X-Request-Id` i `X-Conversation-Id` (trafiają do logów i Langfuse). Nowy scope klucza `logs` i endpointy
+  `GET /v1/admin/logs[/stream]` (`admin.openapi.yaml` 0.2.0). Schematy `/v1/search`, `/v1/answer`, `/v1/chunks` bez zmian.
+
 ## 2.1.0 — 2026-12-21
 baseline: cb1b60845b12
 - Zgodne wstecz (RG-doc-dates-titles): lista i szczegóły dokumentu zwracają

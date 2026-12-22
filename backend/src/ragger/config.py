@@ -26,7 +26,8 @@ class Settings(BaseSettings):
     ragger_api_key: SecretStr = SecretStr("")
     # Comma-separated extra group slugs the env key is granted at startup (additive).
     ragger_api_key_groups: str = ""
-    # Comma-separated scopes of the env key (read, write, groups); empty = read,write.
+    # Scopes of the env key, comma-separated: read, write, groups, logs.
+    # Empty = read,write.
     ragger_api_key_scopes: str = ""
     # Interim admin UI session (AUTH-02): cookie `ragger_session` must match exactly.
     # When empty, /v1/admin/* always returns 401 until login is implemented.
@@ -104,6 +105,8 @@ class Settings(BaseSettings):
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")
+    # Also write the structured logs to $RAGGER_DATA_DIR/logs/ragger.jsonl (rotated).
+    ragger_log_file: bool = False
     # BM25 dictionary; defaults under ragger_data_dir (keep with Qdrant collection).
     bm25_dictionary_path: Path | None = None
 
