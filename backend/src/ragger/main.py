@@ -35,8 +35,8 @@ from ragger.bm25 import PolishBM25
 from ragger.config import Settings
 from ragger.db.prompts import PromptOverrideStore
 from ragger.db.users import UserStore
+from ragger.decisions import OpenRouterDecisions
 from ragger.decompose import QuestionDecomposer
-from ragger.drex import OpenRouterDrexNoul
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.ingest.trash import purge_expired_trash
@@ -48,7 +48,7 @@ from ragger.monitoring import init_monitoring
 from ragger.prompt_loader import PromptLoader
 from ragger.query_rewrite import OpenRouterQueryRewriter
 from ragger.rerank import OpenRouterRerank
-from ragger.router import DrexRouter
+from ragger.router import DecisionsRouter
 from ragger.search import SearchPipeline
 from ragger.search_api import router as search_router
 from ragger.spend import SpendMiddleware
@@ -64,7 +64,7 @@ async def _build_chunk_indexer(
 ) -> tuple[TextChunkIndexer, bool, SearchPipeline | None]:
     api_key = settings.openrouter_api_key.get_secret_value()
     embeddings = OpenRouterEmbeddings(http, api_key)
-    drex = OpenRouterDrexNoul(http, api_key)
+    decisions = OpenRouterDecisions(http, api_key)
     indexer = TextChunkIndexer(
         client, embeddings, PolishBM25(settings.resolved_bm25_dictionary_path())
     )
@@ -85,7 +85,7 @@ async def _build_chunk_indexer(
             indexer,
             indexer.bm25,
             embeddings,
-            drex,
+            decisions,
             OpenRouterRerank(http, api_key, settings.rerank_top_n),
             retrieval_top_k=settings.retrieval_top_k,
         )
@@ -120,7 +120,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.query_rewriter = OpenRouterQueryRewriter(
             http, api_key, prompt_loader=prompt_loader
         )
-        app.state.query_router = DrexRouter(http, api_key)
+        app.state.query_router = DecisionsRouter(http, api_key)
         app.state.question_decomposer = QuestionDecomposer(
             http, api_key, prompt_loader=prompt_loader
         )

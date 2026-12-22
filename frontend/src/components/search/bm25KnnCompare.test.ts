@@ -53,7 +53,7 @@ it("pads the shorter list with null cells", () => {
   expect(rows[1].knnShared).toBe(false);
 });
 
-it("sorts RRF/Drex candidates by score descending", () => {
+it("sorts RRF/decision candidates by score descending", () => {
   const sorted = sortTraceByScoreDesc([
     c("low", 1, 0.01),
     c("high", 3, 0.05),

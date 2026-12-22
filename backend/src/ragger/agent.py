@@ -1,6 +1,6 @@
 """Phase J agent steps (opt-in): AG-02 sufficiency judge, AG-03 grounding check.
 
-Both use Drex Max `noul` (decision model, unchanged). Failures are soft: the
+Both use the Gemini Decisions `noul` question (D-140). Failures are soft: the
 caller keeps the pre-agent result (D-126)."""
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from typing import Protocol
 
 from ragger.answer_llm import AnswerPayload, AnswerSource, GroundingReport
 from ragger.contracts.search import Fragment
-from ragger.drex import P_YES_THRESHOLD, DrexUnavailable
+from ragger.decisions import P_YES_THRESHOLD, DecisionUnavailable
 
 MAX_STEPS = 3
 MAX_SENTENCES = 12
@@ -28,10 +28,10 @@ def _excerpt(text: str) -> str:
 
 
 async def judge_sufficiency(
-    drex: Judge | None, query: str, texts: list[str]
+    judge: Judge | None, query: str, texts: list[str]
 ) -> float | None:
     """P(yes) that the top hits together answer the query; None = unavailable."""
-    if drex is None or not texts:
+    if judge is None or not texts:
         return None
     excerpts = "\n\n".join(
         f"[{i}] {_excerpt(t)}" for i, t in enumerate(texts[:JUDGE_FRAGMENTS], 1)
@@ -42,8 +42,8 @@ async def judge_sufficiency(
         "aby w pełni odpowiedzieć na pytanie?"
     )
     try:
-        return (await drex.judge(query, {"sufficiency": prompt}))["sufficiency"]
-    except (DrexUnavailable, KeyError):
+        return (await judge.judge(query, {"sufficiency": prompt}))["sufficiency"]
+    except (DecisionUnavailable, KeyError):
         return None
 
 
@@ -82,13 +82,13 @@ def _cited(sentence: str) -> list[int]:
 
 
 async def verify_grounding(
-    drex: Judge | None, query: str, result: AnswerPayload, fragments: list[Fragment]
+    judge: Judge | None, query: str, result: AnswerPayload, fragments: list[Fragment]
 ) -> AnswerPayload:
     """AG-03: drop sentences without support in the cited (else all) fragments.
 
     Everything unsupported -> canonical "Nie wiem.". Judge unavailable -> the answer
     is kept unchanged and flagged `grounding_skipped`."""
-    if drex is None or result.abstain or not result.sources:
+    if judge is None or result.abstain or not result.sources:
         return result
     sentences = split_sentences(result.text)
     if not sentences:
@@ -108,8 +108,8 @@ async def verify_grounding(
             "Czy to zdanie wynika wyłącznie z podanych fragmentów?"
         )
     try:
-        scores = await drex.judge(query, prompts)
-    except DrexUnavailable:
+        scores = await judge.judge(query, prompts)
+    except DecisionUnavailable:
         return result.model_copy(
             update={"degraded": [*result.degraded, "grounding_skipped"]}
         )

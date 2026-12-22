@@ -11,9 +11,9 @@ from test_answer_gate import ask
 from test_search_api import frames
 from test_search_auth import authenticated  # noqa: F401
 
-from ragger.drex import MODEL
+from ragger.contracts.search import DEFAULT_GEMINI_DECISION_MODEL as MODEL
 from ragger.langfuse_trace import LangfuseTracer
-from ragger.router import DrexRouter
+from ragger.router import DecisionsRouter
 
 
 @pytest.fixture
@@ -53,7 +53,7 @@ def test_gated_answer_exports_router_usage_under_original_question(traced_answer
             },
         )
 
-    client.app.state.query_router = DrexRouter(
+    client.app.state.query_router = DecisionsRouter(
         httpx.AsyncClient(transport=httpx.MockTransport(classify)), "synthetic-router"
     )
     response = ask(client, key)

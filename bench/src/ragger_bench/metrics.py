@@ -20,13 +20,13 @@ NDCG_CUTOFF = 10
 
 
 def stages_active(response: SearchResponse) -> set[StageName]:
-    """Etapy oceniane w tym przebiegu (Drex/Cohere tylko gdy pipeline je wykonał)."""
+    """Etapy oceniane w tym przebiegu (filtr decyzji/Cohere tylko gdy pipeline je wykonał)."""
     active = {StageName.BM25, StageName.KNN, StageName.RRF}
     if (
         "gemini_decisions_skipped" not in response.degraded
         and "gemini_decisions" in response.timings_ms
     ):
-        active.add(StageName.DREX)
+        active.add(StageName.DECISION)
     if any(
         frag.stages is not None
         and frag.stages.rerank is not None
@@ -39,7 +39,7 @@ def stages_active(response: SearchResponse) -> set[StageName]:
 
 def fragments_for_stage(response: SearchResponse, stage: StageName) -> list[SearchResultFragment]:
     keyed: list[tuple[int, SearchResultFragment]] = []
-    if stage is StageName.DREX:
+    if stage is StageName.DECISION:
         for frag in response.results:
             stages = frag.stages
             if (
@@ -174,21 +174,21 @@ def build_evidence_trail(
     *,
     doc_id_map: DocIdMap | None,
 ) -> dict[str, object]:
-    """Minimalny ślad QA-06: hit_1/5/10, rank, opcjonalnie p_drex."""
+    """Minimalny ślad QA-06: hit_1/5/10, rank, opcjonalnie p_decision."""
     ranks = [o.best_rank for o in metrics.evidence if o.best_rank is not None]
     trail: dict[str, object] = {f"hit_{k}": bool(metrics.hit_at.get(k)) for k in HIT_CUTOFFS}
     trail["rank"] = min(ranks) if ranks else None
-    if stage is StageName.DREX:
-        ordered = fragments_for_stage(response, StageName.DREX)
+    if stage is StageName.DECISION:
+        ordered = fragments_for_stage(response, StageName.DECISION)
         for evidence in case.expected_evidence:
             for frag in ordered:
                 result = match_evidence(
                     evidence, SearchFragment.model_validate(frag), refs, doc_id_map=doc_id_map
                 )
                 if result.hit and frag.stages and frag.stages.gemini_decisions:
-                    trail["p_drex"] = frag.stages.gemini_decisions.p_yes
+                    trail["p_decision"] = frag.stages.gemini_decisions.p_yes
                     return trail
-        trail["p_drex"] = None
+        trail["p_decision"] = None
     return trail
 
 

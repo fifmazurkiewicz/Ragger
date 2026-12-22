@@ -19,7 +19,7 @@ from test_bm25 import tokenizer
 from test_qdrant import chunk
 
 from ragger.bm25 import PolishBM25
-from ragger.drex import OpenRouterDrexNoul
+from ragger.decisions import OpenRouterDecisions
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
 from ragger.ingest import structural_chunks
@@ -243,7 +243,7 @@ def test_search_returns_docx_chunk_with_null_page(server_url, tmp_path):
             index = TextChunkIndexer(client, embeddings, bm25)
             index.collection_name = "test_" + uuid4().hex
             app.state.search = SearchPipeline(
-                index, bm25, embeddings, OpenRouterDrexNoul(provider, "fake")
+                index, bm25, embeddings, OpenRouterDecisions(provider, "fake")
             )
             try:
                 await index.provision()

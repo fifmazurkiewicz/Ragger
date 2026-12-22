@@ -27,7 +27,7 @@ it("renders all five stage badges from debug stages", () => {
   expect(screen.getByText(/P\(tak\) 0\.97/)).toBeTruthy();
 });
 
-it("shows drex rejection note when p_yes is below threshold", () => {
+it("shows the rejection note when p_yes is below threshold", () => {
   render(
     <StageBadges
       stages={{

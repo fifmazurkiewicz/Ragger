@@ -65,7 +65,7 @@ def test_rerank_keeps_top_n_results_and_defaults_to_five():
     import asyncio
 
     import httpx
-    from test_drex import candidate
+    from test_decisions import candidate
 
     from ragger.rerank import OpenRouterRerank, rerank_candidates
 

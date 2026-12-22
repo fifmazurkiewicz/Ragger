@@ -77,3 +77,8 @@ def test_search_response_has_no_drex_fields_since_2_0_0():
         else props["trace"]["properties"]
     )
     assert "drex" not in trace and "drex_skipped" not in trace
+
+
+def test_drex_max_is_gone_from_the_contract_since_3_0_0():
+    """D-140: no Drex value or field may return to requests, events or responses."""
+    assert "drex" not in BASELINE.read_text()

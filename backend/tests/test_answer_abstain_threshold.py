@@ -68,7 +68,7 @@ class Reranker:
 
 
 def run(authenticated, minimum, rerank_score):  # noqa: F811
-    from test_drex import candidate
+    from test_decisions import candidate
 
     from ragger.search import Retrieval
 
@@ -153,7 +153,7 @@ class CitingGenerator:
 
 
 def run_cited(authenticated, cited, minimum=0.5, *, stream_tokens=False):  # noqa: F811
-    from test_drex import candidate
+    from test_decisions import candidate
 
     from ragger.search import Retrieval
 

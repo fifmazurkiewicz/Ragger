@@ -10,7 +10,7 @@ def test_answer_streams_fragments_then_explicit_stub_abstention(
 ):
     client, _, key, _ = authenticated
     if has_fragment:
-        from test_drex import candidate
+        from test_decisions import candidate
 
         from ragger.search import Retrieval
 
@@ -92,7 +92,7 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
     import json
 
     import httpx
-    from test_drex import candidate
+    from test_decisions import candidate
 
     from ragger.answer_llm import OpenRouterAnswer
     from ragger.search import Retrieval
@@ -163,7 +163,7 @@ def test_answer_gemini_sse_and_scope_denial_never_calls_llm(authenticated, empty
     assert timings["total_ms"] >= 0
     if empty:
         assert "ttft_ms" not in timings and "ttlt_ms" not in timings
-    # Search JSON timings are reused when Drex ran (may be absent if pipeline stub).
+    # Search timings are reused when the decision stage ran (absent with a stub).
     if "gemini_decisions" in events[0][1].get("timings_ms", {}):
         assert (
             timings["gemini_decisions"]
@@ -178,7 +178,7 @@ def test_answer_with_evidence_accepts_length_finish_json(authenticated):
     import json
 
     import httpx
-    from test_drex import candidate
+    from test_decisions import candidate
 
     from ragger.answer_llm import OpenRouterAnswer
     from ragger.config import Settings
@@ -231,7 +231,7 @@ def test_answer_stream_exposes_generation_timings(authenticated):
     import json
 
     import httpx
-    from test_drex import candidate
+    from test_decisions import candidate
 
     from ragger.answer_llm import OpenRouterAnswer
     from ragger.config import Settings
@@ -287,7 +287,7 @@ def test_answer_stream_emits_tokens_before_answer(authenticated):
 
     import httpx
     from openrouter_stream_mock import openrouter_sse
-    from test_drex import candidate
+    from test_decisions import candidate
 
     from ragger.answer_llm import OpenRouterAnswer
     from ragger.config import Settings
@@ -331,7 +331,7 @@ def test_answer_stream_tokens_false_skips_token_events(authenticated):
 
     import httpx
     from openrouter_stream_mock import openrouter_sse
-    from test_drex import candidate
+    from test_decisions import candidate
 
     from ragger.answer_llm import OpenRouterAnswer
     from ragger.config import Settings

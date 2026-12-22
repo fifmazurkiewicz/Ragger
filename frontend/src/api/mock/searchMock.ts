@@ -27,7 +27,7 @@ export const DEMO_CHUNKS = [
   },
 ] as const;
 
-export const MOCK_DREX_REJECTED = [
+export const MOCK_DECISION_REJECTED = [
   {
     chunk_id: "chk_pko_09_rej",
     source: { label: "TOiP PKO BP, s. 9" },
@@ -135,7 +135,7 @@ export function buildMockSearchResultPayload(
     message: null,
     degraded: degradedQuery ? (["rerank_skipped"] as const) : ([] as const),
     results,
-    gemini_decisions_rejected: MOCK_DREX_REJECTED,
+    gemini_decisions_rejected: MOCK_DECISION_REJECTED,
     ...(trace ? { trace } : {}),
     timings_ms: {
       bm25_knn: 41,
@@ -146,7 +146,7 @@ export function buildMockSearchResultPayload(
     },
     _meta: {
       afterRrf: 30,
-      afterDrex: 11,
+      afterDecision: 11,
       degradedQuery,
       resultCount: results.length,
     },
@@ -178,7 +178,11 @@ export function buildMockSearchSseFrames(
     },
     {
       event: "stage",
-      data: { stage: "drex", elapsed_ms: 388, candidates: _meta.afterDrex },
+      data: {
+        stage: "gemini_decisions",
+        elapsed_ms: 388,
+        candidates: _meta.afterDecision,
+      },
     },
   ];
   if (!_meta.degradedQuery) {

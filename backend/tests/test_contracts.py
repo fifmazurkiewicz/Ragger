@@ -241,7 +241,7 @@ def test_sse_examples_are_complete_frames():
             if events[-1] == "status":
                 assert JobStatus.model_validate(payload).status == "completed"
             elif events[-1] == "stage":
-                assert payload["stage"] in ("bm25_knn", "rrf", "drex")
+                assert payload["stage"] in ("bm25_knn", "rrf", "gemini_decisions")
                 assert payload["elapsed_ms"] >= 0
             else:
                 assert payload["results"] == [] and payload["abstain"]

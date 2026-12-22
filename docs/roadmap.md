@@ -103,7 +103,7 @@ i pyta, a Ragger zwraca właściwe fragmenty z cytatami i odpowiedź albo
 wszystkie modele idą przez OpenRouter.
 
 **Pipeline na `main`:** AG-01 → BM25 (spaCy) ‖ kNN (`baai/bge-m3`) → RRF (k=60) → top 30
-→ decider `noul` (Gemini decisions domyślnie, D-132; Drex Max / none w `pipeline`) →
+→ decider `noul` (Gemini Decisions, D-140; `none` w `pipeline`) →
 Cohere `rerank-5-pro` → top 5 → `google/gemini-3.8-flash` z cytatami.
 
 Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`. W kolumnie
@@ -163,6 +163,7 @@ wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna 
 | F3 | RG-env-key-scopes — Zakres klucza z `.env` (`RAGGER_API_KEY_SCOPES`) | P2 | Done (#277) | RG-groups-service-api |
 | F3 | RG-doc-dates-titles — Daty i czytelny tytuł dokumentu (kontrakt 2.1.0) | P2 | In review (#278) | RG-drop-drex-fields |
 | F3 | RG-admin-log-stream — Konsola logów dla operatora (kontrakt 2.2.0, D-139) | P1 | In review | RG-qa10-langfuse-live |
+| F3 | RG-remove-drex — Drex Max usunięty, zostaje Gemini Decisions (kontrakt 3.0.0, D-140) | P1 | In review | RG-drop-drex-fields |
 | F3 | RG-flaky-tests-cleanup — Naprawić losowo padające testy | P2 | Done (#253) | — |
 
 Odrzucone (Won't do, decyzja właściciela): RG-acl-integration-flaky; RG-slo-alerts; RG-state-postgres; RG-restore-runbook; RG-docker-image-slim; RG-ci-docker-build-gate — lista z uzasadnieniem w `roadmap-phases.json`.

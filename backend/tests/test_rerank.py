@@ -4,7 +4,7 @@ import json
 
 import httpx
 import pytest
-from test_drex import candidate
+from test_decisions import candidate
 
 from ragger.rerank import OpenRouterRerank as Rerank
 from ragger.rerank import rerank_candidates
@@ -135,12 +135,12 @@ def test_empty_survivors_never_call_provider():
 @pytest.mark.parametrize("sse", [False, True])
 @pytest.mark.parametrize("key", ["", "synthetic"])
 @pytest.mark.parametrize("top_k", [1, 30])
-def test_api_reranks_only_drex_survivors(sse, key, top_k):
+def test_api_reranks_only_decision_survivors(sse, key, top_k):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from test_search_api import frames
 
-    from ragger.drex import OpenRouterDrexNoul
+    from ragger.decisions import OpenRouterDecisions
     from ragger.qdrant import Principal
     from ragger.search import Retrieval
     from ragger.search_api import get_principal, router
@@ -186,7 +186,7 @@ def test_api_reranks_only_drex_survivors(sse, key, top_k):
         provider = httpx.AsyncClient(transport=httpx.MockTransport(handle))
 
         class Pipeline:
-            drex = OpenRouterDrexNoul(provider, "synthetic")
+            decisions = OpenRouterDecisions(provider, "synthetic")
             reranker = Rerank(provider, key)
 
             async def retrieve(self, *args, **kwargs):
@@ -204,7 +204,7 @@ def test_api_reranks_only_drex_survivors(sse, key, top_k):
                 json={
                     "query": "q",
                     "top_k": top_k,
-                    "pipeline": {"decider": "drex_max"},
+                    "pipeline": {"decider": "gemini_decisions"},
                 },
                 headers={"Accept": "text/event-stream"} if sse else {},
             )
@@ -215,7 +215,7 @@ def test_api_reranks_only_drex_survivors(sse, key, top_k):
         assert [e[1]["stage"] for e in events[:-1]] == [
             "bm25_knn",
             "rrf",
-            "drex",
+            "gemini_decisions",
             "rerank",
         ]
         data = events[-1][1]
@@ -236,14 +236,14 @@ def test_api_reranks_only_drex_survivors(sse, key, top_k):
 
 
 @pytest.mark.parametrize("key", ["", "synthetic"])
-def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
+def test_decision_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
     from ragger.contracts.search import SearchRequest
-    from ragger.drex import OpenRouterDrexNoul
+    from ragger.decisions import OpenRouterDecisions
     from ragger.qdrant import Principal
     from ragger.search import Retrieval
     from ragger.search_api import search_events
 
-    monkeypatch.setattr("ragger.drex.DECISION_HARD_LIMIT_MS", 1)
+    monkeypatch.setattr("ragger.decisions.DECISION_HARD_LIMIT_MS", 1)
     items = [candidate(str(i)) for i in range(8)]
     calls = []
     cancelled = []
@@ -274,7 +274,7 @@ def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
         async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
 
             class Pipeline:
-                drex = OpenRouterDrexNoul(client, "synthetic")
+                decisions = OpenRouterDecisions(client, "synthetic")
                 reranker = Rerank(client, key)
 
                 async def retrieve(self, *args, **kwargs):
@@ -284,7 +284,7 @@ def test_drex_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key):
                 event
                 async for event in search_events(
                     Pipeline(),
-                    SearchRequest(query="q", pipeline={"decider": "drex_max"}),
+                    SearchRequest(query="q", pipeline={"decider": "gemini_decisions"}),
                     Principal(owner_id="alice", group_ids=()),
                     None,
                     "trace",

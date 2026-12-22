@@ -84,7 +84,7 @@ class Settings(BaseSettings):
     query_normalize_enabled: bool = True
     query_rewrite_soft_budget_s: float = Field(default=1.5, gt=0, le=30)
 
-    # D-128: decision stage (Drex Max / Gemini decisions). 5 s is a soft budget (flag
+    # D-128: decision stage (Gemini Decisions). 5 s is a soft budget (flag
     # only); this hard limit is the only point where the stage is skipped (timeout).
     decision_hard_limit_s: float = Field(default=15.0, gt=0, le=120)
 

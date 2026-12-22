@@ -1,7 +1,7 @@
 """RT-03: router accuracy on labelled questions (offline; no network, no paid calls).
 
 The evaluator only compares labels. Predictions come from a separate, owner-run probe of
-the real router (paid Drex Max `choice` calls); agents never run it."""
+the real router (paid Gemini Decisions `choice` calls); agents never run it."""
 
 from __future__ import annotations
 

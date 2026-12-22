@@ -1,7 +1,7 @@
 """AUTH-07: `/v1/answer` na prawdziwym Qdrant — izolacja grup dwóch kluczy API.
 
 Retrieval idzie przez prawdziwy Qdrant v1.16.3 (`QDRANT_TEST_URL`, marker
-`integration`; bez URL test jest pomijany, w CI wymagany). Embeddingi/Drex/LLM
+`integration`; bez URL test jest pomijany, w CI wymagany). Embeddingi/decyzje/LLM
 to atrapy bez sieci; atrapa LLM zapisuje prompt, więc sprawdzamy, że cudzy tekst
 nie trafia ani do SSE, ani do modelu.
 """
@@ -99,14 +99,14 @@ def test_answer_real_qdrant_isolates_two_groups(
             )
             index.collection_name = collection
             index.ready = True  # kolekcja zaprowizjonowana w setupie
-            from ragger.drex import OpenRouterDrexNoul
+            from ragger.decisions import OpenRouterDecisions
 
             client.app.state.api_keys = service
             client.app.state.search = SearchPipeline(
                 index,
                 bm25,
                 OpenRouterEmbeddings(provider, "fake"),
-                OpenRouterDrexNoul(provider, "fake"),
+                OpenRouterDecisions(provider, "fake"),
             )
             client.app.state.answer_generator = OpenRouterAnswer(
                 provider,

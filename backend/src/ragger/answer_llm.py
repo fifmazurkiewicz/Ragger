@@ -198,7 +198,7 @@ class AnswerPayload(BaseModel):
         ]
     ] = Field(default_factory=list)
     grounding: GroundingReport | None = None
-    # Generation wall times (ms); API may merge search `drex` and `total_ms`.
+    # Generation wall times (ms); API may add `gemini_decisions` and `total_ms`.
     timings_ms: dict[str, float] = Field(default_factory=dict)
 
 

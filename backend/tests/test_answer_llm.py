@@ -4,7 +4,7 @@ import json
 import httpx
 import pytest
 from otlp import events as otlp_events
-from test_drex import candidate
+from test_decisions import candidate
 
 from ragger.answer_llm import OpenRouterAnswer, build_llm_context, llm_fragment_entry
 from ragger.config import Settings

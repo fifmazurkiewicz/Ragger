@@ -6,14 +6,14 @@
   "type": "dataflow",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.dataflow.json",
-    "sha256": "963c6bd0b214c68c02927fa4b97bc7195a64a74a7b556b1efe8e70d101a304a5",
-    "bytes": 6865
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/query-pipeline.dataflow.json",
+    "sha256": "5b8df9a095945ac3f0cec40200a3c582393faa4d6ccf25d46fa73ec4d755fd28",
+    "bytes": 6856
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.html",
-    "sha256": "2bc378311ca2cd10ab519e353de276e605680520bd9e73d9b0265dd066a9f7af",
-    "bytes": 761160
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/query-pipeline.html",
+    "sha256": "8a0762846c480f02f7e4c0bf1ab8940f206d022eceae9485040b27a37d6ac087",
+    "bytes": 761136
   },
   "gates": {
     "validate": "pass",
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-cleanup/docs/architecture/query-pipeline.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/query-pipeline.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/query-pipeline.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/query-pipeline.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -45,5 +45,5 @@
     "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   },
   "visualReview": "not-requested",
-  "durationMs": 2226
+  "durationMs": 3236
 }

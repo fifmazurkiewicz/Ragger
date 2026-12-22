@@ -7,26 +7,26 @@ import asyncio
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from test_drex import candidate
+from test_decisions import candidate
 from test_search_auth import authenticated  # noqa: F401
 
 from ragger.agent import verify_grounding
 from ragger.answer_llm import AnswerPayload, AnswerSource
 from ragger.contracts.search import Fragment, SearchRequest
-from ragger.drex import DrexUnavailable
+from ragger.decisions import DecisionUnavailable
 from ragger.main import create_app
 from ragger.search import Retrieval
 
 
 class _Pipeline:
-    """Hits per query; Drex keeps every hit and judges sufficiency per query."""
+    """Hits per query; the decider keeps every hit and judges sufficiency per query."""
 
     def __init__(self, hits: dict[str, list[str]], sufficiency: dict[str, float]):
         self.hits = hits
         self.sufficiency = sufficiency
         self.seen: list[str] = []
         self.judged: list[str] = []
-        self.drex = self
+        self.decisions = self
         self.unavailable = False
 
     async def retrieve(self, query, principal, scope, **_):  # noqa: ANN001
@@ -34,12 +34,15 @@ class _Pipeline:
         points = [candidate(i).point for i in self.hits.get(query, [])]
         return Retrieval(points, [], [])
 
+    def for_model(self, model):  # noqa: ANN001
+        return self
+
     async def score_candidates(self, query, candidates):  # noqa: ANN001
         return {c.chunk_id: 0.95 for c in candidates}
 
     async def judge(self, query, prompts):  # noqa: ANN001
         if self.unavailable:
-            raise DrexUnavailable("drex_skipped")
+            raise DecisionUnavailable("provider_error")
         # The judged text carries the latest hits; map by which query produced them.
         self.judged.append(self.seen[-1])
         return {"sufficiency": self.sufficiency.get(self.seen[-1], 0.1)}
@@ -75,7 +78,7 @@ def test_default_request_has_no_agent_and_runs_one_pass(tmp_path, monkeypatch):
         pipeline,
         _Rewriter(["inne"]),
         query="opłata",
-        pipeline={"decider": "drex_max"},
+        pipeline={"decider": "gemini_decisions"},
     )
     assert SearchRequest(query="x").pipeline is None
     assert pipeline.seen == ["opłata"] and pipeline.judged == []
@@ -94,7 +97,7 @@ def test_loop_refines_until_sufficient_and_returns_that_step(tmp_path, monkeypat
         pipeline,
         _Rewriter(["lepsze zapytanie"]),
         query="pytanie",
-        pipeline={"agent": AGENT, "decider": "drex_max"},
+        pipeline={"agent": AGENT, "decider": "gemini_decisions"},
     )
     assert pipeline.seen == ["pytanie", "lepsze zapytanie"]
     steps = body["trace"]["agent_loop"]
@@ -120,7 +123,7 @@ def test_loop_stops_at_three_steps_and_keeps_best_step(tmp_path, monkeypatch):
         pipeline,
         _Rewriter(["q2", "q3", "q4"]),
         query="q",
-        pipeline={"agent": AGENT, "decider": "drex_max"},
+        pipeline={"agent": AGENT, "decider": "gemini_decisions"},
     )
     assert pipeline.seen == ["q", "q2", "q3"]  # never a 4th search
     assert body["trace"]["agent_loop_chosen_step"] == 2
@@ -138,7 +141,7 @@ def test_judge_unavailable_stops_after_first_step_and_keeps_results(
         pipeline,
         _Rewriter(["x"]),
         query="q",
-        pipeline={"agent": AGENT, "decider": "drex_max"},
+        pipeline={"agent": AGENT, "decider": "gemini_decisions"},
     )
     assert pipeline.seen == ["q"]
     assert body["trace"]["agent_loop"][0]["sufficiency"] is None
@@ -153,7 +156,7 @@ def test_repeated_or_missing_refinement_stops(tmp_path, monkeypatch):
         pipeline,
         _Rewriter(["q"]),
         query="q",
-        pipeline={"agent": AGENT, "decider": "drex_max"},
+        pipeline={"agent": AGENT, "decider": "gemini_decisions"},
     )
     assert pipeline.seen == ["q"]
 
@@ -166,7 +169,7 @@ def test_empty_first_pass_is_refined_without_judge_call(tmp_path, monkeypatch):
         pipeline,
         _Rewriter(["q2"]),
         query="q",
-        pipeline={"agent": AGENT, "decider": "drex_max"},
+        pipeline={"agent": AGENT, "decider": "gemini_decisions"},
     )
     assert pipeline.seen == ["q", "q2"]
     assert pipeline.judged == ["q2"]
@@ -232,7 +235,7 @@ class _Judge:
 
     async def judge(self, query, prompts):  # noqa: ANN001
         if self.scores is None:
-            raise DrexUnavailable("drex_skipped")
+            raise DecisionUnavailable("provider_error")
         return {k: self.scores[k] for k in prompts}
 
 
@@ -282,7 +285,10 @@ def _answer_client(authenticated, scores):  # noqa: ANN001, F811
     client, _, key, _ = authenticated
     hit = candidate("alice").point
 
-    class Drex:
+    class Decisions:
+        def for_model(self, model):  # noqa: ANN001
+            return self
+
         async def score_candidates(self, query, candidates):  # noqa: ANN001
             return {c.chunk_id: 0.95 for c in candidates}
 
@@ -291,7 +297,7 @@ def _answer_client(authenticated, scores):  # noqa: ANN001, F811
 
     class Pipeline:
         reranker = None
-        drex = Drex()
+        decisions = Decisions()
 
         async def retrieve(self, *args, **_):
             return Retrieval([hit], [], [])
@@ -331,7 +337,10 @@ def test_answer_verify_grounding_removes_unsupported_sentence(authenticated):  #
         headers=headers,
         json={
             "query": "ile kosztuje?",
-            "pipeline": {"decider": "drex_max", "agent": {"verify_grounding": True}},
+            "pipeline": {
+                "decider": "gemini_decisions",
+                "agent": {"verify_grounding": True},
+            },
         },
     )
     answer = _answer_event(r)
@@ -345,7 +354,10 @@ def test_answer_without_agent_is_unchanged(authenticated):  # noqa: F811
         client.post(
             "/v1/answer",
             headers=headers,
-            json={"query": "ile kosztuje?", "pipeline": {"decider": "drex_max"}},
+            json={
+                "query": "ile kosztuje?",
+                "pipeline": {"decider": "gemini_decisions"},
+            },
         )
     )
     assert answer["text"] == "Opłata to 5 zł [1]. Konto jest za darmo [1]."

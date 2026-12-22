@@ -1,4 +1,4 @@
-"""Bounded OpenRouter reranking of ACL-scoped Drex survivors (IDX-06)."""
+"""Bounded OpenRouter reranking of ACL-scoped decision-filter survivors (IDX-06)."""
 
 from __future__ import annotations
 

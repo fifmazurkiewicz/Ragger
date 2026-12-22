@@ -12,7 +12,7 @@ import time
 import httpx
 import pytest
 from openrouter_stream_mock import openrouter_sse
-from test_drex import candidate
+from test_decisions import candidate
 from test_search_api import frames
 
 from ragger.answer_llm import AnswerComplete, AnswerPayload, AnswerToken
@@ -191,7 +191,7 @@ def test_voice_skips_decomposition_fan_out(authenticated):
 
     class DecomposeRouter:
         async def classify(self, query):
-            return RouterDecision(label="decompose", source="drex")
+            return RouterDecision(label="decompose", source="model")
 
     class ForbiddenDecomposer:
         async def decompose(self, query):

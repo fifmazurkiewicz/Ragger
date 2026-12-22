@@ -10,9 +10,9 @@ from fastapi import FastAPI
 from openrouter_mock import decisions_response
 from otlp import events as otlp_events
 from pydantic import SecretStr
-from test_drex import candidate
+from test_decisions import candidate
 
-from ragger.drex import OpenRouterDrexNoul
+from ragger.decisions import OpenRouterDecisions
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.qdrant import Principal
 from ragger.rerank import OpenRouterRerank
@@ -73,7 +73,7 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
                 Index(),
                 BM25(),
                 Embeddings(),
-                OpenRouterDrexNoul(client, "private-key"),
+                OpenRouterDecisions(client, "private-key"),
                 OpenRouterRerank(client, "private-key"),
             )
             app.state.langfuse = LangfuseTracer(
@@ -84,7 +84,7 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
             )
             response = await api.post(
                 "/v1/search",
-                json={"query": "pytanie", "pipeline": {"decider": "drex_max"}},
+                json={"query": "pytanie", "pipeline": {"decider": "gemini_decisions"}},
             )
             assert response.status_code == 200
             return response.headers["x-trace-id"]
@@ -94,7 +94,7 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
     for stage, score in (
         ("bm25", 0.5),
         ("rrf", 1 / 61),
-        ("drex", 1 / 61 if provider_down else 0.9),
+        ("gemini_decisions", 1 / 61 if provider_down else 0.9),
         ("rerank", 1 / 61 if provider_down else 0.83),
     ):
         span = spans[stage]
@@ -104,12 +104,12 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
         assert meta["candidate_count"] == 1
         assert meta["top_id"] == item.chunk_id
         assert meta["top_score"] == pytest.approx(score)
-    for stage in ("drex", "rerank"):
+    for stage in ("gemini_decisions", "rerank"):
         assert spans[stage]["metadata"]["skipped"] is provider_down
     assert spans["knn"]["metadata"]["candidate_count"] == 0
     generations = [e["body"] for e in events if e["type"] == "generation-create"]
     assert {g["model"] for g in generations} == {
-        "nace-ai/drex-max-v2",
+        "google/gemini-decision-1",
         "cohere/rerank-5-pro",
     }
     for generation in generations:
@@ -123,11 +123,11 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
     (root,) = [e["body"] for e in events if e["type"] == "trace-create"]
     assert root["input"]["query"] == "pytanie"
     assert root["output"]["results"][0]["text"] == "private-fragment"
-    for stage in ("bm25", "rrf", "drex", "rerank"):
+    for stage in ("bm25", "rrf", "gemini_decisions", "rerank"):
         assert spans[stage]["input"] == "pytanie"
         assert spans[stage]["output"][0]["text"] == "private-fragment"
-    decided = spans["drex"]["output"][0]
+    decided = spans["gemini_decisions"]["output"][0]
     assert (decided["p_yes"] is None) is provider_down
-    batch = next(g for g in generations if g["model"] == "nace-ai/drex-max-v2")
+    batch = next(g for g in generations if g["model"] == "google/gemini-decision-1")
     assert "private-fragment" in json.dumps(batch["input"])
     assert ("output" in batch) is not provider_down

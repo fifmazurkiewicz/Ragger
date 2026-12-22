@@ -62,7 +62,7 @@ uv run ragger-bench router-eval predykcje.json --json raport.json --min-accuracy
 refuse); przypadki z `golden/router-v1.yaml`. Komenda tylko porównuje etykiety:
 accuracy, precision/recall/F1 per klasa, macierz pomyłek i lista błędów; brak
 predykcji liczy się jako błąd, predykcja dla nieznanego przypadku jest odrzucana.
-Nie wywołuje sieci ani płatnych API. Predykcje z realnego routera (Drex Max `choice`,
+Nie wywołuje sieci ani płatnych API. Predykcje z realnego routera (Gemini Decisions `choice`,
 płatne) przygotowuje właściciel. `router-v1.yaml` to zestaw **roboczy** do przeglądu;
 golden-v1 się nie nadaje, bo wszystkie jego przypadki mają `query_class: retrieve`.
 

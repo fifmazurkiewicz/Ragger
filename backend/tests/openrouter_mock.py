@@ -14,15 +14,15 @@ def decisions_response(body: dict, scores: dict[str, float] | None = None):
     return {"answers": answers, "id": "dec-mock"}
 
 
-def openrouter_transport(*, drex_scores: dict[str, float] | None = None):
-    drex_scores = drex_scores or {}
+def openrouter_transport(*, decision_scores: dict[str, float] | None = None):
+    decision_scores = decision_scores or {}
 
     def handle(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/api/alpha/decisions"):
             body = json.loads(request.content)
             return httpx.Response(
                 200,
-                json=decisions_response(body, drex_scores),
+                json=decisions_response(body, decision_scores),
             )
         body = json.loads(request.content)
         return httpx.Response(200, json=response(body["input"]))

@@ -13,6 +13,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from .experiments import parse_pipeline
 from .models import Candidate, Kind, Manifest
 from .store import (
     CandidateFileError,
@@ -456,7 +457,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="pokaż eksperyment dla pierwszego przypadku bez wywołań sieciowych",
     )
-    run.add_argument("--pipeline", type=json.loads, help="ustawienia lejka jako obiekt JSON")
+    run.add_argument("--pipeline", type=parse_pipeline, help="ustawienia lejka jako obiekt JSON")
     run.add_argument("--top-k", type=_positive_int, default=30, help="top_k w /v1/search")
 
     router = sub.add_parser(

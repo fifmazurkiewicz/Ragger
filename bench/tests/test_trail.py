@@ -7,6 +7,7 @@ from typing import Any
 
 import yaml
 
+from ragger_bench.experiments import parse_pipeline
 from ragger_bench.fake_api import FakeSearchHit, stack_from_corpus
 from ragger_bench.metrics import stages_active
 from ragger_bench.models import GoldenCase
@@ -24,7 +25,7 @@ def _golden_file(corpus: Corpus, case: dict[str, Any]) -> Path:
     return path
 
 
-def test_stages_active_includes_drex_and_rerank_when_present() -> None:
+def test_stages_active_includes_decision_and_rerank_when_present() -> None:
     resp = SearchResponse.model_validate(
         {
             "degraded": [],
@@ -47,7 +48,7 @@ def test_stages_active_includes_drex_and_rerank_when_present() -> None:
         }
     )
     active = stages_active(resp)
-    assert StageName.DREX in active
+    assert StageName.DECISION in active
     assert StageName.RERANK in active
     skipped = SearchResponse.model_validate(
         {
@@ -56,10 +57,10 @@ def test_stages_active_includes_drex_and_rerank_when_present() -> None:
             "results": [],
         }
     )
-    assert StageName.DREX not in stages_active(skipped)
+    assert StageName.DECISION not in stages_active(skipped)
 
 
-def test_run_report_includes_drex_trail(corpus: Corpus) -> None:
+def test_run_report_includes_decision_trail(corpus: Corpus) -> None:
     case = lookup_case()
     golden_path = _golden_file(corpus, case)
     golden = GoldenCase.model_validate(case)
@@ -70,7 +71,7 @@ def test_run_report_includes_drex_trail(corpus: Corpus) -> None:
             query_contains=golden.query[:48],
             doc_uuid=stack.state.uuid_by_manifest[ev.doc],
             evidence=ev,
-            drex_p_yes=0.88,
+            decision_p_yes=0.88,
             rerank_rank=1,
         )
     ]
@@ -83,14 +84,20 @@ def test_run_report_includes_drex_trail(corpus: Corpus) -> None:
     finally:
         stack.close()
     assert outcome.exit_code == 0
-    assert "drex" in outcome.report.metrics
+    assert "gemini_decisions" in outcome.report.metrics
     assert "rerank" in outcome.report.metrics
     trail = outcome.report.per_case[0]["evidence_trail"]
-    assert trail["drex"]["p_drex"] == 0.88
-    assert trail["drex"]["hit_1"] is True
+    assert trail["gemini_decisions"]["p_decision"] == 0.88
+    assert trail["gemini_decisions"]["hit_1"] is True
     assert outcome.report.metrics["bm25"]["mrr"] == 1.0
     assert outcome.report.latency_ms.get("gemini_decisions") == 10.0
     md = outcome.md_path.read_text(encoding="utf-8")
     assert "Metryki deterministyczne (QA-07)" in md
     assert "Ślad dowodu (QA-06)" in md
-    assert "p_drex=0.88" in md
+    assert "p_decision=0.88" in md
+
+
+def test_saved_drex_max_pipeline_moves_to_gemini_decisions() -> None:
+    """D-140: an old `--pipeline` value must keep working with the 3.0.0 API."""
+    raw = parse_pipeline('{"decider":"drex_max","stages":{"drex":true,"rerank":false}}')
+    assert raw == {"decider": "gemini_decisions", "stages": {"rerank": False}}

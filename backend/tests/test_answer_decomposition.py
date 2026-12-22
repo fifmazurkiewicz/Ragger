@@ -4,7 +4,7 @@ import hashlib
 
 import pytest
 from test_answer_gate import FixedRouter, auth
-from test_drex import candidate
+from test_decisions import candidate
 from test_search_api import frames
 
 from ragger.answer_llm import AnswerComplete, AnswerPayload, AnswerSource, AnswerToken
@@ -31,7 +31,7 @@ class Router:
     async def classify(self, query):
         return RouterDecision(
             label=self.labels.get(query, "decompose" if query == QUERY else "retrieve"),
-            source="drex",
+            source="model",
         )
 
 

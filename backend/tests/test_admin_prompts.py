@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 from pathlib import Path
 
 import httpx
@@ -10,6 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ragger.config import Settings
+from ragger.db.migrations import CONTRACTS
 from ragger.db.prompts import PromptOverrideStore
 from ragger.main import create_app
 from ragger.prompt_loader import PromptLoader, repo_prompts_dir
@@ -52,7 +54,6 @@ def test_list_and_put_prompt(prompts_env) -> None:
         "query_rewrite",
         "query_normalize",
         "decompose",
-        "drex_noul",
     }
     assert all(i["overridden"] is False for i in items)
     put = client.put(
@@ -112,3 +113,23 @@ def test_loader_prefers_db_override(tmp_path: Path) -> None:
         asyncio.run(run())
     finally:
         store.close()
+
+
+def test_migration_drops_only_the_removed_drex_override(tmp_path) -> None:
+    path = tmp_path / "old.sqlite"
+    conn = sqlite3.connect(path)
+    conn.executescript((CONTRACTS / "prompt_overrides.sql").read_text())
+    conn.execute("PRAGMA user_version=17")
+    conn.executemany(
+        "INSERT INTO prompt_overrides VALUES (?, ?, ?)",
+        [("answer", "moje", "t1"), ("drex_noul", "martwe", "t2")],
+    )
+    conn.commit()
+    conn.close()
+
+    store = PromptOverrideStore(path)
+
+    assert store.list_overrides() == {"answer": "moje"}
+    store.put("query_normalize", "nowe")
+    assert store.get("query_normalize") == "nowe"
+    store.close()

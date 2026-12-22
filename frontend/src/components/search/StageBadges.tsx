@@ -1,5 +1,5 @@
 import type { Stages } from "../../api/types";
-import { DREX_P_YES_THRESHOLD, buildStageBadges } from "./stageChips";
+import { DECISION_P_YES_THRESHOLD, buildStageBadges } from "./stageChips";
 
 const VARIANT_CLASS: Record<
   ReturnType<typeof buildStageBadges>[number]["variant"],
@@ -22,7 +22,8 @@ export function StageBadges({
 }) {
   const badges = buildStageBadges(stages);
   const decisionP = stages.gemini_decisions?.p_yes ?? null;
-  const drexRejected = decisionP != null && decisionP < DREX_P_YES_THRESHOLD;
+  const decisionRejected =
+    decisionP != null && decisionP < DECISION_P_YES_THRESHOLD;
 
   return (
     <div
@@ -51,10 +52,10 @@ export function StageBadges({
           </li>
         ))}
       </ul>
-      {drexRejected && !compact ? (
+      {decisionRejected && !compact ? (
         <p className="text-xs text-amber-800">
           odpadł na etapie decyzji: P(tak) {decisionP!.toFixed(2)} &lt;{" "}
-          {DREX_P_YES_THRESHOLD}
+          {DECISION_P_YES_THRESHOLD}
         </p>
       ) : null}
     </div>

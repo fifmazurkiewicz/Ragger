@@ -1,6 +1,6 @@
 """Answer path: retrieval fragments reach the LLM without lexical term gating."""
 
-from test_drex import candidate
+from test_decisions import candidate
 from test_search_api import frames
 from test_search_auth import authenticated  # noqa: F401
 

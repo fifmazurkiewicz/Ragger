@@ -103,11 +103,22 @@ def link(
         raise RuntimeError("Langfuse odrzucił span eksperymentu")
 
 
+def parse_pipeline(text: str) -> Any:
+    """`--pipeline` JSON; saved pre-D-140 configurations move to Gemini Decisions."""
+    raw = json.loads(text)
+    if isinstance(raw, dict):
+        if raw.get("decider") == "drex_max":
+            raw["decider"] = "gemini_decisions"
+        if isinstance(raw.get("stages"), dict):
+            raw["stages"].pop("drex", None)
+    return raw
+
+
 def pipeline_metadata(raw: dict[str, Any] | None, top_k: int) -> dict[str, Any]:
     if raw is not None and not isinstance(raw, dict):
         raise ValueError("--pipeline wymaga obiektu JSON")
     raw = raw or {}
-    defaults = dict.fromkeys(("bm25", "knn", "drex", "rerank"), True)
+    defaults = dict.fromkeys(("bm25", "knn", "rerank"), True)
     stages = raw.get("stages", {})
     if (
         not isinstance(stages, dict)
@@ -118,7 +129,7 @@ def pipeline_metadata(raw: dict[str, Any] | None, top_k: int) -> dict[str, Any]:
     if raw.keys() - {"stages", "decider", "gemini_model", "ag02", "ag03"}:
         raise ValueError("nieznane ustawienia lejka")
     decider = raw.get("decider", "gemini_decisions")
-    if decider not in ("drex_max", "gemini_decisions", "none"):
+    if decider not in ("gemini_decisions", "none"):
         raise ValueError("nieznany decider")
     merged = defaults | stages
     if not (merged["bm25"] or merged["knn"]):

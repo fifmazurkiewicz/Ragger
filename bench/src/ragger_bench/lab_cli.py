@@ -11,6 +11,7 @@ from pathlib import Path
 
 import httpx
 
+from .experiments import parse_pipeline
 from .lab import (
     Budget,
     LabRun,
@@ -46,7 +47,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:  # type: ignore[type-ar
     lab.add_argument("--subset", choices=["all", "lab-core", "abstain"], default="all")
     lab.add_argument("--golden", default="golden/golden-v1.yaml")
     lab.add_argument("--repeats", type=int, default=1, help="powtórzenia na przypadek (mediana)")
-    lab.add_argument("--pipeline", type=json.loads, default=None)
+    lab.add_argument("--pipeline", type=parse_pipeline, default=None)
     lab.add_argument("--max-cost-usd", type=float, default=DEFAULT_MAX_COST_USD)
     lab.add_argument(
         "--approve-cost-usd",

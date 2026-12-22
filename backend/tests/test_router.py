@@ -1,4 +1,4 @@
-"""RT-01: rules first, one Drex `choice` call, never blocks a question."""
+"""RT-01: rules first, one Gemini Decisions `choice` call, never blocks a question."""
 
 import asyncio
 import json
@@ -7,16 +7,18 @@ import logging
 import httpx
 import pytest
 
-from ragger.drex import ENDPOINT
-from ragger.router import LABELS, MODEL, DrexRouter, rule_class
+from ragger.decisions import ENDPOINT
+from ragger.router import LABELS, MODEL, DecisionsRouter, rule_class
 
 
 def run(coro):
     return asyncio.run(coro)
 
 
-def router(handler, key="synthetic-key") -> DrexRouter:
-    return DrexRouter(httpx.AsyncClient(transport=httpx.MockTransport(handler)), key)
+def router(handler, key="synthetic-key") -> DecisionsRouter:
+    return DecisionsRouter(
+        httpx.AsyncClient(transport=httpx.MockTransport(handler)), key
+    )
 
 
 def choice(label="retrieve", probabilities=None, kind="choice") -> httpx.Response:
@@ -52,7 +54,7 @@ def test_rule_cases_never_call_the_provider(query):
     assert decision.source == "rule" and decision.label in ("refuse", "clarify")
 
 
-def test_question_goes_to_drex_as_one_choice_question_with_all_four_classes():
+def test_question_goes_to_model_as_one_choice_question_with_all_four_classes():
     seen = []
 
     def handle(request):
@@ -61,7 +63,7 @@ def test_question_goes_to_drex_as_one_choice_question_with_all_four_classes():
         return choice("decompose", {"retrieve": 0.1, "decompose": 0.9})
 
     decision = run(router(handle).classify("Porównaj opłaty w banku A i B"))
-    assert (decision.label, decision.source) == ("decompose", "drex")
+    assert (decision.label, decision.source) == ("decompose", "model")
     assert decision.probabilities == {"retrieve": 0.1, "decompose": 0.9}
     body = seen[0]
     assert body["model"] == MODEL
@@ -138,7 +140,7 @@ def test_slow_provider_is_cut_off_by_the_budget(monkeypatch):
             await asyncio.sleep(1)
             return choice("refuse")
 
-    slow = DrexRouter(httpx.AsyncClient(transport=Slow()), "synthetic-key")
+    slow = DecisionsRouter(httpx.AsyncClient(transport=Slow()), "synthetic-key")
     decision = run(slow.classify("Ile kosztuje przelew?"))
     assert (decision.label, decision.source) == ("retrieve", "fallback")
 

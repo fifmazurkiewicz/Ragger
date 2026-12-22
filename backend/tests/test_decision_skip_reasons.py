@@ -1,4 +1,4 @@
-"""Decision stage (Drex / Gemini decisions): every skip carries a reason code."""
+"""Decision stage (Gemini Decisions): every skip carries a reason code."""
 
 from __future__ import annotations
 
@@ -7,10 +7,14 @@ import logging
 
 import httpx
 import pytest
-from test_drex import candidate
+from test_decisions import candidate
 
-from ragger import drex as drex_mod
-from ragger.drex import OpenRouterDrexNoul, describe_skip_reason, filter_with_drex
+from ragger import decisions as decisions_mod
+from ragger.decisions import (
+    OpenRouterDecisions,
+    describe_skip_reason,
+    filter_with_decisions,
+)
 
 QUERY = "tajne pytanie klienta o opłaty"
 SECRET = "provider-private-text"
@@ -24,8 +28,8 @@ def _run(handler, *, key="k", model="google/gemini-decision-1", budget=None):
     async def go():
         items = [candidate(str(i)) for i in range(3)]
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as c:
-            d = OpenRouterDrexNoul(c, key, model=model)
-            return await filter_with_drex(d, QUERY, items)
+            d = OpenRouterDecisions(c, key, model=model)
+            return await filter_with_decisions(d, QUERY, items)
 
     return asyncio.run(go())
 
@@ -87,7 +91,7 @@ def _ok_body(request, **extra):
 def test_each_failure_is_skipped_with_its_reason_and_logged_without_content(
     handler, reason, caplog
 ):
-    with caplog.at_level(logging.WARNING, logger="ragger.drex"):
+    with caplog.at_level(logging.WARNING, logger="ragger.decisions"):
         result = _run(handler)
     assert result.skipped and result.skip_reason == reason
     assert len(result.survivors) == 3  # fallback keeps every candidate
@@ -104,28 +108,28 @@ def test_success_is_not_skipped():
 def test_missing_api_key_reason():
     async def go():
         async with httpx.AsyncClient() as c:
-            return await filter_with_drex(
-                OpenRouterDrexNoul(c, ""), QUERY, [candidate("a")]
+            return await filter_with_decisions(
+                OpenRouterDecisions(c, ""), QUERY, [candidate("a")]
             )
 
     assert asyncio.run(go()).skip_reason == "no_api_key"
 
 
 def test_hard_limit_timeout_reason_and_log(monkeypatch, caplog):
-    monkeypatch.setattr(drex_mod, "DECISION_HARD_LIMIT_MS", 20.0)
+    monkeypatch.setattr(decisions_mod, "DECISION_HARD_LIMIT_MS", 20.0)
 
     async def slow(request):  # noqa: ANN001
         await asyncio.sleep(0.5)
         return httpx.Response(200, json=_ok_body(request))
 
-    with caplog.at_level(logging.WARNING, logger="ragger.drex"):
+    with caplog.at_level(logging.WARNING, logger="ragger.decisions"):
         result = _run(slow)
     assert result.skip_reason == "timeout"
     assert "reason=timeout" in " ".join(r.getMessage() for r in caplog.records)
 
 
 def test_cost_budget_reason(monkeypatch):
-    monkeypatch.setattr(drex_mod, "DECISION_COST_BUDGET_USD", 0.0)
+    monkeypatch.setattr(decisions_mod, "DECISION_COST_BUDGET_USD", 0.0)
     result = _run(lambda r: httpx.Response(200, json=_ok_body(r, usage={"cost": 0.01})))
     assert result.skip_reason == "cost_budget"
 
@@ -163,7 +167,7 @@ def test_gemini_skip_reason_reaches_stage_event_and_debug_trace(tmp_path, monkey
         reranker = None
 
         def __init__(self, client):  # noqa: ANN001
-            self.drex = OpenRouterDrexNoul(client, "k")
+            self.decisions = OpenRouterDecisions(client, "k")
 
         async def retrieve(self, *args, **_):  # noqa: ANN002
             return Retrieval([candidate("a").point], [], [])
@@ -218,7 +222,7 @@ def _scripted(statuses, *, delay=0.0):
 
 
 def test_slow_answer_past_soft_budget_is_used_and_flagged(monkeypatch):
-    monkeypatch.setattr(drex_mod, "DECISION_SOFT_BUDGET_MS", 30.0)  # "5 s", scaled
+    monkeypatch.setattr(decisions_mod, "DECISION_SOFT_BUDGET_MS", 30.0)  # "5 s", scaled
     handler, _ = _scripted([200], delay=0.12)  # "7 s": past soft, before hard
     result = _run(handler)
     assert not result.skipped and result.skip_reason is None
@@ -240,7 +244,7 @@ def test_429_then_200_retries_once_and_reports_the_wait():
 
 def test_429_twice_is_skipped_as_provider_limit_after_one_retry(caplog):
     handler, calls = _scripted([429, 429, 200])
-    with caplog.at_level(logging.WARNING, logger="ragger.drex"):
+    with caplog.at_level(logging.WARNING, logger="ragger.decisions"):
         result = _run(handler)
     assert result.skipped and result.skip_reason == "http_429"
     assert len(calls) == 2  # exactly one retry
@@ -259,14 +263,14 @@ def test_429_without_a_retry_hint_is_not_retried():
 
 
 def test_429_hint_that_does_not_fit_the_hard_limit_is_not_waited(monkeypatch):
-    monkeypatch.setattr(drex_mod, "DECISION_HARD_LIMIT_MS", 40.0)
+    monkeypatch.setattr(decisions_mod, "DECISION_HARD_LIMIT_MS", 40.0)
     handler, calls = _scripted([429, 200])  # hint 0.05 s > 0.04 s limit
     result = _run(handler)
     assert result.skip_reason == "http_429" and len(calls) == 1
 
 
 def test_past_the_hard_limit_is_skipped_as_timeout(monkeypatch):
-    monkeypatch.setattr(drex_mod, "DECISION_HARD_LIMIT_MS", 40.0)  # "15 s", scaled
+    monkeypatch.setattr(decisions_mod, "DECISION_HARD_LIMIT_MS", 40.0)  # "15 s", scaled
     handler, _ = _scripted([200], delay=0.3)
     result = _run(handler)
     assert result.skipped and result.skip_reason == "timeout"
@@ -282,14 +286,14 @@ def test_stage_event_carries_soft_budget_flag_and_retry(tmp_path, monkeypatch):
     from ragger.search import Retrieval
 
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
-    monkeypatch.setattr(drex_mod, "DECISION_SOFT_BUDGET_MS", 30.0)
+    monkeypatch.setattr(decisions_mod, "DECISION_SOFT_BUDGET_MS", 30.0)
     handler, _ = _scripted([429, 200], delay=0.05)
 
     class Pipeline:
         reranker = None
 
         def __init__(self, client):  # noqa: ANN001
-            self.drex = OpenRouterDrexNoul(client, "k")
+            self.decisions = OpenRouterDecisions(client, "k")
 
         async def retrieve(self, *args, **_):  # noqa: ANN002
             return Retrieval([candidate("a").point], [], [])
@@ -303,7 +307,7 @@ def test_stage_event_carries_soft_budget_flag_and_retry(tmp_path, monkeypatch):
         )
         response = client.post(
             "/v1/search",
-            json={"query": QUERY, "pipeline": {"decider": "drex_max"}},
+            json={"query": QUERY, "pipeline": {"decider": "gemini_decisions"}},
             headers={"Accept": "text/event-stream"},
         )
     stages = [
@@ -311,6 +315,6 @@ def test_stage_event_carries_soft_budget_flag_and_retry(tmp_path, monkeypatch):
         for f in response.text.split("\n\n")
         if f.startswith("event: stage")
     ]
-    drex = next(s for s in stages if s["stage"] == "drex")
-    assert drex["status"] == "ok" and drex["soft_budget_exceeded"] is True
-    assert drex["retry_after_s"] == pytest.approx(0.05)
+    decided = next(s for s in stages if s["stage"] == "gemini_decisions")
+    assert decided["status"] == "ok" and decided["soft_budget_exceeded"] is True
+    assert decided["retry_after_s"] == pytest.approx(0.05)

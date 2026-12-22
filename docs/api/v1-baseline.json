@@ -263,7 +263,6 @@
           "decider": {
            "default": "gemini_decisions",
            "enum": [
-            "drex_max",
             "gemini_decisions",
             "none"
            ],
@@ -283,10 +282,6 @@
            "additionalProperties": false,
            "properties": {
             "bm25": {
-             "default": true,
-             "type": "boolean"
-            },
-            "drex": {
              "default": true,
              "type": "boolean"
             },
@@ -636,7 +631,6 @@
           "decider": {
            "default": "gemini_decisions",
            "enum": [
-            "drex_max",
             "gemini_decisions",
             "none"
            ],
@@ -656,10 +650,6 @@
            "additionalProperties": false,
            "properties": {
             "bm25": {
-             "default": true,
-             "type": "boolean"
-            },
-            "drex": {
              "default": true,
              "type": "boolean"
             },
