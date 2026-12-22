@@ -80,6 +80,9 @@ export const DECISION_SOFT_BUDGET_S = 5;
 
 function decisionNote(event: StageEvent | undefined): string | undefined {
   const parts: string[] = [];
+  if (event?.threshold != null && event.status !== "disabled") {
+    parts.push(`próg P(tak) ≥ ${event.threshold}`);
+  }
   if (event?.soft_budget_exceeded) {
     parts.push(`przekroczono miękki budżet ${DECISION_SOFT_BUDGET_S} s`);
   }

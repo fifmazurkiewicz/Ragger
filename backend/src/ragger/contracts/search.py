@@ -140,6 +140,8 @@ class SearchPipelineSettings(BaseModel):
     stages: PipelineStages = Field(default_factory=PipelineStages)
     decider: Literal["gemini_decisions", "none"] = "gemini_decisions"
     gemini_model: str | None = None
+    # D-141: P(tak) cut-off of the decision filter; omitted = 0.75 (D-77).
+    decision_threshold: float = Field(default=0.75, ge=0.0, le=1.0, allow_inf_nan=False)
     # Phase J (D-126): agent steps, off by default.
     agent: AgentSettings = Field(default_factory=AgentSettings)
 
@@ -261,6 +263,8 @@ class StageEvent(BaseModel):
     # D-128: soft 5 s budget exceeded (result used) / seconds waited on a 429 retry.
     soft_budget_exceeded: bool | None = None
     retry_after_s: float | None = None
+    # D-141: P(tak) cut-off used by the decision stage (None for other stages).
+    threshold: float | None = None
     # D-129: osobne liczby list przed fuzją (stage=bm25_knn); lejek UI.
     bm25_candidates: int | None = Field(default=None, ge=0)
     knn_candidates: int | None = Field(default=None, ge=0)

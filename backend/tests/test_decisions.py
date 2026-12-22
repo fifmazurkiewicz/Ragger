@@ -174,3 +174,45 @@ def test_default_model_is_gemini_decisions():
     """D-140: a client built without an explicit model must call Gemini Decisions."""
     client = OpenRouterDecisions(httpx.AsyncClient(), "k")
     assert client.model == "google/gemini-decision-1"
+
+
+def test_threshold_from_settings_changes_survivors():
+    """D-141: the same P(tak) scores keep more or fewer fragments per threshold."""
+    items = [candidate("a"), candidate("b"), candidate("c")]
+    scores = {items[0].chunk_id: 0.95, items[1].chunk_id: 0.8, items[2].chunk_id: 0.6}
+
+    def kept(threshold):
+        survivors, rejected = apply_decision_scores(items, scores, threshold)
+        assert len(survivors) + len(rejected) == 3
+        return [s.chunk_id for s in survivors]
+
+    assert kept(0.5) == [i.chunk_id for i in items]
+    assert kept(0.75) == [items[0].chunk_id, items[1].chunk_id]
+    assert kept(0.9) == [items[0].chunk_id]
+    assert kept(1.0) == []
+    assert kept(0.0) == [i.chunk_id for i in items]
+
+
+def test_filter_with_decisions_uses_threshold_argument():
+    import asyncio
+    import json
+
+    items = [candidate("a"), candidate("b")]
+
+    def handle(request):
+        keys = list(json.loads(request.content)["questions"])
+        noul = dict(zip(keys, (0.9, 0.6), strict=True))
+        return httpx.Response(
+            200,
+            json={"answers": {k: {"type": "noul", "noul": v} for k, v in noul.items()}},
+        )
+
+    async def run(threshold):
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as c:
+            return await filter_with_decisions(
+                OpenRouterDecisions(c, "k"), "q", items, threshold=threshold
+            )
+
+    assert len(asyncio.run(run(0.5)).survivors) == 2
+    assert len(asyncio.run(run(0.75)).survivors) == 1
+    assert len(asyncio.run(run(0.95)).survivors) == 0

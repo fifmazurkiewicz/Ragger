@@ -12,7 +12,8 @@
     "retry_after_s",
     "soft_budget_exceeded",
     "stage",
-    "status"
+    "status",
+    "threshold"
    ]
   },
   {
@@ -27,7 +28,8 @@
     "retry_after_s",
     "soft_budget_exceeded",
     "stage",
-    "status"
+    "status",
+    "threshold"
    ]
   },
   {
@@ -42,7 +44,8 @@
     "retry_after_s",
     "soft_budget_exceeded",
     "stage",
-    "status"
+    "status",
+    "threshold"
    ]
   },
   {
@@ -57,7 +60,8 @@
     "retry_after_s",
     "soft_budget_exceeded",
     "stage",
-    "status"
+    "status",
+    "threshold"
    ]
   },
   {
@@ -88,7 +92,8 @@
     "retry_after_s",
     "soft_budget_exceeded",
     "stage",
-    "status"
+    "status",
+    "threshold"
    ]
   },
   {
@@ -103,7 +108,8 @@
     "retry_after_s",
     "soft_budget_exceeded",
     "stage",
-    "status"
+    "status",
+    "threshold"
    ]
   },
   {
@@ -118,7 +124,8 @@
     "retry_after_s",
     "soft_budget_exceeded",
     "stage",
-    "status"
+    "status",
+    "threshold"
    ]
   },
   {
@@ -133,7 +140,8 @@
     "retry_after_s",
     "soft_budget_exceeded",
     "stage",
-    "status"
+    "status",
+    "threshold"
    ]
   },
   {

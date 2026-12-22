@@ -271,6 +271,7 @@ def _pipeline_meta(settings: SearchPipelineSettings | None) -> dict[str, object]
             "stages": settings.stages.model_dump(),
             "decider": settings.decider,
             "gemini_model": settings.gemini_model,
+            "decision_threshold": settings.decision_threshold,
         }
     }
 
@@ -301,6 +302,7 @@ def _decision_stage_event(
     model: str | None,
     soft_budget_exceeded: bool | None = None,
     retry_after_s: float | None = None,
+    threshold: float | None = None,
 ) -> StageEvent:
     return StageEvent(
         stage="gemini_decisions",
@@ -311,6 +313,7 @@ def _decision_stage_event(
         model=model,
         soft_budget_exceeded=soft_budget_exceeded,
         retry_after_s=retry_after_s,
+        threshold=threshold,
     )
 
 
@@ -440,6 +443,9 @@ async def search_events(
                 if settings and settings.gemini_model
                 else DEFAULT_GEMINI_DECISION_MODEL
             )
+            decision_threshold = (
+                settings.decision_threshold if settings is not None else P_YES_THRESHOLD
+            )
             if not decision_enabled:
                 decision = await filter_with_decisions(None, effective_query, fused)
                 decision_ms = 0.0
@@ -461,6 +467,7 @@ async def search_events(
                         effective_query,
                         fused,
                         hard_limit_s=decision_hard_limit_s,
+                        threshold=decision_threshold,
                     )
                     span["metadata"] = (
                         candidate_metadata(
@@ -474,6 +481,7 @@ async def search_events(
                             "retry_after_s": decision.retry_after_s,
                             "p_yes_values": list(decision.scores.values()),
                             "decider": decider_choice,
+                            "threshold": decision_threshold,
                             "model": getattr(decider_client, "model", None),
                             "cost": getattr(decider_client, "last_cost", None),
                         }
@@ -512,6 +520,7 @@ async def search_events(
                         model=decision_model,
                         soft_budget_exceeded=decision.soft_budget_exceeded,
                         retry_after_s=decision.retry_after_s,
+                        threshold=decision_threshold,
                     ),
                 )
             with observation("rerank") as span:

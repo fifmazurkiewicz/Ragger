@@ -269,3 +269,22 @@ def test_default_decider_is_gemini_decisions_with_default_model():
     cfg = SearchPipelineSettings()
     assert cfg.decider == "gemini_decisions"
     assert cfg.gemini_model == DEFAULT_GEMINI_DECISION_MODEL
+
+
+def test_decision_threshold_defaults_to_075_when_absent():
+    """Old clients / saved settings without the field behave as before."""
+    assert SearchPipelineSettings().decision_threshold == 0.75
+    cfg = SearchPipelineSettings.model_validate({"decider": "gemini_decisions"})
+    assert cfg.decision_threshold == 0.75
+
+
+@pytest.mark.parametrize("value", [0.0, 0.3, 0.75, 1.0])
+def test_decision_threshold_accepts_range(value):
+    cfg = SearchPipelineSettings.model_validate({"decision_threshold": value})
+    assert cfg.decision_threshold == value
+
+
+@pytest.mark.parametrize("value", [-0.01, 1.01, "high", None, float("nan")])
+def test_decision_threshold_rejects_out_of_range(value):
+    with pytest.raises(ValueError):
+        SearchPipelineSettings.model_validate({"decision_threshold": value})

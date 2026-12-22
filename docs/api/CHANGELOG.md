@@ -4,6 +4,13 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 3.1.0 — 2026-12-22
+baseline: 4158fa44e529
+- Zgodne wstecz (RG-decision-threshold-setting, D-141): opcjonalne `pipeline.decision_threshold` (liczba 0–1,
+  domyślnie 0,75) w `/v1/search` i `/v1/answer` — próg P(tak) filtra Gemini Decisions. Pominięte pole daje
+  dotychczasowe zachowanie, więc SimplyBot (nie wysyła `pipeline`) działa bez zmian i nadal dostaje 0,75.
+  Zdarzenie SSE `stage` etapu `gemini_decisions` niesie opcjonalne `threshold` (użyty próg). Wartość spoza 0–1 daje 422.
+
 ## 3.0.0 — 2026-12-22
 baseline: 10b7a74d580b
 - **ŁAMIĄCE** (RG-remove-drex, D-140): Drex Max usunięty, jedynym filtrem decyzji jest Gemini Decisions.
