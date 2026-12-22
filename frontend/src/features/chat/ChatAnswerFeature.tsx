@@ -261,7 +261,7 @@ export function ChatAnswerFeature({
   }, []);
 
   const streamingText =
-    answerStreamText || answer?.text || (answerBusy ? "" : null);
+    answer?.text || answerStreamText || (answerBusy ? "" : null);
   const goldenDraftQuery =
     pendingQuestion ?? conversationDetail?.items.at(-1)?.question ?? "";
   const resolvedTimings = {

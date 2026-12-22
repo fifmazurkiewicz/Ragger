@@ -52,7 +52,7 @@ records URL and sha256 of every PDF. Golden v1 covers PKO BP only (D-98).
 (`RAGGER_API_KEY_PEPPER`, `RAGGER_API_KEY`, `OPENROUTER_API_KEY`, `ADMIN_*`).
 Optional: create a local `.env` yourself for Compose; never commit it.
 Native backend reads exported environment variables (not implicit dotenv files).
-`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `RAGGER_DATA_DIR`, optional `BM25_DICTIONARY_PATH` are backend-only.
+`OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `RAGGER_DATA_DIR`, optional `BM25_DICTIONARY_PATH`, optional `RAGGER_MANIFEST_PATH` are backend-only.
 `BACKEND_URL` configures the Vite server proxy, default http://127.0.0.1:8000.
 Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credential variables.
 

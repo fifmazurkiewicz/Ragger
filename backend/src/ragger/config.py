@@ -132,6 +132,12 @@ class Settings(BaseSettings):
         default=None,
         validation_alias=AliasChoices("RAGGER_BENCH_ROOT", "ragger_bench_root"),
     )
+    # RG-manifest-titles: bank manifest (title/url per sha256). New uploads whose hash
+    # is listed take title + source metadata from it; unset = filename/file title.
+    ragger_manifest_path: Path | None = Field(
+        default=None,
+        validation_alias=AliasChoices("RAGGER_MANIFEST_PATH", "ragger_manifest_path"),
+    )
     ragger_smoke_backend_url: str = Field(
         default="http://127.0.0.1:8000",
         validation_alias=AliasChoices(

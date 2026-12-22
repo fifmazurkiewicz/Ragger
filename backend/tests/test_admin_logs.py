@@ -124,6 +124,49 @@ def test_stream_sends_entries_and_resumes_after_last_event_id(api):
     assert [entry["msg"] for entry in data] == ["second"]
 
 
+def test_console_polling_does_not_use_up_the_search_limit(api):
+    client, _, _ = api
+    service = client.app.state.api_keys
+    group = service.create_group("limit", slug="limit")
+    service.create_application("console", [group])
+    key = service.create_key(
+        app_name="console",
+        group_ids=[group],
+        scopes=["read", "logs"],
+        rate_limit_per_minute=2,
+    )
+    auth = f"Bearer {key.key}"
+    for _ in range(5):
+        entries(client, auth)
+    reads = [
+        client.get("/v1/conversations", headers={"Authorization": auth}).status_code
+        for _ in range(3)
+    ]
+    assert 429 not in reads[:2] and reads[2] == 429
+
+
+def test_the_shape_the_simplybot_console_asks_for(api):
+    """SimplyBot bot-core log_sources.py: these params, `items`, these field names."""
+    client, auth, _ = api
+    logging.getLogger("ragger.test").warning("shape")
+    body = client.get(
+        "/v1/admin/logs",
+        params={"limit": 500, "level": "WARNING", "q": "shape"},
+        headers={"Authorization": auth["logs"]},
+    ).json()
+    assert {"ts", "level", "logger", "msg", "seq"} <= set(body["items"][-1])
+
+
+def test_the_question_is_logged_with_credentials_masked(api):
+    client, auth, keys = api
+    logging.getLogger("ragger.test").warning(
+        "search",
+        extra={"query": f"limit karty? Basic QWxhZGRpbjpvcGVu {keys['read'].key}"},
+    )
+    (entry,) = entries(client, auth["logs"], q="limit karty")
+    assert entry["query"] == "limit karty? [REDACTED] [REDACTED]"
+
+
 def test_entries_are_also_written_as_jsonl(api, tmp_path: Path):
     logging.getLogger("ragger.test").warning("to file")
     lines = (tmp_path / "logs" / "ragger.jsonl").read_text().splitlines()

@@ -13,9 +13,27 @@ _DC_TITLE = "{http://purl.org/dc/elements/1.1/}title"
 
 
 def document_title(filename: str, body: bytes) -> str:
-    fallback = PurePath(filename).stem or filename
+    """Fallback title: file metadata, else humanized file name (never the content).
+
+    The authoritative title comes from the bank manifest (ragger.manifest).
+    """
     raw = _docx_title(body) if filename.lower().endswith(".docx") else _pdf_title(body)
-    return _safe_title(raw) or fallback
+    return _safe_title(raw) or humanize_filename(filename)
+
+
+def humanize_filename(filename: str) -> str:
+    """`a-b--c.pdf` -> `A b — c`. Diacritics are lost in slugs, so none are guessed."""
+    stem = PurePath(filename).stem or filename
+    text = " ".join(
+        stem.replace("--", " — ").replace("_", " ").replace("-", " ").split()
+    )
+    text = text.strip(" —")
+    return (text[:1].upper() + text[1:]) if text else filename
+
+
+def is_filename_title(title: str, filename: str) -> bool:
+    """True when `title` is just the raw (slug) file name stem."""
+    return title in (PurePath(filename).stem, filename)
 
 
 def _docx_title(body: bytes) -> str | None:

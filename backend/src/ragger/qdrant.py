@@ -357,6 +357,41 @@ class QdrantIndex:
         if result.status != m.UpdateStatus.COMPLETED:
             raise IndexingError("index_unavailable")
 
+    async def set_document_title(self, doc_id: UUID, title: str) -> None:
+        """Rewrite `title`/`path` in a document's chunk payloads (no re-embedding)."""
+        doc_filter = m.Filter(
+            must=[m.FieldCondition(key="doc_id", match=m.MatchValue(value=str(doc_id)))]
+        )
+        async with self._write_lock:
+            try:
+                offset: str | UUID | int | None = None
+                while True:
+                    points, offset = await self._client.scroll(
+                        self.collection_name,
+                        scroll_filter=doc_filter,
+                        limit=128,
+                        offset=offset,
+                        with_payload=["section"],
+                        with_vectors=False,
+                    )
+                    for point in points:
+                        section = (point.payload or {}).get("section")
+                        path = title if section is None else f"{title} › {section}"
+                        result = await self._client.set_payload(
+                            self.collection_name,
+                            {"title": title, "path": path},
+                            points=[point.id],
+                            wait=True,
+                        )
+                        if result.status != m.UpdateStatus.COMPLETED:
+                            raise IndexingError("index_unavailable")
+                    if offset is None:
+                        break
+            except IndexingError:
+                raise
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+
     async def set_document_searchable(self, doc_id: UUID, *, searchable: bool) -> None:
         doc_filter = m.Filter(
             must=[m.FieldCondition(key="doc_id", match=m.MatchValue(value=str(doc_id)))]

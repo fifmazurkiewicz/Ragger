@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 2.2.0
+  version: 2.4.0
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -522,6 +522,11 @@ components:
         text:
           type: string
           description: Treść fragmentu do cytowania
+        source_url:
+          type:
+          - string
+          - 'null'
+          description: RG-manifest-titles — link do oryginału dokumentu na stronie banku (z manifestu korpusu); `null`, gdy nieznany. Addytywne (2.2.0). `title` niesie tytuł dokumentu z manifestu (tekst linku na stronie banku). Dotyczy też `sources[]` w `/v1/answer`.
         score:
           type: number
           description: Score ostatniego wykonanego etapu (Cohere albo fallback)

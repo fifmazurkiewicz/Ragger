@@ -24,12 +24,21 @@ Filtry: `level` (minimum), `since` (ISO ze strefą), `request_id`, `conversation
 połączeniu klucz jest sprawdzany od nowa. `EventSource` w przeglądarce nie wysyła nagłówka Bearer — konsola
 SimplyBota powinna pobierać strumień po stronie bot-core.
 
+## Konsola SimplyBota (zakładka Ragger)
+
+bot-core (`log_sources.py`, SimplyBot PR #275) odpytuje `GET /v1/admin/logs` co 2 s tym samym kluczem co
+wyszukiwanie, z parametrami `level`, `q`, `conversation_id`, `request_id`, `limit` i czyta `items`. Wystarczy
+dodać scope: `RAGGER_API_KEY_SCOPES=read,write,groups,logs` i zrestartować Raggera. Bez scope konsola pokazuje
+„brak uprawnienia logs”. Uwaga: ten sam klucz widzi wtedy logi wszystkich aplikacji, razem z pytaniami.
+
+Odczyty logów mają osobny limit (co najmniej 300/min na klucz) i nie podlegają dziennemu budżetowi kosztów.
+
 ## Co jest we wpisie
 
 `seq`, `ts`, `level`, `logger`, `msg`, `request_id`, `conversation_id`, `app_name`, `route`; wpis `request`
 ma `method`, `status`, `duration_ms`; wpis `search` ma `trace_id`, `stages` (ms), `degraded`, `results`.
 
-Nie ma treści pytań ani fragmentów (są w Langfuse, D-138). Sekrety i ciągi wyglądające na klucz są
+Wpisy `search` i `answer` mają `query` (treść pytania, D-138); fragmentów dokumentów nie ma. Sekrety i ciągi wyglądające na klucz są
 zastępowane `[REDACTED]`. `exception` może zawierać komunikat błędu biblioteki.
 
 ## Ograniczenia

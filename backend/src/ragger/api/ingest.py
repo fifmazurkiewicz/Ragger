@@ -38,6 +38,7 @@ from ragger.db.store import LOCAL_OWNER, utc_now
 from ragger.doc_metadata import MetadataError, parse_metadata_json
 from ragger.document_title import document_title
 from ragger.ingest.trash import purge_document, restore_document, soft_delete_document
+from ragger.manifest import manifest_entry
 from ragger.storage import (
     document_suffix,
     remove_pdf,
@@ -342,7 +343,8 @@ async def _enqueue_document_version(
     replaces_version = completed if completed > 0 else None
     job_id = uuid4()
     batch = batch_id or uuid4()
-    title = document_title(filename, body)
+    entry = manifest_entry(state.settings.ragger_manifest_path, content_hash)
+    title = entry.title if entry else document_title(filename, body)
     try:
         write_pdf(state.settings, doc_id, body, document_suffix(filename))
         state.store.queue_document_version(
@@ -354,6 +356,8 @@ async def _enqueue_document_version(
             content_hash=content_hash,
             created_at=utc_now(),
         )
+        if entry:
+            state.store.merge_document_metadata(doc_id, entry.metadata())
         await state.worker.enqueue(job_id)
     except LookupError:
         remove_pdf(state.settings, doc_id)
@@ -654,7 +658,7 @@ async def _process_upload(
                 continue
             job_id, version, replaces_version = result
             if metadata:
-                state.store.set_document_metadata(same_name, metadata)
+                state.store.merge_document_metadata(same_name, metadata)
             items.append(
                 QueuedItem(
                     filename=filename,
@@ -667,7 +671,8 @@ async def _process_upload(
             continue
         doc_id = uuid4()
         job_id = uuid4()
-        title = document_title(filename, body)
+        entry = manifest_entry(state.settings.ragger_manifest_path, content_hash)
+        title = entry.title if entry else document_title(filename, body)
         try:
             write_pdf(state.settings, doc_id, body, document_suffix(filename))
             state.store.queue_document(
@@ -680,7 +685,7 @@ async def _process_upload(
                 storage_key=storage_key_for(doc_id, document_suffix(filename)),
                 created_at=utc_now(),
                 group_ids=groups,
-                metadata=metadata,
+                metadata={**(metadata or {}), **(entry.metadata() if entry else {})},
             )
             await state.worker.enqueue(job_id)
         except Exception:

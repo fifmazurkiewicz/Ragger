@@ -115,6 +115,7 @@ async def answer(
     )
     if body.conversation_id is not None:
         set_log_context(conversation_id=str(body.conversation_id))
+    LOGGER.info("answer", extra={"trace_id": trace_id, "query": body.query})
     with bind_trace(request):
         response = await _answer(body, request, principal, trace_id, debug=debug)
     response.background = BackgroundTask(flush_trace, request)

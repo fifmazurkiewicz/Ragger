@@ -22,7 +22,7 @@ MIN_SECRET_LEN = 8  # shorter values would also mangle unrelated text
 
 # Keys that are not ours to know in advance (client keys pasted into content).
 _KEY_SHAPED = re.compile(
-    r"rgr_[0-9a-f]{16}\.[A-Za-z0-9_-]+|\bsk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}"
+    r"rgr_[0-9a-f]{16}\.[A-Za-z0-9_-]+|\bsk-[A-Za-z0-9_-]{16,}|(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{16,}"
 )
 
 

@@ -31,6 +31,7 @@ log = logging.getLogger("ragger.auth")
 Scope = Literal["read", "write", "groups", "logs"]
 SCOPES: tuple[str, ...] = ("read", "write", "groups", "logs")
 MAX_GROUPS_PER_KEY = 100
+LOGS_RATE_PER_MINUTE = 300
 KEY_PREFIX = "rgr_"
 MIN_PEPPER_LEN = 32
 DEFAULT_RATE_LIMIT = 60
@@ -870,14 +871,23 @@ class ApiKeyService:
         if row["expires_at"] is not None and row["expires_at"] <= _iso(utc_now()):
             self._failures.record(client)
             self._deny("expired", key_id)
+        limit, bucket = int(row["rate_limit_per_minute"]), key_id
+        if scope == "logs":
+            # A console polls every few seconds; it must not eat the search limit.
+            limit, bucket = max(limit, LOGS_RATE_PER_MINUTE), f"logs:{key_id}"
         try:
-            self._limiter.check(key_id, int(row["rate_limit_per_minute"]))
+            self._limiter.check(bucket, limit)
         except AuthError as exc:
             self._deny(exc.code, key_id, exc.retry_after)
         info = self._info(row)
         if scope not in info.scopes or not info.group_ids:
             self._deny("insufficient_scope", key_id)
-        if self._daily_budget > 0 and self.spent_today(key_id) >= self._daily_budget:
+        over_budget = (
+            scope != "logs"  # reading logs costs nothing and explains the overrun
+            and self._daily_budget > 0
+            and self.spent_today(key_id) >= self._daily_budget
+        )
+        if over_budget:
             self._deny("budget_exceeded", key_id, _seconds_to_utc_midnight())
         return Principal(
             kind="api_key",

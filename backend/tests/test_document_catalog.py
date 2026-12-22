@@ -73,7 +73,7 @@ def test_catalog_lists_active_and_respects_trash(client):
     assert item["document"]["doc_id"] == doc_id
     assert item["ingest_status"] == "completed"
     assert item["job_id"] == job_id
-    assert {chunk.title for chunk in state.indexer.chunks.values()} == {"a"}
+    assert {chunk.title for chunk in state.indexer.chunks.values()} == {"A"}
 
     test_client.delete(f"/v1/documents/{doc_id}")
     assert test_client.get("/v1/documents").json()["items"] == []
@@ -188,3 +188,23 @@ def test_catalog_rejects_unknown_target(client):
     response = test_client.get("/v1/documents", params={"target": "unknown"})
     assert response.status_code == 422
     assert response.json()["error"] == "validation_error"
+
+
+def test_content_heading_never_replaces_title_but_file_metadata_wins(client):
+    test_client, state = client
+    ids = {}
+    for name, body in (
+        ("karta-kredytowa--regulamin.pdf", MINIMAL_PDF),
+        ("inny-plik.pdf", MINIMAL_PDF + b"/Title (Tytul z metadanych)"),
+    ):
+        response = test_client.post(
+            "/v1/documents", files={"files[]": (name, body, "application/pdf")}
+        )
+        assert response.status_code in (200, 202), response.text
+        item = response.json()["items"][0]
+        _wait_job(test_client, UUID(item["job_id"]))
+        ids[name] = UUID(item["doc_id"])
+    assert state.store.document_title(ids["karta-kredytowa--regulamin.pdf"]) == (
+        "Karta kredytowa — regulamin"  # humanized slug, not the "# Stub" heading
+    )
+    assert state.store.document_title(ids["inny-plik.pdf"]) == "Tytul z metadanych"

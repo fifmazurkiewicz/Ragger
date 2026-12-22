@@ -720,6 +720,7 @@ components:
         stages: {type: object, additionalProperties: {type: number}}
         degraded: {type: array, items: {type: string}}
         results: {type: integer}
+        query: {type: string, description: Treść pytania (D-138)}
         exception: {type: string}
     Scope:
       type: string

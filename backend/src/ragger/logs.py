@@ -39,6 +39,7 @@ _EXTRA: tuple[str, ...] = (
     "stages",
     "degraded",
     "results",
+    "query",
 )
 _CONTEXT = ("request_id", "conversation_id", "app_name", "route")
 # The log endpoints and liveness probes would only log themselves.
@@ -91,7 +92,7 @@ class LogBuffer(logging.Handler):
         for key in _EXTRA:
             value = getattr(record, key, None)
             if value is not None:
-                entry[key] = value
+                entry[key] = clean(value) if isinstance(value, str) else value
         if record.exc_info or record.exc_text:
             trace = record.exc_text or logging.Formatter().formatException(
                 record.exc_info  # type: ignore[arg-type]

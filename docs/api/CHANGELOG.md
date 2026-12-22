@@ -4,11 +4,29 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
-## 2.2.0 — 2026-12-22
-baseline: cb1b60845b12
+## 2.4.0 — 2026-12-22
+baseline: 75ce94557970
 - Zgodne wstecz (RG-admin-log-stream, D-139): każda odpowiedź ma nagłówek `X-Request-Id`; klient może przysłać
   `X-Request-Id` i `X-Conversation-Id` (trafiają do logów i Langfuse). Nowy scope klucza `logs` i endpointy
   `GET /v1/admin/logs[/stream]` (`admin.openapi.yaml` 0.2.0). Schematy `/v1/search`, `/v1/answer`, `/v1/chunks` bez zmian.
+
+## 2.3.0 — 2026-12-22
+baseline: 75ce94557970
+- Zmiana semantyki bez zmiany schematu (RG-answer-attribution): odpowiedź `/v1/answer` z cytatami zaczyna się
+  od odniesienia do dokumentu (np. „Na podstawie dokumentu „<tytuł>”, …”, „Zgodnie z regulaminem …”). To
+  instrukcja w prompcie systemowym (`prompts/answer.md`), nie doklejanie w kodzie: brzmienie należy do modelu,
+  tytuł jest brany dokładnie z kontekstu (`document_title_untrusted`), maks. 2 dokumenty, bez odniesienia przy
+  `Nie wiem.` i pytaniu doprecyzowującym. Kontekst fragmentu niesie też `document_source_url`; gdy jest, tytuł
+  w `text` jest linkiem markdown `[tytuł](source_url)`. Serwer zostawia w `text` wyłącznie linki do `source_url`
+  przekazanych modelowi (pozostałe sprowadza do etykiety). Klienci renderujący `text` jako zwykły tekst zobaczą
+  surowy zapis linku. Strumień `token` jest surowy, ramka `answer` niesie tekst po filtrze linków.
+
+## 2.2.0 — 2026-12-22
+baseline: 75ce94557970
+- Zgodne wstecz (RG-manifest-titles): `results[].source_url` w `/v1/search` i `sources[].source_url` w `/v1/answer`
+  (link do oryginału na stronie banku z manifestu korpusu; `null`, gdy nieznany). `title` niesie teraz tytuł z
+  manifestu (tekst linku na stronie banku), gdy dokument jest w manifeście; w przeciwnym razie tytuł z metadanych
+  pliku lub nazwy pliku. Tytuł nie jest już zgadywany z treści dokumentu.
 
 ## 2.1.0 — 2026-12-21
 baseline: cb1b60845b12

@@ -2,7 +2,7 @@
 
 import logging
 import math
-from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine, Mapping
 from time import perf_counter
 from typing import Annotated, Any, Literal
 from uuid import UUID, uuid4
@@ -250,6 +250,17 @@ def validate_scope(
 
 # Soft UI budget (flag only). Keep in sync with frontend funnelUtils.SEARCH_BUDGET_MS.
 SEARCH_BUDGET_MS = 2000
+
+
+def _source_url(payload: Mapping[str, object] | None) -> str | None:
+    """Manifest link stored in the chunk payload's `metadata` (never user-supplied)."""
+    meta = (payload or {}).get("metadata")
+    url = meta.get("source_url") if isinstance(meta, dict) else None
+    return (
+        url
+        if isinstance(url, str) and url.startswith(("http://", "https://"))
+        else None
+    )
 
 
 def _pipeline_meta(settings: SearchPipelineSettings | None) -> dict[str, object]:
@@ -686,6 +697,7 @@ async def search_events(
                     section=chunk.section,
                     content_hash=chunk.content_hash,
                     text=chunk.text,
+                    source_url=_source_url(candidate.point.payload),
                     score=rerank.scores.get(candidate.chunk_id, candidate.score),
                     source=source_for(chunk.title, chunk.page),
                     stages=Stages(
@@ -788,7 +800,7 @@ async def search_events(
             else None,
         )
         set_trace_output("v1/search", response.model_dump(mode="json"))
-        # Stage times and counts only: queries and chunk text do not go to logs.
+        # The question may be logged (D-138); chunk text stays out.
         log.info(
             "search",
             extra={
@@ -796,6 +808,7 @@ async def search_events(
                 "stages": {key: round(value, 1) for key, value in timings.items()},
                 "degraded": list(degraded),
                 "results": len(fragments),
+                "query": body.query,
             },
         )
         yield "result", response
