@@ -1,5 +1,5 @@
 -- D-140: Drex Max removed; drop its dead prompt override, keep all other rows.
-BEGIN;
+BEGIN IMMEDIATE;
 CREATE TABLE prompt_overrides_new (
   name TEXT PRIMARY KEY NOT NULL CHECK(
     name IN ('answer', 'query_rewrite', 'query_normalize', 'decompose')

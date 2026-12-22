@@ -37,7 +37,7 @@ Jakość, eksperymenty i routing (Langfuse, Promptfoo, golden set, router):
 
 | Temat | Stan |
 |---|---|
-| Lejek | AG-01 → BM25 ‖ kNN → RRF → **decider** (Gemini decisions domyślnie od D-132; Drex Max / none w UI, D-123) → Cohere → answer |
+| Lejek | AG-01 → BM25 ‖ kNN → RRF → **decider** (Gemini Decisions, D-140; w UI tylko włącz/wyłącz) → Cohere → answer |
 | AG-01 | Normalizacja zawsze; Haiku bez reasoning tylko voice lub 0 trafień (D-124, #233); D-127: bez reindeksu „poza EOG” |
 | Warm-up | Przy starcie: spaCy/BM25, Qdrant, OpenRouter, 1 embed (#231) |
 | QA-17 | Bramka CI: hit@5 ≥ 0,75 i recall@5 ≥ 0,75 — **zatwierdzone** |
