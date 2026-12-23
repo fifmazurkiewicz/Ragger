@@ -46,6 +46,19 @@ In `bench/`: `uv sync --locked` (add `--extra extract` for Docling), then the
 The corpus lives in `dane/<Bank>/` outside git; `bench/corpus/manifest.yaml` (tracked)
 records URL and sha256 of every PDF. Golden v1 covers PKO BP only (D-98).
 
+## Dokumentacja (MkDocs)
+
+Strona z `docs/` (MkDocs + Material, mkdocstrings dla pakietu `ragger`); zależności są w grupie `dev` backendu.
+Z roota repozytorium:
+
+```bash
+uv run --project backend mkdocs serve -a 127.0.0.1:8091
+uv run --project backend mkdocs build --strict   # jak w CI; wynik w site/ (git-ignored)
+```
+
+Diagramy HTML z `docs/architecture/` są kopiowane do `site/` jako pliki statyczne i podlinkowane w nawigacji.
+`docs/coordination-handoff.md` (lokalny) jest wykluczony ze strony (`exclude_docs`).
+
 ## Configuration
 
 `.env.example` documents names only; `.env.required` lists the minimal local set
@@ -248,7 +261,7 @@ klucza decidera → `gemini_decisions_skipped`. Cohere fail →
 `standalone` gdy niepuste.
 
 `?debug=true` → `trace` (kandydaci per etap, `query_rewrite`, bez treści chunków).
-Langfuse: QA-01 / QA-15 (pełna treść w śladach, D-138). Monitoring błędów: opt-in Sentry, patrz [Monitoring i bezpieczeństwo](#monitoring-i-bezpieczeństwo-ops-01--gr-01).
+Langfuse: QA-01 / QA-15 (pełna treść w śladach, D-138). Monitoring błędów: opt-in Sentry, patrz [Monitoring i bezpieczeństwo](#monitoring-i-bezpieczenstwo-ops-01-gr-01).
 
 Warm-up przy starcie (#231): spaCy/BM25, ping Qdrant, OpenRouter, jeden mały embed.
 Odtwarzanie kolekcji: `docs/qdrant-restore.md` (OPS-02, alias).

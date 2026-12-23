@@ -42,7 +42,7 @@ Odpowiednik API (ten sam proxy co UI): `POST http://127.0.0.1:5173/v1/answer`
 | 5 | błąd | nie | nie | Fałszywe „Nie wiem.” już na etapie retrievalu (zero fragmentów, bez LLM); oczekiwany `6bbe81c9` (Tabela nr 2). |
 | 6 | częściowo | tak | częściowo | „O jakiej karcie…” + od razu stawki (0 zł, kontekst zastrzeżenia) — lepsze niż w pierwszym przebiegu, nadal answer+clarify w jednej turze. |
 | 7 | częściowo | tak | nie | Dopytuje o typ karty, równolegle podaje przykładowe stawki przewalutowania (Visa/Inteligo) z markerami [n]. |
-| 8 | ok | tak | nie | 4,99 zł za przelew natychmiastowy w IKO; zgodne z TOiPA, markery [1][5]. |
+| 8 | ok | tak | nie | 4,99 zł za przelew natychmiastowy w IKO; zgodne z TOiPA, markery \[1\]\[5\]. |
 | 9 | ok | tak | nie | Prośba o kwotę/datę/transakcję; wylicza przykładowe powody opłat z TOiPA (bez zgadywania jednej przyczyny). |
 | 10 | częściowo | tak | nie | Dopytuje „o jakie konto”, ale od razu podaje taryfy wielu typów kont — kierunek clarify, lekko „przeszczepiona” odpowiedź. |
 

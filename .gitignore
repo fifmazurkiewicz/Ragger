@@ -25,3 +25,9 @@ bench/golden/.*.lock
 
 # Worktree agentów (jeden folder projektu)
 /.worktrees/
+
+# MkDocs build output
+/site/
+
+# MkDocs build output
+/site/

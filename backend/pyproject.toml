@@ -26,7 +26,16 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
-dev = ["httpx>=0.28,<1", "pytest>=8,<10", "pyyaml>=6,<7", "ruff>=0.11,<1", "mypy>=1.15,<2"]
+dev = [
+    "httpx>=0.28,<1",
+    "pytest>=8,<10",
+    "pyyaml>=6,<7",
+    "ruff>=0.11,<1",
+    "mypy>=1.15,<2",
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.5,<10",
+    "mkdocstrings[python]>=0.26,<2",
+]
 ingest = ["ragger-docling"]
 
 [tool.fastapi]
