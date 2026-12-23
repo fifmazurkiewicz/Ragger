@@ -1,0 +1,100 @@
+site_name: Ragger
+site_description: Dokumentacja projektu Ragger
+docs_dir: docs
+site_dir: site
+strict: true
+
+theme:
+  name: material
+  language: pl
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Tryb ciemny
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Tryb jasny
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [backend/src]
+          options:
+            show_source: false
+            docstring_style: google
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+
+# docs/coordination-handoff.md jest lokalny (untracked) — poza stroną.
+exclude_docs: |
+  coordination-handoff.md
+
+# Diagramy HTML (docs/architecture/, roadmap-*.html) są kopiowane do site/ jako pliki statyczne.
+nav:
+  - Start: index.md
+  - Produkt:
+      - Wizja: vision.md
+      - Wizja jakości: quality-vision.md
+      - Roadmapa: roadmap.md
+      - Roadmapa – fazy (HTML): roadmap-phases.html
+      - Roadmapa – Kanban (HTML): roadmap-kanban.html
+      - Otwarte pytania: open-questions.md
+  - Architektura:
+      - Diagramy (indeks): architecture/index.html
+      - Przegląd: architecture/overview.html
+      - Pipeline zapytań: architecture/query-pipeline.html
+      - Granica MCP: architecture/mcp-boundary.html
+      - Odpowiedź (RT-04): architecture/rt-04-answer.html
+      - Weryfikacja RT-04: architecture/rt-04-answer.verification.md
+      - Langfuse (QA-01): architecture/qa-01-langfuse.html
+      - Autoryzacja (IDX-01): architecture/idx-01-auth-04.html
+      - Ingest (IDX-02): architecture/idx-02-ing-04.html
+      - Golden set: architecture/golden-set.html
+      - ADR 0001 – stos i granice usług: adr/0001-stack-and-service-boundaries.md
+      - Kontrakty R0: r0-contracts.md
+  - API:
+      - Wersjonowanie: api/versioning.md
+      - Błędy: api/errors.md
+      - MCP: api/mcp.md
+      - Kontekst zapytania: api/query-context.md
+      - Dekompozycja odpowiedzi: api/answer-decomposition.md
+      - Kanał głosowy: api/voice-channel.md
+      - Changelog: api/CHANGELOG.md
+      - API ingestu: ingest-api.md
+      - ACL: acl.md
+      - Referencja kodu: reference.md
+  - Ewaluacja:
+      - Experiments lab: eval/experiments-lab.md
+      - Langfuse live smoke: eval/langfuse-live-smoke.md
+      - TOIPA G1 – scenariusze: eval/toipa-g1-scenarios.md
+      - TOIPA G1 – macierz: eval/toipa-g1-matrix-ragger.md
+      - TOIPA G1 – wnioski: eval/toipa-g1-findings-ragger.md
+      - TOIPA G1/G2 – raport (HTML): eval/toipa-g1-g2-report.html
+      - TOIPA G3 – macierz (głos): eval/toipa-g3-matrix-ragger-voice.md
+      - Bench faza I: bench-phase-i.md
+      - Strategia testów: testing-strategy.md
+      - Smoke fazy A: faza-a-smoke.md
+  - Operacje:
+      - Rozwój lokalny: development.md
+      - Onboarding klienta: client-onboarding.md
+      - Katalog produktów: products-catalog.md
+      - Monitoring: monitoring.md
+      - Przywracanie Qdrant: qdrant-restore.md
+      - Przewodnik Langfuse: ops/langfuse-guide.md
+      - Dashboard Langfuse QA-15: ops/langfuse-dashboard-qa15.md
+      - Konsola logów: ops/log-console.md
