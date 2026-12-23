@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ragger — spis diagramów</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.6rem .5rem;border-bottom:1px solid #ddd;vertical-align:top}
+a{color:#0b5cad}a:focus-visible{outline:3px solid #0b5cad;outline-offset:2px}td:last-child{white-space:nowrap}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#e8e8e8}a{color:#7db7ff}th,td{border-color:#333}}</style></head>
+<body><main><h1>Diagramy architektury Ragger</h1>
+<p>Stan zweryfikowany z kodem na <code>main</code> (d234b6d, kontrakt 3.1.0). Źródła edytowalne: <code>*.architecture.json</code> / <code>*.dataflow.json</code> obok HTML.</p>
+<table><thead><tr><th scope="col">Diagram</th><th scope="col">Opis</th><th scope="col">Aktualizacja</th></tr></thead><tbody>
+<tr><td><a href="overview.html">Ragger — monorepo i granice serwisu</a></td><td>Komponenty, granice SimplyBot, Langfuse, log stream, ingest i bench; kontrakt 3.1.0.</td><td>2026-12-23</td></tr>
+<tr><td><a href="query-pipeline.html">Lejek wyszukiwania</a></td><td>AG-01 → BM25‖kNN → RRF → Gemini Decisions (próg per request, D-141) → Cohere → answer.</td><td>2026-12-23</td></tr>
+<tr><td><a href="rt-04-answer.html">Odpowiedź złożona (RT-04)</a></td><td>Dekompozycja pytania na maks. 3 części, pipeline per część i scalenie w jedno SSE.</td><td>2026-12-23</td></tr>
+<tr><td><a href="qa-01-langfuse.html">Od pytania do śladu Langfuse</a></td><td>Jak żądanie Search/Answer staje się jednym śladem Langfuse z pełną treścią (D-138).</td><td>2026-12-23</td></tr>
+<tr><td><a href="golden-set.html">Przepływ golden setu v1</a></td><td>Korpus PKO BP → generowanie → przegląd → promote → bench run.</td><td>2026-12-23</td></tr>
+<tr><td><a href="idx-01-auth-04.html">Granica indeksu Qdrant (IDX-01/AUTH-04)</a></td><td>ACL właściciela i grup oraz scope przy odczycie i zapisie do Qdrant.</td><td>2026-12-23</td></tr>
+<tr><td><a href="idx-02-ing-04.html">Wektory z tekstu (IDX-02/ING-04)</a></td><td>Chunki → embeddingi bge-m3 i BM25 → upsert do Qdrant, trwały słownik sparse.</td><td>2026-12-23</td></tr>
+<tr><td><a href="mcp-boundary.html">Granica autoryzacji MCP</a></td><td>POST /mcp jako cienki adapter: ta sama autoryzacja, ACL i śledzenie co REST.</td><td>2026-12-23</td></tr>
+</tbody></table></main></body></html>

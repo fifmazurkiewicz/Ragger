@@ -6,14 +6,14 @@
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.architecture.json",
-    "sha256": "467219248ac47a1fcf9f4552cb2b77e019196660d9109518dfc423ae6d724329",
-    "bytes": 9939
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/overview.architecture.json",
+    "sha256": "a7ca508fd5a3dac28c54a727abe24bb46e5d61ba446e364622b384be28d426f6",
+    "bytes": 11358
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
-    "sha256": "a38aad34296c75429edb4a33256d0b70177e2e8dcfe723e5eb08fa079c4d6e52",
-    "bytes": 772688
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/overview.html",
+    "sha256": "2ccb43f9cef0237b065143d9cee25300047989df4ff4be8d3051410e908ff77c",
+    "bytes": 779158
   },
   "gates": {
     "validate": "pass",
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/overview.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/overview.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/overview.browser-check.json"
   },
   "update": {
     "status": "update_available",
@@ -38,23 +38,60 @@
     "availableVersion": "3.4.0",
     "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
     "severity": "normal",
-    "checkedAt": "2026-12-21T12:32:28.619Z",
+    "checkedAt": "2026-12-23T19:17:03.952Z",
     "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.4.0. A previous check at 2026-12-21T12:32:28.619Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "noticeText": "Archify update: 3.0.1 → 3.4.0. A previous check at 2026-12-23T19:17:03.952Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
     "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   },
   "visualReview": "not-requested",
-  "durationMs": 3046,
+  "durationMs": 2009,
   "visualReviewRecommendation": {
     "action": "inspect-route-readability",
     "signals": {
-      "routesOverSuggestedBends": 2
+      "resolvedCrossovers": 1,
+      "routesOverSuggestedBends": 3
     },
     "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
     "affectedRoutes": {
-      "crossings": [],
+      "crossings": [
+        {
+          "left": {
+            "id": "ui-be",
+            "from": "ui",
+            "to": "backend",
+            "label": "proxy + pipeline panel",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "right": {
+            "id": "ing-be",
+            "from": "ingest",
+            "to": "backend",
+            "label": "jobs · ACL",
+            "collectionIndex": 13,
+            "artifactIndex": 14
+          },
+          "point": [
+            355.99999999999994,
+            274
+          ],
+          "sharedNode": "backend"
+        }
+      ],
       "detours": [
+        {
+          "relationship": {
+            "id": "ui-be",
+            "from": "ui",
+            "to": "backend",
+            "label": "proxy + pipeline panel",
+            "collectionIndex": 1,
+            "artifactIndex": 2
+          },
+          "bends": 3,
+          "stretch": 1.178
+        },
         {
           "relationship": {
             "id": "bench-golden",
@@ -83,6 +120,8 @@
       "truncated": false
     },
     "hints": [
+      "ui → backend and ingest → backend cross next to backend: move node ui or ingest so the two reach backend from different sides (for example one level with it, one directly above or below it).",
+      "ui → backend needs 3 bends: move node ui or backend so they share a row or column with matching centers, or sit diagonally with a clear corner.",
       "bench → golden needs 4 bends: move node bench or golden so they share a row or column with matching centers, or sit diagonally with a clear corner.",
       "bench → openrouter needs 3 bends: move node bench or openrouter so they share a row or column with matching centers, or sit diagonally with a clear corner."
     ],

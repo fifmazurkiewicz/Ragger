@@ -6,10 +6,10 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "61c0a1a2-1ea1-4846-8d2f-1279a20e94ee",
+  "deliveryReceiptId": "0b2dda7f-2148-4c9f-a41c-d19ef7129acf",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/sb-codex/docs/architecture/mcp-boundary.html",
-    "sha256": "48104e06a8511ffda147b6486ea7065dc86d411458c20059520c997e50fc2391",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/mcp-boundary.html",
+    "sha256": "e5d2135d2eca8e7768fe2022e117d0a784252bfb03b97aa3eca4d01396dfbee4",
     "bytes": 754420
   },
   "state": {

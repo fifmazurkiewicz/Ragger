@@ -6,13 +6,13 @@
   "type": "architecture",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.architecture.json",
-    "sha256": "8b5b54253325600e4f966f988b0c18b636ce3f675924bf8047b74ea47325aa69",
-    "bytes": 5040
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/idx-02-ing-04.architecture.json",
+    "sha256": "9d69dd14371bd4c79b92e8bb5de2c02a741d12b633f26af34757eb1939e1e3bf",
+    "bytes": 5039
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.html",
-    "sha256": "2f1e13867a5fa0e7193bc87ae3cb043bbe8573d54d2bcdebfe93d8d2162edcb5",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/idx-02-ing-04.html",
+    "sha256": "e717f5ce0a8003c6ba109336ea4976ade095c0833af1002655ccfdb152b2fd38",
     "bytes": 757000
   },
   "gates": {
@@ -28,22 +28,22 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.finalize.json",
-    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.finalize-summary.json",
-    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-02-ing-04.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/idx-02-ing-04.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/idx-02-ing-04.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/idx-02-ing-04.browser-check.json"
   },
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
-    "availableVersion": "3.3.4",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.4",
+    "availableVersion": "3.4.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
     "severity": "normal",
-    "checkedAt": "2026-12-06T14:52:22.603Z",
+    "checkedAt": "2026-12-23T19:17:03.952Z",
     "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.3.4. A previous check at 2026-12-06T14:52:22.603Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.4. The installed Skill has not changed; ask to snooze or ignore this reminder.",
-    "eventKey": "archify@sha256:5fe3dc8ea44ba520fb85bdd7ab7f0ceff6ee8c8957eef91d6540dc947d8c5f99"
+    "noticeText": "Archify update: 3.0.1 → 3.4.0. A previous check at 2026-12-23T19:17:03.952Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   },
   "visualReview": "not-requested",
-  "durationMs": 1469
+  "durationMs": 1925
 }

@@ -8,7 +8,7 @@
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
-      "revision": "1c27f9ca7f5690cc1730fa6f5e08652fb6a676d5",
+      "revision": "d234b6dc7b0c07a66a7b662d60bbda325bbe4fba",
       "link_mode": "local-only"
     },
     "viewBox": [
@@ -164,7 +164,8 @@
       "title": "Dane dostawcy",
       "items": [
         "Koszt i tokeny pochodzą z odpowiedzi OpenRoutera.",
-        "Prompt opisuje faktycznie wybraną wersję i źródło."
+        "Prompt opisuje faktycznie wybraną wersję i źródło.",
+        "Pełna treść zapytań, fragmentów i odpowiedzi (D-138, poza produkcją); sekrety redagowane."
       ]
     },
     {

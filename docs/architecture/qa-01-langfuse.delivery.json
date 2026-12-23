@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "374a81e7-e0d6-452c-86f7-93388be0a172",
+  "receiptId": "9515d523-ccc7-429c-85cd-d811e88486de",
   "status": "current",
   "command": "deliver",
   "type": "dataflow",
-  "input": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/qa-01-langfuse.dataflow.json",
-  "output": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/qa-01-langfuse.html",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/qa-01-langfuse.dataflow.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/qa-01-langfuse.html",
   "specification": {
-    "sha256": "b610bb89b34101aae967a16ff4417df3c41e9305179271678520d877a1b3f19b",
-    "bytes": 3813
+    "sha256": "5c69e892c5ffd465db1c93226bc32eb1a19a1208f5c6f82e122ef95804647974",
+    "bytes": 3919
   },
   "artifact": {
-    "sha256": "494c5bfa80bc18c878b4dfcd247434e3555862435719fac903a208645f19868b",
-    "bytes": 751282
+    "sha256": "fea13bf024441dc39af1414ab9e4c98c40b4e36db579ba7df7c0c7204bf63738",
+    "bytes": 751397
   }
 }

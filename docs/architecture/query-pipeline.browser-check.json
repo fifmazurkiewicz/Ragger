@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "dc9868d4-1e68-4db0-9166-c1f4ac5681f1",
+  "deliveryReceiptId": "8000d52e-9bd1-49de-97b9-964e31012160",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/query-pipeline.html",
-    "sha256": "8a0762846c480f02f7e4c0bf1ab8940f206d022eceae9485040b27a37d6ac087",
-    "bytes": 761136
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/query-pipeline.html",
+    "sha256": "0b89246c2d5753079431f2a279972c898971f40bb85e19a84644cdcaa60dda90",
+    "bytes": 761357
   },
   "state": {
     "detail": "read",
@@ -55,7 +55,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -105,7 +105,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -155,7 +155,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -205,7 +205,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -308,7 +308,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -358,7 +358,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -408,7 +408,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -458,7 +458,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -513,7 +513,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -563,7 +563,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -613,7 +613,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",
@@ -663,7 +663,7 @@
         "minimumProjectedNodeTextPx": 7,
         "minimumProjectedNonEdgeTextPx": 7,
         "minimumProjectedEdgeTextPx": 8,
-        "minimumProjectedNodeText": "UI · API · bench",
+        "minimumProjectedNodeText": "UI · API · grupy",
         "minimumProjectedNodeTextDetail": "context",
         "minimumProjectedNodeTextOwner": {
           "kind": "node",

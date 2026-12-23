@@ -247,7 +247,7 @@ Jedno miejsce na sprawy, których agent nie rozstrzyga. Decyzje z opcjami są te
 | Sprawa | Gdzie | Co odblokowuje |
 |---|---|---|
 | Przegląd 150 kandydatów (roboczy golden-v1 = pierwsze 40, D-119; właściciel przejrzy całość później); cel 80–100 zaakceptowanych | `cd bench && uv run ragger-bench review` → http://127.0.0.1:8767 | zweryfikowany golden-v1 (QA-22 już odblokowane na roboczym secie) |
-| Akceptacja diagramów | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html`, `r0-target.html` | — |
+| Akceptacja diagramów | `docs/architecture/overview.html`, `query-pipeline.html`, `golden-set.html` (spis: `index.html`) | — |
 
 Rozstrzygnięte 2026-11-29: ADR 0001 (Q-49), oceny ryzyk (Q-50), budżet `generate` (Q-48), budżet latencji (Q-47).
 

@@ -190,7 +190,7 @@ właściciela przed użyciem ich do obniżenia testów. Brak testu runtime nie j
 
 Docelowo tylko backend/contracts, backend/tests, docs API/kontrakty/ryzyka,
 roadmapa i kontekst tej zmiany. Nie zmieniamy ingestu, frontendu ani konfiguracji
-uruchomienia. Obecny diagram r0-target pozostaje źródłem architektury; plan
+uruchomienia. Diagram `docs/architecture/overview.html` (zastąpił r0-target) pozostaje źródłem architektury; plan
 sprawdzi potrzebę dopisania granicy kontraktu przy użyciu Archify.
 Po zatwierdzeniu specyfikacji: pisemny plan, plan-review, TDD, testy i lint/type/build,
 niezależny implementation-review, commit i push wyłącznie feat/r0-search oraz

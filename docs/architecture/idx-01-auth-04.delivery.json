@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "be808cf9-9aca-42d9-a87b-9770a5e3a000",
+  "receiptId": "7cc0fbd6-4845-4130-b532-faddc33658fe",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-01-auth-04.architecture.json",
-  "output": "/Users/Filip/dev/Ragger/.worktrees/cursor/docs/architecture/idx-01-auth-04.html",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/idx-01-auth-04.architecture.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/idx-01-auth-04.html",
   "specification": {
-    "sha256": "457925092c29790f7eeca9d462d73a2a5e1a474ca01f1e0c4c7f760ebc4242cc",
-    "bytes": 3786
+    "sha256": "e389525d4ec799db2110ddf72dfca59b9966fc9fc4448f0c04dc9f83e3234ad0",
+    "bytes": 3785
   },
   "artifact": {
-    "sha256": "78b9d24ca4b8081ac184971e4d6ac29c8b6570c4317c5b073bc7fb4a0edf5996",
+    "sha256": "161366b8c1cabce1b09b10f5402bf64b833bcd27182607699dc0e6c53532d366",
     "bytes": 752354
   }
 }
