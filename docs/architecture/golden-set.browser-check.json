@@ -6,10 +6,10 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "5e5d23ea-702e-468a-9936-680594c22b57",
+  "deliveryReceiptId": "ba209eb8-3f41-4a22-9f21-e8034f1bfa27",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
-    "sha256": "792cda00e90c7f3216f5b59427ffda175e2e654582152df4b8b71abfc5243bb3",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.html",
+    "sha256": "8840c5492fcac4d6daeaa314eb7db1dcb75b89c8f7a059da9c52b1957b74eca2",
     "bytes": 760331
   },
   "state": {
@@ -691,7 +691,6 @@
     "contactSheet": null
   },
   "sidecars": {
-    "directory": "/private/tmp/ragger-j-diagram3",
     "receipt": "golden-set.browser-check.json",
     "files": []
   }

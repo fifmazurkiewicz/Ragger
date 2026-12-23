@@ -5,15 +5,15 @@
   "status": "pass",
   "type": "dataflow",
   "quality": "showcase",
-  "startedAt": "2026-12-09T22:32:02.331Z",
+  "startedAt": "2026-12-23T19:17:46.082Z",
   "specification": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.dataflow.json",
-    "sha256": "64bb2eeb5512ab42648c6642709d5813eaa9dff94ec2684bc5622e0cf224bca9",
-    "bytes": 6370
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.dataflow.json",
+    "sha256": "711eba628ecd7f060da3de173bdb931a26db9e08901f7e5f2833083d2f4adeca",
+    "bytes": 6369
   },
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
-    "sha256": "792cda00e90c7f3216f5b59427ffda175e2e654582152df4b8b71abfc5243bb3",
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.html",
+    "sha256": "8840c5492fcac4d6daeaa314eb7db1dcb75b89c8f7a059da9c52b1957b74eca2",
     "bytes": 760331
   },
   "stages": {
@@ -24,15 +24,15 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/.agents/skills/archify/bin/archify.mjs",
         "deliver",
         "dataflow",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.dataflow.json",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.dataflow.json",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/Ragger/.worktrees/codex",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh",
         "--json"
       ],
       "receipt": {
@@ -40,8 +40,8 @@
         "ok": true,
         "command": "validate",
         "specification": {
-          "sha256": "64bb2eeb5512ab42648c6642709d5813eaa9dff94ec2684bc5622e0cf224bca9",
-          "bytes": 6370
+          "sha256": "711eba628ecd7f060da3de173bdb931a26db9e08901f7e5f2833083d2f4adeca",
+          "bytes": 6369
         },
         "validation": {
           "checksPassed": 9,
@@ -56,34 +56,34 @@
     "deliver": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 408,
+      "durationMs": 653,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/.agents/skills/archify/bin/archify.mjs",
         "deliver",
         "dataflow",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.dataflow.json",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.dataflow.json",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.html",
         "--quality",
         "showcase",
         "--repo-root",
-        "/Users/Filip/dev/Ragger/.worktrees/codex",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh",
         "--json"
       ],
       "receipt": {
         "schemaVersion": 1,
-        "receiptId": "5e5d23ea-702e-468a-9936-680594c22b57",
+        "receiptId": "ba209eb8-3f41-4a22-9f21-e8034f1bfa27",
         "ok": true,
         "command": "deliver",
         "type": "dataflow",
-        "input": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.dataflow.json",
-        "output": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
+        "input": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.dataflow.json",
+        "output": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.html",
         "specification": {
-          "sha256": "64bb2eeb5512ab42648c6642709d5813eaa9dff94ec2684bc5622e0cf224bca9",
-          "bytes": 6370
+          "sha256": "711eba628ecd7f060da3de173bdb931a26db9e08901f7e5f2833083d2f4adeca",
+          "bytes": 6369
         },
         "artifact": {
-          "sha256": "792cda00e90c7f3216f5b59427ffda175e2e654582152df4b8b71abfc5243bb3",
+          "sha256": "8840c5492fcac4d6daeaa314eb7db1dcb75b89c8f7a059da9c52b1957b74eca2",
           "bytes": 760331
         },
         "validation": {
@@ -97,7 +97,7 @@
         "evidence": {
           "verified": true,
           "repository": "https://github.com/fifmazurkiewicz/Ragger",
-          "revision": "893f5afcf8a75b5feaf320496a9d1e732c2cd423",
+          "revision": "d234b6dc7b0c07a66a7b662d60bbda325bbe4fba",
           "references": 9,
           "linkMode": "local-only"
         },
@@ -117,19 +117,19 @@
     "check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 123,
+      "durationMs": 217,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/.agents/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
+        "file": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.html",
         "artifact": {
-          "sha256": "792cda00e90c7f3216f5b59427ffda175e2e654582152df4b8b71abfc5243bb3",
+          "sha256": "8840c5492fcac4d6daeaa314eb7db1dcb75b89c8f7a059da9c52b1957b74eca2",
           "bytes": 760331
         },
         "checks": [
@@ -247,22 +247,20 @@
           "issues": []
         },
         "provenance": "current",
-        "deliveryReceiptId": "5e5d23ea-702e-468a-9936-680594c22b57"
+        "deliveryReceiptId": "ba209eb8-3f41-4a22-9f21-e8034f1bfa27"
       }
     },
     "browser-check": {
       "status": "pass",
       "exitCode": 0,
-      "durationMs": 851,
+      "durationMs": 922,
       "command": [
         "/opt/homebrew/Cellar/node@22/22.23.2_2/bin/node",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/.agents/skills/archify/bin/archify.mjs",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/.agents/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
+        "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.html",
         "--json",
-        "--require-provenance",
-        "--out-dir",
-        "/private/tmp/ragger-j-diagram3"
+        "--require-provenance"
       ],
       "execution": "in-process",
       "receipt": {
@@ -273,10 +271,10 @@
         "status": "pass",
         "visualReview": "not-requested",
         "provenance": "current",
-        "deliveryReceiptId": "5e5d23ea-702e-468a-9936-680594c22b57",
+        "deliveryReceiptId": "ba209eb8-3f41-4a22-9f21-e8034f1bfa27",
         "artifact": {
-          "path": "/Users/Filip/dev/Ragger/.worktrees/codex/docs/architecture/golden-set.html",
-          "sha256": "792cda00e90c7f3216f5b59427ffda175e2e654582152df4b8b71abfc5243bb3",
+          "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.html",
+          "sha256": "8840c5492fcac4d6daeaa314eb7db1dcb75b89c8f7a059da9c52b1957b74eca2",
           "bytes": 760331
         },
         "state": {
@@ -958,7 +956,6 @@
           "contactSheet": null
         },
         "sidecars": {
-          "directory": "/private/tmp/ragger-j-diagram3",
           "receipt": "golden-set.browser-check.json",
           "files": []
         }
@@ -967,23 +964,23 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/private/tmp/ragger-j-diagram3/golden-set.finalize.json",
-    "summaryReceipt": "/private/tmp/ragger-j-diagram3/golden-set.finalize-summary.json",
-    "browserCheckReceipt": "/private/tmp/ragger-j-diagram3/golden-set.browser-check.json"
+    "receipt": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.finalize.json",
+    "summaryReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.finalize-summary.json",
+    "browserCheckReceipt": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/golden-set.browser-check.json"
   },
   "visualReview": "not-requested",
-  "finishedAt": "2026-12-09T22:32:03.813Z",
-  "durationMs": 1481,
+  "finishedAt": "2026-12-23T19:17:48.034Z",
+  "durationMs": 1952,
   "update": {
     "status": "update_available",
     "installedVersion": "3.0.1",
-    "availableVersion": "3.3.5",
-    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.3.5",
+    "availableVersion": "3.4.0",
+    "releaseNotes": "https://github.com/tt-a1i/archify/releases/tag/v3.4.0",
     "severity": "normal",
-    "checkedAt": "2026-12-09T22:32:02.399Z",
-    "source": "network",
+    "checkedAt": "2026-12-23T19:17:03.952Z",
+    "source": "cache",
     "noticeRequired": true,
-    "noticeText": "Archify update: 3.0.1 → 3.3.5. A newer release is available. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.3.5. The installed Skill has not changed; ask to snooze or ignore this reminder.",
-    "eventKey": "archify@sha256:9bd02384334090925b39bd08475b08853969c123bd8d120e85eefcc11c903277"
+    "noticeText": "Archify update: 3.0.1 → 3.4.0. A previous check at 2026-12-23T19:17:03.952Z found a newer release. Release notes: https://github.com/tt-a1i/archify/releases/tag/v3.4.0. The installed Skill has not changed; ask to snooze or ignore this reminder.",
+    "eventKey": "archify@sha256:559015d0ad1e863ad381d6fe42c0b7362a966a5d3ac41b161681603213dfa799"
   }
 }

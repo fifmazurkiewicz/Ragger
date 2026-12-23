@@ -2,20 +2,20 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "Ragger — lejek wyszukiwania (main po fazach I/J)",
+    "title": "Ragger — lejek wyszukiwania (main, kontrakt 3.1.0)",
     "output": "docs/architecture/query-pipeline.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "2d30168ec797ffec0b8a25506b0b9e7794189408"
+      "revision": "d234b6dc7b0c07a66a7b662d60bbda325bbe4fba"
     },
     "viewBox": [
       1080,
       640
     ],
-    "subtitle": "kolejność kodu: RRF → decider (Gemini domyślnie, D-132) → Cohere → answer"
+    "subtitle": "kolejność kodu: RRF → Gemini Decisions (próg per request, D-141) → Cohere → answer"
   },
   "stages": [
     {
@@ -39,15 +39,15 @@
       "id": "query",
       "type": "external",
       "label": "Zapytanie + grupy",
-      "sublabel": "UI · API · bench",
+      "sublabel": "UI · API · grupy",
       "stage": 0,
       "row": 0,
       "sources": [
         {
           "path": "backend/src/ragger/contracts/search.py",
-          "line": 132,
-          "end_line": 138,
-          "label": "SearchRequest + pipeline"
+          "line": 166,
+          "end_line": 172,
+          "label": "SearchRequest · top_k ≤ 30"
         }
       ],
       "width": 130
@@ -151,23 +151,29 @@
     {
       "id": "decider",
       "type": "security",
-      "label": "Decider noul",
-      "sublabel": "Gemini Decisions",
+      "label": "Decider",
+      "sublabel": "Gemini · max 30",
       "stage": 3,
       "row": 1,
-      "tag": "pipeline",
+      "tag": "D-140 · D-141",
       "sources": [
         {
           "path": "backend/src/ragger/search_api.py",
-          "line": 236,
-          "end_line": 264,
+          "line": 279,
+          "end_line": 293,
           "label": "_resolve_decider"
         },
         {
+          "path": "backend/src/ragger/decisions.py",
+          "line": 31,
+          "end_line": 32,
+          "label": "P_YES · MAX_CANDIDATES"
+        },
+        {
           "path": "backend/src/ragger/contracts/search.py",
-          "line": 106,
-          "end_line": 129,
-          "label": "pipeline.decider"
+          "line": 135,
+          "end_line": 145,
+          "label": "decision_threshold"
         }
       ],
       "width": 130
@@ -258,7 +264,7 @@
       "id": "decider-cohere",
       "from": "decider",
       "to": "cohere",
-      "label": "P≥0,75",
+      "label": "P≥próg",
       "variant": "emphasis",
       "route": "straight"
     },
@@ -285,17 +291,17 @@
       "title": "Kolejność = kod",
       "items": [
         "search_events: RRF → _resolve_decider (Gemini Decisions / none) → Cohere",
-        "AG-01 przed retrieval; AG-02/03 tylko pipeline.agent.* (D-126), domyślnie off",
-        "Brak pipeline = SimplyBot (Gemini Decisions, D-132)"
+        "AG-01 przed retrieval; AG-02/03 tylko pipeline.agent.*, domyślnie off",
+        "Brak pipeline = Gemini Decisions z progiem 0,75"
       ]
     },
     {
       "dot": "amber",
-      "title": "Jakość i ops",
+      "title": "Próg decyzji (D-141)",
       "items": [
-        "QA-17 CI: hit@5≥0,75 i recall@5≥0,75",
-        "OPS-02 alias (#236); warm-up (#231)",
-        "D-127: bez reindeksu „poza EOG” — AG-01 rewrite"
+        "pipeline.decision_threshold 0–1 per request; pominięty = 0,75",
+        "Suwak w Laboratorium: domyślnie 0,75; SimplyBot wysyła 0,55",
+        "Retrieval top 30 → Decisions max 30 → Cohere top 5; top_k ≤ 30"
       ]
     },
     {
@@ -304,7 +310,7 @@
       "items": [
         "Decider fail → gemini_decisions_skipped (jedyny filtr, D-140)",
         "Cohere fail → rerank_skipped",
-        "Miękki budżet search 2 s"
+        "Miękki budżet search 2 s; ślad w Langfuse live (D-138)"
       ]
     }
   ]

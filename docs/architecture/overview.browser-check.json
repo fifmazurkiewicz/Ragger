@@ -6,11 +6,11 @@
   "status": "pass",
   "visualReview": "not-requested",
   "provenance": "current",
-  "deliveryReceiptId": "a91bff49-6583-420d-ace5-1983ac5c6929",
+  "deliveryReceiptId": "f4b24968-4108-4178-a48a-850da145932e",
   "artifact": {
-    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-remove-drex/docs/architecture/overview.html",
-    "sha256": "a38aad34296c75429edb4a33256d0b70177e2e8dcfe723e5eb08fa079c4d6e52",
-    "bytes": 772688
+    "path": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/overview.html",
+    "sha256": "2ccb43f9cef0237b065143d9cee25300047989df4ff4be8d3051410e908ff77c",
+    "bytes": 779158
   },
   "state": {
     "detail": "read",

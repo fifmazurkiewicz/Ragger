@@ -10,7 +10,7 @@
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "web",
-      "revision": "499217670c8f90c8de72563ba7fe7af8c99c2cea"
+      "revision": "d234b6dc7b0c07a66a7b662d60bbda325bbe4fba"
     }
   },
   "components": [
@@ -19,52 +19,117 @@
       "type": "external",
       "label": "AI assistant",
       "sublabel": "MCP Streamable HTTP client",
-      "pos": [40, 260],
-      "size": [150, 70],
-      "sources": [{"path": "docs/api/mcp.md", "line": 1, "end_line": 13}]
+      "pos": [
+        40,
+        260
+      ],
+      "size": [
+        150,
+        70
+      ],
+      "sources": [
+        {
+          "path": "docs/api/mcp.md",
+          "line": 1,
+          "end_line": 13
+        }
+      ]
     },
     {
       "id": "mcp",
       "type": "backend",
       "label": "POST /mcp",
       "sublabel": "JSON-RPC · search / answer",
-      "pos": [280, 260],
-      "size": [170, 70],
-      "sources": [{"path": "backend/src/ragger/mcp_api.py", "line": 93, "end_line": 148}]
+      "pos": [
+        280,
+        260
+      ],
+      "size": [
+        170,
+        70
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/mcp_api.py",
+          "line": 93,
+          "end_line": 148
+        }
+      ]
     },
     {
       "id": "auth",
       "type": "security",
       "label": "Bearer read gate",
       "sublabel": "ApiKeyService + rate limit",
-      "pos": [280, 90],
-      "size": [170, 70],
-      "sources": [{"path": "backend/src/ragger/auth/deps.py", "line": 50, "end_line": 76}]
+      "pos": [
+        280,
+        90
+      ],
+      "size": [
+        170,
+        70
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/auth/deps.py",
+          "line": 50,
+          "end_line": 76
+        }
+      ]
     },
     {
       "id": "search",
       "type": "backend",
       "label": "search handler",
       "sublabel": "scope validation + retrieval",
-      "pos": [550, 210],
-      "size": [170, 70],
-      "sources": [{"path": "backend/src/ragger/search_api.py", "line": 793, "end_line": 839}]
+      "pos": [
+        550,
+        210
+      ],
+      "size": [
+        170,
+        70
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/search_api.py",
+          "line": 793,
+          "end_line": 839
+        }
+      ]
     },
     {
       "id": "answer",
       "type": "backend",
       "label": "answer handler",
       "sublabel": "grounded SSE answer",
-      "pos": [550, 350],
-      "size": [170, 70],
-      "sources": [{"path": "backend/src/ragger/answer_api.py", "line": 100, "end_line": 145}]
+      "pos": [
+        550,
+        350
+      ],
+      "size": [
+        170,
+        70
+      ],
+      "sources": [
+        {
+          "path": "backend/src/ragger/answer_api.py",
+          "line": 100,
+          "end_line": 145
+        }
+      ]
     }
   ],
   "boundaries": [
     {
       "kind": "security-group",
       "label": "Ragger process · one principal and ACL policy",
-      "wraps": ["mcp", "auth", "search", "answer"],
+      "wraps": [
+        "mcp",
+        "auth",
+        "search",
+        "answer"
+      ],
       "pad": 28
     }
   ],
@@ -90,7 +155,10 @@
       "from": "mcp",
       "to": "search",
       "label": "same principal + SearchRequest",
-      "labelAt": [500, 202]
+      "labelAt": [
+        500,
+        202
+      ]
     },
     {
       "id": "mcp-answer",

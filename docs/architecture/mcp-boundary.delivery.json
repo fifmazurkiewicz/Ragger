@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "61c0a1a2-1ea1-4846-8d2f-1279a20e94ee",
+  "receiptId": "0b2dda7f-2148-4c9f-a41c-d19ef7129acf",
   "status": "current",
   "command": "deliver",
   "type": "architecture",
-  "input": "/Users/Filip/dev/Ragger/.worktrees/sb-codex/docs/architecture/mcp-boundary.architecture.json",
-  "output": "/Users/Filip/dev/Ragger/.worktrees/sb-codex/docs/architecture/mcp-boundary.html",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/mcp-boundary.architecture.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/mcp-boundary.html",
   "specification": {
-    "sha256": "9f6bef6f43ea08ed4e128521dfc3b45e2f9948e2ce1c19192c102cd7f121138e",
-    "bytes": 3501
+    "sha256": "7b326fa9534171dc772702b1ec8daa7d43eec98b85f87e95309dd406f8c2df2d",
+    "bytes": 4084
   },
   "artifact": {
-    "sha256": "48104e06a8511ffda147b6486ea7065dc86d411458c20059520c997e50fc2391",
+    "sha256": "e5d2135d2eca8e7768fe2022e117d0a784252bfb03b97aa3eca4d01396dfbee4",
     "bytes": 754420
   }
 }

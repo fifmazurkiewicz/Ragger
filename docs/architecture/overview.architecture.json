@@ -2,14 +2,14 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "Ragger — monorepo i granice serwisu (main po fazach I/J)",
+    "title": "Ragger — monorepo i granice serwisu (main, kontrakt 3.1.0)",
     "output": "docs/architecture/overview.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "2d30168ec797ffec0b8a25506b0b9e7794189408"
+      "revision": "d234b6dc7b0c07a66a7b662d60bbda325bbe4fba"
     }
   },
   "components": [
@@ -55,12 +55,12 @@
         200,
         70
       ],
-      "tag": "panel lejka D-123 · AG opt-in",
+      "tag": "panel lejka · suwak progu 0,75",
       "sources": [
         {
           "path": "frontend/src/features/search/queryPipelineSettings.ts",
           "line": 1,
-          "end_line": 40,
+          "end_line": 60,
           "label": "pipeline + agent"
         },
         {
@@ -84,25 +84,25 @@
         220,
         90
       ],
-      "tag": "AG-01 · decider · ACL · alias",
+      "tag": "AG-01 · decider · ACL · logi",
       "sources": [
         {
           "path": "backend/src/ragger/main.py",
-          "line": 56,
-          "end_line": 86,
-          "label": "alias + SearchPipeline"
+          "line": 131,
+          "end_line": 131,
+          "label": "Langfuse"
         },
         {
           "path": "backend/src/ragger/main.py",
-          "line": 121,
-          "end_line": 130,
-          "label": "Langfuse + warmup"
+          "line": 209,
+          "end_line": 220,
+          "label": "routery /v1"
         },
         {
           "path": "backend/src/ragger/contracts/search.py",
-          "line": 135,
-          "end_line": 143,
-          "label": "pipeline D-123/D-126"
+          "line": 132,
+          "end_line": 145,
+          "label": "pipeline + decision_threshold"
         }
       ]
     },
@@ -161,7 +161,7 @@
       "id": "openrouter",
       "type": "cloud",
       "label": "OpenRouter",
-      "sublabel": "bge-m3 · Gemini decisions · Cohere · Flash · Haiku",
+      "sublabel": "bge-m3 · Gemini Decisions · Cohere · Flash · Haiku",
       "pos": [
         1100,
         170
@@ -170,7 +170,7 @@
         260,
         80
       ],
-      "tag": "D-44 · D-123",
+      "tag": "D-44 · D-140",
       "sources": [
         {
           "path": "docs/quality-vision.md",
@@ -190,7 +190,7 @@
       "id": "langfuse",
       "type": "cloud",
       "label": "Langfuse",
-      "sublabel": "trace · QA-15 dashboard",
+      "sublabel": "live trace · pełna treść (D-138)",
       "pos": [
         780,
         20
@@ -202,16 +202,16 @@
       "tag": "opcjonalne klucze",
       "sources": [
         {
-          "path": "backend/src/ragger/main.py",
-          "line": 121,
-          "end_line": 121,
-          "label": "LangfuseTracer"
+          "path": "backend/src/ragger/langfuse_trace.py",
+          "line": 1,
+          "end_line": 5,
+          "label": "D-138"
         },
         {
-          "path": "docs/ops/langfuse-dashboard-qa15.md",
-          "line": 1,
-          "end_line": 30,
-          "label": "QA-15"
+          "path": "backend/src/ragger/main.py",
+          "line": 131,
+          "end_line": 131,
+          "label": "LangfuseTracer"
         }
       ]
     },
@@ -310,6 +310,52 @@
           "label": "store"
         }
       ]
+    },
+    {
+      "id": "logs",
+      "type": "external",
+      "label": "Konsola SimplyBot",
+      "sublabel": "logi live · scope logs",
+      "pos": [
+        40,
+        20
+      ],
+      "size": [
+        200,
+        64
+      ],
+      "tag": "/v1/admin/logs",
+      "sources": [
+        {
+          "path": "backend/src/ragger/api/logs.py",
+          "line": 1,
+          "end_line": 60,
+          "label": "SSE + log scope"
+        }
+      ]
+    },
+    {
+      "id": "ingest",
+      "type": "backend",
+      "label": "Ingest PDF/DOCX",
+      "sublabel": "Docling → chunki → bge-m3",
+      "pos": [
+        40,
+        320
+      ],
+      "size": [
+        200,
+        70
+      ],
+      "tag": "target=owner|group",
+      "sources": [
+        {
+          "path": "backend/src/ragger/main.py",
+          "line": 209,
+          "end_line": 210,
+          "label": "ingest + records"
+        }
+      ]
     }
   ],
   "boundaries": [
@@ -320,7 +366,8 @@
         "ui",
         "backend",
         "qdrant",
-        "sqlite"
+        "sqlite",
+        "ingest"
       ]
     },
     {
@@ -419,26 +466,48 @@
       "variant": "dashed",
       "fromSide": "right",
       "toSide": "bottom"
+    },
+    {
+      "id": "logs-be",
+      "from": "logs",
+      "to": "backend",
+      "label": "GET logs · SSE",
+      "variant": "dashed"
+    },
+    {
+      "id": "ui-ing",
+      "from": "ui",
+      "to": "ingest",
+      "label": "upload",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "ing-be",
+      "from": "ingest",
+      "to": "backend",
+      "label": "jobs · ACL",
+      "variant": "dashed"
     }
   ],
   "cards": [
     {
       "dot": "emerald",
-      "title": "Stan po fazach I/J",
+      "title": "Stan na main (kontrakt 3.1.0)",
       "items": [
-        "Lejek: AG-01 → BM25‖kNN → RRF → filtr decyzji (Gemini Decisions, D-140) → Cohere → answer",
-        "Warm-up (#231); QA-17 w CI (0,75/0,75); OPS-02 alias (#236)",
-        "AG-02/03 (#235, D-126): pipeline.agent.* domyślnie off",
-        "Kontrakt /v1 3.x: Drex usunięty (D-140); ingest PDF i DOCX (D-134)"
+        "Lejek: AG-01 → BM25‖kNN (top 30) → RRF → Gemini Decisions → Cohere → answer",
+        "Decider jedyny: Gemini Decisions (D-140); próg P(tak) per request: decision_threshold (D-141)",
+        "Suwak progu w Laboratorium domyślnie 0,75; SimplyBot wysyła 0,55",
+        "Decisions: max 30 kandydatów (MAX_CANDIDATES); top_k odpowiedzi ≤ 30"
       ]
     },
     {
       "dot": "cyan",
       "title": "Granica SimplyBot",
       "items": [
-        "POST /v1/search|/answer bez pipeline = dotychczasowy lejek",
-        "Bearer + ACL grup; scope groups: własne grupy przez /v1/groups (D-135)",
-        "voice: style=voice, answer rozstrzyga vs stream_tokens",
+        "POST /v1/search|/answer bez pipeline = domyślny lejek (próg 0,75)",
+        "Bearer + ACL grup; grupy dokumentów przez /v1/groups (D-134/D-135)",
+        "Konsola: GET /v1/admin/logs + SSE, klucz ze scope logs lub sesja admina",
         "Ragger nie woła SimplyBota"
       ]
     },
@@ -446,9 +515,9 @@
       "dot": "amber",
       "title": "Observability / ops",
       "items": [
-        "Langfuse opcjonalnie (brak kluczy = no-op); QA-15 receptura w docs/ops",
-        "Qdrant: fizyczna kolekcja lub QDRANT_COLLECTION_ALIAS + qdrant_ops",
-        "Pełny QA-22 i live sync dataset — właściciel"
+        "Langfuse live: ślady z pełną treścią (D-138), brak kluczy = no-op",
+        "Qdrant: kolekcja lub QDRANT_COLLECTION_ALIAS; ingest PDF i DOCX (D-134)",
+        "QA-17 w CI: hit/recall ≥ 0,75"
       ]
     }
   ]

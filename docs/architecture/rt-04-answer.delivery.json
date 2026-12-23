@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "310120e1-d908-4a51-a8b1-eecf0314b257",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/rt-04-answer.architecture.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/rt-04-answer.html",
+  "specification": {
+    "sha256": "6154efce13f8eee5cb63205fad1639e6e00ca18bd3454972eadbdd2ba30d3a6a",
+    "bytes": 4327
+  },
+  "artifact": {
+    "sha256": "c6f74ca286db5c3e10694ed4816f73a075b9463c63e2c352d96f1dc28f16b938",
+    "bytes": 755277
+  }
+}

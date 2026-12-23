@@ -3,11 +3,11 @@
   "diagram_type": "architecture",
   "meta": {
     "title": "RT-04 — odpowiedź złożona",
-    "output": "docs/diagrams/rt-04-answer/rt-04-answer.html",
+    "output": "docs/architecture/rt-04-answer.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
-      "revision": "a760b5b6cf12976d2406bb2d84ab62f0d62f940a",
+      "revision": "d234b6dc7b0c07a66a7b662d60bbda325bbe4fba",
       "link_mode": "local-only"
     }
   },
@@ -79,7 +79,7 @@
       "id": "search",
       "type": "backend",
       "label": "Pipeline per część",
-      "sublabel": "Klasa, ACL, retrieval, Drex, rerank",
+      "sublabel": "Klasa, ACL, retrieval, Gemini Decisions, rerank",
       "pos": [
         640,
         240

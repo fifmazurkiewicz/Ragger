@@ -32,5 +32,5 @@ Błąd retrievalu pozostaje HTTP 503 przed SSE; nie zapisujemy niepełnej tury.
 Nie dodajemy wywołania syntezy LLM. Koszt rośnie do trzech pipeline'ów oraz
 klasyfikacji części. Testy są offline; pomiar trafności na żywym modelu wykonuje właściciel.
 
-Diagram: [HTML](../diagrams/rt-04-answer/rt-04-answer.html),
-[edytowalne źródło](../diagrams/rt-04-answer/candidate.json).
+Diagram: [HTML](../architecture/rt-04-answer.html),
+[edytowalne źródło](../architecture/rt-04-answer.architecture.json).
