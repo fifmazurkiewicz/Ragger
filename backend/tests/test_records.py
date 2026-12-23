@@ -46,7 +46,7 @@ def test_record_is_indexed_as_one_chunk_visible_in_catalog(client):
     ]
     assert len(chunks) == 1
     assert chunks[0].text == "Opłata za przelew wynosi 5 zł."
-    assert chunks[0].title == "Opłaty" and chunks[0].group_ids == ()
+    assert chunks[0].title == "Opłaty" and chunks[0].group_ids == ("local",)
     listed = test_client.get("/v1/documents").json()["items"]
     assert [d["document"]["doc_id"] for d in listed] == [item["doc_id"]]
     assert listed[0]["ingest_status"] == "completed"

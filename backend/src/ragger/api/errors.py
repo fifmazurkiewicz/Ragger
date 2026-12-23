@@ -11,6 +11,9 @@ class ErrorBody(BaseModel):
     trace_id: str | None = None
 
 
+GROUP_REQUIRED = "group_required"  # D-142: 422, document without any group
+
+
 def api_error(
     status: int,
     error: str,

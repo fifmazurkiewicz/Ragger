@@ -19,7 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse, Response, StreamingResponse
 
 from ragger.api.deps import app_state
-from ragger.api.errors import GENERIC_CODES, ErrorBody, api_error
+from ragger.api.errors import GENERIC_CODES, GROUP_REQUIRED, ErrorBody, api_error
 from ragger.api.job_view import job_status_for_api
 from ragger.app_state import AppState
 from ragger.auth.acl import (
@@ -29,6 +29,7 @@ from ragger.auth.acl import (
     log_forbidden_group,
     personal_group,
 )
+from ragger.auth.bootstrap import LOCAL_GROUP
 from ragger.auth.deps import require_api_key_if_configured
 from ragger.auth.keys import Principal
 from ragger.contracts.chunks import Chunk
@@ -219,8 +220,11 @@ def _document_visible(
     principal: Principal, doc: Document, target: CatalogTarget | None = None
 ) -> bool:
     """Catalog `target` filter on top of the ACL rule (ragger.auth.acl)."""
-    private = not doc.group_ids or any(
-        group.startswith(PERSONAL_GROUP_PREFIX) for group in doc.group_ids
+    private = (
+        not doc.group_ids
+        or any(group.startswith(PERSONAL_GROUP_PREFIX) for group in doc.group_ids)
+        # D-142: local R0 uploads carry the `local` group but stay its private catalog.
+        or (principal.kind == "local" and list(doc.group_ids) == [LOCAL_GROUP])
     )
     placement = "my" if private else "group"
     return (target is None or target == placement) and document_visible(
@@ -469,20 +473,37 @@ def _parse_target(raw: str) -> tuple[Literal["owner", "group"], list[str]]:
     )
 
 
+def require_groups(groups: list[str]) -> list[str]:
+    """D-142: a document needs at least one group; none means a document to delete."""
+    if not groups:
+        raise api_error(
+            422,
+            GROUP_REQUIRED,
+            "a document needs at least one group; pick a target group",
+        )
+    return groups
+
+
 def _upload_groups(
+    principal: Principal, target: str | None, group_id: str | None
+) -> list[str]:
+    return require_groups(_resolve_upload_groups(principal, target, group_id))
+
+
+def _resolve_upload_groups(
     principal: Principal, target: str | None, group_id: str | None
 ) -> list[str]:
     """ACL group_ids for new documents of this upload (stored and sent to Qdrant).
 
     No target keeps the pre-target behaviour: every membership group of the caller
-    (local R0: none, owner `local`)."""
+    (local R0: the `local` group). An empty result is rejected by `_upload_groups`."""
     if target is not None and group_id is not None:
         raise api_error(422, "validation_error", "send either target or group_id")
     if group_id is not None:
         target = f"group:{group_id}"
     if target is None:
         if principal.kind == "local":
-            return []
+            return [LOCAL_GROUP]
         return sorted(
             g for g in principal.group_ids if not g.startswith(PERSONAL_GROUP_PREFIX)
         )
@@ -492,7 +513,11 @@ def _upload_groups(
             raise api_error(
                 403, "target_forbidden", "an API key has no private catalog"
             )
-        return [] if principal.kind == "local" else [personal_group(principal.id)]
+        return (
+            [LOCAL_GROUP]
+            if principal.kind == "local"
+            else [personal_group(principal.id)]
+        )
     if principal.kind not in ("local", "admin"):
         # A private catalog is targeted with `owner`, never as a group.
         shared = (
@@ -828,7 +853,13 @@ async def restore_trashed_document(
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
 ) -> JSONResponse:
-    _get_visible_document(state, principal, doc_id)
+    doc = _get_visible_document(state, principal, doc_id)
+    if not doc.group_ids:
+        raise api_error(
+            422,
+            GROUP_REQUIRED,
+            "document has no group; assign a group before restoring it",
+        )
     try:
         await restore_document(state, doc_id)
     except LookupError:

@@ -12,8 +12,9 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ragger.api.deps import app_state
-from ragger.api.errors import api_error
+from ragger.api.errors import GROUP_REQUIRED, api_error
 from ragger.app_state import AppState
+from ragger.auth.bootstrap import LOCAL_GROUP
 from ragger.auth.deps import require_api_key_if_configured
 from ragger.auth.keys import Principal
 from ragger.contracts.chunks import Chunk
@@ -101,6 +102,13 @@ async def index_records(
 ) -> RecordsResponse:
     # Stable per-principal owner scopes the external_id namespace and ACL.
     owner_id = principal.id
+    groups = tuple(sorted(principal.group_ids)) or (
+        (LOCAL_GROUP,) if principal.kind == "local" else ()
+    )
+    if not groups:
+        raise api_error(
+            422, GROUP_REQUIRED, "a record needs at least one group; the key has none"
+        )
     # Reject the whole batch before any write if one record sits in the trash.
     for record in body.records:
         existing = state.store.record_document(owner_id, record.external_id)
@@ -124,7 +132,7 @@ async def index_records(
                 content_hash=content_hash,
                 storage_key=f"records/{doc_id}",
                 created_at=utc_now(),
-                group_ids=sorted(principal.group_ids),
+                group_ids=groups,
             )
             state.store.link_record(owner_id, record.external_id, doc_id)
         else:
@@ -152,7 +160,7 @@ async def index_records(
                 doc_id,
                 record,
                 owner_id=owner_id,
-                group_ids=tuple(sorted(principal.group_ids)),
+                group_ids=groups,
             )
             await state.indexer.index_chunks([chunk])
         except IndexingError as exc:
