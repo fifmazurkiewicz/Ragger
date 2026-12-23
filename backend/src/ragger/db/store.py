@@ -657,6 +657,8 @@ class IngestStore:
         return () if row is None else tuple(json.loads(row["group_ids"]))
 
     def set_document_groups(self, doc_id: UUID, group_ids: list[str]) -> bool:
+        if not group_ids:
+            raise ValueError("a document needs at least one group (D-142)")
         found = False
 
         def work() -> None:
@@ -697,6 +699,14 @@ class IngestStore:
         merged = {**self.document_metadata(doc_id), **extra}
         self.set_document_metadata(doc_id, merged)
         return merged
+
+    def active_documents_without_group(self) -> list[UUID]:
+        """Live documents with no group: candidates for the owner to delete."""
+        rows = self._conn.execute(
+            "SELECT doc_id FROM documents WHERE deleted_at IS NULL "
+            "AND group_ids = '[]' ORDER BY doc_id"
+        ).fetchall()
+        return [UUID(r["doc_id"]) for r in rows]
 
     def documents_by_content_hash(self) -> dict[str, list[tuple[UUID, str]]]:
         """content_hash -> [(doc_id, filename)] of live (not trashed) documents."""

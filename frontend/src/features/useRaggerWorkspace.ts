@@ -40,6 +40,7 @@ import type { UploadTarget } from "./ingest/uploadTarget";
 import {
   privateUploadTarget,
   serializeUploadTarget,
+  uploadBlockedReason,
 } from "./ingest/uploadTarget";
 import { DIAGNOSTIC_PREF_KEY, readDiagnosticPref } from "./search/searchLabels";
 import {
@@ -783,6 +784,11 @@ export function useRaggerWorkspace() {
   const onUpload = useCallback(
     async (fileList: FileList | null) => {
       if (!fileList?.length) return;
+      const blocked = uploadBlockedReason(uploadTarget);
+      if (blocked) {
+        setUploadError(blocked);
+        return;
+      }
       for (const stop of jobUnsubRef.current.values()) stop();
       jobUnsubRef.current.clear();
       uploadAbortRef.current?.abort();

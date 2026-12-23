@@ -2,6 +2,7 @@ import { IngestStatusPanel } from "./IngestStatusPanel";
 import { PdfUploadDropzone } from "./PdfUploadDropzone";
 import { UploadTargetPicker } from "./UploadTargetPicker";
 import type { UploadGroupOption, UploadTarget } from "./uploadTarget";
+import { uploadBlockedReason } from "./uploadTarget";
 import type { UploadRow } from "./types";
 
 export function IngestFeature({
@@ -35,6 +36,7 @@ export function IngestFeature({
   uploadGroupOptions: UploadGroupOption[];
   uploadGroupsLoading: boolean;
 }) {
+  const blockedReason = uploadBlockedReason(uploadTarget);
   const allRejected =
     uploadRows.length > 0 && uploadRows.every((r) => r.kind === "rejected");
 
@@ -58,8 +60,13 @@ export function IngestFeature({
         groupsLoading={uploadGroupsLoading}
         disabled={uploadBusy}
       />
+      {blockedReason ? (
+        <p className="mt-3 text-sm text-red-700" role="alert">
+          {blockedReason}
+        </p>
+      ) : null}
       <PdfUploadDropzone
-        disabled={uploadBusy}
+        disabled={uploadBusy || blockedReason !== null}
         onFiles={(files) => onUpload(files)}
       />
       {uploadBusy ? (

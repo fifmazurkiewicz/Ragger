@@ -39,6 +39,7 @@ from ragger.decisions import OpenRouterDecisions
 from ragger.decompose import QuestionDecomposer
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.indexing import TextChunkIndexer
+from ragger.ingest.group_audit import report_documents_without_group
 from ragger.ingest.trash import purge_expired_trash
 from ragger.langfuse_trace import LangfuseTracer
 from ragger.logging_safety import install_log_redaction, secret_values
@@ -142,6 +143,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             logging.getLogger(__name__).info(
                 "purged %s expired trash document(s)", purged
             )
+        report_documents_without_group(state.store)
         restore_logging = install_log_redaction(state.settings)
         app.state.log_buffer, uninstall_logs = install_log_buffer(
             secret_values(state.settings),
