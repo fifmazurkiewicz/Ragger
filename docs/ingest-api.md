@@ -16,6 +16,7 @@ OpenAPI generowanym przez FastAPI.
   grupy → 403 `target_forbidden` + log `forbidden_group`. Kanonicznie:
   `docs/acl.md`.
 - **Czyszczenie chunków (D-143):** znaczniki obrazów (`<!-- image -->`) są usuwane, chunki prawie puste (<20 znaków słownych) dołączane do sąsiedniego chunku tej samej sekcji, akapity z krzaczkami odrzucane; ostrzeżenie `garbled_chunks_dropped:count=N:pages=…` jest w `trace.steps[chunking].warnings`. Reindeksacja istniejącej grupy: `backend/scripts/reindex_group.py`.
+- **OCR uszkodzonej warstwy tekstu (D-144):** gdy chunker odrzucił ≥10 akapitów z krzaczkami i stanowią one ≥10% akapitów dokumentu, PDF jest parsowany ponownie z OCR (Docling `replace_broken_text_layer`: OCR tylko stron z uszkodzoną warstwą, RapidOCR/torch, język polski; zdrowe strony zachowują tekst z PDF). Wynik jest użyty, gdy zachowuje więcej tekstu; w przeciwnym razie zostaje pierwszy. Ślad: dodatkowy krok `parsing` oraz ostrzeżenie w `chunking` — `ocr_repair_used|discarded:garbled_paragraphs=N/M:share=P%:chunks=a->b:chars=x->y` albo `ocr_repair_failed:…` (błąd OCR nie przerywa ingestu). Wyłączenie: `INGEST_OCR_REPAIR=false`. Pierwsze użycie pobiera modele RapidOCR (wymaga sieci). Reindeksacja wybranych dokumentów: `reindex_group.py --doc-id <uuid> [--doc-id …] --apply`.
 - **Grupa obowiązkowa (D-142):** dokument bez żadnej grupy jest odrzucany —
   `422 group_required` (upload bez `target` od klucza bez grup, `/v1/records`,
   restore dokumentu bez grupy). Start backendu loguje WARNING z `doc_id` aktywnych

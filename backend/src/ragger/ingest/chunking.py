@@ -29,6 +29,12 @@ IMAGE_MARKER_RE = re.compile(
 MIN_WORD_CHARS = 20
 # Share of U+FFFD / non-printable characters above which a chunk is mojibake.
 GARBLE_RATIO = 0.2
+# D-144: re-parse a PDF with OCR of broken pages when the garbled paragraphs the chunker
+# dropped reach both an absolute floor (a stray U+FFFD in a footer must not trigger OCR,
+# which costs minutes) and a share of all paragraphs (the three PKO regulations that
+# motivated it lost 73%, 44% and 21% of their chunks).
+OCR_REPAIR_MIN_DROPPED = 10
+OCR_REPAIR_MIN_SHARE = 0.10
 
 _CHUNK_NS = UUID("6ba7b811-9dad-11d1-80b4-00c04fd42983")
 
@@ -47,6 +53,18 @@ class ChunkingReport:
 
     chunks: tuple[Chunk, ...]
     warnings: tuple[str, ...] = ()
+    garbled_dropped: int = 0
+    paragraphs_kept: int = 0
+
+    def ocr_repair_reason(self) -> str | None:
+        """Why OCR of broken pages is warranted (None when the text layer is fine)."""
+        total = self.garbled_dropped + self.paragraphs_kept
+        if self.garbled_dropped < OCR_REPAIR_MIN_DROPPED or not total:
+            return None
+        share = self.garbled_dropped / total
+        if share < OCR_REPAIR_MIN_SHARE:
+            return None
+        return f"garbled_paragraphs={self.garbled_dropped}/{total}:share={share:.0%}"
 
 
 @dataclass(slots=True)
@@ -183,6 +201,7 @@ def chunk_document(
     doc_title = _sanitize_title(title or _extract_title(markdown))
     pending: list[_Pending] = []
     garbled_pages: list[int] = []
+    kept_paragraphs = 0
     page_cursor = 1
 
     heading_stack: list[tuple[int, str]] = []
@@ -197,12 +216,14 @@ def chunk_document(
         page_end: int | None,
         section: str | None,
     ) -> None:
+        nonlocal kept_paragraphs
         body = strip_image_markers(text).strip()
         if not body:
             return
         paragraphs = re.split(r"\n\s*\n", body)
         kept = [para for para in paragraphs if not is_garbled(para)]
         garbled_pages.extend([page or 0] * (len(paragraphs) - len(kept)))
+        kept_paragraphs += len(kept)
         body = "\n\n".join(kept).strip()
         if not body:
             return
@@ -280,7 +301,9 @@ def chunk_document(
         warnings.append(
             f"garbled_chunks_dropped:count={len(garbled_pages)}:pages={labels}{suffix}"
         )
-    return ChunkingReport(tuple(chunks), tuple(warnings))
+    return ChunkingReport(
+        tuple(chunks), tuple(warnings), len(garbled_pages), kept_paragraphs
+    )
 
 
 def _sanitize_title(title: str) -> str:

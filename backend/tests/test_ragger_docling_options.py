@@ -43,3 +43,19 @@ def test_document_converter_ocr_true_for_benchmark_variant() -> None:
     ):
         document_converter(ocr=True)
         mock_ppo.assert_called_once_with(do_ocr=True)
+
+
+def test_repair_broken_ocrs_only_broken_pages_in_polish() -> None:
+    with (
+        patch("docling.document_converter.DocumentConverter"),
+        patch("docling.document_converter.PdfFormatOption"),
+        patch("docling.datamodel.pipeline_options.PdfPipelineOptions") as mock_ppo,
+        patch("docling.datamodel.pipeline_options.RapidOcrOptions") as mock_rapid,
+    ):
+        document_converter(ocr=False, repair_broken=True)
+        mock_rapid.assert_called_once_with(
+            lang=["iso:pl"], backend="torch", replace_broken_text_layer=True
+        )
+        mock_ppo.assert_called_once_with(
+            do_ocr=True, ocr_options=mock_rapid.return_value
+        )

@@ -10,8 +10,13 @@ DoclingDocument = Any
 
 
 @functools.cache
-def document_converter(*, ocr: bool) -> Any:
-    """Single converter per OCR flag keeps Docling models loaded (bench extract pattern)."""
+def document_converter(*, ocr: bool, repair_broken: bool = False) -> Any:
+    """Single converter per OCR flag keeps Docling models loaded (bench extract pattern).
+
+    ``repair_broken`` (D-144): OCR only the pages whose text layer is broken (font glyphs
+    not mapped to characters), Polish recognizer, torch backend (the image has no
+    onnxruntime/tesseract). Pages with a healthy text layer keep their PDF text.
+    """
     try:
         from docling.datamodel.base_models import InputFormat
         from docling.datamodel.pipeline_options import PdfPipelineOptions
@@ -21,15 +26,32 @@ def document_converter(*, ocr: bool) -> Any:
             "Docling nie jest zainstalowany (np. uv sync --group ingest w backendzie "
             "lub uv sync --extra extract w bench)"
         ) from exc
-    pipeline_options = PdfPipelineOptions(do_ocr=ocr)
+    if repair_broken:
+        from docling.datamodel.pipeline_options import RapidOcrOptions
+
+        pipeline_options = PdfPipelineOptions(
+            do_ocr=True,
+            ocr_options=RapidOcrOptions(
+                lang=["iso:pl"], backend="torch", replace_broken_text_layer=True
+            ),
+        )
+    else:
+        pipeline_options = PdfPipelineOptions(do_ocr=ocr)
     format_options = {InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options)}
     return DocumentConverter(format_options=format_options)
 
 
-def convert_pdf(pdf: Path, *, ocr: bool = False) -> DoclingDocument:
+def convert_pdf(
+    pdf: Path, *, ocr: bool = False, repair_broken: bool = False
+) -> DoclingDocument:
     if not pdf.is_file():
         raise FileNotFoundError(str(pdf))
-    return document_converter(ocr=ocr).convert(str(pdf)).document
+    converter = (
+        document_converter(ocr=ocr, repair_broken=True)
+        if repair_broken
+        else document_converter(ocr=ocr)
+    )
+    return converter.convert(str(pdf)).document
 
 
 def convert_document(path: Path) -> DoclingDocument:

@@ -2,6 +2,8 @@
 
     uv run python scripts/reindex_group.py --group pko            # dry run (default)
     uv run python scripts/reindex_group.py --group pko --apply    # really reindexes
+    uv run python scripts/reindex_group.py --doc-id <uuid> --doc-id <uuid> --apply
+                                                                  # only these documents
 
 Uses the normal ingest worker on the stored source files, so doc_id, title,
 group_ids and metadata (e.g. source_url) are kept; only chunks are replaced
@@ -31,18 +33,22 @@ from ragger.warmup import shared_http_client
 _DONE = {"completed", "failed"}
 
 
-async def run(group: str, apply: bool) -> int:
+async def run(group: str, apply: bool, doc_ids: list[UUID] | None = None) -> int:
     settings = Settings()
     store = IngestStore(settings.sqlite_path())
     docs = []
-    for doc_id in store.document_ids_for_group(group):
+    # --doc-id wins over --group; unknown / deleted ids are reported, not fatal.
+    for doc_id in doc_ids or store.document_ids_for_group(group):
         doc = store.get_document(doc_id, LOCAL_OWNER)
+        if doc is None and doc_ids:
+            print(f"skip doc_id={doc_id} reason=not_found")
         if doc is not None and doc.deleted_at is None:
             if (settings.ragger_data_dir / doc.storage_key).is_file():
                 docs.append(doc)
             else:
                 print(f"skip doc_id={doc_id} reason=source_file_missing")
-    print(f"group={group} documents={len(docs)} apply={apply}")
+    scope = f"doc_ids={len(doc_ids)}" if doc_ids else f"group={group}"
+    print(f"{scope} documents={len(docs)} apply={apply}")
     if not apply or not docs:
         return 0
 
@@ -93,9 +99,16 @@ async def run(group: str, apply: bool) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--group", default="pko")
+    parser.add_argument(
+        "--doc-id",
+        action="append",
+        type=UUID,
+        dest="doc_ids",
+        help="reindex only this document (repeatable); ignores --group",
+    )
     parser.add_argument("--apply", action="store_true", help="actually reindex")
     args = parser.parse_args()
-    return asyncio.run(run(args.group, args.apply))
+    return asyncio.run(run(args.group, args.apply, args.doc_ids))
 
 
 if __name__ == "__main__":
