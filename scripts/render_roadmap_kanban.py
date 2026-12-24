@@ -8,9 +8,13 @@ from __future__ import annotations
 import datetime as dt
 import html
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import docs_home_link  # noqa: E402
+
 SRC = ROOT / "docs" / "roadmap.md"
 VISION = ROOT / "docs" / "vision.md"
 QUESTIONS = ROOT / "docs" / "open-questions.md"
@@ -216,7 +220,8 @@ def render(milestones: list[dict], tasks: list[dict], comments: dict[str, list[t
             + "".join(card(t, comments.get(t["id"], [])) for t in items)
             + "</section>"
         )
-    return TEMPLATE.format(today=today, ms=ms, dec=decisions_html(decisions), filters=filters, cols=cols, n=len(tasks), nms=len(milestones))
+    page = TEMPLATE.format(today=today, ms=ms, dec=decisions_html(decisions), filters=filters, cols=cols, n=len(tasks), nms=len(milestones))
+    return docs_home_link.add_link(page, OUT)
 
 
 TEMPLATE = """<!doctype html>

@@ -57,6 +57,7 @@ jobs:
           version: "0.12.17"
           python-version: "3.12"
       - run: uv sync --frozen --project backend
+      - run: python3 scripts/docs_home_link.py --check
       - run: uv run --project backend mkdocs build --strict
         env:
           NO_MKDOCS_2_WARNING: "1"
