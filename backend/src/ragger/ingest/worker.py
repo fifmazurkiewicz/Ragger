@@ -18,7 +18,7 @@ from ragger.contracts.ingest import (
     JobStatus,
 )
 from ragger.ingest import ingest_docx, ingest_pdf
-from ragger.ingest.chunking import ChunkingError, chunk_document
+from ragger.ingest.chunking import ChunkingError, ChunkingReport, chunk_document
 from ragger.ingest.docling import IngestPdfResult
 from ragger.ingest.trace import page_text_warnings
 
@@ -32,7 +32,9 @@ MAX_PARALLEL_JOBS = 2
 
 
 class PdfIngestor(Protocol):
-    def __call__(self, path: Path, /, *, ocr: bool = False) -> IngestPdfResult: ...
+    def __call__(
+        self, path: Path, /, *, ocr: bool = False, repair_broken: bool = False
+    ) -> IngestPdfResult: ...
 
 
 class IngestWorker:
@@ -203,14 +205,22 @@ class IngestWorker:
 
         chunk_started = time.perf_counter()
         title = self._store.document_title(job.doc_id) or path.suffix[1:].upper()
+        group_ids = self._store.document_groups(job.doc_id)
+        max_chars = self._settings.chunk_max_text_chars
+        ocr_warnings: list[str] = []
         try:
             report = chunk_document(
                 job.doc_id,
                 ingested,
                 title=title,
-                group_ids=self._store.document_groups(job.doc_id),
-                max_text_chars=self._settings.chunk_max_text_chars,
+                group_ids=group_ids,
+                max_text_chars=max_chars,
             )
+            reason = None if is_docx else report.ocr_repair_reason()
+            if reason and self._settings.ingest_ocr_repair:
+                report, ocr_warnings = await self._ocr_repair(
+                    job, path, report, reason, trace
+                )
         except ChunkingError as exc:
             status = self._fail(job_id, exc.code, trace=trace)
             if status is not None:
@@ -225,7 +235,7 @@ class IngestWorker:
                 stage="chunking",
                 duration_ms=_elapsed_ms(chunk_started),
                 metrics=IngestStepMetrics(chunks=len(chunks)),
-                warnings=list(report.warnings),
+                warnings=[*ocr_warnings, *report.warnings],
             )
         )
 
@@ -268,6 +278,53 @@ class IngestWorker:
         )
         if status is not None:
             await self._hub.publish(status)
+
+    async def _ocr_repair(
+        self,
+        job: JobStatus,
+        path: Path,
+        report: ChunkingReport,
+        reason: str,
+        trace: IngestJobTrace,
+    ) -> tuple[ChunkingReport, list[str]]:
+        """D-144: re-parse with OCR of broken pages; keep the result with more text."""
+        started = time.perf_counter()
+        title = self._store.document_title(job.doc_id) or path.suffix[1:].upper()
+        try:
+            repaired = await asyncio.to_thread(
+                self._ingest, path, ocr=False, repair_broken=True
+            )
+            candidate = chunk_document(
+                job.doc_id,
+                repaired,
+                title=title,
+                group_ids=self._store.document_groups(job.doc_id),
+                max_text_chars=self._settings.chunk_max_text_chars,
+            )
+        except Exception as exc:
+            LOGGER.warning(
+                "OCR repair failed for doc %s (%s)", job.doc_id, type(exc).__name__
+            )
+            return report, [f"ocr_repair_failed:{reason}:{type(exc).__name__}"]
+        before = sum(len(c.text) for c in report.chunks)
+        after = sum(len(c.text) for c in candidate.chunks)
+        used = after > before
+        verdict = "used" if used else "discarded"
+        outcome = (
+            f"ocr_repair_{verdict}:{reason}:chunks={len(report.chunks)}->"
+            f"{len(candidate.chunks)}:chars={before}->{after}"
+        )
+        trace.steps.append(
+            IngestStepRecord(
+                stage="parsing",
+                duration_ms=_elapsed_ms(started),
+                metrics=IngestStepMetrics(
+                    pages=len(repaired.pages), tables=len(repaired.tables)
+                ),
+                warnings=[outcome],
+            )
+        )
+        return (candidate if used else report), [outcome]
 
     def _fail(
         self, job_id: UUID, error_code: str, *, trace: IngestJobTrace

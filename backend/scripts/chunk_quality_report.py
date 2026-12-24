@@ -74,7 +74,7 @@ def compare(before: dict[str, object], after: dict[str, object]) -> None:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) == 3 and argv[0] == "snapshot":
+    if len(argv) == 2 and argv[0] == "snapshot":
         Path(argv[1]).write_text(json.dumps(snapshot(), indent=2))
         print(f"saved {argv[1]}")
         return 0

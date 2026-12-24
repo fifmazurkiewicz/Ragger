@@ -24,7 +24,9 @@ class IngestPdfResult:
     tables: tuple[IngestTable, ...]
 
 
-def ingest_pdf(pdf: Path, *, ocr: bool = False) -> IngestPdfResult:
+def ingest_pdf(
+    pdf: Path, *, ocr: bool = False, repair_broken: bool = False
+) -> IngestPdfResult:
     from ragger_docling.convert import (
         convert_pdf,
         full_markdown,
@@ -32,7 +34,7 @@ def ingest_pdf(pdf: Path, *, ocr: bool = False) -> IngestPdfResult:
         tables_markdown,
     )
 
-    document = convert_pdf(pdf, ocr=ocr)
+    document = convert_pdf(pdf, ocr=ocr, repair_broken=repair_broken)
     raw_tables = tables_markdown(document)
     tables = tuple(
         IngestTable(index=i, page=page, page_end=page_end, markdown=md)
@@ -45,7 +47,9 @@ def ingest_pdf(pdf: Path, *, ocr: bool = False) -> IngestPdfResult:
     )
 
 
-def ingest_docx(docx: Path, *, ocr: bool = False) -> IngestPdfResult:
+def ingest_docx(
+    docx: Path, *, ocr: bool = False, repair_broken: bool = False
+) -> IngestPdfResult:
     """RG-docx-ingest: DOCX → Markdown + tabele; bez stron (``pages`` puste)."""
     from ragger_docling.convert import (
         convert_document,
@@ -53,7 +57,7 @@ def ingest_docx(docx: Path, *, ocr: bool = False) -> IngestPdfResult:
         full_markdown,
     )
 
-    del ocr  # DOCX has no raster layer.
+    del ocr, repair_broken  # DOCX has no raster layer.
     document = convert_document(docx)
     tables = tuple(
         IngestTable(index=i, page=None, page_end=None, markdown=md)

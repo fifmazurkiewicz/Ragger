@@ -102,6 +102,8 @@ class Settings(BaseSettings):
     rerank_top_n: int = Field(default=5, ge=1, le=30)
     # RG-experiments-runner (B-1): max characters of one text chunk (tables unaffected).
     chunk_max_text_chars: int = Field(default=1500, ge=200, le=8000)
+    # D-144: OCR broken-text-layer pages when the chunker drops many garbled paragraphs.
+    ingest_ocr_repair: bool = True
     qdrant_url: HttpUrl = HttpUrl("http://127.0.0.1:6333")
     # PDF + SQLite (SH-11, ADR 0001). Compose: wolumen ragger_data montowany jako /data.
     ragger_data_dir: Path = Path("/data")
