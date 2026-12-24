@@ -56,13 +56,18 @@ class ChunkingReport:
     garbled_dropped: int = 0
     paragraphs_kept: int = 0
 
-    def ocr_repair_reason(self) -> str | None:
-        """Why OCR of broken pages is warranted (None when the text layer is fine)."""
+    def ocr_repair_reason(self, *, force: bool = False) -> str | None:
+        """Why OCR of broken pages is warranted (None when the text layer is fine).
+
+        ``force`` skips the thresholds (the stats are still reported).
+        """
         total = self.garbled_dropped + self.paragraphs_kept
-        if self.garbled_dropped < OCR_REPAIR_MIN_DROPPED or not total:
-            return None
-        share = self.garbled_dropped / total
-        if share < OCR_REPAIR_MIN_SHARE:
+        share = self.garbled_dropped / total if total else 0.0
+        if not force and (
+            self.garbled_dropped < OCR_REPAIR_MIN_DROPPED
+            or not total
+            or share < OCR_REPAIR_MIN_SHARE
+        ):
             return None
         return f"garbled_paragraphs={self.garbled_dropped}/{total}:share={share:.0%}"
 

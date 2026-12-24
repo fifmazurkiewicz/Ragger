@@ -4,6 +4,8 @@
     uv run python scripts/reindex_group.py --group pko --apply    # really reindexes
     uv run python scripts/reindex_group.py --doc-id <uuid> --doc-id <uuid> --apply
                                                                   # only these documents
+    uv run python scripts/reindex_group.py --doc-id <uuid> --force-ocr --apply
+                                                      # OCR below the D-144 threshold
 
 Uses the normal ingest worker on the stored source files, so doc_id, title,
 group_ids and metadata (e.g. source_url) are kept; only chunks are replaced
@@ -33,7 +35,12 @@ from ragger.warmup import shared_http_client
 _DONE = {"completed", "failed"}
 
 
-async def run(group: str, apply: bool, doc_ids: list[UUID] | None = None) -> int:
+async def run(
+    group: str,
+    apply: bool,
+    doc_ids: list[UUID] | None = None,
+    force_ocr: bool = False,
+) -> int:
     settings = Settings()
     store = IngestStore(settings.sqlite_path())
     docs = []
@@ -48,7 +55,7 @@ async def run(group: str, apply: bool, doc_ids: list[UUID] | None = None) -> int
             else:
                 print(f"skip doc_id={doc_id} reason=source_file_missing")
     scope = f"doc_ids={len(doc_ids)}" if doc_ids else f"group={group}"
-    print(f"{scope} documents={len(docs)} apply={apply}")
+    print(f"{scope} documents={len(docs)} apply={apply} force_ocr={force_ocr}")
     if not apply or not docs:
         return 0
 
@@ -76,7 +83,7 @@ async def run(group: str, apply: bool, doc_ids: list[UUID] | None = None) -> int
             created_at=datetime.now(UTC),
         )
         jobs[doc.doc_id] = job_id
-        await worker.enqueue(job_id)
+        await worker.enqueue(job_id, force_ocr=force_ocr)
     failed = 0
     for doc_id, job_id in jobs.items():
         while True:
@@ -107,8 +114,16 @@ def main() -> int:
         help="reindex only this document (repeatable); ignores --group",
     )
     parser.add_argument("--apply", action="store_true", help="actually reindex")
+    parser.add_argument(
+        "--force-ocr",
+        action="store_true",
+        help="OCR-repair broken pages regardless of the D-144 threshold "
+        "(requires --doc-id; the result is kept only if it retains more text)",
+    )
     args = parser.parse_args()
-    return asyncio.run(run(args.group, args.apply, args.doc_ids))
+    if args.force_ocr and not args.doc_ids:
+        parser.error("--force-ocr requires --doc-id")
+    return asyncio.run(run(args.group, args.apply, args.doc_ids, args.force_ocr))
 
 
 if __name__ == "__main__":
