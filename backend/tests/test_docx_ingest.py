@@ -113,7 +113,8 @@ def test_too_many_entries_is_rejected(monkeypatch):
 
 def test_chunks_without_pages_have_null_page_and_section_locator():
     ingested = IngestPdfResult(
-        markdown="# Regulamin\n\n## Opłaty\n\nPrzelew kosztuje 5 zł.\n\n"
+        markdown="# Regulamin\n\n## Opłaty\n\n"
+        "Przelew krajowy kosztuje 5 zł miesięcznie.\n\n"
         "| A | B |\n|---|---|\n| 1 | 2 |\n",
         pages={},
         tables=(

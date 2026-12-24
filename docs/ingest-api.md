@@ -15,6 +15,7 @@ OpenAPI generowanym przez FastAPI.
   tylko grupy klucza; cudzy dokument i jego joby → 404 `not_found`, zapis do cudzej
   grupy → 403 `target_forbidden` + log `forbidden_group`. Kanonicznie:
   `docs/acl.md`.
+- **Czyszczenie chunków (D-143):** znaczniki obrazów (`<!-- image -->`) są usuwane, chunki prawie puste (<20 znaków słownych) dołączane do sąsiedniego chunku tej samej sekcji, akapity z krzaczkami odrzucane; ostrzeżenie `garbled_chunks_dropped:count=N:pages=…` jest w `trace.steps[chunking].warnings`. Reindeksacja istniejącej grupy: `backend/scripts/reindex_group.py`.
 - **Grupa obowiązkowa (D-142):** dokument bez żadnej grupy jest odrzucany —
   `422 group_required` (upload bez `target` od klucza bez grup, `/v1/records`,
   restore dokumentu bez grupy). Start backendu loguje WARNING z `doc_id` aktywnych

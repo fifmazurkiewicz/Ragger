@@ -17,8 +17,8 @@ from ragger.contracts.ingest import (
     IngestStepRecord,
     JobStatus,
 )
-from ragger.ingest import ingest_docx, ingest_pdf, structural_chunks
-from ragger.ingest.chunking import ChunkingError
+from ragger.ingest import ingest_docx, ingest_pdf
+from ragger.ingest.chunking import ChunkingError, chunk_document
 from ragger.ingest.docling import IngestPdfResult
 from ragger.ingest.trace import page_text_warnings
 
@@ -204,7 +204,7 @@ class IngestWorker:
         chunk_started = time.perf_counter()
         title = self._store.document_title(job.doc_id) or path.suffix[1:].upper()
         try:
-            chunks = structural_chunks(
+            report = chunk_document(
                 job.doc_id,
                 ingested,
                 title=title,
@@ -216,13 +216,16 @@ class IngestWorker:
             if status is not None:
                 await self._hub.publish(status)
             return
+        chunks = report.chunks
+        for warning in report.warnings:
+            LOGGER.warning("chunking warning doc_id=%s %s", job.doc_id, warning)
 
         trace.steps.append(
             IngestStepRecord(
                 stage="chunking",
                 duration_ms=_elapsed_ms(chunk_started),
                 metrics=IngestStepMetrics(chunks=len(chunks)),
-                warnings=[],
+                warnings=list(report.warnings),
             )
         )
 

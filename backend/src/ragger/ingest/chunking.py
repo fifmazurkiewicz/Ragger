@@ -20,6 +20,16 @@ TABLE_SEP_RE = re.compile(r"^\|[\s\-:|]+\|$")
 MAX_TEXT_CHARS = 1500
 MAX_TABLE_CHARS = 8000
 
+# D-143: Docling image placeholders never reach embeddings or the index.
+IMAGE_MARKER_RE = re.compile(
+    r"<!--\s*(?:image|picture|figure)[^>]*?-->|!\[(?:image|picture)?\]\((?:data:|image)[^)]*\)",
+    re.IGNORECASE,
+)
+# A chunk with fewer word characters is context, not content (e.g. "§ 6").
+MIN_WORD_CHARS = 20
+# Share of U+FFFD / non-printable characters above which a chunk is mojibake.
+GARBLE_RATIO = 0.2
+
 _CHUNK_NS = UUID("6ba7b811-9dad-11d1-80b4-00c04fd42983")
 
 
@@ -29,6 +39,23 @@ class ChunkingError(Exception):
     def __init__(self, code: str) -> None:
         self.code = code
         super().__init__(code)
+
+
+@dataclass(frozen=True, slots=True)
+class ChunkingReport:
+    """Chunks plus ingest-report warnings (D-143)."""
+
+    chunks: tuple[Chunk, ...]
+    warnings: tuple[str, ...] = ()
+
+
+@dataclass(slots=True)
+class _Pending:
+    kind: Literal["text", "table"]
+    text: str
+    page: int | None
+    page_end: int | None
+    section: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +96,61 @@ def _normalize_docling_markdown(markdown: str) -> str:
     return "\n".join(out)
 
 
+def strip_image_markers(text: str) -> str:
+    """Remove image placeholders and normalise the blank lines they leave behind."""
+    if not IMAGE_MARKER_RE.search(text):
+        return text
+    lines: list[str] = []
+    for line in text.splitlines():
+        if IMAGE_MARKER_RE.search(line):
+            line = IMAGE_MARKER_RE.sub("", line)
+            if not line.lstrip().startswith("|"):
+                line = re.sub(r"[ \t]{2,}", " ", line).strip()
+        lines.append(line.rstrip())
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def is_garbled(text: str) -> bool:
+    """True when U+FFFD or non-printable characters dominate (broken font encoding)."""
+    visible = [c for c in text if not c.isspace()]
+    if not visible:
+        return False
+    bad = sum(1 for c in visible if c == "\ufffd" or not c.isprintable())
+    return bad / len(visible) > GARBLE_RATIO
+
+
+def _word_chars(text: str) -> int:
+    return sum(1 for c in text if c.isalnum())
+
+
+def _merge_short(items: list[_Pending]) -> list[_Pending]:
+    """Fold near-empty chunks into the next chunk of the section (else previous)."""
+    out: list[_Pending] = []
+    carry: _Pending | None = None
+    for item in items:
+        if carry is not None:
+            if carry.section == item.section:
+                item.text = f"{carry.text}\n\n{item.text}"
+                item.page = carry.page if carry.page is not None else item.page
+            else:
+                _attach_to_previous(out, carry)
+            carry = None
+        if item.kind == "text" and _word_chars(item.text) < MIN_WORD_CHARS:
+            carry = item
+            continue
+        out.append(item)
+    if carry is not None:
+        _attach_to_previous(out, carry)
+    return out
+
+
+def _attach_to_previous(out: list[_Pending], short: _Pending) -> None:
+    if out and out[-1].section == short.section:
+        out[-1].text = f"{out[-1].text}\n\n{short.text}"
+    else:
+        out.append(short)  # nothing to join: keep rather than lose the text
+
+
 def structural_chunks(
     doc_id: UUID,
     ingested: IngestPdfResult,
@@ -78,11 +160,29 @@ def structural_chunks(
     max_text_chars: int = MAX_TEXT_CHARS,
 ) -> tuple[Chunk, ...]:
     """Buduje chunki tekstowe i tabelaryczne w kolejności dokumentu."""
-    markdown = _normalize_docling_markdown(ingested.markdown)
+    return chunk_document(
+        doc_id,
+        ingested,
+        title=title,
+        group_ids=group_ids,
+        max_text_chars=max_text_chars,
+    ).chunks
+
+
+def chunk_document(
+    doc_id: UUID,
+    ingested: IngestPdfResult,
+    *,
+    title: str | None = None,
+    group_ids: tuple[str, ...] = (),
+    max_text_chars: int = MAX_TEXT_CHARS,
+) -> ChunkingReport:
+    """Jak ``structural_chunks`` + czyszczenie (D-143) i ostrzeżenia do raportu."""
+    markdown = _normalize_docling_markdown(strip_image_markers(ingested.markdown))
     derived_title = title is None
     doc_title = _sanitize_title(title or _extract_title(markdown))
-    chunks: list[Chunk] = []
-    ordinal = 0
+    pending: list[_Pending] = []
+    garbled_pages: list[int] = []
     page_cursor = 1
 
     heading_stack: list[tuple[int, str]] = []
@@ -97,29 +197,16 @@ def structural_chunks(
         page_end: int | None,
         section: str | None,
     ) -> None:
-        nonlocal ordinal
-        body = text.strip()
+        body = strip_image_markers(text).strip()
         if not body:
             return
-        content_hash = hashlib.sha256(body.encode()).hexdigest()
-        chunk_id = uuid5(_CHUNK_NS, f"{doc_id}:{ordinal}:{content_hash}")
-        chunks.append(
-            Chunk(
-                chunk_id=chunk_id,
-                doc_id=doc_id,
-                title=doc_title,
-                page=page,
-                page_end=page_end,
-                section=section,
-                path=doc_title if section is None else f"{doc_title} › {section}",
-                kind=kind,
-                text=body,
-                content_hash=content_hash,
-                owner_id="local",
-                group_ids=group_ids,
-            )
-        )
-        ordinal += 1
+        paragraphs = re.split(r"\n\s*\n", body)
+        kept = [para for para in paragraphs if not is_garbled(para)]
+        garbled_pages.extend([page or 0] * (len(paragraphs) - len(kept)))
+        body = "\n\n".join(kept).strip()
+        if not body:
+            return
+        pending.append(_Pending(kind, body, page, page_end, section))
 
     for block in _iter_blocks(markdown):
         if isinstance(block, _HeadingBlock):
@@ -164,7 +251,36 @@ def structural_chunks(
                 section=section,
             )
 
-    return tuple(chunks)
+    chunks: list[Chunk] = []
+    for ordinal, item in enumerate(_merge_short(pending)):
+        content_hash = hashlib.sha256(item.text.encode()).hexdigest()
+        chunks.append(
+            Chunk(
+                chunk_id=uuid5(_CHUNK_NS, f"{doc_id}:{ordinal}:{content_hash}"),
+                doc_id=doc_id,
+                title=doc_title,
+                page=item.page,
+                page_end=item.page_end,
+                section=item.section,
+                path=doc_title
+                if item.section is None
+                else f"{doc_title} › {item.section}",
+                kind=item.kind,
+                text=item.text,
+                content_hash=content_hash,
+                owner_id="local",
+                group_ids=group_ids,
+            )
+        )
+    warnings: list[str] = []
+    if garbled_pages:
+        pages = sorted(set(garbled_pages))
+        labels = ",".join(str(p) if p else "?" for p in pages[:8])
+        suffix = "…" if len(pages) > 8 else ""
+        warnings.append(
+            f"garbled_chunks_dropped:count={len(garbled_pages)}:pages={labels}{suffix}"
+        )
+    return ChunkingReport(tuple(chunks), tuple(warnings))
 
 
 def _sanitize_title(title: str) -> str:
