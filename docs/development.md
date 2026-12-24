@@ -57,6 +57,9 @@ uv run --project backend mkdocs build --strict   # jak w CI; wynik w site/ (git-
 ```
 
 Diagramy HTML z `docs/architecture/` są kopiowane do `site/` jako pliki statyczne i podlinkowane w nawigacji.
+Statyczne strony nie mają nawigacji MkDocs, więc każdy `docs/**/*.html` ma link „← Dokumentacja”.
+Po dodaniu lub przegenerowaniu strony (np. `archify finalize`, który go usuwa) uruchom
+`python3 scripts/docs_home_link.py`; CI sprawdza to przez `--check`. Generator Kanbana dodaje link sam.
 `docs/coordination-handoff.md` (lokalny) jest wykluczony ze strony (`exclude_docs`).
 
 ## Configuration
