@@ -47,7 +47,7 @@ class Ingestor:
 def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
 
-    def go(ingestor: Ingestor, *, enabled: bool = True) -> dict:
+    def go(ingestor: Ingestor, *, enabled: bool = True, force: bool = False) -> dict:
         monkeypatch.setenv("INGEST_OCR_REPAIR", "true" if enabled else "false")
         from ragger.index.memory import MemoryChunkIndexer
 
@@ -60,6 +60,13 @@ def run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
             state.indexer = index
             state.worker._indexer = index  # type: ignore[attr-defined]
             state.worker._ingest = ingestor  # type: ignore[method-assign]
+            if force:  # what reindex_group.py --force-ocr does, per job
+                real_enqueue = state.worker.enqueue
+
+                async def forced(job_id: UUID) -> None:
+                    await real_enqueue(job_id, force_ocr=True)
+
+                state.worker.enqueue = forced  # type: ignore[method-assign]
             resp = client.post(
                 "/v1/documents",
                 files=[("files[]", ("r.pdf", PDF, "application/pdf"))],
@@ -124,6 +131,48 @@ def test_ocr_repair_can_be_switched_off(run) -> None:
     ingestor = Ingestor(_result([BAD] * 12 + [GOOD]), _result([GOOD] * 13))
     run(ingestor, enabled=False)
     assert ingestor.calls == [False]
+
+
+def test_forced_ocr_runs_below_threshold_and_is_traced(run) -> None:
+    ingestor = Ingestor(_result([BAD] * 3 + [GOOD] * 30), _result([GOOD] * 34))
+    job = run(ingestor, force=True)
+    assert ingestor.calls == [False, True]
+    used = [w for w in _warnings(job) if w.startswith("ocr_repair_used:")]
+    assert used and used[0].endswith(":forced=1")
+
+
+def test_forced_ocr_result_that_is_no_better_is_still_discarded(run) -> None:
+    same = _result([BAD] * 3 + [GOOD] * 30)
+    ingestor = Ingestor(same, same)
+    job = run(ingestor, force=True)
+    discarded = [w for w in _warnings(job) if w.startswith("ocr_repair_discarded:")]
+    assert discarded and discarded[0].endswith(":forced=1")
+
+
+def test_forced_ocr_failure_keeps_chunks_and_is_marked(run) -> None:
+    ingestor = Ingestor(_result([BAD] * 3 + [GOOD] * 30), RuntimeError("x"))
+    job = run(ingestor, force=True)
+    assert job["status"] == "completed"
+    failed = [w for w in _warnings(job) if w.startswith("ocr_repair_failed:")]
+    assert failed and failed[0].endswith(":forced=1")
+
+
+def test_default_enqueue_is_not_forced_and_trace_has_no_marker(run) -> None:
+    ingestor = Ingestor(_result([BAD] * 12 + [GOOD]), _result([GOOD] * 13))
+    job = run(ingestor)
+    assert not any("forced=1" in w for w in _warnings(job))
+
+
+def test_below_threshold_is_not_repaired_without_force_even_when_enabled(run) -> None:
+    ingestor = Ingestor(_result([BAD] * 3 + [GOOD] * 30), _result([GOOD] * 34))
+    run(ingestor)
+    assert ingestor.calls == [False]
+
+
+def test_force_overrides_the_global_switch(run) -> None:
+    ingestor = Ingestor(_result([BAD] * 3 + [GOOD] * 30), _result([GOOD] * 34))
+    run(ingestor, enabled=False, force=True)
+    assert ingestor.calls == [False, True]
 
 
 @pytest.mark.parametrize(

@@ -59,6 +59,7 @@ class IngestWorker:
         self._slots = asyncio.Semaphore(MAX_PARALLEL_JOBS)
         self._runner: asyncio.Task[None] | None = None
         self._job_tasks: set[asyncio.Task[None]] = set()
+        self._force_ocr: set[UUID] = set()
 
     def start(self) -> None:
         if self._runner is None:
@@ -85,7 +86,10 @@ class IngestWorker:
         except ValueError:
             return None
 
-    async def enqueue(self, job_id: UUID) -> None:
+    async def enqueue(self, job_id: UUID, *, force_ocr: bool = False) -> None:
+        """Queue a job; ``force_ocr`` runs the D-144 OCR repair below its threshold."""
+        if force_ocr:
+            self._force_ocr.add(job_id)
         self._pending.append(job_id)
         await self._queue.put(job_id)
 
@@ -104,7 +108,7 @@ class IngestWorker:
                 self._drop_pending(job_id)
                 if await self._finish_if_cancelled(job_id, IngestJobTrace()):
                     return
-                await self._process(job_id)
+                await self._process(job_id, force_ocr=job_id in self._force_ocr)
         except Exception:
             LOGGER.exception("Unhandled ingest failure for job %s", job_id)
             status = self._store.update_job(
@@ -113,6 +117,7 @@ class IngestWorker:
             if status is not None:
                 await self._hub.publish(status)
         finally:
+            self._force_ocr.discard(job_id)
             self._queue.task_done()
 
     def _drop_pending(self, job_id: UUID) -> None:
@@ -141,7 +146,7 @@ class IngestWorker:
             await self._hub.publish(status)
         return True
 
-    async def _process(self, job_id: UUID) -> None:
+    async def _process(self, job_id: UUID, *, force_ocr: bool = False) -> None:
         trace = IngestJobTrace()
         path = self._store.job_doc_path(job_id, self._settings.ragger_data_dir)
         if path is None or not path.is_file():
@@ -216,10 +221,10 @@ class IngestWorker:
                 group_ids=group_ids,
                 max_text_chars=max_chars,
             )
-            reason = None if is_docx else report.ocr_repair_reason()
-            if reason and self._settings.ingest_ocr_repair:
+            reason = None if is_docx else report.ocr_repair_reason(force=force_ocr)
+            if reason and (force_ocr or self._settings.ingest_ocr_repair):
                 report, ocr_warnings = await self._ocr_repair(
-                    job, path, report, reason, trace
+                    job, path, report, reason, trace, forced=force_ocr
                 )
         except ChunkingError as exc:
             status = self._fail(job_id, exc.code, trace=trace)
@@ -286,8 +291,11 @@ class IngestWorker:
         report: ChunkingReport,
         reason: str,
         trace: IngestJobTrace,
+        *,
+        forced: bool = False,
     ) -> tuple[ChunkingReport, list[str]]:
         """D-144: re-parse with OCR of broken pages; keep the result with more text."""
+        mark = ":forced=1" if forced else ""
         started = time.perf_counter()
         title = self._store.document_title(job.doc_id) or path.suffix[1:].upper()
         try:
@@ -305,14 +313,14 @@ class IngestWorker:
             LOGGER.warning(
                 "OCR repair failed for doc %s (%s)", job.doc_id, type(exc).__name__
             )
-            return report, [f"ocr_repair_failed:{reason}:{type(exc).__name__}"]
+            return report, [f"ocr_repair_failed:{reason}:{type(exc).__name__}{mark}"]
         before = sum(len(c.text) for c in report.chunks)
         after = sum(len(c.text) for c in candidate.chunks)
         used = after > before
         verdict = "used" if used else "discarded"
         outcome = (
             f"ocr_repair_{verdict}:{reason}:chunks={len(report.chunks)}->"
-            f"{len(candidate.chunks)}:chars={before}->{after}"
+            f"{len(candidate.chunks)}:chars={before}->{after}{mark}"
         )
         trace.steps.append(
             IngestStepRecord(
