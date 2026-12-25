@@ -167,13 +167,13 @@ proponuje rozwiązania, dopytuje i doradza — **a decyzje zostawia człowiekowi
   > **Asystent:** Przejrzałem 12 dokumentów (81 stron). Trzy z nich — „Konto Zero — tabela opłat 2025”, „…2026” i „…2026 (korekta)” — opisują to
   > samo konto w różnych wersjach, a liczby w tabelach się różnią (np. opłata za kartę). Gdybym zindeksował wszystkie trzy, wyszukiwarka mogłaby
   > podać nieaktualną kwotę. **Która wersja obowiązuje?**
-  > *[Obowiązuje 2026 (korekta)] [Obowiązuje 2026] [Zostaw wszystkie, oznacz wersje] [Opiszę sam]* — moja rekomendacja: pierwsza opcja.
+  > *«Obowiązuje 2026 (korekta)» «Obowiązuje 2026» «Zostaw wszystkie, oznacz wersje» «Opiszę sam»* — moja rekomendacja: pierwsza opcja.
   >
   > **Człowiek:** Obowiązuje korekta, starsze pomiń.
   >
   > **Asystent:** Dobrze, dwa starsze wyłączę z nowego indeksu (zostaną w wersji domyślnej). Jeszcze jedno: tabele opłat stanowią ok. połowy treści
   > — czy dzielić je na osobne wpisy per produkt? Ułatwia to wyszukiwanie, ale zwiększy liczbę notatek do przejrzenia (ok. 40).
-  > *[Tak, per produkt] [Nie] [Zaproponuj plan]*
+  > *«Tak, per produkt» «Nie» «Zaproponuj plan»*
 
 ### 3.1 Zasady (bez zmian względem decyzji właściciela)
 
@@ -318,7 +318,7 @@ limit kosztu, uprawnienia i wersjonowanie; różni ją zakres (`scope=document`,
 
 > **Asystent:** Zacząłem od „Tabela opłat i prowizji — Konto Zero”. To 14 stron, z czego 9 to tabele. Widzę, że w tabelach jest dużo pustych kresek i spacji,
 > a strona 6 powtarza tekst ze strony 5 — usunąłem duplikat (zobaczysz go przekreślonego po prawej). **Czy opłaty dzielić na osobne wpisy per rodzaj karty?**
-> *[Tak, per rodzaj karty] [Zostaw jedną tabelą] [Opiszę sam]* — polecam pierwszą: wyszukiwarka trafi wtedy w konkretną kartę.
+> *«Tak, per rodzaj karty» «Zostaw jedną tabelą» «Opiszę sam»* — polecam pierwszą: wyszukiwarka trafi wtedy w konkretną kartę.
 >
 > **Człowiek:** *(klika „Tak, per rodzaj karty”)*
 >
