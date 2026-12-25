@@ -81,6 +81,8 @@ def test_startup_provisions_and_reuses_contract_collection(monkeypatch, tmp_path
             "content_hash",
             "page",
             "searchable",
+            "layer_hidden",
+            "analysis_id",
         }
 
     finally:
