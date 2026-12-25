@@ -99,6 +99,7 @@ class Settings(BaseSettings):
     )
     # RG-experiments-runner (B-6): how many results the rerank stage keeps; /v1/search
     # returns at most min(top_k, rerank_top_n). Default 5 = the published behavior.
+    # /v1/simplybot/search ignores it: rerank keeps top_k (D-146).
     rerank_top_n: int = Field(default=5, ge=1, le=30)
     # RG-experiments-runner (B-1): max characters of one text chunk (tables unaffected).
     chunk_max_text_chars: int = Field(default=1500, ge=200, le=8000)

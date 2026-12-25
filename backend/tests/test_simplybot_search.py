@@ -117,3 +117,54 @@ def test_sse_stream_same_events(api):
         for p in PATHS
     )
     assert a == b > 0
+
+
+class _TopNReranker:
+    """Cohere stand-in that, like the real one, keeps the requested top_n."""
+
+    _api_key = "synthetic-key"
+    top_n = 5  # Settings.rerank_top_n default
+
+    async def score(self, query, candidates, top_n=None):  # noqa: ANN001
+        keep = min(top_n or self.top_n, len(candidates))
+        return [(i, 0.9 - i * 0.01) for i in range(keep)]
+
+
+def _ranked_pipeline(count: int):
+    from test_decisions import candidate
+
+    hits = [candidate(f"hit{i}").point for i in range(count)]
+
+    class Pipeline:
+        reranker = _TopNReranker()
+
+        async def retrieve(self, *args, **kwargs):  # noqa: ANN002, ANN003
+            return Retrieval(hits, [], [])
+
+    return Pipeline()
+
+
+def _results(client, auth, path, top_k):
+    client.app.state.search = _ranked_pipeline(12)
+    client.app.state.query_rewriter = None
+    body = {"query": "koszty konta"} | ({} if top_k is None else {"top_k": top_k})
+    r = client.post(path, headers=auth, json=body)
+    assert r.status_code == 200
+    return r.json()["results"]
+
+
+def test_simplybot_top_k_10_returns_up_to_10(api):
+    client, auth, _, _ = api
+    results = _results(client, auth, "/v1/simplybot/search", 10)
+    assert 5 < len(results) <= 10  # was capped at rerank_top_n=5
+
+
+def test_simplybot_top_k_3_returns_up_to_3(api):
+    client, auth, _, _ = api
+    assert len(_results(client, auth, "/v1/simplybot/search", 3)) <= 3
+
+
+def test_search_keeps_published_cap_of_5_for_top_k_10(api):
+    client, auth, _, _ = api
+    assert len(_results(client, auth, "/v1/search", 10)) == 5
+    assert len(_results(client, auth, "/v1/search", None)) == 5

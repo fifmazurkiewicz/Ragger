@@ -336,6 +336,7 @@ async def search_events(
     decision_hard_limit_s: float | None = None,
     endpoint: str = SEARCH_TRACE_NAME,
     client_rewritten: bool = False,
+    rerank_top_n: int | None = None,
 ) -> AsyncIterator[tuple[str, BaseModel]]:
     """`client_rewritten` (D-145): the caller already rewrote the question, so no
     LLM rewrite/normalisation runs here (history, upfront, weak-result fallback)."""
@@ -550,6 +551,7 @@ async def search_events(
                         getattr(pipeline, "reranker", None),
                         effective_query,
                         decision.survivors,
+                        rerank_top_n,
                     )
                 span["metadata"] = candidate_metadata(
                     (c.chunk_id, rerank.scores.get(c.chunk_id, c.score))
@@ -972,6 +974,8 @@ async def run_search(
             decision_hard_limit_s=settings.decision_hard_limit_s,
             endpoint=endpoint,
             client_rewritten=client_rewritten,
+            # D-146: SimplyBot gets up to top_k hits, not rerank_top_n.
+            rerank_top_n=body.top_k if client_rewritten else None,
         ),
     )
     if media == "text/event-stream":

@@ -309,3 +309,27 @@ def test_decision_timeout_keeps_cohere_and_both_fallback_traces(monkeypatch, key
     asyncio.run(run())
     assert cancelled == [True]
     assert len(calls) == bool(key)
+
+
+def test_rerank_top_n_override_per_call():
+    async def run():
+        items = [candidate(str(i)) for i in range(12)]
+
+        def handle(request):
+            body = json.loads(request.content)
+            assert body["top_n"] == 10
+            return httpx.Response(
+                200,
+                json={
+                    "results": [
+                        {"index": i, "relevance_score": 0.9 - i / 100}
+                        for i in range(10)
+                    ]
+                },
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+            result = await rerank_candidates(Rerank(client, "k"), "q", items, 10)
+        assert not result.skipped and len(result.ranked) == 10
+
+    asyncio.run(run())
