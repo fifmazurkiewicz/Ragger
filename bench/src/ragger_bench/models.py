@@ -80,10 +80,19 @@ class Kind(StrEnum):
     ABSTAIN = "abstain"
 
 
+class ChunkRef(Strict):
+    """Indexed chunk that holds the quote; chunk_id changes on every re-upload."""
+
+    chunk_id: str = Field(min_length=1)
+    content_hash: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
 class Evidence(Strict):
     doc: str = Field(min_length=1)
     page: int = Field(gt=0)
     quote: str = Field(min_length=8, max_length=400)
+    # Informational: matching stays on doc + page + quote, so it survives a new chunker.
+    chunks: list[ChunkRef] = Field(default_factory=list, exclude_if=lambda v: not v)
 
 
 class GoldenCase(Strict):
