@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -288,6 +289,7 @@ class AnalyzeStore:
                     "actor": r["actor"],
                     "undo": bool(r["undo"]),
                     "item": body.get("item"),
+                    "items": body.get("items"),
                     "source_chunk_ids": body.get("source_chunk_ids", []),
                     "reason": body.get("reason"),
                     "created_at": r["created_at"],
@@ -572,6 +574,53 @@ class AnalyzeStore:
             f"UPDATE ar_items SET {', '.join(sets)} WHERE session_id=? AND item_id=?",
             (*args, sid, item_id),
         )
+
+    def bulk_set_status(
+        self,
+        sid: str,
+        item_ids: list[str],
+        status: str,
+        *,
+        actor: str,
+        view: Callable[[dict[str, Any]], dict[str, Any]],
+    ) -> int:
+        """Zmiana statusu wielu pozycji + jedno zdarzenie zmian w jednej transakcji."""
+        with self._lock:
+            try:
+                now = _now()
+                self._conn.executemany(
+                    "UPDATE ar_items SET status=?, updated_at=? WHERE session_id=? AND item_id=?",
+                    [(status, now, sid, i) for i in item_ids],
+                )
+                items = [
+                    view(self._item(r))
+                    for i in item_ids
+                    for r in self._conn.execute(
+                        "SELECT * FROM ar_items WHERE session_id=? AND item_id=?",
+                        (sid, i),
+                    )
+                ]
+                cur = self._conn.execute(
+                    "INSERT INTO ar_changes (session_id, type, item_id, revision, actor, undo, "
+                    "payload, before, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (
+                        sid,
+                        "items_status",
+                        None,
+                        None,
+                        actor,
+                        0,
+                        json.dumps({"items": items}, ensure_ascii=False, default=str),
+                        None,
+                        now,
+                    ),
+                )
+                self._conn.commit()
+            except Exception:
+                self._conn.rollback()
+                raise
+            assert cur.lastrowid is not None
+            return int(cur.lastrowid)
 
     def reset_regenerating(self, sid: str) -> None:
         self._exec(

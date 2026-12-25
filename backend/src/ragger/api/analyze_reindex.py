@@ -65,6 +65,14 @@ class PatchItem(BaseModel):
     comment: str | None = Field(default=None, min_length=1, max_length=2000)
 
 
+class BulkItems(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    item_ids: list[str] = Field(min_length=1, max_length=500)
+    status: Literal["accepted", "rejected"]
+    include_flagged: bool = False
+    base_revisions: dict[str, int] | None = None
+
+
 class PublishBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     confirm: Literal[True]
@@ -270,6 +278,22 @@ def _register(router: APIRouter, ctx_dep: Callable[..., Ctx]) -> None:
             "counts": store.item_counts(session_id),
             "last_seq": last_seq,
         }
+
+    @router.post("/sessions/{session_id}/items/bulk")
+    def bulk_items(
+        session_id: str, body: BulkItems, ctx: Context, principal: Caller
+    ) -> dict[str, Any]:
+        _session(ctx, session_id)
+        try:
+            return ctx.svc.bulk_status(
+                session_id,
+                body.item_ids,
+                status=body.status,
+                include_flagged=body.include_flagged,
+                base_revisions=body.base_revisions,
+            )
+        except SessionError as exc:
+            raise _wrap(exc) from None
 
     @router.patch("/sessions/{session_id}/items/{item_id}")
     async def patch_item(
