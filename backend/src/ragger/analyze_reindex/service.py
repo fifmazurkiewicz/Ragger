@@ -71,6 +71,10 @@ def _clean_text(text: str) -> str:
     ).strip()
 
 
+class SessionCancelled(Exception):
+    """Sesja anulowana w trakcie pracy — przerywamy bez kolejnych wywołań."""
+
+
 class AnalyzeReindexService:
     def __init__(
         self,
@@ -89,6 +93,28 @@ class AnalyzeReindexService:
             settings,
         )
         self._tasks: set[asyncio.Task[None]] = set()
+        self._by_sid: dict[str, set[asyncio.Task[None]]] = {}
+
+    def _track(self, sid: str, coro: Coroutine[Any, Any, None]) -> None:
+        task = asyncio.create_task(coro)
+        for reg in (self._tasks, self._by_sid.setdefault(sid, set())):
+            reg.add(task)
+
+        def done(t: asyncio.Task[None]) -> None:
+            self._tasks.discard(t)
+            group = self._by_sid.get(sid)
+            if group is not None:
+                group.discard(t)
+                if not group:
+                    self._by_sid.pop(sid, None)
+
+        task.add_done_callback(done)
+
+    def _ensure_live(self, sid: str) -> None:
+        """Po anulowaniu (lub porażce) sesji nie wolno wołać LLM ani pisać do indeksu."""
+        sess = self.store.get_session(sid)
+        if sess is None or sess["state"] in ("cancelled", "failed"):
+            raise SessionCancelled
 
     # ------------------------------------------------------------------ infra
     @property
@@ -102,9 +128,7 @@ class AnalyzeReindexService:
             raise SessionError(503, "index_unavailable")
 
     def _spawn(self, sid: str, coro: Coroutine[Any, Any, None]) -> None:
-        task = asyncio.create_task(self._guard(sid, coro))
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._track(sid, self._guard(sid, coro))
 
     async def wait_idle(self) -> None:
         while self._tasks:
@@ -113,6 +137,8 @@ class AnalyzeReindexService:
     async def _guard(self, sid: str, coro: Coroutine[Any, Any, None]) -> None:
         try:
             await coro
+        except (SessionCancelled, asyncio.CancelledError):
+            pass
         except CostLimitReached:
             await self._fail(
                 sid, "cost_limit_reached", "Wyczerpano limit kosztu sesji."
@@ -126,6 +152,14 @@ class AnalyzeReindexService:
         except Exception:
             _LOG.exception("analyze_reindex_session_failed")
             await self._fail(sid, "internal_error", "Nieoczekiwany błąd sesji.")
+        finally:
+            await self._cleanup_if_dead(sid)
+
+    async def _cleanup_if_dead(self, sid: str) -> None:
+        """Zadanie skończone z dowolnego powodu: sesja anulowana/nieudana nie zostawia warstwy w indeksie."""
+        sess = self.store.get_session(sid)
+        if sess is not None and sess["state"] in ("cancelled", "failed"):
+            await asyncio.shield(self._drop_points(sid))
 
     async def _fail(self, sid: str, code: str, message: str) -> None:
         sess = self.store.get_session(sid)
@@ -160,6 +194,7 @@ class AnalyzeReindexService:
         max_tokens: int = 4000,
         generation: bool = True,
     ) -> dict[str, Any]:
+        self._ensure_live(sid)
         sess = self.store.get_session(sid)
         assert sess is not None
         if sess["spent_usd"] >= sess["max_cost_usd"]:
@@ -953,7 +988,9 @@ class AnalyzeReindexService:
             b["chunk"] = chunk
             chunks.append(chunk)
             meta[chunk.chunk_id] = {k: b[k] for k in ("product", "doc_type") if b[k]}
+        self._ensure_live(sid)
         await self._index.index_analysis_chunks(chunks, analysis_id=sid, metadata=meta)
+        self._ensure_live(sid)
         for b in built:
             seq += 1
             self.store.add_item(sid, seq, {**b, "chunk_id": str(b["chunk"].chunk_id)})
@@ -1149,12 +1186,14 @@ class AnalyzeReindexService:
         async def run() -> None:
             try:
                 await coro
+            except (SessionCancelled, asyncio.CancelledError):
+                pass
             except Exception:  # noqa: BLE001 - błąd regeneracji nie psuje sesji
                 _LOG.warning("analyze_reindex_regenerate_failed")
+            finally:
+                await self._cleanup_if_dead(sid)
 
-        task = asyncio.create_task(run())
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._track(sid, run())
 
     async def _source_for(self, item: dict[str, Any]) -> tuple[str, set[int], bool]:
         chunks = await self._default_chunks(item["doc_id"])
@@ -1309,7 +1348,9 @@ class AnalyzeReindexService:
             product = _slug(data.get("product")) or item["product"]
             doc_type = _slug(data.get("doc_type")) or item["doc_type"]
             rev = item["revision"] + 1
+            self._ensure_live(sid)
             chunk_id = await self._reindex(sess, item, text, rev, product, doc_type)
+            self._ensure_live(sid)
             self.store.update_item(
                 sid,
                 item_id,
@@ -1458,6 +1499,11 @@ class AnalyzeReindexService:
             raise SessionError(409, "session_published")
         if not self.store.set_state(sid, "cancelled", expect=ACTIVE_STATES):
             raise SessionError(409, "invalid_state")
+        tasks = list(self._by_sid.get(sid, ()))
+        for t in tasks:
+            t.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
         await self._drop_points(sid)
         return self.view(self._get(sid))
 

@@ -995,3 +995,121 @@ def test_bulk_requires_scope_and_own_group(setup) -> None:
     assert client.post(
         f"{url}/items/bulk", json={"item_ids": ["a"], "status": "accepted"}
     ).status_code in (401, 403)
+
+
+# --- DELETE zatrzymuje pracę i sprząta warstwę analizy ------------------------
+
+
+class HoldLLM:
+    """Opakowuje FakeLLM: n-te wywołanie danego rodzaju zawisa do `release`."""
+
+    def __init__(self, inner: FakeLLM, kind_system: str, nth: int, *, raise_on_cancel):
+        import threading
+
+        self.inner, self.system, self.nth = inner, kind_system, nth
+        self.raise_on_cancel = raise_on_cancel
+        self.seen = 0
+        self.started = threading.Event()
+        self.release = threading.Event()
+        self.calls_after_hold: list[str] = []
+
+    async def complete_json(self, *, model, system, user, max_tokens=4000):
+        if self.started.is_set() and not self.release.is_set():
+            raise AssertionError("wywołanie LLM w trakcie wstrzymania")
+        if self.started.is_set():
+            self.calls_after_hold.append(system)
+        if system == self.system:
+            self.seen += 1
+            if self.seen == self.nth:
+                self.started.set()
+                try:
+                    while not self.release.is_set():
+                        await asyncio.sleep(0.01)
+                except asyncio.CancelledError:
+                    if self.raise_on_cancel:
+                        from ragger.analyze_reindex.llm import LLMError
+
+                        raise LLMError("po anulowaniu") from None
+                    raise
+        return await self.inner.complete_json(
+            model=model, system=system, user=user, max_tokens=max_tokens
+        )
+
+
+def _approve(setup):
+    client, _k, _s, _i, _l, _svc, _g, key, _d, _c, base = setup
+    h = _bearer(key.key)
+    s = client.post(base, headers=h, json={"max_cost_usd": 1.0}).json()
+    url = f"{base}/{s['session_id']}"
+    _wait(client, url, h, {"awaiting_answers"})
+    client.post(
+        f"{url}/messages", headers=h, json={"content": "Tak", "request_plan": True}
+    )
+    plan = _wait(client, url, h, {"awaiting_plan_approval"})["plan"]
+    return url, h, plan
+
+
+def _start_run(setup, hold_system, nth, *, raise_on_cancel=False):
+    client, _k, state, index, llm, svc, group, *_ = setup
+    _seed(state, index, group, ["Opłata 4 zł."], title="Drugi")
+    url, h, plan = _approve(setup)
+    hold = HoldLLM(llm, hold_system, nth, raise_on_cancel=raise_on_cancel)
+    svc.llm = hold
+    ok = client.post(
+        f"{url}/plan/approve",
+        headers=h,
+        json={
+            "plan_id": plan["plan_id"],
+            "confirm_cost_usd": plan["estimate"]["cost_usd_max"],
+        },
+    )
+    assert ok.status_code == 202, ok.text
+    assert hold.started.wait(10)
+    return url, h, hold
+
+
+@pytest.mark.parametrize("raise_on_cancel", [False, True])
+def test_delete_during_run_stops_llm_and_leaves_no_analysis_points(
+    setup, raise_on_cancel
+) -> None:
+    client, _k, _s, index, _l, svc, *_ = setup
+    url, h, hold = _start_run(
+        setup, prompts.GENERATE, 2, raise_on_cancel=raise_on_cancel
+    )
+    assert index.analysis  # pierwszy dokument już zapisał ukrytą warstwę
+    r = client.delete(url, headers=h)
+    assert r.status_code == 200 and r.json()["state"] == "cancelled"
+    hold.release.set()
+    asyncio.run(asyncio.sleep(0.3))
+    assert hold.calls_after_hold == []  # żadnych kolejnych wywołań LLM
+    assert not index.analysis
+    assert client.get(url, headers=h).json()["state"] == "cancelled"
+
+
+def test_new_session_works_right_after_delete(setup) -> None:
+    client, *_rest, key, _d, _c, base = setup
+    url, h, hold = _start_run(setup, prompts.GENERATE, 2)
+    assert client.delete(url, headers=h).status_code == 200
+    hold.release.set()
+    assert client.post(base, headers=h, json={"max_cost_usd": 1.0}).status_code == 202
+
+
+@pytest.mark.parametrize("raise_on_cancel", [False, True])
+def test_delete_during_regeneration_stops_work_and_removes_layer(
+    setup, raise_on_cancel
+) -> None:
+    client, _k, _s, index, _l, svc, *_ = setup
+    url, h = _to_review(setup)
+    item = client.get(f"{url}/items", headers=h).json()["items"][0]
+    hold = HoldLLM(svc.llm, prompts.REGENERATE, 1, raise_on_cancel=raise_on_cancel)
+    svc.llm = hold
+    r = client.patch(
+        f"{url}/items/{item['item_id']}", headers=h, json={"comment": "popraw"}
+    )
+    assert r.status_code == 202
+    assert hold.started.wait(10)
+    assert client.delete(url, headers=h).status_code == 200
+    hold.release.set()
+    asyncio.run(asyncio.sleep(0.3))
+    assert hold.calls_after_hold == []
+    assert not index.analysis
