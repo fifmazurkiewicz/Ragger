@@ -9,6 +9,7 @@ ADR 0002). Klient wie z góry o każdej zmianie.
 | Plik | Rola |
 |---|---|
 | `docs/api/search.openapi.yaml` | Opis kontraktu dla ludzi i dla SimplyBota (kopiowany do pinu). |
+| `docs/api/analyze-reindex.openapi.yaml` | Robocza specyfikacja sesji „Analizuj i reindeksuj” (D-148), bez implementacji; po wdrożeniu wchodzi do `search.openapi.yaml` jako 3.3.0. |
 | `docs/api/v1-baseline.json` | Zamrożona, maszynowa migawka schematów żądań/odpowiedzi trzech operacji, w tym `/v1/answer` (SSE: `fragments`, `token`, `answer`, `done`). |
 | `docs/api/sse-snapshot.json` | Migawka zdarzeń SSE `/v1/search` (kolejność zdarzeń i klucze ramek, tryb normalny i awaryjny). SimplyBot kopiuje ją do swojego testu; klucz z migawki nie może zniknąć, nowe są dozwolone. Odświeżenie: `RAGGER_UPDATE_SSE_SNAPSHOT=1 uv run pytest tests/test_contract_responses.py`. |
 | `backend/tests/test_contract_responses.py` | Żywe odpowiedzi `/v1/search` (JSON, SSE, błędy, tryby awaryjne) walidowane względem `search.openapi.yaml`. |
