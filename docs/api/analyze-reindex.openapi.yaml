@@ -1091,6 +1091,18 @@ components:
           description: Dosłowne cytaty ze źródła, na których opiera się pozycja
           items: {type: string}
         original_chunk_ids: {type: array, items: {type: string}}
+        original_chunks:
+          type: array
+          description: Zakres źródła — fragmenty (chunk_id, strona, strona końcowa), z których powstała pozycja
+          items:
+            type: object
+            properties:
+              chunk_id: {type: string}
+              page: {type: [integer, 'null']}
+              page_end: {type: [integer, 'null']}
+        page_end: {type: [integer, 'null'], description: Ostatnia strona zakresu źródła}
+        is_new: {type: boolean, description: 'true = pozycja bez oryginału (widok porównania pokazuje „nowa”)'}
+        original_text_truncated: {type: boolean, description: 'true, gdy original_text ucięto do 20 000 znaków'}
     VerificationCheck:
       type: object
       required: [check, result]
@@ -1127,7 +1139,7 @@ components:
         kind: {type: string, enum: [note, chunk, table_row_sentence]}
         title: {type: [string, 'null']}
         text: {type: string}
-        original_text: {type: [string, 'null'], description: Tekst przed edycją człowieka}
+        original_text: {type: [string, 'null'], description: 'Tekst przed ręczną edycją człowieka (null do pierwszej edycji); oryginał z dokumentu to source.original_text'}
         product: {type: [string, 'null']}
         doc_type: {type: [string, 'null']}
         source: {$ref: '#/components/schemas/ItemSource'}

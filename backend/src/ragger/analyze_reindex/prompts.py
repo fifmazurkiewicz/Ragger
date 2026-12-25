@@ -48,19 +48,24 @@ PLAN = (
     "assign_metadata|normalize_product_names|resolve_versions|exclude_document|split_tables|"
     'table_rows_to_sentences|add_context|build_notes", "description": str, "doc_ids": [str], "params": {}, '
     '"uses_llm": bool}]}. Operacje clean_noise i dedupe są deterministyczne (uses_llm=false). '
+    "Gdy człowiek nie odpowiedział na pytania (np. napisał tylko „Zaproponuj plan”), przyjmij dla każdego pytania "
+    "Twoją `suggested` i wypisz je w `assumptions` jako „Przyjąłem: …”; zatwierdzenie planu oznacza akceptację "
+    "tych założeń, więc plan jest kompletny i wykonalny. "
     "`build_notes` proponuj tylko, jeśli człowiek wyraźnie tego chce. Używaj tylko doc_id z wejścia; "
     "dokumenty wykluczone (exclude_document) nie są przetwarzane. Uwzględnij uwagi do poprzedniego planu. "
     + GUARD
 )
 
 GENERATE = (
-    "Wykonaj zatwierdzony plan porządkowania na fragmentach JEDNEGO dokumentu. Dostajesz plan, decyzje człowieka "
-    "i fragmenty (chunk_id, strona, rodzaj, tekst). Zwróć JSON: "
+    "Wykonaj zatwierdzony plan porządkowania na fragmentach JEDNEGO dokumentu. Plan JEST zatwierdzony, a jego "
+    "założenia („Przyjąłem: …”) zaakceptowane. Dostajesz plan, decyzje człowieka i fragmenty (chunk_id, strona, rodzaj, tekst). Zwróć JSON: "
     '{"items": [{"kind": "note|chunk|table_row_sentence", "title": str|null, "text": str, '
     '"product": str|null, "doc_type": str|null, "chunk_ids": [str], "quotes": [str]}]}. '
     "ZASADY: (1) liczby, kwoty, procenty i daty przepisuj DOSŁOWNIE z fragmentów, niczego nie zaokrąglaj ani nie "
     "wyliczaj; (2) `quotes` to dosłowne fragmenty źródła; (3) `chunk_ids` tylko z wejścia; (4) `product` i "
-    "`doc_type` to krótkie slugi a-z0-9_-; (5) nie dodawaj informacji spoza fragmentów. "
+    "`doc_type` to krótkie slugi a-z0-9_-; (5) nie dodawaj informacji spoza fragmentów; (6) każda pozycja ma niepusty `title` (krótki, rzeczowy) i niepuste "
+    "`chunk_ids`; (7) pozycje opisują TREŚĆ dokumentu — nigdy proces, plan, zatwierdzenia, brak decyzji ani stan "
+    "sesji; (8) numerację wypunktowań i kroków zachowuj w tekście, ale nie traktuj jej jako danych. "
     + GUARD
 )
 

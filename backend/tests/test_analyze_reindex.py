@@ -35,6 +35,11 @@ class FakeLLM:
         self.calls: list[str] = []
         self.invent_number = False
         self.verdict = "supported"
+        self.meta_note = False  # generator „halucynuje” notatkę o procesie
+        self.no_title = False
+        self.no_chunk_ids = False
+        self.skip_after = None  # generator pomija fragmenty po n-tym
+        self.generate_payloads: list[dict[str, Any]] = []
 
     async def complete_json(
         self, *, model: str, system: str, user: str, max_tokens: int = 4000
@@ -88,6 +93,7 @@ class FakeLLM:
             kind = "plan"
             data = {
                 "summary": "Wyczyszczę duplikaty i dodam kontekst produktu.",
+                "assumptions": ["Dzielę tabele per produkt"],
                 "operations": [
                     {"op_id": "o1", "type": "dedupe", "description": "Duplikaty"},
                     {"op_id": "o2", "type": "add_context", "description": "Kontekst"},
@@ -96,18 +102,32 @@ class FakeLLM:
         elif system == prompts.GENERATE:
             kind = "generate"
             items = []
-            for c in payload["chunks_untrusted"]:
+            self.generate_payloads.append(payload)
+            chunks_in = payload["chunks_untrusted"]
+            if self.skip_after is not None:
+                chunks_in = chunks_in[: self.skip_after]
+            for c in chunks_in:
                 text = c["text"] + (
                     " Dodatkowo 99,99 zł." if self.invent_number else ""
                 )
                 items.append(
                     {
                         "kind": "note",
-                        "title": "Notatka",
+                        "title": None if self.no_title else "Notatka",
                         "text": text,
                         "product": "Konto Zero",
                         "doc_type": "tabela-oplat",
-                        "chunk_ids": [c["chunk_id"]],
+                        "chunk_ids": [] if self.no_chunk_ids else [c["chunk_id"]],
+                        "quotes": [],
+                    }
+                )
+            if self.meta_note:
+                items.append(
+                    {
+                        "kind": "note",
+                        "title": "Plan oczekuje na zatwierdzenie",
+                        "text": "Plan porządkowania nie został zatwierdzony przez człowieka.",
+                        "chunk_ids": [],
                         "quotes": [],
                     }
                 )
@@ -774,3 +794,94 @@ def test_qdrant_hidden_analysis_layer_is_invisible_until_shown() -> None:
         assert await index.list_chunks_for_document(doc, layer="active") == [default]
 
     asyncio.run(run())
+
+
+# --- „Analizuj i reindeksuj”: błędy z pierwszego przebiegu (ar-fix1) -------
+def _items(setup, **flags):
+    llm = setup[4]
+    for k, v in flags.items():
+        setattr(llm, k, v)
+    url, h = _to_review(setup)
+    client = setup[0]
+    return url, h, client.get(f"{url}/items", headers=h).json()["items"]
+
+
+def test_process_notes_are_not_items_and_generator_never_sees_chat(setup) -> None:
+    url, h, items = _items(setup, meta_note=True)
+    assert items and all("zatwierdzony" not in i["text"] for i in items)
+    assert all(i["source"]["original_chunk_ids"] for i in items)
+    sent = setup[4].generate_payloads[0]
+    assert "history" not in sent and "assistant" not in str(sent["decisions"])
+    prog = setup[0].get(url, headers=h).json()["progress"]
+    assert any("bez odniesienia do treści źródła" in w for w in prog["warnings"])
+
+
+def test_every_item_has_title(setup) -> None:
+    _u, _h, items = _items(setup, no_title=True)
+    assert items and all(i["title"] and i["title"].strip() for i in items)
+
+
+def test_item_without_chunk_ids_is_recovered_from_its_text_not_page_missing(
+    setup,
+) -> None:
+    _u, _h, items = _items(setup, no_chunk_ids=True)
+    assert len(items) == 2
+    for i in items:
+        flags = [c["flag"] for c in i["verification"]["checks"]]
+        assert "page_missing" not in flags and i["source"]["original_chunk_ids"]
+
+
+def test_list_numbering_is_not_flagged_but_amounts_still_are() -> None:
+    from ragger.analyze_reindex import verify
+
+    src = "1. Zastrzeż kartę.\n2. Zawiadom bank.\nKrok 3 Opłata 5,50 zł."
+    ok = verify.check_item(
+        text=src,
+        quotes=[],
+        source_text=src,
+        page=1,
+        source_pages={1},
+        chunks_known=True,
+    )
+    assert all(c["result"] == "pass" for c in ok)
+    bad = verify.check_item(
+        text="1. Zastrzeż kartę.\n2. Opłata 6,50 zł.",
+        quotes=[],
+        source_text=src,
+        page=1,
+        source_pages={1},
+        chunks_known=True,
+    )
+    assert [c["value"] for c in bad if c["flag"] == "number_not_in_source"] == ["6.5"]
+
+
+def test_chunks_skipped_by_generator_are_reported_in_warnings_and_report(
+    setup,
+) -> None:
+    url, h, items = _items(setup, skip_after=1)
+    body = setup[0].get(url, headers=h).json()
+    assert len(items) == 1
+    assert any("nie ma pozycji" in w for w in body["progress"]["warnings"])
+    assert body["report"]["run_warnings"] and body["progress"]["items_total"] == 1
+
+
+def test_unanswered_plan_request_states_assumptions_and_plan_approval_runs_job(
+    setup,
+) -> None:
+    client, *_ = setup
+    url, h, items = _items(setup)
+    msgs = client.get(f"{url}/messages", headers=h).json()["items"]
+    plan_msg = [m for m in msgs if "Przygotowałem plan" in m["content"]][0]
+    assert "Przyjąłem: Dzielę tabele per produkt" in plan_msg["content"]
+    assert items and "Dzielę tabele per produkt" in str(
+        setup[4].generate_payloads[0]["decisions"]["accepted_assumptions"]
+    )
+
+
+def test_comparison_fields_for_side_by_side_view(setup) -> None:
+    _u, _h, items = _items(setup)
+    for i in items:
+        src = i["source"]
+        assert src["original_text"] and src["is_new"] is False
+        assert src["original_chunks"][0]["chunk_id"] in src["original_chunk_ids"]
+        assert src["original_text_truncated"] is False
