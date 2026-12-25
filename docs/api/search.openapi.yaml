@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ragger Search API
-  version: 3.2.0
+  version: 3.2.1
   description: 'Kontrakt `POST /v1/search` konsumowany przez SimplyBot i UI Raggera
     (ADR 0001, D-13, D-71).
 
@@ -173,7 +173,8 @@ paths:
       description: 'Kontrakt (żądanie, odpowiedź, SSE, błędy, autoryzacja, scope, ACL grup, limity) identyczny z `/v1/search`.
         Różnica: Ragger nie przepisuje ani nie normalizuje pytania przez LLM (ani na wejściu, ani po słabym wyniku, ani
         z `history`), bo SimplyBot już je przepisał. Zostaje deterministyczna normalizacja (liczby, jednostki).
-        Embedding, BM25+kNN, RRF, Gemini Decisions i rerank bez zmian. W Langfuse nazwa śladu `v1/simplybot/search`
+        Embedding, BM25+kNN, RRF i Gemini Decisions bez zmian. Rerank zostawia `top_k` trafień (do 30, limit
+        kontraktu), a nie `rerank_top_n`=5 jak `/v1/search`; po Gemini Decisions może przejść mniej. W Langfuse nazwa śladu `v1/simplybot/search`
         i krok `query_normalize` = `skipped_client_rewritten`.'
       requestBody:
         required: true
