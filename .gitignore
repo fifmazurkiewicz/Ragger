@@ -31,3 +31,6 @@ bench/golden/.*.lock
 
 # MkDocs build output
 /site/
+
+# Local notes (not versioned)
+.local/
