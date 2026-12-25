@@ -54,6 +54,7 @@ nav:
       - Roadmapa – fazy (HTML): roadmap-phases.html
       - Roadmapa – Kanban (HTML): roadmap-kanban.html
       - Otwarte pytania: open-questions.md
+      - Analizuj i reindeksuj (propozycja): proposals/analizuj-i-indeksuj.md
   - Architektura:
       - Diagramy (indeks): architecture/index.html
       - Przegląd: architecture/overview.html
