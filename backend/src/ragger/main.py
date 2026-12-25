@@ -11,6 +11,10 @@ from qdrant_client import AsyncQdrantClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.responses import JSONResponse
 
+from ragger.analyze_reindex.llm import OpenRouterJson
+from ragger.analyze_reindex.service import AnalyzeReindexService
+from ragger.analyze_reindex.store import AnalyzeStore
+from ragger.analyze_reindex.trace import SessionTracer
 from ragger.answer_api import router as answer_router
 from ragger.answer_llm import OpenRouterAnswer
 from ragger.api.admin import router as admin_router
@@ -18,6 +22,8 @@ from ragger.api.admin_login import router as admin_login_router
 from ragger.api.admin_quality import router as admin_quality_router
 from ragger.api.admin_users import members_router as admin_members_router
 from ragger.api.admin_users import router as admin_users_router
+from ragger.api.analyze_reindex import document_router as analyze_reindex_doc_router
+from ragger.api.analyze_reindex import group_router as analyze_reindex_router
 from ragger.api.auth import router as auth_router
 from ragger.api.conversations import router as conversations_router
 from ragger.api.groups import router as groups_router
@@ -184,6 +190,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.api_key_rotation_grace_seconds = (
             settings.ragger_api_key_rotation_grace_seconds
         )
+        analyze_store = AnalyzeStore(settings.sqlite_path())
+        app.state.analyze_reindex = AnalyzeReindexService(
+            store=analyze_store,
+            state=state,
+            llm=OpenRouterJson(http, api_key),
+            tracer=SessionTracer(app.state.langfuse),
+            settings=settings,
+        )
+        await app.state.analyze_reindex.recover()
         state.worker.start()
         app.state.ragger = state
         try:
@@ -193,6 +208,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             state.store.close()
             prompt_overrides.close()
             user_store.close()
+            analyze_store.close()
             if app.state.api_keys is not None:
                 app.state.api_keys.close()
     finally:
@@ -216,6 +232,8 @@ def create_app() -> FastAPI:
     application.include_router(mcp_router)
     application.include_router(auth_router)
     application.include_router(groups_router)
+    application.include_router(analyze_reindex_router)
+    application.include_router(analyze_reindex_doc_router)
     application.include_router(admin_login_router)
     application.include_router(admin_router)
     application.include_router(logs_router)

@@ -26,6 +26,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (16, "group_audit.sql"),
     (17, "document_updated_at.sql"),
     (18, "prompt_overrides_drop_drex.sql"),
+    (19, "analyze_reindex.sql"),
 )
 
 

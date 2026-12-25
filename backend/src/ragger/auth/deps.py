@@ -46,7 +46,7 @@ def session_principal(request: Request) -> Principal | None:
             id="admin",
             owner_id=None,
             group_ids=frozenset(),
-            scopes=frozenset({"read", "write"}),
+            scopes=frozenset({"read", "write", "analyze_reindex"}),
         )
     store: UserStore | None = getattr(request.app.state, "user_store", None)
     user = store.user_for_session(token) if store is not None and token else None

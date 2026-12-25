@@ -28,7 +28,7 @@ router = APIRouter(
 )
 
 KEY_ID_PATTERN = re.compile(r"^[0-9a-f]{16}$")
-Scope = Literal["read", "write", "groups", "logs"]
+Scope = Literal["read", "write", "groups", "logs", "analyze_reindex"]
 
 
 def _api_keys(request: Request) -> ApiKeyService:

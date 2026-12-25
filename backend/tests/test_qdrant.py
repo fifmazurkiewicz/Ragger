@@ -213,6 +213,8 @@ def test_provision_and_upsert_visibility(server_url):
                 "content_hash": "keyword",
                 "page": "integer",
                 "searchable": "bool",
+                "layer_hidden": "bool",
+                "analysis_id": "keyword",
             }
             await index.index_chunks([])
             await index.index_chunks([c])
