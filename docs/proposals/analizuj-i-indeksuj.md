@@ -1,4 +1,4 @@
-# Analizuj i indeksuj — analiza i rekomendacja
+# Analizuj i reindeksuj (dawniej „Analizuj i indeksuj”) — analiza i rekomendacja
 
 [← Strona główna](../index.md)
 
@@ -14,8 +14,8 @@ SQLite i kolekcji Qdrant lokalnej instancji; ceny z publicznego API OpenRouter z
   Ryzykiem nie jest cena, tylko **halucynacje w treści prawnej/finansowej** (opłaty, oprocentowanie).
 - Rekomendacja: **wariant B (wzbogacanie chunków) + C (czyszczenie)**, z notatkami z wariantu A tylko jako
   późniejsze P2. Oryginalny tekst zawsze zostaje źródłem cytatu; LLM dodaje warstwę *do wyszukiwania*, nie zastępuje treści.
-- **Zasada nadrzędna (decyzja właściciela 2026-12-25):** „Analizuj i indeksuj” to **specjalny, opcjonalny tryb uruchamiany
-  ręcznie** (przycisk). **Domyślnie każdy upload jest indeksowany dzisiejszą ścieżką** — bez LLM i bez zmian w obecnym przepływie
+- **Zasada nadrzędna (decyzja właściciela 2026-12-25):** „Analizuj i reindeksuj” to **specjalny, opcjonalny tryb całej grupy
+  uruchamiany ręcznie** (przycisk). **Domyślnie każdy upload jest indeksowany dzisiejszą ścieżką** — bez LLM i bez zmian w obecnym przepływie
   (`POST /v1/documents` → ingest → chunking → indeks). Tryb specjalny to osobny job na grupie lub dokumencie, z powrotem do wersji
   z trybu domyślnego.
 - Przycisk w SimplyBocie = jawna zgoda na koszt i reindeksację, praca jako job asynchroniczny z podglądem
@@ -55,7 +55,7 @@ Wnioski z liczb:
 1. **Połowa korpusu to tabele**, więc problem „tabele opłat słabo wyszukiwane” dotyczy połowy treści.
 2. Filtr po produkcie istnieje, ale **nie jest użyty ani razu** — najtańsza poprawa mieszania produktów (D-138 po stronie SimplyBota).
 3. **Znaczniki anonimizacji (D-151 w SB) nie pochodzą z indeksu Raggera** (0 trafień) — to anonimizacja zapytań/historii po stronie
-   SimplyBota. „Analizuj i indeksuj” tego nie naprawi; trzeba to potwierdzić na śladzie i poprawić w SB (zob. §5, pytanie 3).
+   SimplyBota. „Analizuj i reindeksuj” tego nie naprawi; trzeba to potwierdzić na śladzie i poprawić w SB (zob. §5, pytanie 3).
    Numeracja D-1xx w zleceniu jest częściowo SimplyBota; w Raggerze D-138 to Langfuse, D-143/D-144 to czyszczenie i OCR.
 
 ## 2. Warianty
@@ -142,51 +142,66 @@ Obowiązuje zasada: **nic z LLM nie trafia do indeksu bez automatycznej kontroli
 
 ## 3. Architektura rekomendowanego wariantu (B + C)
 
-### Zasady: tryb opcjonalny, domyślna ścieżka bez zmian
+### Zasady: tryb opcjonalny na poziomie całej grupy, domyślna ścieżka bez zmian
+
+Nazwa trybu: **„Analizuj i reindeksuj”** (w kodzie `analyze-reindex`). Działa na **całej grupie naraz** — wszystkie aktywne dokumenty
+grupy są przetwarzane w jednym jobie. Nie ma wariantu per dokument (wyjątek techniczny: dokument bez treści/uszkodzony jest pomijany
+i raportowany).
 
 1. **Brak wywołań LLM w ingeście.** Worker ingestu (`ingest/worker.py`), `chunk_document` i kontrakt `POST /v1/documents` pozostają
-   bez zmian; upload nigdy sam nie uruchamia curate. Nie ma ustawienia „curate automatycznie po uploadzie” (ewentualnie osobna decyzja w przyszłości).
-2. **Curate to osobny job** (`curate_job`) na grupie albo wybranych dokumentach, startowany wyłącznie żądaniem `POST …/curate`
-   po zgodzie na koszt. Czyta gotowe chunki i plik źródłowy z domyślnej ścieżki; nie modyfikuje ich.
-3. **Dwie warstwy, jedna domyślna:** wersja `default` (wynik zwykłego ingestu) jest zawsze zachowana i jest tym, co działa, dopóki
-   ktoś świadomie nie opublikuje wyniku curate. Dokumenty wgrane **po** curate grupy są nadal indeksowane trybem domyślnym
-   (nowa wersja dokumentu = chunki `default`; kuracja tego dokumentu wymaga ponownego kliknięcia). Zmiana/nowa wersja pliku
-   unieważnia curate tego dokumentu (`content_hash`), więc nigdy nie serwujemy kuracji nieaktualnej treści.
-4. **Powrót w każdej chwili** do wersji z trybu domyślnego: `rollback` (grupa lub dokument) przełącza wyszukiwanie z powrotem na
-   `default` bez ponownego ingestu i bez kosztu. Wyłączenie funkcji (flaga `CURATE_ENABLED=false`, domyślnie wyłączona) = zachowanie
+   bez zmian; upload nigdy sam nie uruchamia trybu. Nie ma ustawienia „automatycznie po uploadzie”.
+2. **Osobny job grupy** (`analyze_reindex_job`), startowany wyłącznie żądaniem `POST /v1/groups/{id}/analyze-reindex` po zgodzie na
+   koszt całej grupy. Czyta gotowe chunki i pliki źródłowe z domyślnej ścieżki; nie modyfikuje ich.
+3. **Dwie wersje indeksu grupy, jedna domyślna:** `default` (wynik zwykłego ingestu) jest zawsze zachowana i jest tym, co działa,
+   dopóki właściciel świadomie nie opublikuje wyniku. Po publikacji grupa ma stan `analyzed` (z `analysis_id` i listą objętych `doc_id`).
+4. **Powrót dla całej grupy w każdej chwili:** `rollback` przełącza grupę z powrotem na `default` jednym ruchem (alias kolekcji),
+   bez ponownego ingestu i bez kosztu LLM. Wyłączenie funkcji (flaga `ANALYZE_REINDEX_ENABLED=false`, domyślnie wyłączona) = zachowanie
    dzisiejsze.
-5. **Selektor wersji w wyszukiwaniu:** filtr `layer` (`default`/`curated`) po stronie serwera wg stanu grupy/dokumentu; klient (SimplyBot)
-   nie musi zmieniać zapytań.
+5. **Selektor wersji w wyszukiwaniu:** server-side wg stanu grupy; klient (SimplyBot) nie zmienia zapytań.
+
+#### Dokumenty dodane do grupy po analizie
+
+Domyślnie (wymóg właściciela): **nowy dokument jest indeksowany starym trybem** i pozostaje w wersji `default`, dopóki ktoś nie
+uruchomi trybu na grupie ponownie. Wyszukiwanie w grupie `analyzed` obejmuje wtedy: dokumenty przeanalizowane (warstwa analizowana)
+**oraz** nowe dokumenty ze starym indeksem (warstwa domyślna) — nic nie znika z wyników, jedynie nowe dokumenty nie mają wzbogacenia.
+Nowa wersja pliku już przeanalizowanego dokumentu (`PUT /v1/documents/{doc_id}`, D-56) wraca do `default` (unieważnienie przez
+`content_hash`), więc nigdy nie serwujemy analizy nieaktualnej treści. Raport grupy pokazuje „N dokumentów poza analizą”.
+
+| Opcja | Co się dzieje z nowymi dokumentami | Plusy | Minusy |
+|---|---|---|---|
+| **1. Tylko ręcznie (rekomendowane)** | stary tryb; grupa pokazuje „N nowych poza analizą”; kolejne kliknięcie przetwarza całą grupę | zgodne z decyzją właściciela, brak niespodziewanych kosztów | nowe dokumenty gorzej wyszukiwane do czasu ponownego kliknięcia |
+| 2. Ręcznie + przyrost | przycisk „Analizuj nowe (N)” liczy koszt tylko dla nowych dokumentów; nadal ręczny i za zgodą | niższy koszt kolejnych przebiegów | to druga ścieżka do utrzymania; granica „całej grupy” się rozmywa (wymaga decyzji właściciela) |
+| 3. Automatycznie po uploadzie | analiza uruchamia się po każdym uploadzie w grupie `analyzed` | spójna jakość | **sprzeczne z zasadą „domyślnie stary tryb”** i z jawną zgodą na koszt; niezalecane |
 
 ### Endpointy (propozycja, nic nie wdrożono)
 
 | Endpoint | Działanie |
 |---|---|
-| `POST /v1/groups/{id}/curate/estimate` | dry-run: liczba dokumentów/chunków/tokenów, **szacowany koszt (zakres) i czas** dla wybranego modelu; bez żadnych wywołań LLM |
-| `POST /v1/groups/{id}/curate` | start joba; wymaga `confirm_cost_usd` ≥ szacunek z poprzedniego kroku (jawna zgoda), opcjonalnie `doc_ids`, `steps` (`clean`, `context`, `tables`, `metadata`) → `202` + `curate_job_id` |
-| `GET /v1/curate/jobs/{job_id}` (+ SSE `/events`) | status, postęp per dokument, poniesiony koszt, ostrzeżenia |
-| `GET /v1/curate/jobs/{job_id}/report` | raport: co poprawiono, co odrzuciła weryfikacja, co wymaga uwagi; **podgląd przed/po** na próbce chunków |
-| `POST /v1/curate/jobs/{job_id}/publish` | atomowe przełączenie indeksu na wynik; do tego momentu wyszukiwanie używa dotychczasowej wersji |
-| `POST /v1/curate/jobs/{job_id}/rollback` | powrót do poprzedniej wersji indeksu |
-| `DELETE /v1/curate/jobs/{job_id}` | anulowanie / usunięcie niepublikowanego wyniku |
+| `POST /v1/groups/{id}/analyze-reindex/estimate` | dry-run **dla całej grupy**: liczba dokumentów/chunków/tokenów, **szacowany koszt (zakres) i czas** dla wybranego modelu; bez wywołań LLM |
+| `POST /v1/groups/{id}/analyze-reindex` | start joba na całej grupie; wymaga `confirm_cost_usd` ≥ szacunek (jawna zgoda), opcjonalnie `steps` (`clean`, `context`, `tables`, `metadata`) → `202` + `job_id`; druga równoległa analiza tej grupy → 409 |
+| `GET /v1/analyze-reindex/jobs/{job_id}` (+ SSE `/events`) | status, postęp per dokument, poniesiony koszt, ostrzeżenia |
+| `GET /v1/analyze-reindex/jobs/{job_id}/report` | raport: co poprawiono, co odrzuciła weryfikacja, co wymaga uwagi; **podgląd przed/po** na próbce chunków |
+| `POST /v1/analyze-reindex/jobs/{job_id}/publish` | atomowe przełączenie **całej grupy** na wynik; do tego momentu wyszukiwanie używa wersji domyślnej |
+| `POST /v1/groups/{id}/analyze-reindex/rollback` | powrót całej grupy do wersji z trybu domyślnego |
+| `DELETE /v1/analyze-reindex/jobs/{job_id}` | anulowanie / usunięcie niepublikowanego wyniku |
 
 Zgodnie z `docs/api/versioning.md` zmiany byłyby addytywne (nowe ścieżki, nowe pole `context` w chunku), wersja kontraktu 3.3.0.
 
-### Wersjonowanie raw vs curated
+### Wersjonowanie domyślna vs analizowana
 
-- Wersja domyślna (wynik zwykłego ingestu) jest **zawsze zachowana** i nigdy nadpisywana przez curate.
+- Wersja domyślna (wynik zwykłego ingestu) jest **zawsze zachowana** i nigdy nadpisywana przez tryb analizy.
 - Surowy dokument i jego chunki z ingestu pozostają **niezmienne** (`doc_id`, plik źródłowy, `content_hash`).
-- Wynik curate to osobna **wersja warstwy indeksu** (`curation_id`) w payloadzie punktów Qdrant (pola `context`, `row_sentences`, `curation_id`)
+- Wynik analizy grupy to osobna **wersja indeksu** (`analysis_id`) w payloadzie punktów Qdrant (pola `context`, `row_sentences`, `analysis_id`)
   albo osobna kolekcja przełączana aliasem (mechanizm aliasu już istnieje: `qdrant_collection_alias`, `docs/qdrant-restore.md`).
   Rekomendacja: **nowa kolekcja + przełączenie aliasu** — rollback to zmiana aliasu, bez kasowania danych.
 - Przed publikacją snapshot Qdrant (`docs/qdrant-restore.md`).
 
 ### Uprawnienia i zgoda
 
-- Kto: **właściciel/administrator grupy** (rola z `memberships`) albo admin Raggera; klucz API ze scope `curate` (nowy, domyślnie wyłączony);
+- Kto: **właściciel/administrator grupy** (rola z `memberships`) albo admin Raggera; klucz API ze scope `analyze_reindex` (nowy, domyślnie wyłączony);
   zwykły członek grupy z `read`/`write` nie może. Cudza grupa → 404/403 jak w ACL (`docs/acl.md`).
-- Zgoda: przycisk w SimplyBocie najpierw woła `/estimate` i pokazuje okno: „Przeanalizuję 12 dokumentów (81 stron). Szacowany koszt
-  0,3–1,2 USD, czas ok. 8 min. Wynik zobaczysz przed publikacją.” Dopiero potwierdzenie wysyła `/curate` z `confirm_cost_usd`.
+- Zgoda: przycisk w SimplyBocie najpierw woła `/estimate` i pokazuje okno: „Przeanalizuję całą grupę: 12 dokumentów (81 stron). Szacowany koszt
+  0,3–1,2 USD, czas ok. 8 min. Wynik zobaczysz przed publikacją.” Dopiero potwierdzenie wysyła `/analyze-reindex` z `confirm_cost_usd`.
   Zgodnie z zasadami projektu zgoda jest egzekwowana **po stronie serwera** (brak potwierdzenia → 422), nie tylko w UI.
 - Treść dokumentów idzie do zewnętrznego dostawcy LLM — to przetwarzanie danych klienta; przed użyciem na prawdziwych danych
   wymaga zgody właściciela i sprawdzenia ustawień retencji dostawcy (zob. D-138: dziś środowisko nieprodukcyjne).
@@ -195,7 +210,7 @@ Zgodnie z `docs/api/versioning.md` zmiany byłyby addytywne (nowe ścieżki, now
 
 - Twardy limit joba (`max_cost_usd`, domyślnie np. 5 USD) — job zatrzymuje się i raportuje, nie kontynuuje „po cichu”.
 - Limit dobowy na grupę/klucz (wykorzystać `spend.py`, który już zapisuje koszt na koncie klucza; dziś mierzy tylko ścieżki wyszukiwania —
-  trzeba dodać ścieżkę curate).
+  trzeba dodać ścieżkę analizy grupy).
 - Brak automatycznych ponowień poza 1 retry per wywołanie; ponowienie całego joba tylko ręcznie.
 - Idempotencja: ten sam `content_hash` + ta sama wersja promptu/modelu = wynik z cache’u (bez ponownej opłaty).
 
@@ -207,7 +222,7 @@ trzeba wrócić do metadanych technicznych.
 
 ### Co widzi użytkownik w SimplyBocie
 
-1. Przycisk **„Analizuj i indeksuj”** przy grupie (widoczny tylko dla uprawnionych).
+1. Przycisk **„Analizuj i reindeksuj”** przy grupie (widoczny tylko dla uprawnionych).
 2. Okno zgody z kosztem i czasem (z `/estimate`).
 3. Pasek postępu (SSE) z liczbą dokumentów.
 4. Raport: „Poprawiono: 214 tabel, usunięto 111 duplikatów, przypisano produkt 118/121. Wymaga uwagi: 3 dokumenty (krzaczki po OCR),
@@ -224,17 +239,17 @@ sequenceDiagram
     actor U as Właściciel grupy (SimplyBot)
     participant SB as SimplyBot
     participant R as Ragger API
-    participant J as Curate job (worker)
+    participant J as Job analizy grupy (worker)
     participant L as LLM (OpenRouter)
     participant Q as Qdrant (nowa kolekcja)
 
-    U->>SB: klik „Analizuj i indeksuj”
-    SB->>R: POST /v1/groups/{id}/curate/estimate
+    U->>SB: klik „Analizuj i reindeksuj” (cała grupa)
+    SB->>R: POST /v1/groups/{id}/analyze-reindex/estimate
     R-->>SB: koszt, czas, liczba dokumentów
     SB->>U: okno zgody (koszt i czas)
     U->>SB: potwierdzenie
-    SB->>R: POST /v1/groups/{id}/curate (confirm_cost_usd)
-    R-->>SB: 202 curate_job_id
+    SB->>R: POST /v1/groups/{id}/analyze-reindex (confirm_cost_usd)
+    R-->>SB: 202 job_id
     R->>J: kolejka
     loop dokument
         J->>J: czyszczenie (bez LLM)
@@ -244,7 +259,7 @@ sequenceDiagram
         J->>Q: zapis do nowej kolekcji
     end
     J-->>R: raport, koszt, ostrzeżenia
-    SB->>R: GET .../report (podgląd przed/po)
+    SB->>R: GET .../jobs/{job_id}/report (podgląd przed/po)
     U->>SB: Publikuj
     SB->>R: POST .../publish
     R->>Q: przełączenie aliasu
@@ -276,11 +291,11 @@ sequenceDiagram
 |---|---|---|
 | **P0** | C+: przypisanie `product`/`doc_type` do 121 dokumentów (LLM ≈0,03–0,25 USD lub reguły z nazw plików/katalogu produktów) i użycie filtra po stronie SimplyBota | najtańsze (centy), uruchamia już istniejący filtr, adresuje mieszanie produktów; brak zmian w indeksie |
 | **P0** | C: deduplikacja i usunięcie wypełniaczy tabel w chunkerze (bez LLM) + reindeksacja przez `reindex_group.py` | 37% znaków to szum; zero ryzyka halucynacji |
-| **P0** | Potwierdzenie na śladzie, skąd biorą się `[telefon]`/`[email]`/… (SB, anonimizacja zapytań) | w indeksie Raggera ich nie ma, więc curate ich nie naprawi |
+| **P0** | Potwierdzenie na śladzie, skąd biorą się `[telefon]`/`[email]`/… (SB, anonimizacja zapytań) | w indeksie Raggera ich nie ma, więc analiza ich nie naprawi |
 | **P1** | Pilotaż B (kontekst + wiersz→zdanie) z weryfikacją liczb na dokumencie wzorcowym i 1–2 dokumentach PKO | największy potencjał dla tabel (51% korpusu) |
-| **P0** | Zapisać zasadę: domyślny upload bez zmian i bez LLM; curate wyłącznie ręcznie, osobnym jobem, z powrotem do wersji domyślnej | decyzja właściciela; chroni dzisiejszy, działający przepływ |
+| **P0** | Zapisać zasadę: domyślny upload bez zmian i bez LLM; analiza wyłącznie ręcznie, na całej grupie, osobnym jobem, z rollbackiem grupy do wersji domyślnej | decyzja właściciela; chroni dzisiejszy, działający przepływ |
 | **P1** | `/estimate`, job asynchroniczny, podgląd, publikacja i rollback (kolekcja + alias) | warunek bezpiecznego przycisku w SimplyBocie |
-| **P2** | Przycisk w SimplyBocie, scope `curate`, limity dobowe, raport w UI | po wyniku pilotażu |
+| **P2** | Przycisk w SimplyBocie, scope `analyze_reindex`, limity dobowe, raport w UI | po wyniku pilotażu |
 | **P2** | Wariant A (notatki per produkt) | najwyższe ryzyko i zmiana kontraktu; rozważyć dopiero, gdy B nie wystarczy dla pytań porównawczych |
 
 ### Otwarte pytania do właściciela
@@ -295,6 +310,7 @@ sequenceDiagram
 5. Źródło wartości `product`: katalog produktów SimplyBota (`SimplyBot/docs/products-catalog.md`) jako lista zamknięta — czy to
    jest kanoniczne źródło i kto je utrzymuje?
 6. Progi sukcesu pilotażu (§4, pkt 5) — czy akceptujesz propozycję?
-7. Czy po kuracji grupy nowe uploady do tej grupy mają zostać domyślne (rekomendacja: tak, bez automatycznej kuracji) i czy
-   wystarczy wyłącznik per grupa/dokument zamiast globalnego?
+7. Nowe dokumenty po analizie grupy: opcja 1 (tylko ręcznie, stary tryb do ponownego kliknięcia — rekomendowane), 2 (przycisk „Analizuj nowe”
+   z kosztem tylko nowych) czy 3 (automatycznie, sprzeczne z obecną decyzją)? Czy rollback ma być jednym przyciskiem dla całej grupy (tak
+   zaproponowano)?
 8. Czy wariant A ma w ogóle zostać w planie, czy odrzucamy go ze względu na ryzyko treści finansowej?
