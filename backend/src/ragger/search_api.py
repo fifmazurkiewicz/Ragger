@@ -799,6 +799,7 @@ async def search_events(
             "bm25_knn": retrieval_ms,
             "rrf": fusion_ms,
             "rerank": rerank.elapsed_ms,
+            **(retrieval.timings_ms if debug else {}),
             **({"rewrite": rewrite_ms} if rewrite_ms is not None else {}),
             **({"agent": agent_ms} if agent_steps else {}),
             "total": total_ms,
