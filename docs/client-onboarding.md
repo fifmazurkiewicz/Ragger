@@ -51,6 +51,9 @@ Odpowiedź: `trace_id`, `query_class`, `abstain`, `degraded[]`, `results[]` (ka�
 `POST /v1/answer` (SSE; opis i kanał głosowy: `docs/api/voice-channel.md`). Szybki test: `SIMPLYBOT_API_KEY=… uv run python scripts/smoke_simplybot_search.py`
 (wypisuje tylko liczbę trafień i id).
 
+Klient, który sam przepisuje pytanie (SimplyBot, D-110), wywołuje `POST /v1/simplybot/search`: ten sam kontrakt,
+ale Ragger nie przepisuje pytania drugi raz przez LLM (D-145).
+
 ## Obsługa błędów i limitów (krok 6)
 
 | Status | Znaczenie | Co zrobić klient |

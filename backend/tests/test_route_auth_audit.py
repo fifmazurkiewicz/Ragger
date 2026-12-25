@@ -51,6 +51,7 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("GET", "/v1/admin/quality/smoke-reports"): SESSION,
     ("POST", "/v1/admin/quality/smoke-run"): SESSION,
     ("POST", "/v1/search"): READ,
+    ("POST", "/v1/simplybot/search"): READ,
     ("GET", "/v1/chunks/{chunk_id}"): READ,
     ("POST", "/v1/answer"): READ,
     ("POST", "/mcp"): READ,

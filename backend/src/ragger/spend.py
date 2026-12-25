@@ -13,7 +13,7 @@ from typing import Any
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 _LOG = logging.getLogger(__name__)
-METERED_PATHS = ("/v1/search", "/v1/answer")
+METERED_PATHS = ("/v1/search", "/v1/simplybot/search", "/v1/answer")
 
 
 class Spend:

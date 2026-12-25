@@ -87,6 +87,10 @@ class SearchRoute(APIRoute):
 
 router = APIRouter(prefix="/v1", tags=["search"], route_class=SearchRoute)
 
+SEARCH_TRACE_NAME = "v1/search"
+SIMPLYBOT_TRACE_NAME = "v1/simplybot/search"
+QUERY_NORMALIZE_SKIPPED = "skipped_client_rewritten"
+
 
 _read_key = require_api_key_if_configured("read")
 
@@ -330,7 +334,11 @@ async def search_events(
     llm_fallback: bool = False,
     rewrite_budget_s: float = 1.5,
     decision_hard_limit_s: float | None = None,
+    endpoint: str = SEARCH_TRACE_NAME,
+    client_rewritten: bool = False,
 ) -> AsyncIterator[tuple[str, BaseModel]]:
+    """`client_rewritten` (D-145): the caller already rewrote the question, so no
+    LLM rewrite/normalisation runs here (history, upfront, weak-result fallback)."""
     start = perf_counter()
     # AG-01 (1): deterministic normalisation, always, microseconds.
     normalized_query = normalize_query(body.query)
@@ -366,7 +374,13 @@ async def search_events(
             log.warning("query_rewrite_over_budget")
         return result
 
-    if rewriter is not None and body.history:
+    if client_rewritten:
+        # Visible in Langfuse: the normalisation step was skipped on purpose.
+        with observation("query_normalize") as span:
+            span["input"] = {"endpoint": endpoint}
+            span["output"] = QUERY_NORMALIZE_SKIPPED
+            span["metadata"] = {"status": QUERY_NORMALIZE_SKIPPED, "endpoint": endpoint}
+    elif rewriter is not None and body.history:
         llm_reason = "history"
         standalone = await llm_rewrite(
             rewriter.standalone(body.query, body.history), body.query
@@ -788,7 +802,7 @@ async def search_events(
             if debug and decision.rejected
             else None,
         )
-        set_trace_output("v1/search", response.model_dump(mode="json"))
+        set_trace_output(endpoint, response.model_dump(mode="json"))
         # The question may be logged (D-138); chunk text stays out.
         log.info(
             "search",
@@ -798,6 +812,10 @@ async def search_events(
                 "degraded": list(degraded),
                 "results": len(fragments),
                 "query": body.query,
+                "endpoint": endpoint,
+                "query_normalize": QUERY_NORMALIZE_SKIPPED
+                if client_rewritten
+                else "enabled",
             },
         )
         yield "result", response
@@ -846,19 +864,22 @@ async def get_chunk(
     return JSONResponse(body.model_dump(mode="json"))
 
 
+_SEARCH_RESPONSES: dict[int | str, dict[str, Any]] = {
+    200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}},
+    400: {"model": Error},
+    401: {"model": Error},
+    429: {"model": Error},
+    403: {"model": Error},
+    406: {"model": Error},
+    503: {"model": Error},
+}
+
+
 @router.post(
     "/search",
     operation_id="search",
     response_model=SearchResponse,
-    responses={
-        200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}},
-        400: {"model": Error},
-        401: {"model": Error},
-        429: {"model": Error},
-        403: {"model": Error},
-        406: {"model": Error},
-        503: {"model": Error},
-    },
+    responses=_SEARCH_RESPONSES,
 )
 async def search(
     body: SearchRequest,
@@ -866,6 +887,45 @@ async def search(
     principal: PrincipalDep,
     accept: Annotated[str, Header()] = "*/*",
     debug: Annotated[bool, Query()] = False,
+) -> Response:
+    return await run_search(body, request, principal, accept, debug)
+
+
+@router.post(
+    "/simplybot/search",
+    operation_id="simplybotSearch",
+    response_model=SearchResponse,
+    responses=_SEARCH_RESPONSES,
+)
+async def simplybot_search(
+    body: SearchRequest,
+    request: Request,
+    principal: PrincipalDep,
+    accept: Annotated[str, Header()] = "*/*",
+    debug: Annotated[bool, Query()] = False,
+) -> Response:
+    """D-145: contract of /v1/search; SimplyBot already rewrote the question, so the
+    LLM normalisation is skipped. Every other stage is unchanged."""
+    return await run_search(
+        body,
+        request,
+        principal,
+        accept,
+        debug,
+        endpoint=SIMPLYBOT_TRACE_NAME,
+        client_rewritten=True,
+    )
+
+
+async def run_search(
+    body: SearchRequest,
+    request: Request,
+    principal: Principal,
+    accept: str,
+    debug: bool,
+    *,
+    endpoint: str = SEARCH_TRACE_NAME,
+    client_rewritten: bool = False,
 ) -> Response:
     parent_id = getattr(request.state, "pipeline_trace_id", None)
     trace_id = parent_id or uuid4().hex
@@ -877,7 +937,7 @@ async def search(
         await start_trace(
             request,
             trace_id=trace_id,
-            name="v1/search",
+            name=endpoint,
             input=body.model_dump(mode="json"),
         )
         background = BackgroundTask(flush_trace, request)
@@ -901,13 +961,17 @@ async def search(
             rewriter,
             # A follow-up already rewritten by /v1/answer is not rewritten twice.
             llm_upfront=settings.query_normalize_enabled
+            and not client_rewritten
             and getattr(request.state, "query_voice", False)
             and hasattr(rewriter, "normalize"),
             llm_fallback=settings.query_normalize_enabled
+            and not client_rewritten
             and not getattr(request.state, "query_prerewritten", False)
             and hasattr(rewriter, "normalize"),
             rewrite_budget_s=settings.query_rewrite_soft_budget_s,
             decision_hard_limit_s=settings.decision_hard_limit_s,
+            endpoint=endpoint,
+            client_rewritten=client_rewritten,
         ),
     )
     if media == "text/event-stream":

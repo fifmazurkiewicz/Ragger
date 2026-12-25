@@ -6,6 +6,7 @@ from typing import Any
 
 FROZEN = [
     ("/v1/search", "post"),
+    ("/v1/simplybot/search", "post"),
     ("/v1/answer", "post"),
     ("/v1/chunks/{chunk_id}", "get"),
 ]
