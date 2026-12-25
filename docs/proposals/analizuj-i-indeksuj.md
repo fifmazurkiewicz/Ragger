@@ -14,6 +14,10 @@ SQLite i kolekcji Qdrant lokalnej instancji; ceny z publicznego API OpenRouter z
   Ryzykiem nie jest cena, tylko **halucynacje w treści prawnej/finansowej** (opłaty, oprocentowanie).
 - Rekomendacja: **wariant B (wzbogacanie chunków) + C (czyszczenie)**, z notatkami z wariantu A tylko jako
   późniejsze P2. Oryginalny tekst zawsze zostaje źródłem cytatu; LLM dodaje warstwę *do wyszukiwania*, nie zastępuje treści.
+- **Zasada nadrzędna (decyzja właściciela 2026-12-25):** „Analizuj i indeksuj” to **specjalny, opcjonalny tryb uruchamiany
+  ręcznie** (przycisk). **Domyślnie każdy upload jest indeksowany dzisiejszą ścieżką** — bez LLM i bez zmian w obecnym przepływie
+  (`POST /v1/documents` → ingest → chunking → indeks). Tryb specjalny to osobny job na grupie lub dokumencie, z powrotem do wersji
+  z trybu domyślnego.
 - Przycisk w SimplyBocie = jawna zgoda na koszt i reindeksację, praca jako job asynchroniczny z podglądem
   i możliwością wycofania.
 
@@ -138,6 +142,22 @@ Obowiązuje zasada: **nic z LLM nie trafia do indeksu bez automatycznej kontroli
 
 ## 3. Architektura rekomendowanego wariantu (B + C)
 
+### Zasady: tryb opcjonalny, domyślna ścieżka bez zmian
+
+1. **Brak wywołań LLM w ingeście.** Worker ingestu (`ingest/worker.py`), `chunk_document` i kontrakt `POST /v1/documents` pozostają
+   bez zmian; upload nigdy sam nie uruchamia curate. Nie ma ustawienia „curate automatycznie po uploadzie” (ewentualnie osobna decyzja w przyszłości).
+2. **Curate to osobny job** (`curate_job`) na grupie albo wybranych dokumentach, startowany wyłącznie żądaniem `POST …/curate`
+   po zgodzie na koszt. Czyta gotowe chunki i plik źródłowy z domyślnej ścieżki; nie modyfikuje ich.
+3. **Dwie warstwy, jedna domyślna:** wersja `default` (wynik zwykłego ingestu) jest zawsze zachowana i jest tym, co działa, dopóki
+   ktoś świadomie nie opublikuje wyniku curate. Dokumenty wgrane **po** curate grupy są nadal indeksowane trybem domyślnym
+   (nowa wersja dokumentu = chunki `default`; kuracja tego dokumentu wymaga ponownego kliknięcia). Zmiana/nowa wersja pliku
+   unieważnia curate tego dokumentu (`content_hash`), więc nigdy nie serwujemy kuracji nieaktualnej treści.
+4. **Powrót w każdej chwili** do wersji z trybu domyślnego: `rollback` (grupa lub dokument) przełącza wyszukiwanie z powrotem na
+   `default` bez ponownego ingestu i bez kosztu. Wyłączenie funkcji (flaga `CURATE_ENABLED=false`, domyślnie wyłączona) = zachowanie
+   dzisiejsze.
+5. **Selektor wersji w wyszukiwaniu:** filtr `layer` (`default`/`curated`) po stronie serwera wg stanu grupy/dokumentu; klient (SimplyBot)
+   nie musi zmieniać zapytań.
+
 ### Endpointy (propozycja, nic nie wdrożono)
 
 | Endpoint | Działanie |
@@ -154,6 +174,7 @@ Zgodnie z `docs/api/versioning.md` zmiany byłyby addytywne (nowe ścieżki, now
 
 ### Wersjonowanie raw vs curated
 
+- Wersja domyślna (wynik zwykłego ingestu) jest **zawsze zachowana** i nigdy nadpisywana przez curate.
 - Surowy dokument i jego chunki z ingestu pozostają **niezmienne** (`doc_id`, plik źródłowy, `content_hash`).
 - Wynik curate to osobna **wersja warstwy indeksu** (`curation_id`) w payloadzie punktów Qdrant (pola `context`, `row_sentences`, `curation_id`)
   albo osobna kolekcja przełączana aliasem (mechanizm aliasu już istnieje: `qdrant_collection_alias`, `docs/qdrant-restore.md`).
@@ -257,6 +278,7 @@ sequenceDiagram
 | **P0** | C: deduplikacja i usunięcie wypełniaczy tabel w chunkerze (bez LLM) + reindeksacja przez `reindex_group.py` | 37% znaków to szum; zero ryzyka halucynacji |
 | **P0** | Potwierdzenie na śladzie, skąd biorą się `[telefon]`/`[email]`/… (SB, anonimizacja zapytań) | w indeksie Raggera ich nie ma, więc curate ich nie naprawi |
 | **P1** | Pilotaż B (kontekst + wiersz→zdanie) z weryfikacją liczb na dokumencie wzorcowym i 1–2 dokumentach PKO | największy potencjał dla tabel (51% korpusu) |
+| **P0** | Zapisać zasadę: domyślny upload bez zmian i bez LLM; curate wyłącznie ręcznie, osobnym jobem, z powrotem do wersji domyślnej | decyzja właściciela; chroni dzisiejszy, działający przepływ |
 | **P1** | `/estimate`, job asynchroniczny, podgląd, publikacja i rollback (kolekcja + alias) | warunek bezpiecznego przycisku w SimplyBocie |
 | **P2** | Przycisk w SimplyBocie, scope `curate`, limity dobowe, raport w UI | po wyniku pilotażu |
 | **P2** | Wariant A (notatki per produkt) | najwyższe ryzyko i zmiana kontraktu; rozważyć dopiero, gdy B nie wystarczy dla pytań porównawczych |
@@ -273,4 +295,6 @@ sequenceDiagram
 5. Źródło wartości `product`: katalog produktów SimplyBota (`SimplyBot/docs/products-catalog.md`) jako lista zamknięta — czy to
    jest kanoniczne źródło i kto je utrzymuje?
 6. Progi sukcesu pilotażu (§4, pkt 5) — czy akceptujesz propozycję?
-7. Czy wariant A ma w ogóle zostać w planie, czy odrzucamy go ze względu na ryzyko treści finansowej?
+7. Czy po kuracji grupy nowe uploady do tej grupy mają zostać domyślne (rekomendacja: tak, bez automatycznej kuracji) i czy
+   wystarczy wyłącznik per grupa/dokument zamiast globalnego?
+8. Czy wariant A ma w ogóle zostać w planie, czy odrzucamy go ze względu na ryzyko treści finansowej?
