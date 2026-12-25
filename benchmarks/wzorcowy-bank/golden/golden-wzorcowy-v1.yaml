@@ -1,0 +1,451 @@
+version: golden-wzorcowy-v1
+status: draft
+review_status: pending
+note: 'Autor: agent; fikcyjny dokument benchmarkowy. Właściciel nie przejrzał jeszcze przypadków.'
+cases:
+- id: kp-01-lokata-12m
+  query: Jakie jest oprocentowanie Lokaty Bursztyn na 12 miesięcy zakładanej od 1 lipca 2026 r.?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 13
+    quote: 12 miesięcy | 3,75% | 4,40%
+    chunks:
+    - chunk_id: 8d08aac7-eacc-5379-9291-35e96ca4efc0
+      content_hash: 53057f5b733de0cf8069a9d4ce7ebf13248f1b719090a738200fb6fd117fd8e8
+  expected_facts:
+  - 3,75% w skali roku
+  reference_answer: 3,75% w skali roku (stałe). Stawka 4,40% obowiązywała do 30 czerwca 2026 r.
+  must_abstain: false
+  tags:
+  - proste
+  - tabela
+  - stara-nowa-wersja
+- id: kp-02-lokata-6m-archiwalna
+  query: Jakie oprocentowanie miała Lokata Bursztyn na 6 miesięcy założona w maju 2026 r.?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 13
+    quote: 6 miesięcy | 3,60% | 4,25%
+    chunks:
+    - chunk_id: 8d08aac7-eacc-5379-9291-35e96ca4efc0
+      content_hash: 53057f5b733de0cf8069a9d4ce7ebf13248f1b719090a738200fb6fd117fd8e8
+  expected_facts:
+  - 4,25%
+  reference_answer: 4,25% w skali roku; lokata zachowuje to oprocentowanie do końca okresu.
+  must_abstain: false
+  tags:
+  - proste
+  - tabela
+  - stara-nowa-wersja
+- id: kp-03-przelew-natychmiastowy
+  query: Ile kosztuje przelew natychmiastowy z Konta Bursztyn po 1 lipca 2026 r.?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 11
+    quote: Przelew natychmiastowy | 5,49 zł
+    chunks:
+    - chunk_id: 30dd68f6-9eae-5bb2-8ed9-3d8eb175ddcf
+      content_hash: 8adbf578f7c1780687a571440d0c376bbc945d779f1dd6504c30cbf53d766687
+  expected_facts:
+  - 5,49 zł
+  reference_answer: 5,49 zł.
+  must_abstain: false
+  tags:
+  - proste
+  - tabela
+  - oplaty
+- id: kp-04-swift-plus
+  query: Jaka jest opłata za przelew zagraniczny SWIFT z Konta Bursztyn Plus od 1 lipca 2026 r.?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 11
+    quote: Przelew zagraniczny SWIFT | 35,00 zł | 20,00 zł
+    chunks:
+    - chunk_id: 30dd68f6-9eae-5bb2-8ed9-3d8eb175ddcf
+      content_hash: 8adbf578f7c1780687a571440d0c376bbc945d779f1dd6504c30cbf53d766687
+  expected_facts:
+  - 20,00 zł
+  reference_answer: 20,00 zł.
+  must_abstain: false
+  tags:
+  - proste
+  - tabela
+  - oplaty
+- id: kp-05-skarbonka-30000
+  query: Jak oprocentowana jest w Skarbonce część salda między 10 000 zł a 50 000 zł?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 14
+    quote: powyżej 10 000,00 zł do 50 000,00 zł | 2,75%
+    chunks:
+    - chunk_id: 5afdd591-bf0f-5b6c-ba2c-4fcfac5157bf
+      content_hash: cf849e4bf1cacc3a17a85684d9ebbdedbf795bba3fc5e681fc39bb55dc90fb0d
+  expected_facts:
+  - 2,75%
+  reference_answer: 2,75% w skali roku.
+  must_abstain: false
+  tags:
+  - proste
+  - tabela
+  - progi
+- id: kp-06-okres-bezodsetkowy
+  query: Ile dni wynosi okres bezodsetkowy na karcie kredytowej Bursztyn Flex?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 5
+    quote: Okres bezodsetkowy wynosi do 54 dni
+    chunks:
+    - chunk_id: 20b4e71d-69bd-5c11-a531-0c2d6345977a
+      content_hash: ac84c115caa61fd81344cc6362fe17ee30d093efd9475471aa18d7ac87104bb8
+  expected_facts:
+  - do 54 dni
+  reference_answer: Do 54 dni, dla transakcji bezgotówkowych, przy spłacie całego zadłużenia w terminie.
+  must_abstain: false
+  tags:
+  - proste
+  - fakt
+- id: kp-07-minimalna-splata
+  query: Jaka jest minimalna kwota do spłaty na karcie Bursztyn Flex?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 5
+    quote: Minimalna kwota do spłaty wynosi 5% zadłużenia z wyciągu, nie mniej niż 50,00 zł
+    chunks:
+    - chunk_id: 20b4e71d-69bd-5c11-a531-0c2d6345977a
+      content_hash: ac84c115caa61fd81344cc6362fe17ee30d093efd9475471aa18d7ac87104bb8
+  expected_facts:
+  - 5%
+  - nie mniej niż 50,00 zł
+  reference_answer: 5% zadłużenia z wyciągu, nie mniej niż 50,00 zł.
+  must_abstain: false
+  tags:
+  - proste
+  - fakt
+- id: kp-08-blokada-tymczasowa
+  query: Jak tymczasowo zablokować kartę w aplikacji mobilnej?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 4
+    quote: Przesuń przełącznik „Zablokuj tymczasowo” w prawo
+    chunks:
+    - chunk_id: a9308249-53dc-5b56-a854-93f61292f42e
+      content_hash: 325b4a60caae2db901f961c3307942799ee4b29041817f02c4d876bb72ea396d
+  expected_facts:
+  - zakładka Karty
+  - przełącznik Zablokuj tymczasowo
+  - potwierdzenie
+  reference_answer: 'W aplikacji Przystań Mobile: zakładka „Karty”, wybór karty, przesunięcie przełącznika
+    „Zablokuj tymczasowo” w prawo i potwierdzenie operacji. Blokadę można cofnąć.'
+  must_abstain: false
+  tags:
+  - proste
+  - procedura
+  - aplikacja
+- id: kp-09-bledne-hasla
+  query: ile razy moge sie pomylic w hasle na stronie banku zanim mnie zablokuje i co wtedy
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 9
+    quote: Po pięciu błędnych hasłach do serwisu Przystań Online dostęp do serwisu zostaje zablokowany
+    chunks:
+    - chunk_id: 8ce1427b-e120-5b61-86cf-b19d3d49a74c
+      content_hash: 5bacc80afeb39c2ceb353f28ecf9bf8ba2b1444f1864aec05687c88e7d7253ea
+  expected_facts:
+  - 5 błędnych haseł
+  - infolinia lub oddział
+  reference_answer: Po pięciu błędnych hasłach dostęp do serwisu Przystań Online jest blokowany; odblokowanie
+    przez infolinię lub w oddziale z dokumentem tożsamości.
+  must_abstain: false
+  tags:
+  - proste
+  - potoczne
+  - blokada
+- id: kp-10-max-kredyt-plus
+  query: Jaką maksymalną kwotę można pożyczyć w ramach Kredytu Bursztyn Plus?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: table_lookup
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 14
+    quote: od 5 000,00 zł do 200 000,00 zł
+    chunks:
+    - chunk_id: b7aec62a-abaa-5e0c-9de6-382c1c5f1e10
+      content_hash: 912fb7729487a9ca230ff6f597d493b8644d0a6a003775b87fc41323dfc52f48
+  expected_facts:
+  - 200 000,00 zł
+  reference_answer: 200 000,00 zł.
+  must_abstain: false
+  tags:
+  - proste
+  - tabela
+  - kredyt
+- id: kp-11-reklamacja-nieplatnicza
+  query: W jakim terminie bank odpowiada na reklamację dotyczącą lokaty?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: prose
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 11
+    quote: Na pozostałe reklamacje, np. dotyczące lokat, kredytów czy sposobu obsługi, Bank odpowiada
+      w terminie 30 dni kalendarzowych
+    chunks:
+    - chunk_id: 4f2394df-ceaa-5d0b-804a-c378edbfbfe3
+      content_hash: f99b2217f9fcb3128f9be06b240761eba268cd6b5ae6e165c465c53318931ea2
+  expected_facts:
+  - 30 dni
+  - maksymalnie 60 dni
+  reference_answer: 30 dni kalendarzowych, w szczególnie skomplikowanych sprawach nie dłużej niż 60 dni.
+  must_abstain: false
+  tags:
+  - proste
+  - reklamacje
+- id: kp-12-przelew-w-okienku
+  query: ile mnie skasują za przelew zrobiony u pani w oddziale jak mam zwykłe Konto Bursztyn
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 11
+    quote: Przelew krajowy w oddziale | 9,50 zł | 4,00 zł
+    chunks:
+    - chunk_id: 30dd68f6-9eae-5bb2-8ed9-3d8eb175ddcf
+      content_hash: 8adbf578f7c1780687a571440d0c376bbc945d779f1dd6504c30cbf53d766687
+  expected_facts:
+  - 9,50 zł
+  reference_answer: 9,50 zł (tabela od 1 lipca 2026 r.). Emeryci i renciści z wpływem świadczenia na to
+    konto płacą 2,00 zł, najwyżej dwa razy w miesiącu.
+  must_abstain: false
+  tags:
+  - proste
+  - potoczne
+  - oplaty
+  - wyjatek
+- id: kp-13-mh-konto-i-karta
+  query: Mam 40 lat, Konto Bursztyn od kilku lat. We wrześniu 2026 r. wpłynęło mi 1 600 zł, a kartą zapłaciłem
+    350 zł. Ile łącznie wyniosą opłaty za konto i kartę?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 11
+    quote: wpływy od 1 800,00 zł
+    chunks:
+    - chunk_id: 30dd68f6-9eae-5bb2-8ed9-3d8eb175ddcf
+      content_hash: 8adbf578f7c1780687a571440d0c376bbc945d779f1dd6504c30cbf53d766687
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 12
+    quote: transakcje kartowe od 400,00 zł w miesiącu
+    chunks:
+    - chunk_id: 4250395e-05d5-5e6f-82e5-1c1eb0374f24
+      content_hash: 32f54461de0833554cdf957e2e98f2101f78fd73d726176ca91f8343f371344b
+  expected_facts:
+  - 7,90 zł za konto
+  - 5,00 zł za kartę
+  - razem 12,90 zł
+  reference_answer: '12,90 zł: 7,90 zł za prowadzenie konta (wpływy poniżej 1 800,00 zł) oraz 5,00 zł
+    za obsługę Karty Bursztyn (transakcje poniżej 400,00 zł).'
+  must_abstain: false
+  tags:
+  - wieloetapowe
+  - tabela
+  - oplaty
+- id: kp-14-mh-zastrzezenie-duplikat
+  query: Ukradli mi Kartę Bursztyn Plus. Czy zastrzeżenie da się cofnąć, ile zapłacę za duplikat i kiedy
+    bank go wyśle?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 5
+    quote: Zastrzeżenie karty jest nieodwracalne
+    chunks:
+    - chunk_id: bfbba81a-3ba0-5779-9f6f-acebd31dfd59
+      content_hash: 293fa4b1c24b4e8a70cd70b57c42bd7aca974541920768b9187a321c0a7c72ae
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 12
+    quote: Wydanie duplikatu karty | 25,00 zł | 15,00 zł
+    chunks:
+    - chunk_id: 4250395e-05d5-5e6f-82e5-1c1eb0374f24
+      content_hash: 32f54461de0833554cdf957e2e98f2101f78fd73d726176ca91f8343f371344b
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 4
+    quote: Duplikat zastrzeżonej karty Bank wysyła w ciągu 5 dni roboczych od zamówienia
+    chunks:
+    - chunk_id: 295712c2-e9c5-56c1-a32a-468632204425
+      content_hash: ddfcfde2ca3449e399c414e324aad284077e85c1acdfa0a0ff856a5b2fb07d54
+  expected_facts:
+  - nieodwracalne
+  - 15,00 zł
+  - 5 dni roboczych
+  reference_answer: Zastrzeżenie jest nieodwracalne i bezpłatne. Duplikat Karty Bursztyn Plus kosztuje
+    15,00 zł, a bank wysyła go w ciągu 5 dni roboczych od zamówienia.
+  must_abstain: false
+  tags:
+  - wieloetapowe
+  - karta
+  - procedura
+- id: kp-15-mh-rabunek-reklamacja
+  query: 'Mam pakiet Bursztynowy Spokój Plus. Ktoś zapłacił moją skradzioną kartą: ile mam czasu na zgłoszenie
+    szkody ubezpieczycielowi i ile bank ma na odpowiedź na reklamację tej transakcji?'
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: multi_hop
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 8
+    quote: Szkodę należy zgłosić ubezpieczycielowi w terminie 14 dni
+    chunks:
+    - chunk_id: 9dd4d318-71ee-5101-a9e7-dde44ff9eea7
+      content_hash: 42ad0382287c1f555748f5883edfcc904f30ffe601a06a2c7af63e5767bf7193
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 10
+    quote: Bank odpowiada w terminie 15 dni roboczych od otrzymania
+    chunks:
+    - chunk_id: 4f2394df-ceaa-5d0b-804a-c378edbfbfe3
+      content_hash: f99b2217f9fcb3128f9be06b240761eba268cd6b5ae6e165c465c53318931ea2
+  expected_facts:
+  - 14 dni
+  - 15 dni roboczych
+  - maksymalnie 35 dni roboczych
+  reference_answer: Szkodę trzeba zgłosić ubezpieczycielowi w ciągu 14 dni od dowiedzenia się o niej (kradzież
+    także na policję w ciągu 24 godzin). Bank odpowiada na reklamację usługi płatniczej w 15 dni roboczych,
+    najpóźniej w 35 dni roboczych.
+  must_abstain: false
+  tags:
+  - wieloetapowe
+  - ubezpieczenie
+  - reklamacje
+- id: kp-16-pulapka-prowizja-kredytu
+  query: Jaka jest prowizja za udzielenie kredytu?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 14
+    quote: Prowizja za udzielenie | 3,99% kwoty | 1,50% kwoty | 6,00% kwoty
+    chunks:
+    - chunk_id: b7aec62a-abaa-5e0c-9de6-382c1c5f1e10
+      content_hash: 912fb7729487a9ca230ff6f597d493b8644d0a6a003775b87fc41323dfc52f48
+  expected_facts:
+  - Kredyt Bursztyn 3,99%
+  - Kredyt Bursztyn Plus 1,50%
+  - Pożyczka Bursztyn Ekspres 6,00%
+  reference_answer: 'Zależy od produktu: Kredyt Bursztyn 3,99% kwoty, Kredyt Bursztyn Plus 1,50% kwoty,
+    Pożyczka Bursztyn Ekspres 6,00% kwoty.'
+  must_abstain: false
+  tags:
+  - pulapka-produktowa
+  - kredyt
+- id: kp-17-pulapka-zerwanie-lokaty
+  query: Co się dzieje z odsetkami, jeśli zerwę lokatę przed terminem?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: colloquial
+  expected_evidence:
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 7
+    quote: Zerwanie Lokaty Bursztyn przed terminem powoduje utratę całości naliczonych odsetek
+    chunks:
+    - chunk_id: 6bf45862-9c88-5636-a59d-628d9ccfe125
+      content_hash: 1b5e7b51b9c344aa0a138ee49e8c56ba795adcfec837bf2ea26991247763e4b0
+  - doc: wzorcowy-bank-kwarcowa-przystan
+    page: 7
+    quote: Przy zerwaniu Lokaty Bursztyn Plus przed terminem klient zachowuje 25% odsetek
+    chunks:
+    - chunk_id: 369580ec-054f-5470-8ad7-79fe903c8799
+      content_hash: f0cf78dc8efbda7c508ca338ac16bf9465e7516037cf11c681a6d0f8774f66f6
+  expected_facts:
+  - 'Lokata Bursztyn: utrata wszystkich odsetek'
+  - 'Lokata Bursztyn Plus: zachowane 25% odsetek'
+  reference_answer: 'Zależy od lokaty: w Lokacie Bursztyn przepadają wszystkie naliczone odsetki, a w
+    Lokacie Bursztyn Plus klient zachowuje 25% odsetek naliczonych do dnia zerwania. Kapitał wraca w całości.'
+  must_abstain: false
+  tags:
+  - pulapka-produktowa
+  - lokata
+- id: kp-18-abstain-hipoteka
+  query: Jakie jest oprocentowanie kredytu hipotecznego w Banku Kwarcowa Przystań?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Brak takiej informacji w dokumencie — należy odpowiedzieć, że nie wiadomo.
+  must_abstain: true
+  tags:
+  - must-abstain
+- id: kp-19-abstain-program-lojalnosciowy
+  query: Ile punktów w programie lojalnościowym dostaję za płatność kartą Bursztyn?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Brak takiej informacji w dokumencie — należy odpowiedzieć, że nie wiadomo.
+  must_abstain: true
+  tags:
+  - must-abstain
+- id: kp-20-abstain-skrytka-sejfowa
+  query: Ile kosztuje wynajem skrytki sejfowej w oddziale?
+  groups:
+  - benchmark-wzorcowy
+  query_class: retrieve
+  kind: abstain
+  expected_evidence: []
+  expected_facts: []
+  reference_answer: Brak takiej informacji w dokumencie — należy odpowiedzieć, że nie wiadomo.
+  must_abstain: true
+  tags:
+  - must-abstain

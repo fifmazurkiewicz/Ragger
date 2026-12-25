@@ -1,0 +1,10 @@
+documents:
+- id: wzorcowy-bank-kwarcowa-przystan
+  file: pdf/wzorcowy-bank-kwarcowa-przystan.pdf
+  title: Przewodnik po produktach i usługach dla klientów indywidualnych (dokument fikcyjny)
+  url: https://github.com/fifmazurkiewicz/Ragger/tree/main/benchmarks/wzorcowy-bank
+  bank: kwarcowa-przystan
+  type: produkt
+  version_date: 2026-07-01
+  sha256: 1f267fc885e622fed7370a2eb71e50ffeff470ebe559978aa2d02bea375465c5
+  pages: 21

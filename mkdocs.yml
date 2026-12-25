@@ -80,6 +80,7 @@ nav:
       - ACL: acl.md
       - Referencja kodu: reference.md
   - Ewaluacja:
+      - Benchmark wzorcowy bank: eval/benchmark-wzorcowy.md
       - Experiments lab: eval/experiments-lab.md
       - Langfuse live smoke: eval/langfuse-live-smoke.md
       - TOIPA G1 – scenariusze: eval/toipa-g1-scenarios.md

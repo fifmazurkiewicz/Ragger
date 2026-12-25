@@ -5,7 +5,7 @@ description = "Ragger golden set: format, validator, candidate generator and rev
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.27",
-    "pydantic>=2.7",
+    "pydantic>=2.12",
     "pyyaml>=6.0",
 ]
 

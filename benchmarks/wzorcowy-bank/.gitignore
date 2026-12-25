@@ -1,0 +1,3 @@
+reports/
+corpus/doc_id_map.yaml
+golden/.*.lock

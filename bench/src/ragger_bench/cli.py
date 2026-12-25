@@ -450,7 +450,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--api-key-env",
         default=None,
         metavar="ZMIENNA",
-        help="nazwa zmiennej środowiskowej z kluczem API (nagłówek X-API-Key); sam klucz nie trafia do argv ani raportu",
+        help="nazwa zmiennej środowiskowej z kluczem API (Authorization: Bearer); sam klucz nie trafia do argv ani raportu",
     )
     run.add_argument(
         "--dry-run",
@@ -474,7 +474,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--api-key-env",
         default=None,
         metavar="ZMIENNA",
-        help="nazwa zmiennej środowiskowej z kluczem API (X-API-Key)",
+        help="nazwa zmiennej środowiskowej z kluczem API (Authorization: Bearer)",
     )
 
     compare = sub.add_parser("compare", help="offline QA-08: dwa raporty golden-smoke-1pct")
