@@ -88,8 +88,8 @@ class Settings(BaseSettings):
     # only); this hard limit is the only point where the stage is skipped (timeout).
     decision_hard_limit_s: float = Field(default=15.0, gt=0, le=120)
 
-    # D-148: „Analizuj i reindeksuj” — sesja dialogowa na grupie. Domyślnie wyłączona.
-    analyze_reindex_enabled: bool = False
+    # D-148: „Analizuj i reindeksuj” — sesja dialogowa na grupie.
+    # Zawsze dostępna; dostęp = scope klucza + rola.
     # Generator tani, weryfikator z INNEJ rodziny; ten sam model w obu rolach = 422.
     analyze_reindex_model: str = "anthropic/claude-haiku-5-5"
     analyze_reindex_verifier_model: str = "google/gemini-3.8-flash"

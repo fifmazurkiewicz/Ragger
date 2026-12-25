@@ -29,9 +29,9 @@ info:
     a UI pokazuje aktualną pozycję użytkownikowi do ponownej decyzji. Po implementacji ścieżki wchodzą do
     `search.openapi.yaml` jako addytywne 3.3.0 (docs/api/versioning.md); do tego czasu ten plik jest źródłem prawdy.
 
-    Autoryzacja: `Authorization: Bearer` z scope `analyze_reindex` (domyślnie wyłączony) albo sesja użytkownika.
+    Autoryzacja: `Authorization: Bearer` z scope `analyze_reindex` albo sesja użytkownika.
     Wymagana rola właściciela/administratora grupy albo admin Raggera. Cudza lub nieistniejąca grupa → 404
-    `group_not_found`. Funkcja wyłączona (`ANALYZE_REINDEX_ENABLED=false`) → 404 `feature_disabled`.
+    `group_not_found`. Tryb jest zawsze włączony (bez flagi środowiskowej); dostęp kontroluje wyłącznie scope i rola.
     Błędy: obiekt `Error` (docs/api/errors.md).
 
     Stany sesji: `analyzing → awaiting_answers → planning → awaiting_plan_approval → running → review →
@@ -856,7 +856,7 @@ components:
     ItemId: {name: item_id, in: path, required: true, schema: {type: string}}
   responses:
     Error:
-      description: Błąd (403 `forbidden`, 404 `group_not_found` / `session_not_found` / `feature_disabled`)
+      description: Błąd (403 `forbidden`, 404 `group_not_found` / `session_not_found`)
       content:
         application/json:
           schema: {$ref: '#/components/schemas/Error'}

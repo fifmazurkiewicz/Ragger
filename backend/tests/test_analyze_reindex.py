@@ -140,7 +140,7 @@ def _bearer(key: str) -> dict[str, str]:
 @pytest.fixture()
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("ANALYZE_REINDEX_ENABLED", "true")
+    monkeypatch.delenv("ANALYZE_REINDEX_ENABLED", raising=False)
     with TestClient(create_app()) as client:
         state = client.app.state.ragger
         keys = ApiKeyService(state.settings.sqlite_path(), PEPPER)
@@ -249,7 +249,7 @@ def _active_ids(index, doc_id):
 
 
 # --- stany i dialog ------------------------------------------------------
-def test_disabled_feature_is_invisible(tmp_path, monkeypatch) -> None:
+def test_mode_works_without_any_env_flag(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
     monkeypatch.delenv("ANALYZE_REINDEX_ENABLED", raising=False)
     with TestClient(create_app()) as client:
@@ -257,12 +257,15 @@ def test_disabled_feature_is_invisible(tmp_path, monkeypatch) -> None:
         client.app.state.api_keys = keys
         g = keys.create_group("g", slug="g")
         k = keys.create_key(app_name="a", group_ids=[g], scopes=["analyze_reindex"])
-        r = client.post(
-            f"/v1/groups/{g}/analyze-reindex/sessions",
-            headers=_bearer(k.key),
-            json={"max_cost_usd": 1},
+        r = client.get(
+            f"/v1/groups/{g}/analyze-reindex/sessions", headers=_bearer(k.key)
         )
-        assert r.status_code == 404 and r.json()["error"] == "feature_disabled"
+        assert r.status_code == 200
+        no_scope = keys.create_key(app_name="b", group_ids=[g], scopes=["read"])
+        r = client.get(
+            f"/v1/groups/{g}/analyze-reindex/sessions", headers=_bearer(no_scope.key)
+        )
+        assert r.status_code == 403
         keys.close()
 
 
