@@ -848,6 +848,7 @@ class AnalyzeReindexService:
                         + (f"#page={page}" if page else ""),
                         "quotes": quotes,
                         "original_chunk_ids": ids,
+                        "chunk_id": ids[0] if ids else None,
                         "original_chunks": [
                             {
                                 "chunk_id": str(c.chunk_id),

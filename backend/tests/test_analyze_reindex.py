@@ -883,5 +883,10 @@ def test_comparison_fields_for_side_by_side_view(setup) -> None:
     for i in items:
         src = i["source"]
         assert src["original_text"] and src["is_new"] is False
+        # kontrakt UI SimplyBota (PR #318): original_text, original_chunk_ids, fallback chunk_id
+        assert (
+            src["original_chunk_ids"]
+            and src["chunk_id"] == src["original_chunk_ids"][0]
+        )
         assert src["original_chunks"][0]["chunk_id"] in src["original_chunk_ids"]
         assert src["original_text_truncated"] is False

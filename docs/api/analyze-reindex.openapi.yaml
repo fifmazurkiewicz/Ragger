@@ -1091,6 +1091,7 @@ components:
           description: Dosłowne cytaty ze źródła, na których opiera się pozycja
           items: {type: string}
         original_chunk_ids: {type: array, items: {type: string}}
+        chunk_id: {type: [string, 'null'], description: Pierwszy fragment oryginału (fallback dla klientów czytających jedno id)}
         original_chunks:
           type: array
           description: Zakres źródła — fragmenty (chunk_id, strona, strona końcowa), z których powstała pozycja
