@@ -26,6 +26,8 @@ class RerankResult:
     scores: dict[str, float]
     skipped: bool
     elapsed_ms: float
+    # Intentional bypass (D-147), not a degradation: no `rerank_skipped` flag.
+    bypassed: bool = False
 
 
 class OpenRouterRerank:

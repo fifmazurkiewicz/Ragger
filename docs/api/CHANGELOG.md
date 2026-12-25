@@ -4,6 +4,12 @@ Każda zmiana `docs/api/v1-baseline.json` wymaga nowego wpisu tutaj i podbicia `
 `search.openapi.yaml` (strażnik: `backend/tests/test_contract_governance.py`). Najnowszy wpis jest na górze
 i zawiera znacznik `baseline: <12 znaków sha256>` aktualnej migawki.
 
+## 3.2.2 — 2026-12-25
+baseline: 721aecaf2884
+- Zmiana zachowania bez zmiany schematów (RG-simplybot-rerank-skip, D-147): `POST /v1/simplybot/search` pomija
+  rerank Cohere, gdy po Gemini Decisions jest mniej kandydatów niż `top_k` z requestu; kolejność wg p_yes Gemini
+  Decisions, `stages.rerank` = null, `degraded` bez `rerank_skipped`. `/v1/search` bez zmian.
+
 ## 3.2.1 — 2026-12-25
 baseline: 721aecaf2884
 - Zmiana zachowania bez zmiany schematów (RG-simplybot-topk, D-146): `POST /v1/simplybot/search` z `top_k=N` zwraca

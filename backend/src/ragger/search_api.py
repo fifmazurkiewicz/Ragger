@@ -539,7 +539,28 @@ async def search_events(
                     ),
                 )
             with observation("rerank") as span:
-                if not rerank_on:
+                survivors = decision.survivors
+                # D-147: with fewer candidates than top_k rerank cuts nothing
+                # (top_n = top_k, D-146), so SimplyBot skips the Cohere call.
+                bypass = (
+                    rerank_on
+                    and rerank_top_n is not None
+                    and 0 < len(survivors) < rerank_top_n
+                )
+                if bypass:
+                    rerank = RerankResult(
+                        ranked=tuple(
+                            sorted(
+                                survivors,
+                                key=lambda c: -decision.scores.get(c.chunk_id, 0.0),
+                            )
+                        ),
+                        scores={},
+                        skipped=True,
+                        elapsed_ms=0.0,
+                        bypassed=True,
+                    )
+                elif not rerank_on:
                     rerank = RerankResult(
                         ranked=tuple(decision.survivors),
                         scores={},
@@ -557,6 +578,12 @@ async def search_events(
                     (c.chunk_id, rerank.scores.get(c.chunk_id, c.score))
                     for c in rerank.ranked
                 ) | {"skipped": rerank.skipped}
+                if rerank.bypassed:
+                    span["metadata"] |= {
+                        "reason": "fewer_candidates_than_top_k",
+                        "candidates": len(survivors),
+                        "top_k": rerank_top_n,
+                    }
                 span["input"] = effective_query
                 span["output"] = candidate_content(
                     (
@@ -733,7 +760,7 @@ async def search_events(
             degraded.append("embedding_unavailable")
         if decision.skipped and decider_client is not None:
             degraded.append("gemini_decisions_skipped")
-        if rerank.skipped and rerank_on:
+        if rerank.skipped and rerank_on and not rerank.bypassed:
             degraded.append("rerank_skipped")
         trace_payload = None
         if debug:

@@ -168,3 +168,107 @@ def test_search_keeps_published_cap_of_5_for_top_k_10(api):
     client, auth, _, _ = api
     assert len(_results(client, auth, "/v1/search", 10)) == 5
     assert len(_results(client, auth, "/v1/search", None)) == 5
+
+
+class _CountingReranker(_TopNReranker):
+    def __init__(self) -> None:
+        self.calls = 0
+
+    async def score(self, query, candidates, top_n=None):  # noqa: ANN001
+        self.calls += 1
+        return await super().score(query, candidates, top_n)
+
+
+class _Decisions:
+    """Gemini Decisions stand-in: the later the hit, the higher p_yes."""
+
+    def __init__(self, count: int) -> None:
+        self.count = count
+
+    def for_model(self, model):  # noqa: ANN001
+        return self
+
+    async def score_candidates(self, query, fused):  # noqa: ANN001
+        return {c.chunk_id: 0.8 + 0.01 * i for i, c in enumerate(fused)}
+
+
+def _decided(client, count: int):
+    from test_decisions import candidate
+
+    hits = [candidate(f"hit{i}").point for i in range(count)]
+    reranker = _CountingReranker()
+
+    class Pipeline:
+        decisions = _Decisions(count)
+
+        async def retrieve(self, *args, **kwargs):  # noqa: ANN002, ANN003
+            return Retrieval(hits, [], [])
+
+    Pipeline.reranker = reranker
+    client.app.state.search = Pipeline()
+    client.app.state.query_rewriter = None
+    return reranker
+
+
+@pytest.fixture
+def spans(monkeypatch):
+    import contextlib
+
+    import ragger.search_api as module
+
+    recorded: dict[str, dict] = {}
+    real = module.observation
+
+    @contextlib.contextmanager
+    def record(name, *args, **kwargs):  # noqa: ANN002, ANN003
+        with real(name, *args, **kwargs) as span:
+            yield span
+        recorded[name] = dict(span)
+
+    monkeypatch.setattr(module, "observation", record)
+    return recorded
+
+
+def test_simplybot_skips_rerank_when_fewer_candidates_than_top_k(api, spans):
+    client, auth, _, _ = api
+    reranker = _decided(client, 2)
+    r = client.post(
+        "/v1/simplybot/search",
+        headers=auth,
+        json={"query": "koszty konta", "top_k": 10},
+    )
+    body = r.json()
+    assert r.status_code == 200
+    assert reranker.calls == 0
+    ids = [f["chunk_id"] for f in body["results"]]
+    assert len(ids) == 2
+    # Gemini Decisions order (highest p_yes first), not RRF order.
+    p_yes = [f["stages"]["gemini_decisions"]["p_yes"] for f in body["results"]]
+    assert p_yes == sorted(p_yes, reverse=True) and p_yes[0] > p_yes[1]
+    assert all(f["stages"]["rerank"] is None for f in body["results"])
+    assert "rerank_skipped" not in body["degraded"]  # intentional, not a failure
+    meta = spans["rerank"]["metadata"]
+    assert meta["skipped"] is True
+    assert meta["reason"] == "fewer_candidates_than_top_k"
+    assert meta["candidates"] == 2 and meta["top_k"] == 10
+
+
+def test_simplybot_reranks_when_candidates_reach_top_k(api, spans):
+    client, auth, _, _ = api
+    reranker = _decided(client, 4)
+    r = client.post(
+        "/v1/simplybot/search", headers=auth, json={"query": "koszty", "top_k": 4}
+    )
+    assert r.status_code == 200
+    assert reranker.calls == 1
+    assert all(f["stages"]["rerank"] is not None for f in r.json()["results"])
+    assert "reason" not in spans["rerank"]["metadata"]
+
+
+def test_search_still_reranks_two_candidates(api, spans):
+    client, auth, _, _ = api
+    reranker = _decided(client, 2)
+    r = client.post("/v1/search", headers=auth, json={"query": "koszty", "top_k": 10})
+    assert r.status_code == 200
+    assert reranker.calls == 1
+    assert "reason" not in spans["rerank"]["metadata"]
