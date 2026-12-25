@@ -3,7 +3,13 @@ import type { AppNavId } from "./nav";
 const COPY: Record<
   Exclude<
     AppNavId,
-    "search" | "documents" | "answer" | "quality" | "laboratorium" | "account"
+    | "search"
+    | "documents"
+    | "answer"
+    | "quality"
+    | "laboratorium"
+    | "searchSimply"
+    | "account"
   >,
   { title: string; body: string }
 > = {

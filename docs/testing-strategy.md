@@ -119,6 +119,8 @@ pipeline'u; przed odbiorem R0 obowiązują testy rzeczywistych integracji.
 | UI nie kończy SSE lub myli pozycje retrieverów | średni | wysokie | schematy i przykłady / API-11 + UI-12 |
 | Błędny PDF odrzuca dobrą resztę paczki | średni | średnie | rozłączne upload items / multipart ING-01 |
 | Sekret lub zapytanie trafia do logu odmowy | wysoki | niskie | zamknięty SecurityLog / przechwycenie wyjść QA-24 |
+| Zakładka Search Simply wysyła inne żądanie niż SimplyBot (top_k, próg, grupa) — właściciel wyciąga błędne wnioski o bocie | średni | średnie | behawioralne UI: dokładne ciało żądania, rerank pominięty, błąd jednej kolumny porównania | prośba właściciela 2026-12-26, D-145–D-147 |
+| Zakładka Search Simply uruchamia płatne wyszukiwanie dla pustego lub błędnego formularza albo omija ACL grup (abuse) | wysoki | niskie | behawioralne UI: zablokowany przycisk bez wywołań, brak nagłówka autoryzacji; ACL: `test_simplybot_search.py` | prośba właściciela 2026-12-26, AUTH-07 |
 
 ## 9. IDX-01 / AUTH-04
 

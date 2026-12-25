@@ -526,14 +526,19 @@ export type SearchDocumentsOptions = {
   signal?: AbortSignal;
   /** IDX-07: lista kandydatów per etap w polu `trace` odpowiedzi. */
   debug?: boolean;
+  /** `/v1/simplybot/search` = dokładnie wyszukiwanie SimplyBota (D-145). */
+  endpoint?: SearchEndpoint;
 };
+
+export type SearchEndpoint = "/v1/search" | "/v1/simplybot/search";
 
 export async function searchDocuments(
   body: SearchRequest,
   options?: SearchDocumentsOptions,
 ): Promise<SearchStreamResult> {
   const debug = options?.debug === true;
-  const path = debug ? "/v1/search?debug=true" : "/v1/search";
+  const endpoint = options?.endpoint ?? "/v1/search";
+  const path = debug ? `${endpoint}?debug=true` : endpoint;
   const response = await httpFetch(path, {
     method: "POST",
     headers: {

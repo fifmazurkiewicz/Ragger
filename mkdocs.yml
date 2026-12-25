@@ -93,6 +93,7 @@ nav:
       - Smoke fazy A: faza-a-smoke.md
   - Operacje:
       - Rozwój lokalny: development.md
+      - Laboratorium w UI: laboratorium.md
       - Onboarding klienta: client-onboarding.md
       - Katalog produktów: products-catalog.md
       - Monitoring: monitoring.md

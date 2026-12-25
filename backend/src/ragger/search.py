@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import time
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from qdrant_client import models as m
@@ -54,6 +54,8 @@ class Retrieval:
     bm25: list[m.ScoredPoint]
     knn: list[m.ScoredPoint]
     degraded: list[str]
+    # Per-leg durations (embedding, knn, bm25); exposed only with debug=true.
+    timings_ms: dict[str, float] = field(default_factory=dict)
 
 
 class SearchPipeline:
@@ -108,9 +110,11 @@ class SearchPipeline:
         if not bm25_enabled and not knn_enabled:
             raise IndexingError("index_unavailable")
         limit = self.retrieval_top_k
+        timings: dict[str, float] = {}
 
         async def sparse() -> list[m.ScoredPoint]:
             with observation("bm25") as span:
+                started = time.perf_counter()
                 try:
                     vector = await asyncio.to_thread(self.bm25.query, query)
                 except Exception:
@@ -122,6 +126,7 @@ class SearchPipeline:
                     using="sparse",
                     limit=limit,
                 )
+                timings["bm25"] = (time.perf_counter() - started) * 1000
                 span["metadata"] = candidate_metadata(
                     (str(p.id), p.score) for p in points
                 )
@@ -133,6 +138,7 @@ class SearchPipeline:
 
         async def dense() -> tuple[list[m.ScoredPoint], list[str]]:
             with observation("knn") as span:
+                started = time.perf_counter()
                 try:
                     vector = await self._embed_traced(query)
                 except IndexingError as exc:
@@ -140,6 +146,9 @@ class SearchPipeline:
                         raise
                     span["metadata"] = candidate_metadata(()) | {"degraded": True}
                     return [], ["embedding_unavailable"]
+                finally:
+                    timings["embedding"] = (time.perf_counter() - started) * 1000
+                queried = time.perf_counter()
                 points = await self.index.query(
                     principal=principal,
                     scope=scope,
@@ -147,6 +156,7 @@ class SearchPipeline:
                     using="dense",
                     limit=limit,
                 )
+                timings["knn"] = (time.perf_counter() - queried) * 1000
                 span["metadata"] = candidate_metadata(
                     (str(p.id), p.score) for p in points
                 )
@@ -165,17 +175,17 @@ class SearchPipeline:
             except Exception:
                 raise IndexingError("index_unavailable") from None
             knn, degraded = knn_task.result()
-            return Retrieval(bm25_task.result(), knn, degraded)
+            return Retrieval(bm25_task.result(), knn, degraded, timings)
         if bm25_enabled:
             try:
-                return Retrieval(await sparse(), [], [])
+                return Retrieval(await sparse(), [], [], timings)
             except Exception:
                 raise IndexingError("index_unavailable") from None
         try:
             knn, degraded = await dense()
         except Exception:
             raise IndexingError("index_unavailable") from None
-        return Retrieval([], knn, degraded)
+        return Retrieval([], knn, degraded, timings)
 
 
 @dataclass

@@ -19,6 +19,7 @@ import { useRaggerWorkspace } from "./features/useRaggerWorkspace";
 import { AppShell } from "./shell/AppShell";
 import { QualityPage } from "./features/quality/QualityPage";
 import { LabPage } from "./features/lab/LabPage";
+import { SearchSimplyPage } from "./features/searchSimply/SearchSimplyPage";
 
 export default function App() {
   const ws = useRaggerWorkspace();
@@ -181,6 +182,9 @@ export default function App() {
       break;
     case "laboratorium":
       main = <LabPage />;
+      break;
+    case "searchSimply":
+      main = <SearchSimplyPage groups={uploadGroups.groups} />;
       break;
     case "admin":
       main = (

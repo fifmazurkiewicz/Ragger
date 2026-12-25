@@ -272,3 +272,21 @@ def test_search_still_reranks_two_candidates(api, spans):
     assert r.status_code == 200
     assert reranker.calls == 1
     assert "reason" not in spans["rerank"]["metadata"]
+
+
+def test_leg_timings_are_returned_only_with_debug(api):
+    client, auth, _, _ = api
+    legs = {"embedding": 11.0, "knn": 22.0, "bm25": 33.0}
+
+    class Pipeline:
+        async def retrieve(self, *args, **kwargs):  # noqa: ANN002, ANN003
+            return Retrieval([], [], [], dict(legs))
+
+    client.app.state.search = Pipeline()
+    client.app.state.query_rewriter = None
+    path = "/v1/simplybot/search"
+    body = {"query": "koszty"}
+    plain = client.post(path, headers=auth, json=body).json()["timings_ms"]
+    debug = client.post(f"{path}?debug=true", headers=auth, json=body).json()
+    assert not set(legs) & set(plain)  # SimplyBot's response is unchanged
+    assert {k: debug["timings_ms"][k] for k in legs} == legs
