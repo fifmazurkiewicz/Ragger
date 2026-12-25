@@ -149,6 +149,32 @@ Obowiązuje zasada: **nic z LLM nie trafia do indeksu bez automatycznej kontroli
 > publikacją**. Poprzedni model „estimate → job → raport → publish” jest zastąpiony sesją (§3.3); jego endpointy `.../analyze-reindex/estimate`,
 > `.../analyze-reindex` i `.../jobs/*` **nie powstają**.
 
+### 3.0 Rola: „Asystent porządkowania danych”
+
+Tryb jest **pomocnikiem człowieka, nie automatem z regułami**. Asystent *prowadzi* użytkownika: tłumaczy, co znalazł w dokumentach grupy,
+proponuje rozwiązania, dopytuje i doradza — **a decyzje zostawia człowiekowi**. Wynika z tego ton i kontrakt:
+
+- **Ton:** spokojny, konkretny, po polsku, per „Ty/Państwo” zgodnie z produktem; mówi, *co zauważył i dlaczego to ważne*, zanim zapyta; nie
+  używa żargonu technicznego (zamiast „dedupe” — „te dwa dokumenty zawierają ten sam tekst”). Nigdy nie udaje pewności: gdy zgaduje, mówi to
+  („wygląda na…, potwierdzisz?”). Nie podejmuje decyzji o treści finansowej sam — pyta.
+- **Pytanie ma zawsze:** krótkie uzasadnienie (dlaczego pytam), **rekomendację** asystenta (`suggested`), gotowe opcje odpowiedzi i możliwość
+  odpowiedzi własnymi słowami.
+- **Propozycje na jedno kliknięcie:** wiadomość asystenta może zawierać `proposals` — gotowe odpowiedzi/akcje („Tak, dziel tabele per produkt”,
+  „Obowiązuje wersja z 2026”, „Zaproponuj plan”), które UI wysyła jako wiadomość człowieka jednym kliknięciem. Człowiek zawsze może odpowiedzieć
+  własnym tekstem zamiast propozycji.
+- **Przykładowy dialog:**
+
+  > **Asystent:** Przejrzałem 12 dokumentów (81 stron). Trzy z nich — „Konto Zero — tabela opłat 2025”, „…2026” i „…2026 (korekta)” — opisują to
+  > samo konto w różnych wersjach, a liczby w tabelach się różnią (np. opłata za kartę). Gdybym zindeksował wszystkie trzy, wyszukiwarka mogłaby
+  > podać nieaktualną kwotę. **Która wersja obowiązuje?**
+  > *[Obowiązuje 2026 (korekta)] [Obowiązuje 2026] [Zostaw wszystkie, oznacz wersje] [Opiszę sam]* — moja rekomendacja: pierwsza opcja.
+  >
+  > **Człowiek:** Obowiązuje korekta, starsze pomiń.
+  >
+  > **Asystent:** Dobrze, dwa starsze wyłączę z nowego indeksu (zostaną w wersji domyślnej). Jeszcze jedno: tabele opłat stanowią ok. połowy treści
+  > — czy dzielić je na osobne wpisy per produkt? Ułatwia to wyszukiwanie, ale zwiększy liczbę notatek do przejrzenia (ok. 40).
+  > *[Tak, per produkt] [Nie] [Zaproponuj plan]*
+
 ### 3.1 Zasady (bez zmian względem decyzji właściciela)
 
 1. **Tryb specjalny, ręcznie, na CAŁEJ GRUPIE.** Zwykły upload (`POST /v1/documents` → ingest → chunking → indeks) pozostaje **bez zmian i bez LLM**;
@@ -260,8 +286,8 @@ wymagają jawnej akceptacji albo odrzucenia.
 
 ### 3.6 Co widzi użytkownik w SimplyBocie
 
-1. Przycisk **„Analizuj i reindeksuj”** przy grupie (tylko uprawnieni) → okno z limitem kosztu sesji.
-2. Widok czatu: raport analizy i pytania LLM; człowiek odpowiada (też wieloturowo); przycisk „Zaproponuj plan”.
+1. Przycisk **„Analizuj i reindeksuj”** przy grupie (tylko uprawnieni) → okno z limitem kosztu sesji; po starcie panel czatu z **Asystentem porządkowania danych**.
+2. Widok czatu: wiadomości asystenta (wyjaśnienie, co znalazł i dlaczego pyta), pytania z uzasadnieniem i rekomendacją, **przyciski propozycji na jedno kliknięcie** (`proposals`, `options`) obok pola na własną odpowiedź; człowiek odpowiada wieloturowo; stale dostępny przycisk „Zaproponuj plan”. Ton i etykiety bez żargonu.
 3. Widok planu: lista operacji, szacunek kosztu i czasu, **Zatwierdź plan** (jawna zgoda na reindeksację grupy) albo uwagi.
 4. Pasek postępu (SSE) w czasie joba.
 5. **Przegląd:** lista notatek z produktem/typem, odnośnikiem do strony źródła, flagami weryfikacji; edycja treści, akceptacja/odrzucenie,

@@ -3,6 +3,10 @@ info:
   title: Ragger Analyze & Reindex Sessions API
   version: 0.1.0
   description: |
+    Rolą po drugiej stronie jest „Asystent porządkowania danych”: pomocnik, który tłumaczy, proponuje, dopytuje
+    i doradza, a decyzje zostawia człowiekowi (wiadomości asystenta niosą `questions` z uzasadnieniem i rekomendacją
+    oraz `proposals` do zaakceptowania jednym kliknięciem).
+
     Kontrakt roboczy trybu „Analizuj i reindeksuj” (D-148), **bez implementacji**: SimplyBot może budować UI
     równolegle z backendem. Sesja dialogowa na CAŁEJ GRUPIE: analiza LLM → pytania → odpowiedzi człowieka →
     plan → akceptacja planu (zgoda na koszt i reindeksację) → job → przegląd → publikacja → opcjonalny rollback.
@@ -418,14 +422,12 @@ components:
   schemas:
     Error:
       type: object
+      description: Format błędów Ragger (docs/api/errors.md)
       required: [error]
       properties:
-        error:
-          type: object
-          required: [code, message]
-          properties:
-            code: {type: string}
-            message: {type: string}
+        error: {type: string, description: Kod, np. `session_active`}
+        detail: {type: [string, 'null']}
+        trace_id: {type: [string, 'null']}
     SessionState:
       type: string
       enum: [analyzing, awaiting_answers, planning, awaiting_plan_approval, running, review, published, rolled_back, failed, cancelled]
@@ -511,7 +513,9 @@ components:
         question_id: {type: string}
         text: {type: string}
         kind: {type: string, enum: [single_choice, multi_choice, yes_no, free_text]}
+        why: {type: [string, 'null'], description: Krótkie uzasadnienie, dlaczego asystent pyta (ton pomocnika)}
         options: {type: array, items: {type: string}}
+        suggested: {type: [string, 'null'], description: Rekomendowana przez asystenta opcja (jedna z `options`)}
         doc_ids: {type: array, items: {type: string}, description: Dokumenty, których dotyczy pytanie}
     Answer:
       type: object
@@ -533,8 +537,22 @@ components:
         content: {type: string}
         questions: {type: array, items: {$ref: '#/components/schemas/Question'}}
         answers: {type: array, items: {$ref: '#/components/schemas/Answer'}}
+        proposals:
+          type: array
+          description: Propozycje asystenta do zaakceptowania jednym kliknięciem; UI wysyła je jako `PostMessage`
+          items: {$ref: '#/components/schemas/Proposal'}
         request_plan: {type: boolean}
         created_at: {type: string, format: date-time}
+    Proposal:
+      type: object
+      required: [proposal_id, label]
+      properties:
+        proposal_id: {type: string}
+        label: {type: string, description: Etykieta przycisku, bez żargonu}
+        content: {type: [string, 'null'], description: Treść wysyłana jako wiadomość człowieka}
+        answers: {type: array, items: {$ref: '#/components/schemas/Answer'}}
+        request_plan: {type: boolean, default: false}
+        recommended: {type: boolean, default: false}
     PostMessage:
       type: object
       additionalProperties: false
