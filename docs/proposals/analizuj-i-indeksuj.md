@@ -294,6 +294,39 @@ wymagają jawnej akceptacji albo odrzucenia.
    komentarz „popraw”; filtr „tylko oflagowane”.
 6. **Opublikuj**; po publikacji **Cofnij do wersji domyślnej**.
 
+### 3.6a Analiza pojedynczego dokumentu — zmiany na żywo (rozszerzenie D-148)
+
+Oprócz trybu grupowego ten sam asystent można uruchomić **ręcznie na jednym dokumencie** (`/v1/documents/{doc_id}/analyze-reindex/sessions`).
+Zwykły upload nadal idzie starym trybem. Sesja dokumentu **dzieli z grupową** model danych (sesje, wiadomości, plan, pozycje przeglądu), weryfikator,
+limit kosztu, uprawnienia i wersjonowanie; różni ją zakres (`scope=document`, `doc_id`) i to, że **użytkownik widzi zmiany w trakcie pracy asystenta**.
+
+- **UI dwukolumnowe:** po lewej czat z asystentem, po prawej treść dokumentu **w postaci, która pójdzie do indeksu** (tekst/notatki/fragmenty).
+  Zmiany pojawiają się na żywo i są podświetlone jak sugestie w edytorze: dodane, usunięte (pominięte fragmenty źródłowe, np. duplikaty), zmienione
+  (różnica względem `source.original_text`). Każdą zmianę można **zaakceptować/odrzucić**, tekst **edytować ręcznie**, a ostatnią zmianę **cofnąć**.
+- **Po zakończeniu:** podgląd, **Opublikuj** (reindeksacja *tylko tego dokumentu*; reszta grupy bez zmian), **Wycofaj** do wersji ze starego trybu.
+- **Strumień zmian: SSE, nie WebSocket.** Ruch jest jednokierunkowy (serwer → klient), a akcje człowieka to zwykłe `POST`/`PATCH`; SSE to zwykły HTTP,
+  więc przechodzi przez proxy SimplyBota (bot-core) bez obsługi upgrade, ma wbudowane wznawianie (`Last-Event-ID`) i jest spójne z innymi strumieniami
+  Raggera. WebSocket dałby kanał dwukierunkowy, którego nie potrzebujemy, kosztem proxy, sesji sticky i własnego protokołu wznowień.
+- **Protokół zmian:** zdarzenie `change` z rosnącym `seq` (typy `item_added`, `item_updated`, `item_status`, `item_removed`, `source_dropped`), stabilne
+  `item_id` pozycji, `revision` rosnące przy każdej zmianie. Wznowienie: `Last-Event-ID`/`after_seq`; nowy klient: snapshot `GET .../items` (`last_seq`) i strumień od niego.
+  **Konflikt** ręcznej edycji z równoległą zmianą asystenta: `PATCH` z `base_revision`, niezgodny → 409 `revision_conflict`. **Cofnięcie:** `POST .../items/{id}/undo`
+  (nowe zdarzenie, historii się nie przepisuje).
+- **Konflikty zakresów:** sesja grupowa wyklucza aktywne sesje dokumentów tej grupy i odwrotnie; publikacja sesji dokumentu przy opublikowanej sesji
+  grupowej obejmującej ten dokument → 409 `group_session_published`; publikacja sesji grupowej automatycznie zastępuje opublikowane sesje dokumentów grupy.
+
+**Przykładowy dialog dla dokumentu** (prawa kolumna aktualizuje się na bieżąco):
+
+> **Asystent:** Zacząłem od „Tabela opłat i prowizji — Konto Zero”. To 14 stron, z czego 9 to tabele. Widzę, że w tabelach jest dużo pustych kresek i spacji,
+> a strona 6 powtarza tekst ze strony 5 — usunąłem duplikat (zobaczysz go przekreślonego po prawej). **Czy opłaty dzielić na osobne wpisy per rodzaj karty?**
+> *[Tak, per rodzaj karty] [Zostaw jedną tabelą] [Opiszę sam]* — polecam pierwszą: wyszukiwarka trafi wtedy w konkretną kartę.
+>
+> **Człowiek:** *(klika „Tak, per rodzaj karty”)*
+>
+> **Asystent:** Dobrze. Dodaję wpisy — po prawej pojawia się „Karta debetowa: opłata roczna…” (zielone). Jedna liczba w wierszu o bankomacie nie zgadza się ze źródłem,
+> więc ją oznaczyłem żółtą flagą — sprawdź proszę. *(użytkownik poprawia liczbę ręcznie, potem klika „Cofnij” przy jednym z wpisów, który mu się nie podoba)*
+>
+> **Asystent:** Gotowe: 11 wpisów, 1 do decyzji. Gdy zaakceptujesz, kliknij **Opublikuj** — zreindeksuję tylko ten dokument; w każdej chwili możesz wrócić do wersji ze starego trybu.
+
 ### 3.7 Diagram przepływu
 
 Edytowalne źródło + zwalidowany HTML (skill Archify) powstaną razem z implementacją backendu; tu źródło mermaid.

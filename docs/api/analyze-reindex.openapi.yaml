@@ -10,7 +10,23 @@ info:
     Kontrakt roboczy trybu „Analizuj i reindeksuj” (D-148), **bez implementacji**: SimplyBot może budować UI
     równolegle z backendem. Sesja dialogowa na CAŁEJ GRUPIE: analiza LLM → pytania → odpowiedzi człowieka →
     plan → akceptacja planu (zgoda na koszt i reindeksację) → job → przegląd → publikacja → opcjonalny rollback.
-    Zwykły upload (`POST /v1/documents`) nie jest dotknięty. Po implementacji ścieżki wchodzą do
+    Zwykły upload (`POST /v1/documents`) nie jest dotknięty.
+
+    **Dwa zakresy, jeden model.** Sesja grupowa (`/v1/groups/{group_id}/analyze-reindex/...`) i sesja pojedynczego dokumentu
+    (`/v1/documents/{doc_id}/analyze-reindex/...`) mają te same operacje, stany, wiadomości, plan, pozycje, weryfikator
+    i wersjonowanie; różni je `Session.scope` (`group` | `document`) i `Session.doc_id`. Sesja dokumentu pracuje na jego
+    grupie, publikuje i wycofuje **tylko ten dokument**. Konflikty: sesja grupowa wyklucza aktywne sesje dokumentów tej
+    grupy i odwrotnie; dwie sesje tego samego dokumentu naraz → 409 `session_active`. Publikacja sesji dokumentu przy opublikowanej
+    sesji grupowej obejmującej ten dokument → 409 `group_session_published` (najpierw rollback grupy).
+
+    **Strumień zmian na żywo (SSE, nie WebSocket).** `GET .../events` to `text/event-stream`. Powód wyboru: ruch jest jednokierunkowy
+    (serwer → klient), akcje człowieka to zwykłe `POST`/`PATCH`; SSE to zwykły HTTP, więc przechodzi przez bot-core i proxy bez
+    obsługi upgrade, wznawia się przez standardowy `Last-Event-ID` i jest spójny z pozostałymi strumieniami Raggera.
+    Zdarzenie `change` ma `id` = rosnący numer sekwencji w sesji (`seq`). Po zerwaniu klient łączy się z `Last-Event-ID`
+    (albo `?after_seq=`) i dostaje zdarzenia późniejsze; nowy klient pobiera snapshot `GET .../items` (zawiera `last_seq`)
+    i otwiera strumień z `after_seq=last_seq`.
+    **Konflikt edycji:** `PATCH` pozycji niesie `base_revision`; gdy asystent zmienił pozycję w międzyczasie → 409 `revision_conflict`,
+    a UI pokazuje aktualną pozycję użytkownikowi do ponownej decyzji. Po implementacji ścieżki wchodzą do
     `search.openapi.yaml` jako addytywne 3.3.0 (docs/api/versioning.md); do tego czasu ten plik jest źródłem prawdy.
 
     Autoryzacja: `Authorization: Bearer` z scope `analyze_reindex` (domyślnie wyłączony) albo sesja użytkownika.
@@ -125,12 +141,16 @@ paths:
     parameters:
     - $ref: '#/components/parameters/GroupId'
     - $ref: '#/components/parameters/SessionId'
+    - {name: after_seq, in: query, schema: {type: integer, minimum: 0}, description: 'Alternatywa dla Last-Event-ID'}
     get:
       operationId: streamAnalyzeReindexEvents
       summary: SSE — zmiany stanu, postęp joba, poniesiony koszt
       description: |
         `text/event-stream`. Zdarzenia: `state` (dane: `Session`), `progress` (`JobProgress`), `message`
-        (`Message` — nowa wiadomość asystenta), `cost` (`Cost`), `item` (`ReviewItem` zmienił status/weryfikację).
+        (`Message` — nowa wiadomość asystenta), `cost` (`Cost`) oraz **`change`** (`Change`, `id` = `seq`) — zmiany treści
+        przeznaczonej do indeksu na żywo: `item_added`, `item_updated` (edycja, regeneracja, cofnięcie), `item_status`,
+        `item_removed`, `source_dropped` (fragment źródłowy pominięty, np. duplikat). Wznowienie: nagłówek `Last-Event-ID`
+        albo `after_seq`. Serwer wysyła komentarz `: keepalive` co ~15 s.
       responses:
         '200':
           description: Strumień zdarzeń
@@ -279,8 +299,9 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items, counts]
+                required: [items, counts, last_seq]
                 properties:
+                  last_seq: {type: integer, description: Numer sekwencji ostatniej zmiany w sesji (snapshot → strumień od `after_seq=last_seq`)}
                   items:
                     type: array
                     items: {$ref: '#/components/schemas/ReviewItem'}
@@ -329,12 +350,36 @@ paths:
         '403': {$ref: '#/components/responses/Error'}
         '404': {$ref: '#/components/responses/Error'}
         '409':
-          description: '`invalid_state` albo `item_regenerating`'
+          description: '`invalid_state`, `item_regenerating` albo `revision_conflict` (asystent zmienił pozycję po `base_revision`)'
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
         '422':
           description: Brak pól, `conflicting_fields`, pusty `text`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/groups/{group_id}/analyze-reindex/sessions/{session_id}/items/{item_id}/undo:
+    parameters:
+    - $ref: '#/components/parameters/GroupId'
+    - $ref: '#/components/parameters/SessionId'
+    - $ref: '#/components/parameters/ItemId'
+    post:
+      operationId: undoAnalyzeReindexItem
+      summary: Cofa ostatnią zmianę pozycji (edycję, regenerację albo zmianę statusu)
+      description: |
+        Tylko w stanie `review`. Przywraca stan pozycji sprzed ostatniej niecofniętej zmiany i zapisuje to jako nowe
+        zdarzenie `change` (`item_updated`, `undo=true`) z `revision` + 1 — historii się nie przepisuje. Brak czego cofać → 409 `nothing_to_undo`.
+      responses:
+        '200':
+          description: Pozycja po cofnięciu
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReviewItem'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: '`invalid_state`, `item_regenerating`, `nothing_to_undo`'
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
@@ -399,6 +444,401 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    post:
+      operationId: createAnalyzeReindexSessionForDocument
+      summary: Start sesji na całej grupie (stan `analyzing`)
+      description: |
+        Robi snapshot aktywnych dokumentów grupy i zaczyna analizę. `max_cost_usd` to twardy limit kosztu
+        CAŁEJ sesji (analiza, dialog, plan, job, regeneracje, weryfikacja) i jest zgodą na wydatki do tej kwoty;
+        nie może przekroczyć sufitu serwera (inaczej 422 `max_cost_above_server_limit`).
+        Zgodę na reindeksację daje dopiero `plan/approve`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateSession'}
+      responses:
+        '202':
+          description: Sesja utworzona, analiza w toku
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: '`session_active` — w grupie jest już aktywna sesja'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: '`max_cost_above_server_limit`, `verifier_must_differ_from_generator`, `group_empty`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+    get:
+      operationId: listAnalyzeReindexSessionsForDocument
+      summary: Sesje grupy (najnowsze pierwsze)
+      parameters:
+      - {name: state, in: query, schema: {$ref: '#/components/schemas/SessionState'}}
+      - {name: cursor, in: query, schema: {type: string}}
+      - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 20}}
+      responses:
+        '200':
+          description: Lista sesji
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Session'}
+                  next_cursor: {type: [string, 'null']}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    get:
+      operationId: getAnalyzeReindexSessionForDocument
+      summary: Stan sesji, koszt, raport analizy, bieżący plan, postęp joba
+      responses:
+        '200':
+          description: Sesja
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    delete:
+      operationId: cancelAnalyzeReindexSessionForDocument
+      summary: Anuluje niepublikowaną sesję (stan `cancelled`)
+      description: Opublikowaną sesję wycofuje się przez `rollback`, nie przez DELETE (409 `session_published`).
+      responses:
+        '200':
+          description: Sesja anulowana
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: '`session_published` albo stan terminalny'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}/events:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    - {name: after_seq, in: query, schema: {type: integer, minimum: 0}, description: 'Alternatywa dla Last-Event-ID'}
+    get:
+      operationId: streamAnalyzeReindexEventsForDocument
+      summary: SSE — zmiany stanu, postęp joba, poniesiony koszt
+      description: |
+        `text/event-stream`. Zdarzenia: `state` (dane: `Session`), `progress` (`JobProgress`), `message`
+        (`Message` — nowa wiadomość asystenta), `cost` (`Cost`) oraz **`change`** (`Change`, `id` = `seq`) — zmiany treści
+        przeznaczonej do indeksu na żywo: `item_added`, `item_updated` (edycja, regeneracja, cofnięcie), `item_status`,
+        `item_removed`, `source_dropped` (fragment źródłowy pominięty, np. duplikat). Wznowienie: nagłówek `Last-Event-ID`
+        albo `after_seq`. Serwer wysyła komentarz `: keepalive` co ~15 s.
+      responses:
+        '200':
+          description: Strumień zdarzeń
+          content:
+            text/event-stream:
+              schema: {type: string}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}/messages:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    get:
+      operationId: listAnalyzeReindexMessagesForDocument
+      summary: Historia dialogu (rosnąco)
+      responses:
+        '200':
+          description: Wiadomości
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Message'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+    post:
+      operationId: postAnalyzeReindexMessageForDocument
+      summary: Wiadomość człowieka (odpowiedzi na pytania, uwagi do planu)
+      description: |
+        Dozwolone w stanach `awaiting_answers` i `awaiting_plan_approval`; inaczej 409 `invalid_state`.
+        - W `awaiting_answers`: bez `request_plan` → stan `analyzing` (LLM może dopytać → znów `awaiting_answers`);
+          z `request_plan=true` → `planning`.
+        - W `awaiting_plan_approval`: uwagi do planu → `planning` (nowa wersja planu, poprzednia `superseded`).
+        Odpowiedź asystenta pojawia się jako nowa wiadomość (`role=assistant`); odpowiedź 202 niesie sesję i wiadomość człowieka.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PostMessage'}
+      responses:
+        '202':
+          description: Przyjęto, LLM pracuje
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [session, message]
+                properties:
+                  session: {$ref: '#/components/schemas/Session'}
+                  message: {$ref: '#/components/schemas/Message'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: '`invalid_state`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: Pusta wiadomość, nieznane `question_id`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '402':
+          description: '`cost_limit_reached` — limit kosztu sesji wyczerpany'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}/plan:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    get:
+      operationId: getAnalyzeReindexPlanForDocument
+      summary: Bieżący plan porządkowania (od stanu `awaiting_plan_approval`)
+      responses:
+        '200':
+          description: Plan
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Plan'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404':
+          description: Grupa/sesja nie istnieje albo plan jeszcze nie powstał (`plan_not_ready`)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}/plan/approve:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    post:
+      operationId: approveAnalyzeReindexPlanForDocument
+      summary: Akceptacja planu = jawna zgoda na reindeksację grupy (→ `running`)
+      description: |
+        Tylko ze stanu `awaiting_plan_approval`. `plan_id` musi być bieżącym planem (inaczej 409 `plan_superseded`).
+        `confirm_cost_usd` musi być ≥ `estimate.cost_usd_max` planu (inaczej 422 `cost_not_confirmed`), a górny
+        szacunek musi mieścić się w pozostałym limicie sesji (inaczej 422 `estimate_exceeds_limit`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ApprovePlan'}
+      responses:
+        '202':
+          description: Job wystartował
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: '`invalid_state` albo `plan_superseded`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: '`cost_not_confirmed` albo `estimate_exceeds_limit`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}/items:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    get:
+      operationId: listAnalyzeReindexItemsForDocument
+      summary: Notatki/fragmenty do przeglądu (od stanu `running`, pełna lista w `review`)
+      parameters:
+      - {name: status, in: query, schema: {$ref: '#/components/schemas/ItemStatus'}}
+      - name: flagged
+        in: query
+        description: true = tylko pozycje z niezerową liczbą flag weryfikacji
+        schema: {type: boolean}
+      - {name: product, in: query, schema: {type: string}}
+      - {name: doc_id, in: query, schema: {type: string}}
+      - {name: cursor, in: query, schema: {type: string}}
+      - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+      responses:
+        '200':
+          description: Pozycje przeglądu
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, counts, last_seq]
+                properties:
+                  last_seq: {type: integer, description: Numer sekwencji ostatniej zmiany w sesji (snapshot → strumień od `after_seq=last_seq`)}
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/ReviewItem'}
+                  next_cursor: {type: [string, 'null']}
+                  counts: {$ref: '#/components/schemas/ItemCounts'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}/items/{item_id}:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    - $ref: '#/components/parameters/ItemId'
+    patch:
+      operationId: patchAnalyzeReindexItemForDocument
+      summary: Edycja, akceptacja/odrzucenie albo komentarz „popraw” dla jednej pozycji
+      description: |
+        Tylko w stanie `review` (inaczej 409 `invalid_state`). Co najmniej jedno z pól `status`, `text`, `comment`.
+        - `text`: ręczna edycja; weryfikacja deterministyczna (liczby, cytaty, strona) liczy się od nowa synchronicznie,
+          pozycja dostaje `edited=true`; ostatni werdykt sędziego LLM zostaje oznaczony `stale`.
+        - `comment`: prośba do LLM „popraw”; pozycja przechodzi w `regenerating` (202), po regeneracji wraca do `pending`
+          z nową wersją (`revision`+1) i nową weryfikacją; koszt wlicza się w limit sesji (402 `cost_limit_reached`).
+        - `status`: `accepted` | `rejected` | `pending`. **Odrzucona pozycja** w wersji opublikowanej jest zastępowana
+          oryginalnymi fragmentami źródłowymi z wersji domyślnej.
+        Nie można łączyć `comment` z `text` ani ze `status` w jednym żądaniu (422 `conflicting_fields`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PatchItem'}
+      responses:
+        '200':
+          description: Zaktualizowana pozycja
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReviewItem'}
+        '202':
+          description: Komentarz przyjęty, pozycja w stanie `regenerating`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReviewItem'}
+        '402':
+          description: '`cost_limit_reached`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: '`invalid_state`, `item_regenerating` albo `revision_conflict` (asystent zmienił pozycję po `base_revision`)'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: Brak pól, `conflicting_fields`, pusty `text`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}/items/{item_id}/undo:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    - $ref: '#/components/parameters/ItemId'
+    post:
+      operationId: undoAnalyzeReindexItemForDocument
+      summary: Cofa ostatnią zmianę pozycji (edycję, regenerację albo zmianę statusu)
+      description: |
+        Tylko w stanie `review`. Przywraca stan pozycji sprzed ostatniej niecofniętej zmiany i zapisuje to jako nowe
+        zdarzenie `change` (`item_updated`, `undo=true`) z `revision` + 1 — historii się nie przepisuje. Brak czego cofać → 409 `nothing_to_undo`.
+      responses:
+        '200':
+          description: Pozycja po cofnięciu
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReviewItem'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: '`invalid_state`, `item_regenerating`, `nothing_to_undo`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}/publish:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    post:
+      operationId: publishAnalyzeReindexSessionForDocument
+      summary: Opublikuj — atomowe przełączenie aktywnej wersji CAŁEJ grupy (→ `published`)
+      description: |
+        Tylko ze stanu `review`. Blokady (409): pozycje `regenerating` (`items_regenerating`) oraz pozycje oflagowane
+        weryfikacją, które nie są `accepted` ani `rejected` (`flagged_items_unresolved`). Przed przełączeniem serwer robi snapshot
+        kolekcji. Dokumenty, których `content_hash` zmienił się po starcie sesji, zostają w wersji domyślnej.
+        Publikacja nie wywołuje LLM.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirm]
+              properties:
+                confirm: {type: boolean, const: true}
+      responses:
+        '200':
+          description: Opublikowano
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: '`invalid_state`, `items_regenerating`, `flagged_items_unresolved`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: Brak `confirm=true`
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /v1/documents/{doc_id}/analyze-reindex/sessions/{session_id}/rollback:
+    parameters:
+    - $ref: '#/components/parameters/DocId'
+    - $ref: '#/components/parameters/SessionId'
+    post:
+      operationId: rollbackAnalyzeReindexSessionForDocument
+      summary: Powrót CAŁEJ grupy do wersji z trybu domyślnego (→ `rolled_back`)
+      description: Tylko ze stanu `published`. Zmiana aliasu, bez kosztu LLM i bez ponownego ingestu; dane sesji zostają do wglądu.
+      responses:
+        '200':
+          description: Grupa wróciła do wersji domyślnej
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Session'}
+        '403': {$ref: '#/components/responses/Error'}
+        '404': {$ref: '#/components/responses/Error'}
+        '409':
+          description: '`invalid_state`'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
 components:
   securitySchemes:
     ApiKeyBearer:
@@ -411,6 +851,7 @@ components:
       name: ragger_session
   parameters:
     GroupId: {name: group_id, in: path, required: true, schema: {type: string}}
+    DocId: {name: doc_id, in: path, required: true, schema: {type: string}, description: 'Dokument (UUID); sesja dokumentu działa na jego grupie, ACL jak dla grupy'}
     SessionId: {name: session_id, in: path, required: true, schema: {type: string}}
     ItemId: {name: item_id, in: path, required: true, schema: {type: string}}
   responses:
@@ -454,10 +895,12 @@ components:
         limit_usd: {type: number}
     Session:
       type: object
-      required: [session_id, group_id, state, cost, model, verifier_model, created_at, updated_at, documents_total]
+      required: [session_id, group_id, scope, state, cost, model, verifier_model, created_at, updated_at, documents_total]
       properties:
         session_id: {type: string}
         group_id: {type: string}
+        scope: {type: string, enum: [group, document]}
+        doc_id: {type: [string, 'null'], description: 'Tylko dla scope=document'}
         state: {$ref: '#/components/schemas/SessionState'}
         failure: {oneOf: [{$ref: '#/components/schemas/Failure'}, {type: 'null'}]}
         cost: {$ref: '#/components/schemas/Cost'}
@@ -640,6 +1083,9 @@ components:
         doc_title: {type: string}
         page: {type: integer}
         source_url: {type: [string, 'null'], description: Odnośnik do strony źródła (podgląd PDF na stronie)}
+        original_text:
+          type: [string, 'null']
+          description: Tekst źródłowy (z wersji domyślnej) — podstawa podświetlenia dodane/usunięte/zmienione w widoku dokumentu
         quotes:
           type: array
           description: Dosłowne cytaty ze źródła, na których opiera się pozycja
@@ -691,11 +1137,30 @@ components:
         edited: {type: boolean}
         comments: {type: array, items: {$ref: '#/components/schemas/ItemComment'}}
         updated_at: {type: string, format: date-time}
+    Change:
+      type: object
+      description: Zdarzenie strumienia zmian; `id` zdarzenia SSE = `seq`
+      required: [seq, type, created_at]
+      properties:
+        seq: {type: integer, minimum: 1}
+        type: {type: string, enum: [item_added, item_updated, item_status, item_removed, source_dropped]}
+        item_id: {type: [string, 'null'], description: Stabilne id pozycji (nie zmienia się przy regeneracji/edycji)}
+        revision: {type: [integer, 'null']}
+        actor: {type: string, enum: [assistant, user, system]}
+        undo: {type: boolean, default: false}
+        item: {oneOf: [{$ref: '#/components/schemas/ReviewItem'}, {type: 'null'}], description: Pozycja po zmianie (brak przy item_removed/source_dropped)}
+        source_chunk_ids: {type: array, items: {type: string}, description: 'Dla source_dropped: pominięte fragmenty źródłowe'}
+        reason: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
     PatchItem:
       type: object
       additionalProperties: false
       minProperties: 1
       properties:
+        base_revision:
+          type: integer
+          minimum: 1
+          description: Rewizja pozycji, na której użytkownik pracuje; niezgodna → 409 `revision_conflict`. Wymagana przy `text`, opcjonalna przy `status`.
         status: {type: string, enum: [accepted, rejected, pending]}
         text: {type: string, minLength: 1, maxLength: 20000}
         comment: {type: string, minLength: 1, maxLength: 2000}
