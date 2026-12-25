@@ -29,6 +29,11 @@ przepisane zapytania, fragmenty (tekst, tytuł, strona, score), prompty, pytania
 odpowiedź LLM, a do tego nazwy etapów, czasy, model, tokeny i koszt. Gemini Decisions zwraca score P(tak), nie
 opisowe uzasadnienie.
 
+**Span `embedding`.** Embedding zapytania w `/v1/search` i `/v1/simplybot/search` ma własny span (rodzeństwo `knn`,
+czasowo w jego środku), więc czas modelu nie jest wliczany do czasu zapytania do Qdranta. Metadane: `model`,
+`duration_ms`, `cache_hit` (cache LRU zapytań; pole pomijane, gdy embedder nie zna cache). Bez treści zapytania.
+Tylko obserwowalność, zachowanie bez zmian.
+
 **Filtry:** `session.id` = `X-Session-Id`, inaczej `X-Conversation-Id` albo `conversation_id` z body;
 `user.id` = `X-User-Id`; metadane `request_id` (`X-Request-Id`), `conversation_id`, `app_name`; tag `app:<app_name>`
 z klucza API. Nagłówki spoza wzorca `[A-Za-z0-9._:@-]{1,128}` są ignorowane.

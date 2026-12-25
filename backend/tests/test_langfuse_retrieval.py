@@ -131,3 +131,65 @@ def test_retrieval_exports_stage_rankings_and_actual_provider_cost(provider_down
     batch = next(g for g in generations if g["model"] == "google/gemini-decision-1")
     assert "private-fragment" in json.dumps(batch["input"])
     assert ("output" in batch) is not provider_down
+
+
+def test_query_embedding_has_own_span_with_model_duration_and_cache_flag():
+    events = []
+
+    class Index:
+        ready = True
+
+        async def query(self, **kwargs):
+            return []
+
+    class BM25:
+        def query(self, query):
+            return []
+
+    class Embeddings:
+        def __init__(self):
+            self.seen = set()
+
+        def is_cached(self, text):
+            return text in self.seen
+
+        async def embed_query(self, text):
+            self.seen.add(text)
+            return []
+
+    def langfuse(request):
+        events.extend(otlp_events(request.content))
+        return httpx.Response(200, json={})
+
+    async def run():
+        app = FastAPI()
+        app.include_router(router)
+        app.dependency_overrides[get_principal] = lambda: Principal(
+            owner_id="alice", group_ids=()
+        )
+        async with (
+            httpx.AsyncClient(transport=httpx.MockTransport(langfuse)) as lf,
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="http://test"
+            ) as api,
+        ):
+            app.state.search = SearchPipeline(Index(), BM25(), Embeddings(), None, None)
+            app.state.langfuse = LangfuseTracer(
+                lf,
+                base_url="https://lf.test",
+                public_key="public",
+                secret_key=SecretStr("private-key"),
+            )
+            for _ in range(2):
+                response = await api.post("/v1/search", json={"query": "pytanie"})
+                assert response.status_code == 200
+
+    asyncio.run(run())
+    spans = [e["body"] for e in events if e["type"] == "span-create"]
+    embeddings = [s for s in spans if s["name"] == "embedding"]
+    assert [s["metadata"]["cache_hit"] for s in embeddings] == [False, True]
+    for span in embeddings:
+        assert span["metadata"]["model"] == "baai/bge-m3"
+        assert span["metadata"]["duration_ms"] >= 0
+        assert "pytanie" not in json.dumps(span)
+    assert sum(s["name"] == "knn" for s in spans) == 2
