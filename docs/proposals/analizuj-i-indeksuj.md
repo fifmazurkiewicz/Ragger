@@ -2,7 +2,7 @@
 
 [← Strona główna](../index.md)
 
-Status: **propozycja do decyzji właściciela** (2026-12-25). Dokument jest analizą — bez zmian w kodzie,
+Status: **zaktualizowane o decyzję właściciela D-148 (2026-12-25): tryb dialogowy z przeglądem człowieka** (§3). Dokument jest analizą — bez zmian w kodzie,
 bez płatnych wywołań LLM, bez reindeksacji. Liczby korpusu pochodzą z odczytu (tylko odczyt) bazy
 SQLite i kolekcji Qdrant lokalnej instancji; ceny z publicznego API OpenRouter z dnia 2026-12-25.
 
@@ -16,10 +16,11 @@ SQLite i kolekcji Qdrant lokalnej instancji; ceny z publicznego API OpenRouter z
   późniejsze P2. Oryginalny tekst zawsze zostaje źródłem cytatu; LLM dodaje warstwę *do wyszukiwania*, nie zastępuje treści.
 - **Zasada nadrzędna (decyzja właściciela 2026-12-25):** „Analizuj i reindeksuj” to **specjalny, opcjonalny tryb całej grupy
   uruchamiany ręcznie** (przycisk). **Domyślnie każdy upload jest indeksowany dzisiejszą ścieżką** — bez LLM i bez zmian w obecnym przepływie
-  (`POST /v1/documents` → ingest → chunking → indeks). Tryb specjalny to osobny job na grupie lub dokumencie, z powrotem do wersji
+  (`POST /v1/documents` → ingest → chunking → indeks). Tryb specjalny to osobna sesja na całej grupie, z powrotem do wersji
   z trybu domyślnego.
-- Przycisk w SimplyBocie = jawna zgoda na koszt i reindeksację, praca jako job asynchroniczny z podglądem
-  i możliwością wycofania.
+- **Tryb dialogowy (D-148):** nie „przycisk i gotowe”, tylko sesja jak czat: LLM analizuje grupę i zadaje pytania → człowiek odpowiada →
+  LLM proponuje plan z szacunkiem kosztu → człowiek akceptuje plan (jawna zgoda na reindeksację) → job wykonuje → człowiek **przegląda
+  notatki z flagami weryfikacji, edytuje, odrzuca, komentuje** → dopiero „Opublikuj”. Rollback całej grupy do wersji domyślnej. Szczegóły: §3.
 
 ## 1. Stan obecny
 
@@ -140,130 +141,238 @@ Obowiązuje zasada: **nic z LLM nie trafia do indeksu bez automatycznej kontroli
 6. **Brak nowej treści w cytacie:** odpowiedź zawsze cytuje oryginalny `text`; warstwa LLM jest tylko w polach indeksowanych (B) albo oznaczona
    w UI jako „notatka” (A).
 
-## 3. Architektura rekomendowanego wariantu (B + C)
+## 3. Architektura rekomendowanego trybu: dialog z człowiekiem, przegląd, publikacja
 
-### Zasady: tryb opcjonalny na poziomie całej grupy, domyślna ścieżka bez zmian
+> **Decyzja właściciela (2026-12-25, D-148) — nadrzędna wobec wcześniejszej wersji tego dokumentu.** Tryb **nie działa na sztywnych
+> regułach ani jako jeden „przycisk i gotowe”**. To **sesja dialogowa** (jak czat) na całej grupie: LLM analizuje dokumenty i zadaje
+> pytania, człowiek odpowiada, LLM proponuje plan, człowiek go akceptuje, job wykonuje plan, a człowiek **przegląda wynik przed
+> publikacją**. Poprzedni model „estimate → job → raport → publish” jest zastąpiony sesją (§3.3); jego endpointy `.../analyze-reindex/estimate`,
+> `.../analyze-reindex` i `.../jobs/*` **nie powstają**.
 
-Nazwa trybu: **„Analizuj i reindeksuj”** (w kodzie `analyze-reindex`). Działa na **całej grupie naraz** — wszystkie aktywne dokumenty
-grupy są przetwarzane w jednym jobie. Nie ma wariantu per dokument (wyjątek techniczny: dokument bez treści/uszkodzony jest pomijany
-i raportowany).
+### 3.0 Rola: „Asystent porządkowania danych”
 
-1. **Brak wywołań LLM w ingeście.** Worker ingestu (`ingest/worker.py`), `chunk_document` i kontrakt `POST /v1/documents` pozostają
-   bez zmian; upload nigdy sam nie uruchamia trybu. Nie ma ustawienia „automatycznie po uploadzie”.
-2. **Osobny job grupy** (`analyze_reindex_job`), startowany wyłącznie żądaniem `POST /v1/groups/{id}/analyze-reindex` po zgodzie na
-   koszt całej grupy. Czyta gotowe chunki i pliki źródłowe z domyślnej ścieżki; nie modyfikuje ich.
-3. **Dwie wersje indeksu grupy, jedna domyślna:** `default` (wynik zwykłego ingestu) jest zawsze zachowana i jest tym, co działa,
-   dopóki właściciel świadomie nie opublikuje wyniku. Po publikacji grupa ma stan `analyzed` (z `analysis_id` i listą objętych `doc_id`).
-4. **Powrót dla całej grupy w każdej chwili:** `rollback` przełącza grupę z powrotem na `default` jednym ruchem (alias kolekcji),
-   bez ponownego ingestu i bez kosztu LLM. Wyłączenie funkcji (flaga `ANALYZE_REINDEX_ENABLED=false`, domyślnie wyłączona) = zachowanie
-   dzisiejsze.
-5. **Selektor wersji w wyszukiwaniu:** server-side wg stanu grupy; klient (SimplyBot) nie zmienia zapytań.
+Tryb jest **pomocnikiem człowieka, nie automatem z regułami**. Asystent *prowadzi* użytkownika: tłumaczy, co znalazł w dokumentach grupy,
+proponuje rozwiązania, dopytuje i doradza — **a decyzje zostawia człowiekowi**. Wynika z tego ton i kontrakt:
 
-#### Dokumenty dodane do grupy po analizie
+- **Ton:** spokojny, konkretny, po polsku, per „Ty/Państwo” zgodnie z produktem; mówi, *co zauważył i dlaczego to ważne*, zanim zapyta; nie
+  używa żargonu technicznego (zamiast „dedupe” — „te dwa dokumenty zawierają ten sam tekst”). Nigdy nie udaje pewności: gdy zgaduje, mówi to
+  („wygląda na…, potwierdzisz?”). Nie podejmuje decyzji o treści finansowej sam — pyta.
+- **Pytanie ma zawsze:** krótkie uzasadnienie (dlaczego pytam), **rekomendację** asystenta (`suggested`), gotowe opcje odpowiedzi i możliwość
+  odpowiedzi własnymi słowami.
+- **Propozycje na jedno kliknięcie:** wiadomość asystenta może zawierać `proposals` — gotowe odpowiedzi/akcje („Tak, dziel tabele per produkt”,
+  „Obowiązuje wersja z 2026”, „Zaproponuj plan”), które UI wysyła jako wiadomość człowieka jednym kliknięciem. Człowiek zawsze może odpowiedzieć
+  własnym tekstem zamiast propozycji.
+- **Przykładowy dialog:**
 
-Domyślnie (wymóg właściciela): **nowy dokument jest indeksowany starym trybem** i pozostaje w wersji `default`, dopóki ktoś nie
-uruchomi trybu na grupie ponownie. Wyszukiwanie w grupie `analyzed` obejmuje wtedy: dokumenty przeanalizowane (warstwa analizowana)
-**oraz** nowe dokumenty ze starym indeksem (warstwa domyślna) — nic nie znika z wyników, jedynie nowe dokumenty nie mają wzbogacenia.
-Nowa wersja pliku już przeanalizowanego dokumentu (`PUT /v1/documents/{doc_id}`, D-56) wraca do `default` (unieważnienie przez
-`content_hash`), więc nigdy nie serwujemy analizy nieaktualnej treści. Raport grupy pokazuje „N dokumentów poza analizą”.
+  > **Asystent:** Przejrzałem 12 dokumentów (81 stron). Trzy z nich — „Konto Zero — tabela opłat 2025”, „…2026” i „…2026 (korekta)” — opisują to
+  > samo konto w różnych wersjach, a liczby w tabelach się różnią (np. opłata za kartę). Gdybym zindeksował wszystkie trzy, wyszukiwarka mogłaby
+  > podać nieaktualną kwotę. **Która wersja obowiązuje?**
+  > *«Obowiązuje 2026 (korekta)» «Obowiązuje 2026» «Zostaw wszystkie, oznacz wersje» «Opiszę sam»* — moja rekomendacja: pierwsza opcja.
+  >
+  > **Człowiek:** Obowiązuje korekta, starsze pomiń.
+  >
+  > **Asystent:** Dobrze, dwa starsze wyłączę z nowego indeksu (zostaną w wersji domyślnej). Jeszcze jedno: tabele opłat stanowią ok. połowy treści
+  > — czy dzielić je na osobne wpisy per produkt? Ułatwia to wyszukiwanie, ale zwiększy liczbę notatek do przejrzenia (ok. 40).
+  > *«Tak, per produkt» «Nie» «Zaproponuj plan»*
 
-| Opcja | Co się dzieje z nowymi dokumentami | Plusy | Minusy |
-|---|---|---|---|
-| **1. Tylko ręcznie (rekomendowane)** | stary tryb; grupa pokazuje „N nowych poza analizą”; kolejne kliknięcie przetwarza całą grupę | zgodne z decyzją właściciela, brak niespodziewanych kosztów | nowe dokumenty gorzej wyszukiwane do czasu ponownego kliknięcia |
-| 2. Ręcznie + przyrost | przycisk „Analizuj nowe (N)” liczy koszt tylko dla nowych dokumentów; nadal ręczny i za zgodą | niższy koszt kolejnych przebiegów | to druga ścieżka do utrzymania; granica „całej grupy” się rozmywa (wymaga decyzji właściciela) |
-| 3. Automatycznie po uploadzie | analiza uruchamia się po każdym uploadzie w grupie `analyzed` | spójna jakość | **sprzeczne z zasadą „domyślnie stary tryb”** i z jawną zgodą na koszt; niezalecane |
+### 3.1 Zasady (bez zmian względem decyzji właściciela)
 
-### Endpointy (propozycja, nic nie wdrożono)
+1. **Tryb specjalny, ręcznie, na CAŁEJ GRUPIE.** Zwykły upload (`POST /v1/documents` → ingest → chunking → indeks) pozostaje **bez zmian i bez LLM**;
+   upload nigdy sam nie uruchamia sesji. Nie ma ustawienia „automatycznie po uploadzie”. Nie ma wariantu per dokument (dokument pusty/uszkodzony
+   jest pomijany i raportowany).
+2. **Wersja domyślna jest nietykalna.** Wynik zwykłego ingestu (`default`) jest zawsze zachowany; sesja czyta chunki i pliki źródłowe,
+   nie modyfikuje ich. Wynik sesji to osobna wersja indeksu grupy, aktywna dopiero po **Opublikuj**.
+3. **Brak publikacji bez zgody człowieka** — dwie bramki egzekwowane po stronie serwera: (a) **akceptacja planu** = jawna zgoda na koszt
+   i reindeksację grupy; (b) **publikacja** po przeglądzie (§3.4). Flaga `ANALYZE_REINDEX_ENABLED` (domyślnie `false`) wyłączona = zachowanie dzisiejsze.
+4. **Rollback całej grupy** do wersji `default` w każdej chwili, jednym ruchem, bez kosztu LLM i bez ponownego ingestu.
+5. **Weryfikacja jak w §2** (liczby muszą wystąpić w źródle, cytaty dosłowne, strona istnieje, inny model sprawdza), a **jej wyniki są widoczne
+   w przeglądzie** przy każdej notatce.
 
-| Endpoint | Działanie |
-|---|---|
-| `POST /v1/groups/{id}/analyze-reindex/estimate` | dry-run **dla całej grupy**: liczba dokumentów/chunków/tokenów, **szacowany koszt (zakres) i czas** dla wybranego modelu; bez wywołań LLM |
-| `POST /v1/groups/{id}/analyze-reindex` | start joba na całej grupie; wymaga `confirm_cost_usd` ≥ szacunek (jawna zgoda), opcjonalnie `steps` (`clean`, `context`, `tables`, `metadata`) → `202` + `job_id`; druga równoległa analiza tej grupy → 409 |
-| `GET /v1/analyze-reindex/jobs/{job_id}` (+ SSE `/events`) | status, postęp per dokument, poniesiony koszt, ostrzeżenia |
-| `GET /v1/analyze-reindex/jobs/{job_id}/report` | raport: co poprawiono, co odrzuciła weryfikacja, co wymaga uwagi; **podgląd przed/po** na próbce chunków |
-| `POST /v1/analyze-reindex/jobs/{job_id}/publish` | atomowe przełączenie **całej grupy** na wynik; do tego momentu wyszukiwanie używa wersji domyślnej |
-| `POST /v1/groups/{id}/analyze-reindex/rollback` | powrót całej grupy do wersji z trybu domyślnego |
-| `DELETE /v1/analyze-reindex/jobs/{job_id}` | anulowanie / usunięcie niepublikowanego wyniku |
+### 3.2 Stany sesji
 
-Zgodnie z `docs/api/versioning.md` zmiany byłyby addytywne (nowe ścieżki, nowe pole `context` w chunku), wersja kontraktu 3.3.0.
+```mermaid
+stateDiagram-v2
+    [*] --> analyzing: POST sessions (zgoda na limit kosztu)
+    analyzing --> awaiting_answers: raport + pytania
+    awaiting_answers --> analyzing: wiadomość człowieka (LLM może dopytać)
+    awaiting_answers --> planning: wiadomość z request_plan=true
+    planning --> awaiting_plan_approval: plan + szacunek kosztu
+    awaiting_plan_approval --> planning: wiadomość z uwagą do planu (rewizja)
+    awaiting_plan_approval --> running: POST plan/approve (jawna zgoda)
+    running --> review: job zakończony, wyniki zweryfikowane
+    review --> review: edycja / akceptacja / odrzucenie / komentarz „popraw”
+    review --> published: POST publish (po przeglądzie)
+    published --> rolled_back: POST rollback
+    analyzing --> failed
+    planning --> failed
+    running --> failed: błąd albo twardy limit kosztu
+    review --> cancelled: DELETE (niepublikowane)
+    awaiting_answers --> cancelled: DELETE
+    awaiting_plan_approval --> cancelled: DELETE
+    failed --> [*]
+    rolled_back --> [*]
+    cancelled --> [*]
+```
 
-### Wersjonowanie domyślna vs analizowana
+| Stan | Znaczenie | Kto działa |
+|---|---|---|
+| `analyzing` | LLM czyta dokumenty grupy (struktura, produkty, tabele, szum, duplikaty, wersje dokumentów) albo odpowiada na wiadomość | system |
+| `awaiting_answers` | raport i **pytania** do człowieka (np. „Te 3 dokumenty opisują Konto X w różnych wersjach — która obowiązuje?”, „Czy tabele opłat dzielić per produkt?”, „Jak nazwać produkty?”) | człowiek |
+| `planning` | LLM składa **plan** porządkowania z odpowiedzi człowieka | system |
+| `awaiting_plan_approval` | plan (lista operacji) i **szacunek kosztu**; człowiek może zgłosić uwagi (wraca do `planning`) albo zatwierdzić | człowiek |
+| `running` | job asynchroniczny wykonuje zatwierdzony plan i weryfikuje wyniki; zapis do **nieaktywnej** wersji | system |
+| `review` | lista notatek/fragmentów do przeglądu; nic nie jest jeszcze widoczne w wyszukiwaniu | człowiek |
+| `published` | aktywna wersja grupy = wynik sesji | — |
+| `rolled_back` | grupa wróciła do `default`; sesja zamknięta (kolejna próba = nowa sesja) | — |
+| `failed` | błąd techniczny albo **twardy limit kosztu**; wersja aktywna bez zmian, częściowe wyniki nie są publikowalne | — |
+| `cancelled` | anulowana przed publikacją (dodane względem listy właściciela; potrzebne dla `DELETE`) | — |
 
-- Wersja domyślna (wynik zwykłego ingestu) jest **zawsze zachowana** i nigdy nadpisywana przez tryb analizy.
-- Surowy dokument i jego chunki z ingestu pozostają **niezmienne** (`doc_id`, plik źródłowy, `content_hash`).
-- Wynik analizy grupy to osobna **wersja indeksu** (`analysis_id`) w payloadzie punktów Qdrant (pola `context`, `row_sentences`, `analysis_id`)
-  albo osobna kolekcja przełączana aliasem (mechanizm aliasu już istnieje: `qdrant_collection_alias`, `docs/qdrant-restore.md`).
-  Rekomendacja: **nowa kolekcja + przełączenie aliasu** — rollback to zmiana aliasu, bez kasowania danych.
-- Przed publikacją snapshot Qdrant (`docs/qdrant-restore.md`).
+Jedna aktywna sesja na grupę (druga → 409 `session_active`; aktywna = każdy stan poza `published`, `rolled_back`, `failed`, `cancelled`).
+Stan `published` blokuje start nowej sesji do czasu rollbacku albo — świadomie — nowej sesji, która po publikacji zastąpi bieżącą wersję
+analizowaną (poprzednia wersja pozostaje do rollbacku do `default`).
 
-### Uprawnienia i zgoda
+### 3.3 Przebieg i kontrakt API
 
-- Kto: **właściciel/administrator grupy** (rola z `memberships`) albo admin Raggera; klucz API ze scope `analyze_reindex` (nowy, domyślnie wyłączony);
-  zwykły członek grupy z `read`/`write` nie może. Cudza grupa → 404/403 jak w ACL (`docs/acl.md`).
-- Zgoda: przycisk w SimplyBocie najpierw woła `/estimate` i pokazuje okno: „Przeanalizuję całą grupę: 12 dokumentów (81 stron). Szacowany koszt
-  0,3–1,2 USD, czas ok. 8 min. Wynik zobaczysz przed publikacją.” Dopiero potwierdzenie wysyła `/analyze-reindex` z `confirm_cost_usd`.
-  Zgodnie z zasadami projektu zgoda jest egzekwowana **po stronie serwera** (brak potwierdzenia → 422), nie tylko w UI.
-- Treść dokumentów idzie do zewnętrznego dostawcy LLM — to przetwarzanie danych klienta; przed użyciem na prawdziwych danych
-  wymaga zgody właściciela i sprawdzenia ustawień retencji dostawcy (zob. D-138: dziś środowisko nieprodukcyjne).
+Kontrakt: [`docs/api/analyze-reindex.openapi.yaml`](../api/analyze-reindex.openapi.yaml) (wersja robocza, bez kodu; po implementacji
+wchodzi do `search.openapi.yaml` jako addytywne 3.3.0 wg `docs/api/versioning.md`).
 
-### Limity kosztów
+| Krok | Endpoint | Uwagi |
+|---|---|---|
+| Start | `POST /v1/groups/{id}/analyze-reindex/sessions` | body: `max_cost_usd` (twardy limit **całej sesji**, nie wyższy niż limit serwera), opcjonalnie `model`, `verifier_model`; to zgoda na koszt *analizy i dialogu*; snapshot dokumentów grupy |
+| Lista / stan | `GET .../sessions`, `GET .../sessions/{sid}` | stan, koszt poniesiony i limit, raport analizy, bieżący plan, postęp joba |
+| Dialog | `POST .../sessions/{sid}/messages` (+ `GET` historia) | wiadomość człowieka z odpowiedziami na pytania (`answers[]`); `request_plan=true` = „masz dość, proponuj plan”; odpowiedź asynchroniczna (202), wynik jako nowa wiadomość `assistant` |
+| Plan | `GET .../sessions/{sid}/plan` | operacje + szacunek kosztu (zakres) i czasu |
+| Zgoda | `POST .../sessions/{sid}/plan/approve` | wymaga `plan_id` bieżącego planu i `confirm_cost_usd` ≥ górny szacunek (inaczej 422); suma szacunku musi mieścić się w pozostałym limicie sesji |
+| Przegląd | `GET .../sessions/{sid}/items` | filtry: `status`, `flagged`, `product`, `doc_id`; paginacja kursorem |
+| Edycja | `PATCH .../sessions/{sid}/items/{iid}` | `status` (`accepted`/`rejected`/`pending`), `text` (edycja ręczna, weryfikowana deterministycznie od nowa), `comment` („popraw” → LLM regeneruje notatkę, koszt wlicza się w limit) |
+| Publikacja | `POST .../sessions/{sid}/publish` | tylko ze stanu `review`; blokada, gdy są pozycje `regenerating` albo oflagowane i nierozstrzygnięte (nie `accepted`/`rejected`); body `confirm: true` |
+| Powrót | `POST .../sessions/{sid}/rollback` | z `published` do `default`, bez kosztu |
+| Anulowanie | `DELETE .../sessions/{sid}` | tylko niepublikowane; opublikowane → rollback |
+| Postęp | `GET .../sessions/{sid}/events` (SSE) | zmiany stanu, postęp joba, koszt |
 
-- Twardy limit joba (`max_cost_usd`, domyślnie np. 5 USD) — job zatrzymuje się i raportuje, nie kontynuuje „po cichu”.
-- Limit dobowy na grupę/klucz (wykorzystać `spend.py`, który już zapisuje koszt na koncie klucza; dziś mierzy tylko ścieżki wyszukiwania —
-  trzeba dodać ścieżkę analizy grupy).
-- Brak automatycznych ponowień poza 1 retry per wywołanie; ponowienie całego joba tylko ręcznie.
-- Idempotencja: ten sam `content_hash` + ta sama wersja promptu/modelu = wynik z cache’u (bez ponownej opłaty).
+Pozycja przeglądu (`item`) to jednostka nowej wersji indeksu — notatka albo uporządkowany fragment — z: treścią, `product` i `doc_type`,
+źródłem (`doc_id`, strona, odnośnik `source_url` do strony źródła, cytowane fragmenty dosłowne), **flagami weryfikacji** (np.
+`number_not_in_source` z wartością, `quote_not_verbatim`, `page_missing`, werdykt sędziego `supported/partial/unsupported`),
+statusem przeglądu i historią komentarzy. **Odrzucona pozycja nie znika z indeksu bez śladu:** w wersji opublikowanej jej miejsce zajmują
+oryginalne fragmenty źródłowe z wersji `default` (nic nie ginie z wyników). Pozycje oflagowane **nigdy** nie są publikowane „po cichu” —
+wymagają jawnej akceptacji albo odrzucenia.
 
-### Langfuse
+### 3.4 Publikacja, wersje i nowe dokumenty
 
-Zgodnie z `docs/ops/langfuse-guide.md`: jeden ślad na job, span na dokument i na etap (`context`, `tables`, `verify`), pola: model, tokeny,
-koszt, wynik weryfikacji. Treść dokumentów w śladach podlega D-138 (obecnie dozwolona w środowisku nieprodukcyjnym); przed produkcją
-trzeba wrócić do metadanych technicznych.
+- **Wersje:** `default` zawsze istnieje; wynik sesji to nowa kolekcja Qdrant zapisywana w stanie `running`, przełączana **aliasem**
+  dopiero przy `publish` (mechanizm aliasu istnieje: `qdrant_collection_alias`, `docs/qdrant-restore.md`). Publikacja i rollback to
+  zmiana aliasu — atomowa, bez kosztu LLM i bez kasowania danych. Przed publikacją snapshot Qdrant.
+- **Wyszukiwanie** wybiera wersję server-side wg stanu grupy; klient (SimplyBot) nie zmienia zapytań.
+- **Dokumenty dodane do grupy po starcie sesji:** nowy dokument jest indeksowany starym trybem i pozostaje w `default`; wyszukiwanie w grupie
+  opublikowanej obejmuje wersję analizowaną **oraz** takie dokumenty (nic nie znika z wyników). Nowa wersja pliku już przeanalizowanego dokumentu
+  (`PUT /v1/documents/{doc_id}`, D-56) wraca do `default` (unieważnienie przez `content_hash`) — nigdy nie serwujemy analizy nieaktualnej treści.
+  Grupa pokazuje „N dokumentów poza analizą”; kolejna sesja obejmuje całą grupę ponownie (opcja 1 z wcześniejszej analizy: tylko ręcznie).
 
-### Co widzi użytkownik w SimplyBocie
+### 3.5 Uprawnienia, koszt, obserwowalność
 
-1. Przycisk **„Analizuj i reindeksuj”** przy grupie (widoczny tylko dla uprawnionych).
-2. Okno zgody z kosztem i czasem (z `/estimate`).
-3. Pasek postępu (SSE) z liczbą dokumentów.
-4. Raport: „Poprawiono: 214 tabel, usunięto 111 duplikatów, przypisano produkt 118/121. Wymaga uwagi: 3 dokumenty (krzaczki po OCR),
-   9 zdań z tabel odrzuconych przez weryfikację”.
-5. Podgląd 10 przykładowych zmian i przyciski **Publikuj / Odrzuć**; po publikacji **Cofnij**.
+- **Kto:** właściciel/administrator grupy (rola z `memberships`) albo admin Raggera; klucz API ze scope `analyze_reindex` (nowy, domyślnie wyłączony,
+  dla SimplyBota). Członek z `read`/`write` nie może; cudza grupa → 404 jak w ACL (`docs/acl.md`). Treść dokumentów idzie do zewnętrznego
+  dostawcy LLM — przed użyciem na prawdziwych danych wymagana zgoda właściciela (D-138: dziś środowisko nieprodukcyjne).
+- **Koszt:** twardy `max_cost_usd` **na sesję** (ustawialny przy starcie, z sufitem serwera) obejmuje analizę, dialog, plan, job, regeneracje i
+  weryfikację. Przekroczenie zatrzymuje job (`failed`, kod `cost_limit_reached`), nie kontynuuje „po cichu”; kolejne wywołania LLM w sesji są
+  odrzucane. Zatwierdzenie planu sprawdza, że górny szacunek mieści się w pozostałym limicie. Koszt zapisuje `spend.py` na koncie klucza
+  (nowa ścieżka „analiza grupy”). 1 retry na wywołanie LLM; brak automatycznych ponowień całego joba. Cache wyniku po
+  `content_hash` + wersja promptu/modelu.
+- **Modele (OpenRouter, wybór w ustawieniach):** generator — `anthropic/claude-haiku-5.5` (0,10/0,50 USD za 1 mln tokenów; tani, dobrze
+  wykonuje polecenia strukturalne, ok. 1 USD na cały korpus PKO); weryfikator — `google/gemini-3.8-flash` (**inna rodzina** niż generator, już używany
+  w Raggerze); serwer **odrzuca** ten sam model w obu rolach. Wybór do potwierdzenia pilotażem (§4) i aktualną listą modeli OpenRouter przed wdrożeniem.
+- **Langfuse** (`docs/ops/langfuse-guide.md`): jeden ślad na sesję, span na każdy krok (analiza, tura dialogu, plan, dokument w jobie, weryfikacja,
+  regeneracja) z modelem, tokenami, kosztem i wynikiem weryfikacji. Treść dokumentów w śladach podlega D-138.
 
-### Diagram przepływu
+### 3.6 Co widzi użytkownik w SimplyBocie
 
-Źródło diagramu to mermaid (skill Archify jest dostępny, ale edytowalne źródło + zwalidowany HTML warto zrobić dopiero
-przy wdrożeniu, gdy kontrakt się ustabilizuje).
+1. Przycisk **„Analizuj i reindeksuj”** przy grupie (tylko uprawnieni) → okno z limitem kosztu sesji; po starcie panel czatu z **Asystentem porządkowania danych**.
+2. Widok czatu: wiadomości asystenta (wyjaśnienie, co znalazł i dlaczego pyta), pytania z uzasadnieniem i rekomendacją, **przyciski propozycji na jedno kliknięcie** (`proposals`, `options`) obok pola na własną odpowiedź; człowiek odpowiada wieloturowo; stale dostępny przycisk „Zaproponuj plan”. Ton i etykiety bez żargonu.
+3. Widok planu: lista operacji, szacunek kosztu i czasu, **Zatwierdź plan** (jawna zgoda na reindeksację grupy) albo uwagi.
+4. Pasek postępu (SSE) w czasie joba.
+5. **Przegląd:** lista notatek z produktem/typem, odnośnikiem do strony źródła, flagami weryfikacji; edycja treści, akceptacja/odrzucenie,
+   komentarz „popraw”; filtr „tylko oflagowane”.
+6. **Opublikuj**; po publikacji **Cofnij do wersji domyślnej**.
+
+### 3.6a Analiza pojedynczego dokumentu — zmiany na żywo (rozszerzenie D-148)
+
+Oprócz trybu grupowego ten sam asystent można uruchomić **ręcznie na jednym dokumencie** (`/v1/documents/{doc_id}/analyze-reindex/sessions`).
+Zwykły upload nadal idzie starym trybem. Sesja dokumentu **dzieli z grupową** model danych (sesje, wiadomości, plan, pozycje przeglądu), weryfikator,
+limit kosztu, uprawnienia i wersjonowanie; różni ją zakres (`scope=document`, `doc_id`) i to, że **użytkownik widzi zmiany w trakcie pracy asystenta**.
+
+- **UI dwukolumnowe:** po lewej czat z asystentem, po prawej treść dokumentu **w postaci, która pójdzie do indeksu** (tekst/notatki/fragmenty).
+  Zmiany pojawiają się na żywo i są podświetlone jak sugestie w edytorze: dodane, usunięte (pominięte fragmenty źródłowe, np. duplikaty), zmienione
+  (różnica względem `source.original_text`). Każdą zmianę można **zaakceptować/odrzucić**, tekst **edytować ręcznie**, a ostatnią zmianę **cofnąć**.
+- **Po zakończeniu:** podgląd, **Opublikuj** (reindeksacja *tylko tego dokumentu*; reszta grupy bez zmian), **Wycofaj** do wersji ze starego trybu.
+- **Strumień zmian: SSE, nie WebSocket.** Ruch jest jednokierunkowy (serwer → klient), a akcje człowieka to zwykłe `POST`/`PATCH`; SSE to zwykły HTTP,
+  więc przechodzi przez proxy SimplyBota (bot-core) bez obsługi upgrade, ma wbudowane wznawianie (`Last-Event-ID`) i jest spójne z innymi strumieniami
+  Raggera. WebSocket dałby kanał dwukierunkowy, którego nie potrzebujemy, kosztem proxy, sesji sticky i własnego protokołu wznowień.
+- **Protokół zmian:** zdarzenie `change` z rosnącym `seq` (typy `item_added`, `item_updated`, `item_status`, `item_removed`, `source_dropped`), stabilne
+  `item_id` pozycji, `revision` rosnące przy każdej zmianie. Wznowienie: `Last-Event-ID`/`after_seq`; nowy klient: snapshot `GET .../items` (`last_seq`) i strumień od niego.
+  **Konflikt** ręcznej edycji z równoległą zmianą asystenta: `PATCH` z `base_revision`, niezgodny → 409 `revision_conflict`. **Cofnięcie:** `POST .../items/{id}/undo`
+  (nowe zdarzenie, historii się nie przepisuje).
+- **Konflikty zakresów:** sesja grupowa wyklucza aktywne sesje dokumentów tej grupy i odwrotnie; publikacja sesji dokumentu przy opublikowanej sesji
+  grupowej obejmującej ten dokument → 409 `group_session_published`; publikacja sesji grupowej automatycznie zastępuje opublikowane sesje dokumentów grupy.
+
+**Przykładowy dialog dla dokumentu** (prawa kolumna aktualizuje się na bieżąco):
+
+> **Asystent:** Zacząłem od „Tabela opłat i prowizji — Konto Zero”. To 14 stron, z czego 9 to tabele. Widzę, że w tabelach jest dużo pustych kresek i spacji,
+> a strona 6 powtarza tekst ze strony 5 — usunąłem duplikat (zobaczysz go przekreślonego po prawej). **Czy opłaty dzielić na osobne wpisy per rodzaj karty?**
+> *«Tak, per rodzaj karty» «Zostaw jedną tabelą» «Opiszę sam»* — polecam pierwszą: wyszukiwarka trafi wtedy w konkretną kartę.
+>
+> **Człowiek:** *(klika „Tak, per rodzaj karty”)*
+>
+> **Asystent:** Dobrze. Dodaję wpisy — po prawej pojawia się „Karta debetowa: opłata roczna…” (zielone). Jedna liczba w wierszu o bankomacie nie zgadza się ze źródłem,
+> więc ją oznaczyłem żółtą flagą — sprawdź proszę. *(użytkownik poprawia liczbę ręcznie, potem klika „Cofnij” przy jednym z wpisów, który mu się nie podoba)*
+>
+> **Asystent:** Gotowe: 11 wpisów, 1 do decyzji. Gdy zaakceptujesz, kliknij **Opublikuj** — zreindeksuję tylko ten dokument; w każdej chwili możesz wrócić do wersji ze starego trybu.
+
+### 3.7 Diagram przepływu
+
+Edytowalne źródło + zwalidowany HTML (skill Archify) powstaną razem z implementacją backendu; tu źródło mermaid.
 
 ```mermaid
 sequenceDiagram
-    actor U as Właściciel grupy (SimplyBot)
-    participant SB as SimplyBot
+    actor U as Właściciel grupy
+    participant SB as SimplyBot (UI)
     participant R as Ragger API
-    participant J as Job analizy grupy (worker)
-    participant L as LLM (OpenRouter)
+    participant J as Job sesji (worker)
+    participant L as LLM generator (OpenRouter)
+    participant V as LLM weryfikator (inny model)
     participant Q as Qdrant (nowa kolekcja)
 
-    U->>SB: klik „Analizuj i reindeksuj” (cała grupa)
-    SB->>R: POST /v1/groups/{id}/analyze-reindex/estimate
-    R-->>SB: koszt, czas, liczba dokumentów
-    SB->>U: okno zgody (koszt i czas)
-    U->>SB: potwierdzenie
-    SB->>R: POST /v1/groups/{id}/analyze-reindex (confirm_cost_usd)
-    R-->>SB: 202 job_id
-    R->>J: kolejka
-    loop dokument
-        J->>J: czyszczenie (bez LLM)
-        J->>L: kontekst chunków, wiersz→zdanie
-        L-->>J: wynik
-        J->>J: weryfikacja (liczby, cytaty, sędzia)
-        J->>Q: zapis do nowej kolekcji
+    U->>SB: „Analizuj i reindeksuj” + limit kosztu
+    SB->>R: POST .../sessions (max_cost_usd)
+    R-->>SB: 202 session (analyzing)
+    R->>L: analiza dokumentów grupy
+    L-->>R: raport + pytania
+    R-->>SB: stan awaiting_answers
+    loop dialog
+        U->>SB: odpowiedzi
+        SB->>R: POST .../messages
+        R->>L: tura dialogu
+        L-->>R: dopytanie albo gotowość
     end
-    J-->>R: raport, koszt, ostrzeżenia
-    SB->>R: GET .../jobs/{job_id}/report (podgląd przed/po)
-    U->>SB: Publikuj
+    U->>SB: „Zaproponuj plan”
+    SB->>R: POST .../messages (request_plan)
+    R->>L: plan + szacunek kosztu
+    R-->>SB: awaiting_plan_approval
+    U->>SB: Zatwierdź plan (confirm_cost_usd)
+    SB->>R: POST .../plan/approve
+    R->>J: job
+    loop dokument
+        J->>L: notatki, kontekst, wiersz→zdanie
+        J->>J: liczby, cytaty, strona (deterministycznie)
+        J->>V: sprawdzenie zgodności ze źródłem
+        J->>Q: zapis do nieaktywnej kolekcji
+    end
+    J-->>R: stan review
+    U->>SB: przegląd, edycje, „popraw”, akceptacje
+    SB->>R: GET items / PATCH item
+    U->>SB: Opublikuj
     SB->>R: POST .../publish
     R->>Q: przełączenie aliasu
-    Note over R,Q: rollback = powrót aliasu
+    Note over R,Q: rollback = powrót aliasu do default
 ```
 
 ## 4. Plan pilotażu
@@ -295,8 +404,9 @@ sequenceDiagram
 | **P1** | Pilotaż B (kontekst + wiersz→zdanie) z weryfikacją liczb na dokumencie wzorcowym i 1–2 dokumentach PKO | największy potencjał dla tabel (51% korpusu) |
 | **P0** | Zapisać zasadę: domyślny upload bez zmian i bez LLM; analiza wyłącznie ręcznie, na całej grupie, osobnym jobem, z rollbackiem grupy do wersji domyślnej | decyzja właściciela; chroni dzisiejszy, działający przepływ |
 | **P1** | `/estimate`, job asynchroniczny, podgląd, publikacja i rollback (kolekcja + alias) | warunek bezpiecznego przycisku w SimplyBocie |
-| **P2** | Przycisk w SimplyBocie, scope `analyze_reindex`, limity dobowe, raport w UI | po wyniku pilotażu |
-| **P2** | Wariant A (notatki per produkt) | najwyższe ryzyko i zmiana kontraktu; rozważyć dopiero, gdy B nie wystarczy dla pytań porównawczych |
+| **P1** | Sesja dialogowa (D-148): backend sesji, plan, job, przegląd, publikacja, rollback (§3); UI w SimplyBocie równolegle wg kontraktu OpenAPI | decyzja właściciela; kontrakt `docs/api/analyze-reindex.openapi.yaml` |
+| **P2** | Limity dobowe, raport zbiorczy w UI | po wyniku pilotażu |
+| **P2** | Wariant A (notatki per produkt) | ryzyko zmniejsza przegląd człowieka (D-148): notatka jest operacją planu (`build_notes`) i nie trafia do indeksu bez jawnej akceptacji; domyślnie plan jej nie proponuje, dopóki pilotaż B nie pokaże potrzeby |
 
 ### Otwarte pytania do właściciela
 
@@ -310,7 +420,7 @@ sequenceDiagram
 5. Źródło wartości `product`: katalog produktów SimplyBota (`SimplyBot/docs/products-catalog.md`) jako lista zamknięta — czy to
    jest kanoniczne źródło i kto je utrzymuje?
 6. Progi sukcesu pilotażu (§4, pkt 5) — czy akceptujesz propozycję?
-7. Nowe dokumenty po analizie grupy: opcja 1 (tylko ręcznie, stary tryb do ponownego kliknięcia — rekomendowane), 2 (przycisk „Analizuj nowe”
+7. *(rozstrzygnięte w §3.4: opcja 1, tylko ręcznie; rollback jednym ruchem dla grupy)* Nowe dokumenty po analizie grupy: opcja 1 (tylko ręcznie, stary tryb do ponownego kliknięcia — rekomendowane), 2 (przycisk „Analizuj nowe”
    z kosztem tylko nowych) czy 3 (automatycznie, sprzeczne z obecną decyzją)? Czy rollback ma być jednym przyciskiem dla całej grupy (tak
    zaproponowano)?
 8. Czy wariant A ma w ogóle zostać w planie, czy odrzucamy go ze względu na ryzyko treści finansowej?
