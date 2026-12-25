@@ -81,7 +81,7 @@ def _svc(request: Request) -> AnalyzeReindexService:
     svc: AnalyzeReindexService | None = getattr(
         request.app.state, "analyze_reindex", None
     )
-    if svc is None or not svc.settings.analyze_reindex_enabled:
+    if svc is None:
         raise api_error(404, "feature_disabled")
     return svc
 

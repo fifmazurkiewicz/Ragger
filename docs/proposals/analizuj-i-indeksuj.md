@@ -183,7 +183,7 @@ proponuje rozwiązania, dopytuje i doradza — **a decyzje zostawia człowiekowi
 2. **Wersja domyślna jest nietykalna.** Wynik zwykłego ingestu (`default`) jest zawsze zachowany; sesja czyta chunki i pliki źródłowe,
    nie modyfikuje ich. Wynik sesji to osobna wersja indeksu grupy, aktywna dopiero po **Opublikuj**.
 3. **Brak publikacji bez zgody człowieka** — dwie bramki egzekwowane po stronie serwera: (a) **akceptacja planu** = jawna zgoda na koszt
-   i reindeksację grupy; (b) **publikacja** po przeglądzie (§3.4). Flaga `ANALYZE_REINDEX_ENABLED` (domyślnie `false`) wyłączona = zachowanie dzisiejsze.
+   i reindeksację grupy; (b) **publikacja** po przeglądzie (§3.4). Tryb jest **włączony na stałe** (decyzja właściciela, bez flagi środowiskowej); dostęp kontroluje scope klucza `analyze_reindex` i rola właściciela/admina grupy. Zwykły upload działa bez zmian. **Publikacja nie czeka na weryfikację wszystkich pozycji:** pozycje `pending` przechodzą, blokują tylko oflagowane i nierozstrzygnięte (decyzja właściciela).
 4. **Rollback całej grupy** do wersji `default` w każdej chwili, jednym ruchem, bez kosztu LLM i bez ponownego ingestu.
 5. **Weryfikacja jak w §2** (liczby muszą wystąpić w źródle, cytaty dosłowne, strona istnieje, inny model sprawdza), a **jej wyniki są widoczne
    w przeglądzie** przy każdej notatce.
