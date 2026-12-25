@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -12,6 +13,7 @@ from qdrant_client import models as m
 from ragger.bm25 import PolishBM25
 from ragger.contracts.index import IndexingError
 from ragger.contracts.search import SearchTrace, StagePos, TraceCandidate
+from ragger.embeddings import MODEL as EMBEDDING_MODEL
 from ragger.embeddings import OpenRouterEmbeddings
 from ragger.evidence import EVIDENCE_WEIGHT, evidence_score, required_terms, wants_value
 from ragger.langfuse_trace import observation
@@ -72,6 +74,23 @@ class SearchPipeline:
         self.reranker = reranker
         self.retrieval_top_k = retrieval_top_k
 
+    async def _embed_traced(self, query: str) -> list[float]:
+        """Query embedding as its own span: model, duration, cache hit (no content)."""
+        with observation("embedding") as span:
+            is_cached = getattr(self.embeddings, "is_cached", None)
+            metadata: dict[str, object] = {"model": EMBEDDING_MODEL}
+            if callable(is_cached):
+                metadata["cache_hit"] = bool(is_cached(query))
+            span["model"] = EMBEDDING_MODEL
+            span["metadata"] = metadata
+            started = time.perf_counter()
+            try:
+                return await self.embeddings.embed_query(query)
+            finally:
+                metadata["duration_ms"] = round(
+                    (time.perf_counter() - started) * 1000, 1
+                )
+
     async def retrieve(
         self,
         query: str,
@@ -115,7 +134,7 @@ class SearchPipeline:
         async def dense() -> tuple[list[m.ScoredPoint], list[str]]:
             with observation("knn") as span:
                 try:
-                    vector = await self.embeddings.embed_query(query)
+                    vector = await self._embed_traced(query)
                 except IndexingError as exc:
                     if exc.code != "embedding_unavailable":
                         raise

@@ -78,6 +78,9 @@ class OpenRouterEmbeddings:
             raise IndexingError("embedding_unavailable") from None
         return result
 
+    def is_cached(self, text: str) -> bool:
+        return text in self._cache
+
     async def embed_query(self, text: str) -> list[float]:
         if text in self._cache:
             self._cache.move_to_end(text)
