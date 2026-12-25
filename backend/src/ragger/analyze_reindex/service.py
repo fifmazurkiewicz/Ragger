@@ -669,7 +669,7 @@ class AnalyzeReindexService:
         self,
         sess: dict[str, Any],
         plan: dict[str, Any],
-        history: list[Any],
+        history: dict[str, Any],
         d: dict[str, str],
         use_llm: bool,
         seq: int,
