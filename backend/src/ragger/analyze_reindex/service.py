@@ -477,6 +477,21 @@ class AnalyzeReindexService:
             for m in self.store.list_messages(sid)
         ]
 
+    def _decisions(self, sid: str, plan: dict[str, Any]) -> dict[str, Any]:
+        """Dla generatora: tylko wypowiedzi i odpowiedzi człowieka oraz założenia planu — bez czatu o procesie."""
+        said = [
+            {
+                "content_untrusted": m["content"],
+                "answers_untrusted": m["answers"],
+            }
+            for m in self.store.list_messages(sid)
+            if m["role"] == "user"
+        ]
+        return {
+            "user_messages": said,
+            "accepted_assumptions": plan["estimate"].get("assumptions", []),
+        }
+
     async def _turn(self, sid: str) -> None:
         sess = self._get(sid)
         data = await self._call(
@@ -559,6 +574,14 @@ class AnalyzeReindexService:
             sid,
             "assistant",
             f"Przygotowałem plan (wersja {plan['version']}): {plan['summary']} "
+            + (
+                "Przyjąłem: "
+                + "; ".join(est["assumptions"])
+                + ". Zatwierdzenie planu oznacza akceptację tych założeń. "
+                if est["assumptions"]
+                else ""
+            )
+            + ""
             f"Szacunek kosztu: {est['cost_usd_min']}–{est['cost_usd_max']} USD. Sprawdź go i zatwierdź albo napisz, co zmienić.",
         )
         self.store.set_state(sid, "awaiting_plan_approval", expect=("planning",))
@@ -612,7 +635,7 @@ class AnalyzeReindexService:
         progress.update(
             documents_total=len(docs), warnings=[], excluded_docs=sorted(excluded)
         )
-        history = self._history(sid)
+        history = self._decisions(sid, plan)
         seq = 0
         for done, d in enumerate(docs):
             if (self._get(sid))["state"] != "running":
@@ -631,6 +654,12 @@ class AnalyzeReindexService:
             progress.update(documents_done=done + 1, items_done=seq)
             self.store.update_session(sid, progress=progress)
         progress["current_doc_id"] = None
+        progress["items_total"] = seq
+        if progress["warnings"]:  # pominięcia widać też w raporcie sesji
+            self.store.update_session(
+                sid,
+                report={**(sess["report"] or {}), "run_warnings": progress["warnings"]},
+            )
         if not self.store.set_state(
             sid, "review", expect=("running",), progress=progress
         ):
@@ -640,7 +669,7 @@ class AnalyzeReindexService:
         self,
         sess: dict[str, Any],
         plan: dict[str, Any],
-        history: list[Any],
+        history: dict[str, Any],
         d: dict[str, str],
         use_llm: bool,
         seq: int,
@@ -674,10 +703,14 @@ class AnalyzeReindexService:
                 reason="duplicate",
             )
         base = chunks[0]
+        covered: set[str] = set()
 
         async def flush(raw_items: list[dict[str, Any]]) -> None:
             nonlocal seq
-            built = self._build_items(sid, d, by_id, chunks, raw_items)
+            built = self._build_items(
+                sid, d, by_id, chunks, raw_items, progress["warnings"]
+            )
+            covered.update(str(c.chunk_id) for b in built for c in b["src"])
             await self._judge(sess, built)
             seq = await self._store_items(
                 sess, d, built, seq, base
@@ -733,6 +766,13 @@ class AnalyzeReindexService:
                     for c in prepared
                 ]
             )
+        missed = [str(c.chunk_id) for c in prepared if str(c.chunk_id) not in covered]
+        if use_llm and missed:  # pokrycie: fragmenty bez żadnej pozycji są raportowane
+            progress["warnings"].append(
+                f"Dokument {d['title']}: {len(missed)} z {len(prepared)} fragmentów "
+                "nie ma pozycji w przeglądzie (pominięte przez generator)."
+            )
+            progress.setdefault("uncovered_chunk_ids", {})[d["doc_id"]] = missed
         return seq
 
     def _build_items(
@@ -742,7 +782,9 @@ class AnalyzeReindexService:
         by_id: dict[str, Chunk],
         chunks: list[Chunk],
         raw_items: list[dict[str, Any]],
+        warnings: list[str] | None = None,
     ) -> list[dict[str, Any]]:
+        warnings = warnings if warnings is not None else []
         pages = {
             p
             for c in chunks
@@ -757,9 +799,19 @@ class AnalyzeReindexService:
             ids = [
                 i for i in (str(x) for x in raw.get("chunk_ids") or []) if i in by_id
             ]
+            quotes = [str(q) for q in raw.get("quotes") or []]
+            if (
+                not ids
+            ):  # generator nie wskazał fragmentu: spróbuj go odzyskać z cytatów/treści
+                ids = verify.recover_chunk_ids(text, quotes, chunks)
             src = [by_id[i] for i in ids]
             source_text = "\n".join(c.text for c in src)
-            quotes = [str(q) for q in raw.get("quotes") or []]
+            if not src or verify.is_process_note(text, source_text):
+                warnings.append(
+                    "Pominięto pozycję bez odniesienia do treści źródła"
+                    f" (dokument {d['title']}): {text[:60]}"
+                )
+                continue
             page = src[0].page if src else None
             checks = verify.check_item(
                 text=text,
@@ -778,7 +830,8 @@ class AnalyzeReindexService:
                 {
                     "item_id": uuid4().hex,
                     "kind": kind,
-                    "title": raw.get("title"),
+                    "title": str(raw.get("title") or "").strip()
+                    or verify.derive_title(text),
                     "text": text,
                     "product": _slug(raw.get("product")),
                     "doc_type": _slug(raw.get("doc_type")),
@@ -795,7 +848,22 @@ class AnalyzeReindexService:
                         + (f"#page={page}" if page else ""),
                         "quotes": quotes,
                         "original_chunk_ids": ids,
+                        "chunk_id": ids[0] if ids else None,
+                        "original_chunks": [
+                            {
+                                "chunk_id": str(c.chunk_id),
+                                "page": c.page,
+                                "page_end": c.page_end or c.page,
+                            }
+                            for c in src
+                        ],
+                        "page_end": max(
+                            (c.page_end or c.page or 0 for c in src), default=0
+                        )
+                        or None,
+                        "is_new": not src,
                         "original_text": source_text[:20000] or None,
+                        "original_text_truncated": len(source_text) > 20000,
                     },
                 }
             )
