@@ -1,0 +1,773 @@
+# ruff: noqa: E501
+"""D-148: sesja „Analizuj i reindeksuj” — stany, zgody, weryfikator, publikacja, rollback, uprawnienia.
+
+Oczekiwania pochodzą z docs/api/analyze-reindex.openapi.yaml i docs/proposals/analizuj-i-indeksuj.md
+(nie z implementacji). Model LLM jest atrapą; korpus syntetyczny (nigdy PKO).
+"""
+
+import asyncio
+import hashlib
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+
+from ragger.analyze_reindex import prompts
+from ragger.analyze_reindex.llm import LLMResult
+from ragger.auth.keys import ApiKeyService
+from ragger.contracts.chunks import Chunk
+from ragger.index.memory import MemoryChunkIndexer
+from ragger.main import create_app
+
+PEPPER = "test-pepper-0123456789abcdef0123456789abcdef"
+FEE_TEXT = "Opłata za kartę debetową wynosi 12,50 zł miesięcznie."
+
+
+class FakeLLM:
+    """Odpowiada wg promptu systemowego; koszt stały na wywołanie."""
+
+    def __init__(self) -> None:
+        self.cost = 0.01
+        self.calls: list[str] = []
+        self.invent_number = False
+        self.verdict = "supported"
+
+    async def complete_json(
+        self, *, model: str, system: str, user: str, max_tokens: int = 4000
+    ) -> LLMResult:
+        import json
+
+        payload = json.loads(user)
+        if system == prompts.ANALYZE:
+            kind = "analysis"
+            doc_ids = [d["doc_id"] for d in payload["documents"]]
+            data: dict[str, Any] = {
+                "report": {
+                    "products": [{"name": "Konto Zero", "doc_ids": doc_ids}],
+                    "findings": [
+                        {
+                            "kind": "tables",
+                            "summary": "tabele opłat",
+                            "doc_ids": doc_ids,
+                        }
+                    ],
+                },
+                "message": "Przejrzałem dokumenty. Dzielić tabele per produkt?",
+                "questions": [
+                    {
+                        "question_id": "q1",
+                        "text": "Dzielić tabele per produkt?",
+                        "why": "Ułatwia wyszukiwanie",
+                        "kind": "yes_no",
+                        "options": ["Tak", "Nie"],
+                        "suggested": "Tak",
+                    }
+                ],
+                "proposals": [
+                    {
+                        "proposal_id": "p1",
+                        "label": "Tak, per produkt",
+                        "answers": [{"question_id": "q1", "value": "Tak"}],
+                        "recommended": True,
+                    }
+                ],
+            }
+        elif system == prompts.TURN:
+            kind = "turn"
+            data = {
+                "message": "Dziękuję, to wystarczy.",
+                "questions": [],
+                "proposals": [],
+                "ready_for_plan": True,
+            }
+        elif system == prompts.PLAN:
+            kind = "plan"
+            data = {
+                "summary": "Wyczyszczę duplikaty i dodam kontekst produktu.",
+                "operations": [
+                    {"op_id": "o1", "type": "dedupe", "description": "Duplikaty"},
+                    {"op_id": "o2", "type": "add_context", "description": "Kontekst"},
+                ],
+            }
+        elif system == prompts.GENERATE:
+            kind = "generate"
+            items = []
+            for c in payload["chunks_untrusted"]:
+                text = c["text"] + (
+                    " Dodatkowo 99,99 zł." if self.invent_number else ""
+                )
+                items.append(
+                    {
+                        "kind": "note",
+                        "title": "Notatka",
+                        "text": text,
+                        "product": "Konto Zero",
+                        "doc_type": "tabela-oplat",
+                        "chunk_ids": [c["chunk_id"]],
+                        "quotes": [],
+                    }
+                )
+            data = {"items": items}
+        elif system == prompts.JUDGE:
+            kind = "judge"
+            data = {
+                "verdicts": [
+                    {"item_id": i["item_id"], "verdict": self.verdict}
+                    for i in payload["items"]
+                ]
+            }
+        elif system == prompts.REGENERATE:
+            kind = "regenerate"
+            data = {
+                "text": "Opłata za kartę debetową wynosi 12,50 zł miesięcznie.",
+                "title": "Poprawiona",
+                "quotes": [],
+            }
+        else:
+            raise AssertionError("nieznany prompt")
+        self.calls.append(kind)
+        return LLMResult(data=data, cost_usd=self.cost, usage={})
+
+
+def _bearer(key: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {key}"}
+
+
+@pytest.fixture()
+def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("ANALYZE_REINDEX_ENABLED", "true")
+    with TestClient(create_app()) as client:
+        state = client.app.state.ragger
+        keys = ApiKeyService(state.settings.sqlite_path(), PEPPER)
+        client.app.state.api_keys = keys
+        index = MemoryChunkIndexer()
+        state.indexer = index
+        llm = FakeLLM()
+        svc = client.app.state.analyze_reindex
+        svc.llm = llm
+        try:
+            yield client, keys, state, index, llm, svc
+        finally:
+            keys.close()
+
+
+def _chunk(doc_id, group_id, text, page=1, kind="text") -> Chunk:
+    return Chunk(
+        chunk_id=uuid4(),
+        doc_id=doc_id,
+        title="Tabela opłat",
+        page=page,
+        page_end=None,
+        section=None,
+        path="Tabela opłat",
+        kind=kind,
+        text=text,
+        content_hash=hashlib.sha256(text.encode()).hexdigest(),
+        owner_id="local",
+        group_ids=(group_id,),
+    )
+
+
+def _seed(state, index, group_id, texts, title="Tabela opłat"):
+    doc_id = uuid4()
+    state.store.queue_document(
+        doc_id=doc_id,
+        job_id=uuid4(),
+        batch_id=uuid4(),
+        filename=f"{doc_id}.pdf",
+        title=title,
+        content_hash=hashlib.sha256(str(doc_id).encode()).hexdigest(),
+        storage_key=f"{doc_id}.pdf",
+        created_at=datetime.now(UTC),
+        group_ids=[group_id],
+    )
+    chunks = [_chunk(doc_id, group_id, t, page=i + 1) for i, t in enumerate(texts)]
+    asyncio.run(index.index_chunks(chunks))
+    return doc_id, chunks
+
+
+@pytest.fixture()
+def setup(env):
+    client, keys, state, index, llm, svc = env
+    group = keys.create_group("bank", slug="bank")
+    key = keys.create_key(
+        app_name="sb",
+        group_ids=[group],
+        scopes=["read", "analyze_reindex"],
+        rate_limit_per_minute=100000,
+    )
+    doc_id, chunks = _seed(state, index, group, [FEE_TEXT, "Opłata za przelew: 3 zł."])
+    base = f"/v1/groups/{group}/analyze-reindex/sessions"
+    return client, keys, state, index, llm, svc, group, key, doc_id, chunks, base
+
+
+def _wait(client, url, headers, states, timeout=10.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        body = client.get(url, headers=headers).json()
+        if body["state"] in states:
+            return body
+        time.sleep(0.05)
+    raise AssertionError(f"stan {body['state']} zamiast {states}")
+
+
+def _to_review(setup, *, invent=False):
+    client, _k, _s, _i, llm, _svc, _g, key, _d, _c, base = setup
+    h = _bearer(key.key)
+    llm.invent_number = invent
+    s = client.post(base, headers=h, json={"max_cost_usd": 1.0})
+    assert s.status_code == 202, s.text
+    url = f"{base}/{s.json()['session_id']}"
+    _wait(client, url, h, {"awaiting_answers"})
+    assert (
+        client.post(
+            f"{url}/messages", headers=h, json={"content": "Tak", "request_plan": True}
+        ).status_code
+        == 202
+    )
+    plan = _wait(client, url, h, {"awaiting_plan_approval"})["plan"]
+    ok = client.post(
+        f"{url}/plan/approve",
+        headers=h,
+        json={
+            "plan_id": plan["plan_id"],
+            "confirm_cost_usd": plan["estimate"]["cost_usd_max"],
+        },
+    )
+    assert ok.status_code == 202, ok.text
+    _wait(client, url, h, {"review"})
+    return url, h
+
+
+def _active_ids(index, doc_id):
+    return {c.chunk_id for c in asyncio.run(index.list_chunks_for_document(doc_id))}
+
+
+# --- stany i dialog ------------------------------------------------------
+def test_disabled_feature_is_invisible(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("ANALYZE_REINDEX_ENABLED", raising=False)
+    with TestClient(create_app()) as client:
+        keys = ApiKeyService(client.app.state.ragger.settings.sqlite_path(), PEPPER)
+        client.app.state.api_keys = keys
+        g = keys.create_group("g", slug="g")
+        k = keys.create_key(app_name="a", group_ids=[g], scopes=["analyze_reindex"])
+        r = client.post(
+            f"/v1/groups/{g}/analyze-reindex/sessions",
+            headers=_bearer(k.key),
+            json={"max_cost_usd": 1},
+        )
+        assert r.status_code == 404 and r.json()["error"] == "feature_disabled"
+        keys.close()
+
+
+def test_dialog_walks_through_states_with_assistant_questions_and_proposals(
+    setup,
+) -> None:
+    client, *_rest, key, _d, _c, base = setup
+    h = _bearer(key.key)
+    s = client.post(base, headers=h, json={"max_cost_usd": 1.0}).json()
+    assert s["state"] == "analyzing" and s["scope"] == "group"
+    url = f"{base}/{s['session_id']}"
+    body = _wait(client, url, h, {"awaiting_answers"})
+    assert body["report"]["products"][0]["name"] == "Konto Zero"
+    msg = client.get(f"{url}/messages", headers=h).json()["items"][0]
+    assert msg["role"] == "assistant"
+    assert msg["questions"][0]["why"] and msg["questions"][0]["suggested"] == "Tak"
+    assert msg["proposals"][0]["recommended"] is True
+    # odpowiedź jednym kliknięciem (propozycja) → asystent może dopytać → znów oczekiwanie
+    r = client.post(
+        f"{url}/messages", headers=h, json={"answers": msg["proposals"][0]["answers"]}
+    )
+    assert r.status_code == 202
+    _wait(client, url, h, {"awaiting_answers"})
+    assert len(client.get(f"{url}/messages", headers=h).json()["items"]) == 3
+
+
+def test_unknown_question_and_wrong_state_are_rejected(setup) -> None:
+    client, *_rest, key, _d, _c, base = setup
+    h = _bearer(key.key)
+    s = client.post(base, headers=h, json={"max_cost_usd": 1.0}).json()
+    url = f"{base}/{s['session_id']}"
+    # w stanie analyzing wiadomość jest niedozwolona
+    early = client.post(f"{url}/messages", headers=h, json={"content": "hej"})
+    if (
+        early.status_code != 202
+    ):  # analiza mogła się już skończyć — wtedy test dotyczy pytania
+        assert early.json()["error"] == "invalid_state"
+    _wait(client, url, h, {"awaiting_answers", "analyzing"})
+    _wait(client, url, h, {"awaiting_answers"})
+    bad = client.post(
+        f"{url}/messages",
+        headers=h,
+        json={"answers": [{"question_id": "nie-ma", "value": "x"}]},
+    )
+    assert bad.status_code == 422 and bad.json()["error"] == "unknown_question_id"
+
+
+# --- brak publikacji bez akceptacji ---------------------------------------
+def test_no_publish_before_plan_is_approved_and_cost_must_be_confirmed(setup) -> None:
+    client, _k, _s, index, _llm, _svc, _g, key, doc_id, chunks, base = setup
+    h = _bearer(key.key)
+    before = _active_ids(index, doc_id)
+    s = client.post(base, headers=h, json={"max_cost_usd": 1.0}).json()
+    url = f"{base}/{s['session_id']}"
+    _wait(client, url, h, {"awaiting_answers"})
+    assert (
+        client.post(f"{url}/publish", headers=h, json={"confirm": True}).status_code
+        == 409
+    )
+    client.post(
+        f"{url}/messages", headers=h, json={"content": "ok", "request_plan": True}
+    )
+    plan = _wait(client, url, h, {"awaiting_plan_approval"})["plan"]
+    assert (
+        client.post(f"{url}/publish", headers=h, json={"confirm": True}).json()["error"]
+        == "invalid_state"
+    )
+    low = client.post(
+        f"{url}/plan/approve",
+        headers=h,
+        json={"plan_id": plan["plan_id"], "confirm_cost_usd": 0.0},
+    )
+    top = plan["estimate"]["cost_usd_max"]
+    assert (
+        top > 0
+        and low.status_code == 422
+        and low.json()["error"] == "cost_not_confirmed"
+    )
+    stale = client.post(
+        f"{url}/plan/approve",
+        headers=h,
+        json={"plan_id": "nie-ten", "confirm_cost_usd": top},
+    )
+    assert stale.status_code == 409 and stale.json()["error"] == "plan_superseded"
+    assert _active_ids(index, doc_id) == before  # nic nie zmieniło wyszukiwania
+
+
+def test_plan_revision_supersedes_previous_plan(setup) -> None:
+    client, *_rest, key, _d, _c, base = setup
+    h = _bearer(key.key)
+    s = client.post(base, headers=h, json={"max_cost_usd": 1.0}).json()
+    url = f"{base}/{s['session_id']}"
+    _wait(client, url, h, {"awaiting_answers"})
+    client.post(
+        f"{url}/messages", headers=h, json={"content": "plan", "request_plan": True}
+    )
+    first = _wait(client, url, h, {"awaiting_plan_approval"})["plan"]
+    client.post(f"{url}/messages", headers=h, json={"content": "dodaj jeszcze X"})
+    second = _wait(client, url, h, {"awaiting_plan_approval"})["plan"]
+    assert (
+        second["version"] == first["version"] + 1
+        and second["plan_id"] != first["plan_id"]
+    )
+    old = client.post(
+        f"{url}/plan/approve",
+        headers=h,
+        json={"plan_id": first["plan_id"], "confirm_cost_usd": 100},
+    )
+    assert old.status_code == 409 and old.json()["error"] == "plan_superseded"
+
+
+# --- publikacja i rollback ------------------------------------------------
+def test_publish_switches_group_to_analysis_and_rollback_restores_default(
+    setup,
+) -> None:
+    client, _k, _s, index, _llm, _svc, _g, _key, doc_id, chunks, _b = setup
+    default_ids = {c.chunk_id for c in chunks}
+    url, h = _to_review(setup)
+    assert (
+        _active_ids(index, doc_id) == default_ids
+    )  # przegląd nie zmienia wyszukiwania
+    items = client.get(f"{url}/items", headers=h).json()
+    assert items["counts"]["total"] == 2 and items["counts"]["flagged"] == 0
+    first = items["items"][0]
+    assert (
+        first["product"]
+        and first["source"]["page"] >= 1
+        and first["verification"]["status"] == "verified"
+    )
+
+    pub = client.post(f"{url}/publish", headers=h, json={"confirm": True})
+    assert pub.status_code == 200 and pub.json()["state"] == "published"
+    active = _active_ids(index, doc_id)
+    assert active and not (active & default_ids)  # widoczna tylko warstwa analizy
+
+    back = client.post(f"{url}/rollback", headers=h)
+    assert back.status_code == 200 and back.json()["state"] == "rolled_back"
+    assert (
+        _active_ids(index, doc_id) == default_ids
+    )  # wersja domyślna wróciła bez kosztu LLM
+
+
+def test_rollback_requires_published_session(setup) -> None:
+    client, *_rest = setup
+    url, h = _to_review(setup)
+    r = client.post(f"{url}/rollback", headers=h)
+    assert r.status_code == 409 and r.json()["error"] == "invalid_state"
+
+
+# --- weryfikator -----------------------------------------------------------
+def test_number_missing_in_source_is_flagged_and_blocks_publish_until_resolved(
+    setup,
+) -> None:
+    client, _k, _s, index, _llm, _svc, _g, _key, doc_id, _chunks, _b = setup
+    url, h = _to_review(setup, invent=True)
+    body = client.get(f"{url}/items?flagged=true", headers=h).json()
+    assert body["counts"]["flagged"] == 2 and body["counts"]["flagged_unresolved"] == 2
+    checks = body["items"][0]["verification"]["checks"]
+    bad = [c for c in checks if c["flag"] == "number_not_in_source"]
+    assert bad and bad[0]["value"] == "99.99"
+
+    blocked = client.post(f"{url}/publish", headers=h, json={"confirm": True})
+    assert (
+        blocked.status_code == 409
+        and blocked.json()["error"] == "flagged_items_unresolved"
+    )
+
+    first, second = body["items"]
+    assert (
+        client.patch(
+            f"{url}/items/{first['item_id']}", headers=h, json={"status": "rejected"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.patch(
+            f"{url}/items/{second['item_id']}", headers=h, json={"status": "accepted"}
+        ).status_code
+        == 200
+    )
+    pub = client.post(f"{url}/publish", headers=h, json={"confirm": True})
+    assert pub.status_code == 200
+    active = _active_ids(index, doc_id)
+    # odrzucona pozycja → wracają oryginalne fragmenty źródłowe (nic nie ginie z wyników)
+    rejected_src = set(first["source"]["original_chunk_ids"])
+    assert {str(c) for c in active} >= rejected_src
+    assert len(active) == 2
+
+
+def test_manual_edit_with_invented_number_is_flagged_and_judge_goes_stale(
+    setup,
+) -> None:
+    client, *_rest = setup
+    url, h = _to_review(setup)
+    item = client.get(f"{url}/items", headers=h).json()["items"][0]
+    r = client.patch(
+        f"{url}/items/{item['item_id']}",
+        headers=h,
+        json={"text": "Opłata wynosi 77 zł.", "base_revision": item["revision"]},
+    )
+    assert r.status_code == 200
+    out = r.json()
+    assert out["edited"] is True and out["verification"]["status"] == "flagged"
+    judge = [c for c in out["verification"]["checks"] if c["check"] == "judge"][0]
+    assert judge["result"] in ("stale", "skipped") and out["original_text"]
+
+
+# --- koszt -------------------------------------------------------------
+def test_hard_cost_limit_stops_job_and_leaves_no_analysis_layer(setup) -> None:
+    client, _k, state, index, llm, _svc, group, key, doc_id, chunks, base = setup
+    second, second_chunks = _seed(state, index, group, ["Opłata 4 zł."], title="Drugi")
+    h = _bearer(key.key)
+    s = client.post(base, headers=h, json={"max_cost_usd": 1.0}).json()
+    url = f"{base}/{s['session_id']}"
+    _wait(client, url, h, {"awaiting_answers"})
+    client.post(
+        f"{url}/messages", headers=h, json={"content": "plan", "request_plan": True}
+    )
+    plan = _wait(client, url, h, {"awaiting_plan_approval"})["plan"]
+    llm.cost, llm.invent_number = 0.6, True  # drogie kroki joba (generator + sędzia)
+    client.post(
+        f"{url}/plan/approve",
+        headers=h,
+        json={
+            "plan_id": plan["plan_id"],
+            "confirm_cost_usd": plan["estimate"]["cost_usd_max"],
+        },
+    )
+    body = _wait(client, url, h, {"failed", "review"})
+    assert body["state"] == "failed" and body["failure"]["code"] == "cost_limit_reached"
+    assert not index.analysis  # częściowe wyniki nie zostają w indeksie
+    for d, cs in ((doc_id, chunks), (second, second_chunks)):
+        assert _active_ids(index, d) == {c.chunk_id for c in cs}
+    assert (
+        client.post(f"{url}/publish", headers=h, json={"confirm": True}).status_code
+        == 409
+    )
+
+
+def test_dialog_message_over_budget_is_refused_with_402(setup) -> None:
+    client, _k, _s, _i, llm, _svc, _g, key, _d, _c, base = setup
+    h = _bearer(key.key)
+    llm.cost = 1.5  # analiza od razu przekracza limit 1,0
+    s = client.post(base, headers=h, json={"max_cost_usd": 1.0}).json()
+    url = f"{base}/{s['session_id']}"
+    _wait(client, url, h, {"awaiting_answers"})
+    r = client.post(f"{url}/messages", headers=h, json={"content": "dalej"})
+    assert r.status_code == 402 and r.json()["error"] == "cost_limit_reached"
+
+
+def test_cost_and_model_validation(setup) -> None:
+    client, *_rest, key, _d, _c, base = setup
+    h = _bearer(key.key)
+    over = client.post(base, headers=h, json={"max_cost_usd": 999})
+    assert (
+        over.status_code == 422
+        and over.json()["error"] == "max_cost_above_server_limit"
+    )
+    same = client.post(
+        base,
+        headers=h,
+        json={"max_cost_usd": 1, "model": "x/y", "verifier_model": "x/y"},
+    )
+    assert (
+        same.status_code == 422
+        and same.json()["error"] == "verifier_must_differ_from_generator"
+    )
+
+
+def test_one_active_session_per_group(setup) -> None:
+    client, *_rest, key, _d, _c, base = setup
+    h = _bearer(key.key)
+    assert client.post(base, headers=h, json={"max_cost_usd": 1}).status_code == 202
+    again = client.post(base, headers=h, json={"max_cost_usd": 1})
+    assert again.status_code == 409 and again.json()["error"] == "session_active"
+
+
+# --- uprawnienia -----------------------------------------------------------
+def test_permissions_scope_and_foreign_group(setup) -> None:
+    client, keys, _s, _i, _l, _svc, group, key, _d, _c, base = setup
+    plain = keys.create_key(
+        app_name="plain", group_ids=[group], scopes=["read", "write"]
+    )
+    r = client.post(base, headers=_bearer(plain.key), json={"max_cost_usd": 1})
+    assert r.status_code == 403 and r.json()["error"] == "insufficient_scope"
+    foreign = keys.create_group("other", slug="other")
+    other_key = keys.create_key(
+        app_name="o", group_ids=[foreign], scopes=["analyze_reindex"]
+    )
+    r = client.post(base, headers=_bearer(other_key.key), json={"max_cost_usd": 1})
+    assert r.status_code == 404 and r.json()["error"] == "group_not_found"
+    anon = client.post(base, json={"max_cost_usd": 1})
+    assert anon.status_code == 401
+    # sesja cudzej grupy nie jest widoczna po id z innej grupy
+    own = client.post(base, headers=_bearer(key.key), json={"max_cost_usd": 1}).json()
+    leak = client.get(
+        f"/v1/groups/{foreign}/analyze-reindex/sessions/{own['session_id']}",
+        headers=_bearer(other_key.key),
+    )
+    assert leak.status_code == 404
+
+
+# --- zakres dokumentu, zmiany na żywo, cofnięcie ---------------------------
+def test_document_session_streams_changes_and_resumes_with_last_event_id(setup) -> None:
+    client, _k, state, index, _llm, svc, group, key, doc_id, chunks, _b = setup
+    other_doc, other_chunks = _seed(
+        state, index, group, ["Inny dokument 5 zł."], title="Inny"
+    )
+    h = _bearer(key.key)
+    dbase = f"/v1/documents/{doc_id}/analyze-reindex/sessions"
+    s = client.post(dbase, headers=h, json={"max_cost_usd": 1.0})
+    assert (
+        s.status_code == 202
+        and s.json()["scope"] == "document"
+        and s.json()["doc_id"] == str(doc_id)
+    )
+    assert s.json()["documents_total"] == 1
+    url = f"{dbase}/{s.json()['session_id']}"
+    _wait(client, url, h, {"awaiting_answers"})
+    client.post(
+        f"{url}/messages", headers=h, json={"content": "ok", "request_plan": True}
+    )
+    plan = _wait(client, url, h, {"awaiting_plan_approval"})["plan"]
+    client.post(
+        f"{url}/plan/approve",
+        headers=h,
+        json={
+            "plan_id": plan["plan_id"],
+            "confirm_cost_usd": plan["estimate"]["cost_usd_max"],
+        },
+    )
+    _wait(client, url, h, {"review"})
+
+    snap = client.get(f"{url}/items", headers=h).json()
+    assert snap["last_seq"] >= len(snap["items"]) == 2
+    changes = svc.store.list_changes(s.json()["session_id"], 0)
+    assert [c["type"] for c in changes].count("item_added") == 2
+    assert all(
+        c["item"]["source"]["original_text"]
+        for c in changes
+        if c["type"] == "item_added"
+    )
+
+    # publikacja tylko tego dokumentu; strumień kończy się dla stanu terminalnego
+    assert (
+        client.post(f"{url}/publish", headers=h, json={"confirm": True}).status_code
+        == 200
+    )
+    assert {str(c) for c in _active_ids(index, other_doc)} == {
+        str(c.chunk_id) for c in other_chunks
+    }
+    full = client.get(f"{url}/events", headers=h).text
+    assert full.count("event: change") == len(changes)
+    last = changes[0]["seq"]
+    resumed = client.get(
+        f"{url}/events", headers={**h, "Last-Event-ID": str(last)}
+    ).text
+    assert resumed.count("event: change") == len(changes) - 1
+    assert f"id: {last}\n" not in resumed
+
+
+def test_document_and_group_sessions_exclude_each_other(setup) -> None:
+    client, _k, _s, _i, _l, _svc, _g, key, doc_id, _c, base = setup
+    h = _bearer(key.key)
+    dbase = f"/v1/documents/{doc_id}/analyze-reindex/sessions"
+    assert client.post(dbase, headers=h, json={"max_cost_usd": 1}).status_code == 202
+    blocked = client.post(base, headers=h, json={"max_cost_usd": 1})
+    assert blocked.status_code == 409 and blocked.json()["error"] == "session_active"
+    again = client.post(dbase, headers=h, json={"max_cost_usd": 1})
+    assert again.status_code == 409
+    # sesja dokumentu nie jest widoczna w trasie grupy i odwrotnie
+    sid = client.get(dbase, headers=h).json()["items"][0]["session_id"]
+    assert client.get(f"{base}/{sid}", headers=h).status_code == 404
+
+
+def test_document_of_foreign_group_is_not_found(setup) -> None:
+    client, keys, state, index, *_rest = setup
+    foreign = keys.create_group("foreign", slug="foreign")
+    doc, _ = _seed(state, index, foreign, ["Obcy 1 zł."], title="Obcy")
+    key = keys.create_key(app_name="x", group_ids=[foreign], scopes=["analyze_reindex"])
+    mine = setup[7]
+    r = client.post(
+        f"/v1/documents/{doc}/analyze-reindex/sessions",
+        headers=_bearer(mine.key),
+        json={"max_cost_usd": 1},
+    )
+    assert r.status_code == 404 and key  # klucz bez tej grupy nie widzi dokumentu
+
+
+def test_edit_conflict_and_undo(setup) -> None:
+    client, *_rest = setup
+    url, h = _to_review(setup)
+    item = client.get(f"{url}/items", headers=h).json()["items"][0]
+    iid, rev = item["item_id"], item["revision"]
+    missing = client.patch(
+        f"{url}/items/{iid}", headers=h, json={"text": "Zmiana 12,50 zł"}
+    )
+    assert (
+        missing.status_code == 422
+        and missing.json()["error"] == "base_revision_required"
+    )
+    ok = client.patch(
+        f"{url}/items/{iid}",
+        headers=h,
+        json={"text": "Opłata 12,50 zł.", "base_revision": rev},
+    )
+    assert ok.status_code == 200 and ok.json()["revision"] == rev + 1
+    stale = client.patch(
+        f"{url}/items/{iid}",
+        headers=h,
+        json={"text": "Inna 12,50 zł.", "base_revision": rev},
+    )
+    assert stale.status_code == 409 and stale.json()["error"] == "revision_conflict"
+    undone = client.post(f"{url}/items/{iid}/undo", headers=h)
+    assert undone.status_code == 200 and undone.json()["text"] == item["text"]
+    assert undone.json()["revision"] == rev + 2 and undone.json()["edited"] is False
+    nothing = client.post(f"{url}/items/{iid}/undo", headers=h)
+    assert nothing.status_code == 409 and nothing.json()["error"] == "nothing_to_undo"
+
+
+def test_comment_regenerates_item_within_budget(setup) -> None:
+    client, _k, _s, _i, llm, *_rest = setup
+    url, h = _to_review(setup)
+    item = client.get(f"{url}/items", headers=h).json()["items"][0]
+    r = client.patch(
+        f"{url}/items/{item['item_id']}", headers=h, json={"comment": "popraw ton"}
+    )
+    assert r.status_code == 202 and r.json()["status"] == "regenerating"
+    end = time.time() + 10
+    while time.time() < end:
+        cur = client.get(f"{url}/items", headers=h).json()["items"]
+        got = next(i for i in cur if i["item_id"] == item["item_id"])
+        if got["status"] != "regenerating":
+            break
+        time.sleep(0.05)
+    assert got["status"] == "pending" and got["revision"] == item["revision"] + 1
+    assert got["title"] == "Poprawiona" and "regenerate" in llm.calls
+
+
+def test_cancel_before_publish_removes_analysis_layer(setup) -> None:
+    client, _k, _s, index, _l, _svc, _g, _key, doc_id, chunks, _b = setup
+    url, h = _to_review(setup)
+    assert index.analysis
+    r = client.delete(url, headers=h)
+    assert r.status_code == 200 and r.json()["state"] == "cancelled"
+    assert not index.analysis and _active_ids(index, doc_id) == {
+        c.chunk_id for c in chunks
+    }
+
+
+def test_published_session_cannot_be_deleted(setup) -> None:
+    client, *_rest = setup
+    url, h = _to_review(setup)
+    client.post(f"{url}/publish", headers=h, json={"confirm": True})
+    r = client.delete(url, headers=h)
+    assert r.status_code == 409 and r.json()["error"] == "session_published"
+
+
+# --- warstwa Qdrant: ukryta do publikacji (lokalny klient Qdrant) -----------
+def test_qdrant_hidden_analysis_layer_is_invisible_until_shown() -> None:
+    from qdrant_client import AsyncQdrantClient
+    from qdrant_client import models as m
+
+    from ragger.qdrant import ChunkVectors, Principal, QdrantIndex
+
+    doc, group = uuid4(), "g1"
+    default = _chunk(doc, group, "tekst domyślny 5 zł")
+    note = _chunk(doc, group, "notatka 5 zł")
+
+    async def vectors(chunks):
+        return {
+            c.chunk_id: ChunkVectors(
+                dense=[1.0] + [0.0] * 1023,
+                sparse=m.SparseVector(indices=[1], values=[1.0]),
+            )
+            for c in chunks
+        }
+
+    async def run() -> None:
+        index = QdrantIndex(AsyncQdrantClient(":memory:"), vector_provider=vectors)
+        await index.provision()
+        await index.index_chunks([default])
+        await index.index_analysis_chunks(
+            [note], analysis_id="s1", metadata={note.chunk_id: {"product": "zero"}}
+        )
+        who = Principal(group_ids=(group,), kind="api_key", id="k")
+
+        async def visible() -> set[str]:
+            hits = await index.query(
+                principal=who, vector=[1.0] + [0.0] * 1023, using="dense"
+            )
+            return {h.payload["text"] for h in hits}
+
+        assert await visible() == {default.text}  # analiza ukryta
+        assert await index.get_chunk(note.chunk_id) is None
+        await index.set_chunks_hidden([note.chunk_id], hidden=False)
+        await index.set_chunks_hidden([default.chunk_id], hidden=True)
+        assert await visible() == {note.text}
+        assert [
+            c.text for c in await index.list_chunks_for_document(doc, layer="default")
+        ] == [default.text]
+        await index.set_chunks_hidden([default.chunk_id], hidden=False)
+        await index.set_chunks_hidden([note.chunk_id], hidden=True)
+        assert await visible() == {default.text}  # rollback bez ponownego embeddingu
+        await index.delete_analysis("s1")
+        assert await index.list_chunks_for_document(doc, layer="active") == [default]
+
+    asyncio.run(run())

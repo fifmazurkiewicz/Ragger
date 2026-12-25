@@ -49,7 +49,9 @@ class Chunk(BaseModel):
         return self
 
 
-_INDEX_PAYLOAD_KEYS = frozenset({"searchable", "metadata"})
+_INDEX_PAYLOAD_KEYS = frozenset(
+    {"searchable", "metadata", "analysis_id", "layer_hidden"}
+)
 
 
 def chunk_from_index_payload(payload: Mapping[str, object] | None) -> Chunk:

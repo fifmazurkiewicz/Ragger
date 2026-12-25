@@ -119,6 +119,8 @@ def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Fil
         m.IsEmptyCondition(is_empty=m.PayloadField(key="owner_id")),
         m.IsNullCondition(is_null=m.PayloadField(key="group_ids")),
         m.FieldCondition(key="searchable", match=m.MatchValue(value=False)),
+        # D-148: warstwa analizy niewidoczna do publikacji; domyślna ukrywana po niej.
+        m.FieldCondition(key="layer_hidden", match=m.MatchValue(value=True)),
     ]
     return m.Filter(must=required, must_not=must_not)
 
@@ -239,7 +241,88 @@ class QdrantIndex:
         async with self._write_lock:
             await self._index_chunks(chunks)
 
-    async def _index_chunks(self, chunks: Sequence[Chunk]) -> None:
+    async def index_analysis_chunks(
+        self,
+        chunks: Sequence[Chunk],
+        *,
+        analysis_id: str,
+        metadata: Mapping[UUID, Mapping[str, str]] | None = None,
+    ) -> None:
+        """D-148: pozycje sesji jako ukryta warstwa (`layer_hidden`) do publikacji."""
+        async with self._write_lock:
+            await self._index_chunks(
+                chunks,
+                extra=lambda c: {
+                    "analysis_id": analysis_id,
+                    "layer_hidden": True,
+                    **(
+                        {"metadata": dict(metadata[c.chunk_id])}
+                        if metadata and metadata.get(c.chunk_id)
+                        else {}
+                    ),
+                },
+            )
+
+    async def set_chunks_hidden(
+        self, chunk_ids: Sequence[UUID], *, hidden: bool
+    ) -> None:
+        """D-148: publikacja/rollback = przełączenie widoczności (bez embeddingu)."""
+        ids: list[int | str | UUID] = [str(c) for c in chunk_ids]
+        async with self._write_lock:
+            try:
+                for start in range(0, len(ids), 256):
+                    result = await self._client.set_payload(
+                        self.collection_name,
+                        {"layer_hidden": hidden},
+                        points=ids[start : start + 256],
+                        wait=True,
+                    )
+                    if result.status != m.UpdateStatus.COMPLETED:
+                        raise IndexingError("index_unavailable")
+            except IndexingError:
+                raise
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+
+    async def delete_chunks(self, chunk_ids: Sequence[UUID]) -> None:
+        ids: list[int | str | UUID] = [str(c) for c in chunk_ids]
+        if not ids:
+            return
+        async with self._write_lock:
+            try:
+                await self._client.delete(
+                    self.collection_name,
+                    points_selector=m.PointIdsList(points=ids),
+                    wait=True,
+                )
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+
+    async def delete_analysis(self, analysis_id: str) -> None:
+        async with self._write_lock:
+            try:
+                await self._client.delete(
+                    self.collection_name,
+                    points_selector=m.FilterSelector(
+                        filter=m.Filter(
+                            must=[
+                                m.FieldCondition(
+                                    key="analysis_id",
+                                    match=m.MatchValue(value=analysis_id),
+                                )
+                            ]
+                        )
+                    ),
+                    wait=True,
+                )
+            except Exception:
+                raise IndexingError("index_unavailable") from None
+
+    async def _index_chunks(
+        self,
+        chunks: Sequence[Chunk],
+        extra: Callable[[Chunk], Mapping[str, object]] | None = None,
+    ) -> None:
         if not chunks:
             return
         chunks = tuple(chunks)
@@ -278,7 +361,11 @@ class QdrantIndex:
         points = [
             m.PointStruct(
                 id=str(c.chunk_id),
-                payload={**c.model_dump(mode="json"), "searchable": True},
+                payload={
+                    **c.model_dump(mode="json"),
+                    "searchable": True,
+                    **(extra(c) if extra else {}),
+                },
                 vector={
                     "dense": vectors[c.chunk_id].dense,
                     "sparse": vectors[c.chunk_id].sparse,
@@ -443,13 +530,19 @@ class QdrantIndex:
         payload = points[0].payload
         if payload is None or payload.get("searchable") is False:
             return None
+        if payload.get("layer_hidden") is True:
+            return None
         try:
             return chunk_from_index_payload(payload)
         except Exception:
             return None
 
-    async def list_chunks_for_document(self, doc_id: UUID) -> list[Chunk]:
-        """Scroll current searchable chunks of one document; caller applies ACL."""
+    async def list_chunks_for_document(
+        self, doc_id: UUID, *, layer: Literal["active", "default"] = "active"
+    ) -> list[Chunk]:
+        """Scroll current searchable chunks of one document; caller applies ACL.
+
+        `active` = to, co widzi wyszukiwanie (D-148); `default` = zwykły ingest."""
         if not self.ready:
             raise IndexingError("index_unavailable")
         chunks: list[Chunk] = []
@@ -470,6 +563,10 @@ class QdrantIndex:
                 for point in points:
                     payload = point.payload
                     if payload is None or payload.get("searchable") is False:
+                        continue
+                    if layer == "default" and payload.get("analysis_id"):
+                        continue
+                    if layer == "active" and payload.get("layer_hidden") is True:
                         continue
                     try:
                         chunks.append(chunk_from_index_payload(payload))

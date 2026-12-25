@@ -28,8 +28,8 @@ from ragger.db.store import _iso, utc_now
 
 log = logging.getLogger("ragger.auth")
 
-Scope = Literal["read", "write", "groups", "logs"]
-SCOPES: tuple[str, ...] = ("read", "write", "groups", "logs")
+Scope = Literal["read", "write", "groups", "logs", "analyze_reindex"]
+SCOPES: tuple[str, ...] = ("read", "write", "groups", "logs", "analyze_reindex")
 MAX_GROUPS_PER_KEY = 100
 LOGS_RATE_PER_MINUTE = 300
 KEY_PREFIX = "rgr_"

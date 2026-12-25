@@ -18,6 +18,7 @@ from ragger.main import create_app
 
 READ, WRITE, GROUPS, SESSION, PUBLIC = "read", "write", "groups", "session", "public"
 LOGS = "logs_or_session"
+ANALYZE = "analyze_reindex"  # D-148
 
 # (METHOD, path) -> what the caller must present.
 CLASSIFICATION: dict[tuple[str, str], str] = {
@@ -76,7 +77,30 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("DELETE", "/v1/groups/{group_id}"): GROUPS,
     ("DELETE", "/v1/admin/groups/{group_id}"): SESSION,
 }
+_AR_OPS = (
+    ("POST", "/sessions"),
+    ("GET", "/sessions"),
+    ("GET", "/sessions/{session_id}"),
+    ("DELETE", "/sessions/{session_id}"),
+    ("GET", "/sessions/{session_id}/events"),
+    ("GET", "/sessions/{session_id}/messages"),
+    ("POST", "/sessions/{session_id}/messages"),
+    ("GET", "/sessions/{session_id}/plan"),
+    ("POST", "/sessions/{session_id}/plan/approve"),
+    ("GET", "/sessions/{session_id}/items"),
+    ("PATCH", "/sessions/{session_id}/items/{item_id}"),
+    ("POST", "/sessions/{session_id}/items/{item_id}/undo"),
+    ("POST", "/sessions/{session_id}/publish"),
+    ("POST", "/sessions/{session_id}/rollback"),
+)
+for _prefix in (
+    "/v1/groups/{group_id}/analyze-reindex",
+    "/v1/documents/{doc_id}/analyze-reindex",
+):
+    for _method, _sub in _AR_OPS:
+        CLASSIFICATION[(_method, _prefix + _sub)] = ANALYZE
 SECURITY_SCHEME = {
+    ANALYZE: "ApiKeyBearer",
     READ: "ApiKeyBearer",
     WRITE: "ApiKeyBearer",
     GROUPS: "ApiKeyBearer",
@@ -93,7 +117,7 @@ def secured(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     service.create_application("Audit", [gid])
     keys = {
         scope: service.create_key(app_name="Audit", group_ids=[gid], scopes=[scope])
-        for scope in ("read", "write", "groups", "logs")
+        for scope in ("read", "write", "groups", "logs", "analyze_reindex")
     }
     with TestClient(create_app()) as client:
         client.app.state.api_keys = service
@@ -109,6 +133,9 @@ def concrete(path: str) -> str:
         .replace("{conversation_id}", str(uuid4()))
         .replace("{user_id}", str(uuid4()))
         .replace("{name}", "answer")
+        .replace("{group_id}", "unknown-group")
+        .replace("{session_id}", "0" * 32)
+        .replace("{item_id}", "0" * 32)
     )
 
 
@@ -155,7 +182,9 @@ def test_every_route_is_classified(secured):
             assert declared == expected, key
 
 
-@pytest.mark.parametrize("method,path", of_kind(READ, WRITE, GROUPS, SESSION, LOGS))
+@pytest.mark.parametrize(
+    "method,path", of_kind(READ, WRITE, GROUPS, SESSION, LOGS, ANALYZE)
+)
 def test_no_credentials_is_401_everywhere(secured, method, path):
     client, _ = secured
     for headers in (None, {"Authorization": "Bearer not-a-real-key"}):
@@ -218,3 +247,20 @@ def test_an_api_key_is_not_an_admin_session(secured, method, path):
     for scope in ("read", "write"):
         headers = {"Authorization": f"Bearer {keys[scope].key}"}
         assert call(client, method, path, headers).status_code == 401, (method, path)
+
+
+@pytest.mark.parametrize("method,path", of_kind(ANALYZE))
+@pytest.mark.parametrize("scope", ["read", "write", "groups", "logs"])
+def test_only_the_analyze_reindex_scope_opens_sessions(secured, method, path, scope):
+    client, keys = secured
+    response = call(
+        client, method, path, {"Authorization": f"Bearer {keys[scope].key}"}
+    )
+    assert response.status_code == 403, (method, path, response.text[:200])
+
+
+@pytest.mark.parametrize("method,path", of_kind(ANALYZE))
+def test_analyze_reindex_scope_passes_the_gate(secured, method, path):
+    client, keys = secured
+    headers = {"Authorization": f"Bearer {keys['analyze_reindex'].key}"}
+    assert call(client, method, path, headers).status_code not in (401, 403)
