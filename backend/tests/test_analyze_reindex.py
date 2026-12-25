@@ -892,6 +892,111 @@ def test_comparison_fields_for_side_by_side_view(setup) -> None:
         assert src["original_text_truncated"] is False
 
 
+# --- zbiorcza decyzja „Akceptuj wszystkie” -------------------------------------
+
+
+def _bulk(client, url, h, **body):
+    return client.post(f"{url}/items/bulk", headers=h, json=body)
+
+
+def test_bulk_accept_updates_all_in_one_change_event(setup) -> None:
+    client, _k, _s, _i, _l, svc, *_ = setup
+    url, h = _to_review(setup)
+    items = client.get(f"{url}/items", headers=h).json()["items"]
+    ids = [i["item_id"] for i in items]
+    sid = url.rsplit("/", 1)[1]
+    before = svc.store.last_seq(sid)
+    r = _bulk(client, url, h, item_ids=ids, status="accepted")
+    assert r.status_code == 200
+    assert sorted(r.json()["updated"]) == sorted(ids) and r.json()["skipped"] == []
+    got = client.get(f"{url}/items", headers=h).json()["items"]
+    assert {i["status"] for i in got} == {"accepted"}
+    changes = svc.store.list_changes(sid, before)
+    assert len(changes) == 1 and changes[0]["type"] == "items_status"
+    assert {i["item_id"] for i in changes[0]["items"]} == set(ids)
+
+
+def test_bulk_skips_edited_rejected_and_unflagged_rules(setup) -> None:
+    client, *_rest = setup
+    url, h = _to_review(setup, invent=True)  # wymyślona liczba → pozycje oflagowane
+    items = client.get(f"{url}/items", headers=h).json()["items"]
+    flagged = [i for i in items if i["verification"]["status"] == "flagged"]
+    assert flagged
+    ids = [i["item_id"] for i in items]
+    r = _bulk(client, url, h, item_ids=ids, status="accepted").json()
+    assert {s["reason"] for s in r["skipped"]} == {"flagged"}
+    assert len(r["skipped"]) == len(flagged)
+    r2 = _bulk(client, url, h, item_ids=ids, status="accepted", include_flagged=True)
+    assert len(r2.json()["updated"]) == len(flagged) and r2.json()["skipped"] == []
+    first = ids[0]
+    # odrzucona wcześniej nie wraca przez „akceptuj wszystkie”
+    assert (
+        client.patch(
+            f"{url}/items/{first}", headers=h, json={"status": "rejected"}
+        ).status_code
+        == 200
+    )
+    r3 = _bulk(client, url, h, item_ids=[first], status="accepted").json()
+    assert r3["updated"] == [] and r3["skipped"] == [
+        {"item_id": first, "reason": "previously_rejected"}
+    ]
+    # pozycja edytowana ręcznie jest pomijana
+    second = ids[1]
+    cur = client.get(f"{url}/items", headers=h).json()["items"]
+    rev = next(i for i in cur if i["item_id"] == second)["revision"]
+    client.patch(
+        f"{url}/items/{second}",
+        headers=h,
+        json={"text": FEE_TEXT, "base_revision": rev},
+    )
+    r4 = _bulk(client, url, h, item_ids=[second], status="rejected").json()
+    assert r4["skipped"] == [{"item_id": second, "reason": "edited_manually"}]
+
+
+def test_bulk_revision_conflict_unknown_item_and_wrong_state(setup) -> None:
+    client, _k, *_ = setup
+    url, h = _to_review(setup)
+    item = client.get(f"{url}/items", headers=h).json()["items"][0]
+    iid = item["item_id"]
+    r = _bulk(
+        client,
+        url,
+        h,
+        item_ids=[iid, "nie-ma"],
+        status="accepted",
+        base_revisions={iid: item["revision"] + 5},
+    ).json()
+    assert r["updated"] == []
+    assert {(s["item_id"], s["reason"]) for s in r["skipped"]} == {
+        (iid, "revision_conflict"),
+        ("nie-ma", "item_not_found"),
+    }
+    assert _bulk(client, url, h, item_ids=[], status="accepted").status_code == 422
+    assert _bulk(client, url, h, item_ids=[iid], status="pending").status_code == 422
+    client.delete(url, headers=h)
+    assert _bulk(client, url, h, item_ids=[iid], status="accepted").status_code == 409
+
+
+def test_bulk_requires_scope_and_own_group(setup) -> None:
+    client, keys, _s, _i, _l, _svc, _g, _key, _d, _c, base = setup
+    url, h = _to_review(setup)
+    other = keys.create_key(
+        app_name="x",
+        group_ids=[keys.create_group("o", slug="o")],
+        scopes=["read", "analyze_reindex"],
+        rate_limit_per_minute=1000,
+    )
+    r = client.post(
+        f"{url}/items/bulk",
+        headers=_bearer(other.key),
+        json={"item_ids": ["a"], "status": "accepted"},
+    )
+    assert r.status_code == 404
+    assert client.post(
+        f"{url}/items/bulk", json={"item_ids": ["a"], "status": "accepted"}
+    ).status_code in (401, 403)
+
+
 # --- DELETE zatrzymuje pracę i sprząta warstwę analizy ------------------------
 
 

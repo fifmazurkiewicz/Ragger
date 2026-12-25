@@ -1137,6 +1137,51 @@ class AnalyzeReindexService:
         )
         return 200, self.item_view(self.store.get_item(sid, item_id))  # type: ignore[arg-type]
 
+    def bulk_status(
+        self,
+        sid: str,
+        item_ids: list[str],
+        *,
+        status: str,
+        include_flagged: bool = False,
+        base_revisions: dict[str, int] | None = None,
+    ) -> dict[str, Any]:
+        """Zbiorcza akceptacja/odrzucenie: pomija pozycje, których nie wolno nadpisać (z powodem)."""
+        sess = self._get(sid)
+        if sess["state"] != "review":
+            raise SessionError(409, "invalid_state")
+        if status not in ("accepted", "rejected"):
+            raise SessionError(422, "invalid_request")
+        ok: list[str] = []
+        skipped: list[dict[str, str]] = []
+        revs = base_revisions or {}
+        for item_id in dict.fromkeys(item_ids):
+            item = self.store.get_item(sid, item_id)
+            reason = None
+            if item is None:
+                reason = "item_not_found"
+            elif item["status"] == "regenerating":
+                reason = "regenerating"
+            elif revs.get(item_id, item["revision"]) != item["revision"]:
+                reason = "revision_conflict"
+            elif item["edited"]:
+                reason = "edited_manually"
+            elif item["status"] == "rejected" and status == "accepted":
+                reason = "previously_rejected"
+            elif item["status"] == status:
+                reason = "already_set"
+            elif item["verification"]["status"] == "flagged" and not include_flagged:
+                reason = "flagged"
+            if reason:
+                skipped.append({"item_id": item_id, "reason": reason})
+            else:
+                ok.append(item_id)
+        if ok:
+            self.store.bulk_set_status(
+                sid, ok, status, actor="user", view=self.item_view
+            )
+        return {"updated": ok, "skipped": skipped}
+
     def _spawn_item(self, sid: str, coro: Coroutine[Any, Any, None]) -> None:
         async def run() -> None:
             try:

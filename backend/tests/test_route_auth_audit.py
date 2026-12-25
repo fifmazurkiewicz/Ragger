@@ -88,6 +88,7 @@ _AR_OPS = (
     ("GET", "/sessions/{session_id}/plan"),
     ("POST", "/sessions/{session_id}/plan/approve"),
     ("GET", "/sessions/{session_id}/items"),
+    ("POST", "/sessions/{session_id}/items/bulk"),
     ("PATCH", "/sessions/{session_id}/items/{item_id}"),
     ("POST", "/sessions/{session_id}/items/{item_id}/undo"),
     ("POST", "/sessions/{session_id}/publish"),
