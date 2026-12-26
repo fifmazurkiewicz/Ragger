@@ -8,7 +8,7 @@ Lokalna pokazówka — wszystko nasłuchuje na 127.0.0.1.
 
 ## Stan (2026-12-21, `main` po fazach I/J i F1–F3)
 
-- **Backend / UI / Docker / CI (tylko testy backendu i frontendu, D-149):** działający stos lokalny; warm-up i keepalive (#231);
+- **Backend / UI / Docker / CI (CI: gitleaks i testy backendu i frontendu, D-149):** działający stos lokalny; warm-up i keepalive (#231);
   ustawienia lejka per zapytanie (#234, D-123); snapshot/alias Qdrant (#236, OPS-02).
 - **Golden v1:** 94 zaakceptowane case'y PKO BP; bramka QA-17 (lokalnie) (hit@5 ≥ 0,75,
   recall@5 ≥ 0,75, zatwierdzone); pełny bench QA-22 — właściciel.

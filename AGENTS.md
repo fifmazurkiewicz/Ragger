@@ -22,3 +22,19 @@
 - Application projects include Sentry error monitoring by default, using the official SDK for their runtime. Document the project mapping, environment and release; capture unexpected failures and terminal background-job errors without duplicating retries or normal product states. Keep monitoring disabled without its project configuration and keep missing setup visible as a production-readiness gap. Before enabling ingestion, verify the actual outbound event with synthetic data: exclude credentials, user content, request/response bodies, local variables, private URLs and absolute user-file paths. Use an allowlist of technical metadata; disable replay, profiling, tracing and full log forwarding unless separately requested. Monitoring failure must not break application work. Keep SDK credentials, CI upload tokens and MCP OAuth distinct; never expose CI tokens to a browser or commit them. Use Sentry evidence when available, without treating an event as proof of root cause; lack of Sentry access must not block investigation with other authorized evidence. Existing local-only/no-telemetry contracts require an explicit owner decision before changing them. Toolkit installation copies this policy; it does not install SDKs, create accounts or enable telemetry.
 - Every project runs GitHub Actions on pushes to `main` and on pull requests: a Gitleaks secret scan and, for each stack, lint and format checks, type checks where configured, tests, and the build. After pushing, check the resulting run with `gh run list` or `gh run watch` before reporting the work as done, and report any failure; never leave `main` failing silently, and never disable, skip, or weaken a check to make it pass. agent-toolkit manages a block in `.gitleaks.toml` that allowlists only its lock file's hashes; keep project rules outside that block.
 <!-- agent-toolkit:standard end -->
+
+## Sprawdzenie sekretów przed commitem
+
+Obowiązkowe dla każdego agenta przed **każdym** commitem, po `git add`:
+
+1. Uruchom `scripts/check-secrets.sh`. Sprawdza tylko zmiany staged i niczego nie instaluje.
+2. Nigdy nie dodawaj plików `.env*` (wyjątek: `.env.example` i `.env.required` z pustymi
+   wartościami), kluczy, certyfikatów ani dumpów bazy.
+3. Skrypt używa gitleaks, jeśli jest dostępny (`gitleaks git --staged`, w starszych wersjach
+   `gitleaks protect --staged`); w przeciwnym razie przeszukuje dodane linie wzorcami typowych
+   sekretów. Wzorce nie wykryją wszystkiego, więc przejrzyj też `git diff --cached`.
+4. Przy trafieniu (kod wyjścia różny od 0) nie commituj, usuń sekret ze staged i zgłoś to
+   koordynatorowi, **bez wypisywania wartości**. Jeśli sekret trafił już do historii albo na
+   zdalne repo, zaleć jego rotację.
+5. Komentarz `gitleaks:allow` w linii wolno dodać tylko dla jawnie syntetycznej wartości
+   testowej, nigdy dla prawdziwego sekretu.

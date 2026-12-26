@@ -28,6 +28,7 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 | Liczba, której nie ma w źródle (halucynacja opłaty/oprocentowania), trafia do indeksu nieoznaczona (ocena **do potwierdzenia**) | wysoki | średnie | behawioralne: liczba spoza źródła → flaga `number_not_in_source` z wartością, edycja ręczna przelicza kontrolę, odrzucona pozycja przywraca oryginał — `test_analyze_reindex.py` | D-148, `docs/proposals/analizuj-i-indeksuj.md` |
 | Rollback grupy/dokumentu nie wraca do wersji ze starego trybu albo sesja przekracza twardy limit kosztu (ocena **do potwierdzenia**) | wysoki | niskie | behawioralne: publikacja → rollback przywraca widoczność wersji domyślnej na warstwie Qdrant; limit zatrzymuje job bez śladu w indeksie — `test_analyze_reindex.py` | D-148 |
 | Klucz bez scope `analyze_reindex`, cudza grupa lub cudzy dokument uruchamia/odczytuje sesję (abuse; ocena **do potwierdzenia**) | wysoki | średnie | behawioralne API: 403 / 404 bez ujawnienia, 401 bez klucza — `test_analyze_reindex.py`, `test_route_auth_audit.py` | D-148, `docs/acl.md` |
+| Sekret trafia do commita i publicznej historii repo (abuse; ocena **do potwierdzenia**) | wysoki | średnie | behawioralne: staged klucz lub plik `.env` blokuje i nie jest wypisywany — `test_check_secrets.py`; job `gitleaks` w CI | D-149, AGENTS.md |
 | Zwykły klucz aplikacji czyta logi wszystkich aplikacji albo klucz pojawia się w logu | wysoki | średnie | integracyjne: 401/403, redakcja (`test_admin_logs`, `test_route_auth_audit`) | D-139, AGENTS.md |
 | Langfuse niedostępny lub bez kluczy psuje Search/Answer | średni | średnie | test błędu i odrzuconych spanów; brak tracera = zero żądań | D-138 |
 | Fragmenty podają różne opłaty/warunki, a model wybiera jeden wariant albo pokazuje kwoty z gołymi `[n]` bez źródeł — użytkownik dostaje błędną lub niepotwierdzoną kwotę | średni | średnie | kontrakt serwera: abstain z pytaniem zachowuje treść, `sources == []` — `test_answer_llm.py::test_conflicting_fragments_clarification_abstain_preserves_question`; zachowanie LLM (prompt `answer`) — ręczny smoke / bench, nie w CI | F4, #185 |
@@ -71,8 +72,8 @@ błędów — projekt startuje, więc prawdopodobieństwa są założeniami.
   `QDRANT_TEST_URL` (loopback) dla Qdrant, w tym OPS-02 restore/alias.
 - `frontend/`: vitest, eslint, prettier, `tsc`, `vite build`; panel ustawień lejka
   (pipeline D-123).
-- CI (D-149): tylko backend (+ Qdrant service) i frontend. Bench, testy Docling,
-  build MkDocs i skan sekretów są poza CI.
+- CI (D-149): gitleaks, backend (+ Qdrant service) i frontend. Bench, testy Docling
+  i build MkDocs są poza CI.
   Sieć poza loopbackiem zablokowana w testach (`conftest.block_network`).
 
 ## 4. Fazy QA
