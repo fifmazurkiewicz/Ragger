@@ -1113,3 +1113,101 @@ def test_delete_during_regeneration_stops_work_and_removes_layer(
     asyncio.run(asyncio.sleep(0.3))
     assert hold.calls_after_hold == []
     assert not index.analysis
+
+
+# --- usunięcie dokumentu z warstwą analizy ------------------------------------
+def _writer(setup):
+    _c, keys, *_r, group, _key, _d, _ch, _b = setup
+    return _bearer(
+        keys.create_key(
+            app_name="w",
+            group_ids=[group],
+            scopes=["read", "write"],
+            rate_limit_per_minute=100000,
+        ).key
+    )
+
+
+def _layer_ids(index, doc_id):
+    return {c.chunk_id for c, _a, _h in index.analysis.values() if c.doc_id == doc_id}
+
+
+def test_deleting_a_document_cancels_its_active_session_and_drops_hidden_layer(
+    setup,
+) -> None:
+    client, _k, state, index, _llm, svc, _g, _key, doc_id, _c, _b = setup
+    doc_base = f"/v1/documents/{doc_id}/analyze-reindex/sessions"
+    url, h = _to_review((*setup[:-1], doc_base))
+    assert _layer_ids(index, doc_id)  # ukryta warstwa czeka na publikację
+
+    r = client.delete(f"/v1/documents/{doc_id}", headers=_writer(setup))
+
+    assert r.status_code == 200
+    sid = url.rsplit("/", 1)[1]
+    assert svc.store.get_session(sid)["state"] == "cancelled"
+    assert not _layer_ids(index, doc_id)
+    assert state.store.document_in_trash(doc_id)
+
+
+def test_purging_a_document_removes_the_published_layer_from_search(setup) -> None:
+    client, _k, state, index, _llm, _svc, _g, _key, doc_id, _c, _b = setup
+    url, h = _to_review(setup)
+    assert (
+        client.post(f"{url}/publish", headers=h, json={"confirm": True}).status_code
+        == 200
+    )
+    assert _active_ids(index, doc_id)  # opublikowana warstwa jest wyszukiwalna
+
+    r = client.delete(f"/v1/documents/{doc_id}?purge=true", headers=_writer(setup))
+
+    assert r.status_code == 204
+    assert not _active_ids(index, doc_id)
+    assert not _layer_ids(index, doc_id)
+    assert not any(c.doc_id == doc_id for c in index.chunks.values())
+
+
+def test_qdrant_document_delete_removes_hidden_and_published_analysis_points() -> None:
+    from qdrant_client import AsyncQdrantClient
+    from qdrant_client import models as m
+
+    from ragger.qdrant import ChunkVectors, Principal, QdrantIndex
+
+    gone, kept, group = uuid4(), uuid4(), "g1"
+    gone_default = _chunk(gone, group, "domyślny 5 zł")
+    gone_hidden = _chunk(gone, group, "ukryta notatka 5 zł")
+    gone_published = _chunk(gone, group, "opublikowana notatka 5 zł")
+    kept_default = _chunk(kept, group, "inny dokument 5 zł")
+
+    async def vectors(chunks):
+        return {
+            c.chunk_id: ChunkVectors(
+                dense=[1.0] + [0.0] * 1023,
+                sparse=m.SparseVector(indices=[1], values=[1.0]),
+            )
+            for c in chunks
+        }
+
+    async def run() -> None:
+        index = QdrantIndex(AsyncQdrantClient(":memory:"), vector_provider=vectors)
+        await index.provision()
+        await index.index_chunks([gone_default, kept_default])
+        await index.index_analysis_chunks([gone_hidden], analysis_id="s1")
+        await index.index_analysis_chunks([gone_published], analysis_id="s2")
+        await index.set_chunks_hidden([gone_published.chunk_id], hidden=False)
+        who = Principal(group_ids=(group,), kind="api_key", id="k")
+
+        await index.delete_document_chunks(gone)
+
+        hits = await index.query(
+            principal=who, vector=[1.0] + [0.0] * 1023, using="dense"
+        )
+        assert {h.payload["text"] for h in hits} == {kept_default.text}
+        for c in (gone_default, gone_hidden, gone_published):
+            assert await index.get_chunk(c.chunk_id) is None
+        # nic nie zostało nawet jako ukryte: warstwa nie wróci przez „publish”
+        points, _ = await index._client.scroll(
+            index.collection_name, limit=50, with_payload=["doc_id"]
+        )
+        assert {p.payload["doc_id"] for p in points} == {str(kept)}
+
+    asyncio.run(run())

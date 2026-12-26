@@ -1507,6 +1507,17 @@ class AnalyzeReindexService:
         await self._drop_points(sid)
         return self.view(self._get(sid))
 
+    async def cancel_document_sessions(self, doc_id: str) -> int:
+        """Usunięcie dokumentu: anuluj jego aktywne sesje (zadania + ukryta warstwa)."""
+        n = 0
+        for sid in self.store.active_doc_sessions(doc_id):
+            try:
+                await self.cancel(sid)
+                n += 1
+            except SessionError:  # sesja zmieniła stan równolegle
+                continue
+        return n
+
 
 def _now() -> str:
     from ragger.db.store import _iso, utc_now

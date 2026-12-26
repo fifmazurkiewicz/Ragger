@@ -81,7 +81,17 @@ class MemoryChunkIndexer:
             raise IndexingError("index_unavailable")
         for chunk_id in [cid for cid, c in self.chunks.items() if c.doc_id == doc_id]:
             self.chunks.pop(chunk_id, None)
+        for cid in [k for k, v in self.analysis.items() if v[0].doc_id == doc_id]:
+            self.analysis.pop(cid)  # like Qdrant: the doc_id filter drops the layer too
         self._doc_searchable.pop(doc_id, None)
+
+    async def set_document_groups(self, doc_id: UUID, group_ids: Sequence[str]) -> None:
+        if self.fail:
+            raise IndexingError("index_unavailable")
+        groups = tuple(sorted(set(group_ids)))
+        for cid, c in self.chunks.items():
+            if c.doc_id == doc_id:
+                self.chunks[cid] = c.model_copy(update={"group_ids": groups})
 
     def get_chunk(self, chunk_id: UUID) -> Chunk | None:
         """Raw lookup; ACL is applied by the read API (same as Qdrant retrieve)."""

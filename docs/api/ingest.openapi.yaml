@@ -550,7 +550,9 @@ paths:
     delete:
       operationId: deleteDocument
       description: Bez purge — kosz (deleted_at, searchable=false w indeksie). purge=true
-        usuwa plik, metadane i chunki (204).
+        usuwa plik, metadane i chunki (204). Anuluje aktywne sesje „Analizuj i reindeksuj”
+        dokumentu; purge usuwa też jego warstwę analizy (ukrytą i opublikowaną). Błąd
+        indeksu = 503 index_unavailable i stan bez zmian (można ponowić).
       parameters:
       - name: doc_id
         in: path
@@ -579,6 +581,45 @@ paths:
           description: Trwale usunięto
         '404': *id002
         '409': *id002
+        '503': *id002
+  /v1/documents/{doc_id}/groups/{group_id}:
+    delete:
+      operationId: detachDocumentGroup
+      description: Odpina dokument od jednej grupy (rejestr i payload grup w indeksie).
+        Uprawnienie jak przy zapisie do grupy - admin/lokalny albo wywołujący, który
+        należy do grupy (403 target_forbidden). Dokument spoza widoczności 404; grupa,
+        której dokument nie ma, 404. Ostatnia grupa - 409 last_group (użyj DELETE
+        dokumentu). Błąd indeksu - 503 index_unavailable, rejestr bez zmian.
+      parameters:
+      - name: doc_id
+        in: path
+        required: true
+        schema: *id001
+      - name: group_id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Pozostałe grupy dokumentu
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - doc_id
+                - group_ids
+                properties:
+                  doc_id: *id001
+                  group_ids:
+                    type: array
+                    items:
+                      type: string
+        '403': *id002
+        '404': *id002
+        '409': *id002
+        '503': *id002
   /v1/documents/{doc_id}/restore:
     post:
       operationId: restoreDocument
@@ -605,6 +646,7 @@ paths:
                     const: true
         '404': *id002
         '409': *id002
+        '503': *id002
   /v1/documents/{doc_id}/chunks:
     get:
       operationId: listChunks
