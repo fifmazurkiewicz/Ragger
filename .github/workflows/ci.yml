@@ -1,6 +1,6 @@
 name: CI
 
-# Secret scan plus backend and frontend unit/integration tests only (D-149).
+# Backend and frontend unit/integration tests only (D-149). Secret scan: secrets.yml.
 on:
   push:
     branches: [main]
@@ -24,16 +24,6 @@ permissions:
 
 # Actions are pinned to commit SHAs (tag in the comment).
 jobs:
-  gitleaks:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-      - name: Scan history (CLI, no action license required)
-        run: |
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 git /repo --config /repo/.gitleaks.toml --redact
-
   backend:
     runs-on: ubuntu-latest
     services:
