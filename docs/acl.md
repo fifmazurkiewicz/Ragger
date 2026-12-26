@@ -12,7 +12,7 @@ Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać 
 | Sesja użytkownika | cookie `ragger_session`, **bez** nagłówka `Authorization` | swój katalog prywatny (zakres `user:<user_id>`) **+** grupy swoich członkostw |
 | Sesja konta z rolą `admin` | jak wyżej, `users.role = admin` | **odczyt** wszystkich grup + swój katalog prywatny (D-150); zapis i usuwanie według członkostw |
 | Klucz API | `Authorization: Bearer <klucz>` | **tylko** grupy klucza; brak katalogu prywatnego, brak `owner_id` |
-| Sesja administratora developerskiego | cookie `ragger_session` równe skonfigurowanemu `admin_session_secret` z `/v1/admin/login` | pełny dostęp bez filtra właściciela i grup |
+| Sesja administratora developerskiego | cookie `ragger_session` równe skonfigurowanemu `admin_session_secret` z `/v1/admin/login` | dostęp bez filtra właściciela i grup; widoczność jak dla każdego (niżej) |
 | Lokalne R0 | brak `api_keys` (bez pieprzu) — tryb jednego właściciela | dokumenty właściciela `local` |
 
 - Nagłówek Bearer zawsze decyduje: zły klucz → 401, bez powrotu do cookie.
@@ -20,7 +20,10 @@ Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać 
   `/v1/answer`, MCP, katalog, chunki, joby) wszystkie istniejące grupy, bez
   członkostwa. Cudze katalogi prywatne (`user:<id>`) i dokumenty bez grup zostają
   niewidoczne, a upload, odpinanie, kosz i usuwanie nadal wymagają członkostwa.
-  Sesja developerska z `/v1/admin/login` ma pełny dostęp jak dotąd.
+  Sesja developerska z `/v1/admin/login` nie ma filtra właściciela i grup.
+- Widoczność w search/answer jest wspólna dla wszystkich, także obu rodzajów
+  admina: dokumenty z kosza (D-61) i niepublikowane warstwy analizy (D-148) nie
+  wracają, a `scope` (w tym `scope.metadata`) zawęża wynik.
 - Grupy sesji liczone są przy każdym żądaniu (zmiana członkostwa działa od razu).
 - Dokument jest widoczny, gdy jego `group_ids` przecinają grupy wywołującego
   (albo `owner_id` = `local` w trybie lokalnym). Dokument z zakresem `user:<id>`
@@ -80,6 +83,8 @@ DELETE/purge/restore → 404) — sprzątanie przez CLI/bazę.
   widoczności katalogu.
 - `tests/test_auth07_acl_isolation.py`, `tests/test_session_acl.py` — izolacja
   kluczy i sesji w search/answer; odczyt konta z rolą `admin` (D-150).
+- `tests/test_admin_visibility_qdrant.py` — admin (sekret i konto) w search/answer
+  nie widzi kosza ani ukrytej warstwy, `scope.metadata` działa (prawdziwy Qdrant).
 - `tests/test_auth07_catalog_acl.py`, `tests/test_session_catalog_acl.py` — katalog
   i upload (404 dla cudzych dokumentów i ich jobów, także kosz/restore/purge;
   `target_forbidden`); job rekordu nadal czytelny dla wywołującego.

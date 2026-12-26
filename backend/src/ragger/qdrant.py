@@ -51,45 +51,29 @@ class Scope(BaseModel):
 
 
 def acl_filter(principal: Principal | None, scope: Scope | None = None) -> m.Filter:
-    """(owner OR groups) AND scope; incomplete ACL never grants access."""
+    """(owner OR groups) AND scope AND visible; incomplete ACL never grants access."""
     if principal is None:
         raise PermissionError("principal_required")
-    if principal.kind == "admin":
-        admin_required: list[m.Condition] = []
-        if scope is not None:
-            if scope.owner_id is not None:
-                admin_required.append(
-                    m.FieldCondition(
-                        key="owner_id", match=m.MatchValue(value=scope.owner_id)
-                    )
+    required: list[m.Condition] = []
+    # Admin (admin_session_secret) traci tylko ograniczenie właściciela i grup;
+    # kosz, ukryte warstwy i scope działają jak dla każdego.
+    if principal.kind != "admin":
+        allowed: list[m.Condition] = []
+        if principal.owner_id is not None:
+            allowed.append(
+                m.FieldCondition(
+                    key="owner_id", match=m.MatchValue(value=principal.owner_id)
                 )
-            for key, values in (
-                ("group_ids", scope.group_ids),
-                ("doc_id", scope.doc_ids),
-            ):
-                if values is not None:
-                    admin_required.append(
-                        m.FieldCondition(
-                            key=key, match=m.MatchAny(any=[str(v) for v in values])
-                        )
-                    )
-        return m.Filter(must=admin_required)
-    allowed: list[m.Condition] = []
-    if principal.owner_id is not None:
-        allowed.append(
-            m.FieldCondition(
-                key="owner_id", match=m.MatchValue(value=principal.owner_id)
             )
-        )
-    if principal.group_ids:
-        allowed.append(
-            m.FieldCondition(
-                key="group_ids", match=m.MatchAny(any=list(principal.group_ids))
+        if principal.group_ids:
+            allowed.append(
+                m.FieldCondition(
+                    key="group_ids", match=m.MatchAny(any=list(principal.group_ids))
+                )
             )
-        )
-    if not allowed:
-        raise PermissionError("principal_has_no_grants")
-    required: list[m.Condition] = [m.Filter(should=allowed)]
+        if not allowed:
+            raise PermissionError("principal_has_no_grants")
+        required.append(m.Filter(should=allowed))
     if scope is not None:
         if scope.owner_id is not None:
             required.append(

@@ -42,7 +42,7 @@ def test_missing_principal_is_denied():
         acl_filter(None)
 
 
-def test_admin_principal_has_no_acl_filter():
+def test_admin_principal_has_no_ownership_restriction_only_visibility():
     principal = Principal(
         kind="admin",
         id="admin",
@@ -50,7 +50,11 @@ def test_admin_principal_has_no_acl_filter():
         group_ids=(),
     )
 
-    assert acl_filter(principal) == m.Filter(must=[])
+    user = Principal(owner_id="alice", group_ids=())
+    admin_filter, user_filter = acl_filter(principal), acl_filter(user)
+
+    assert admin_filter.must_not == user_filter.must_not
+    assert admin_filter.must == user_filter.must[1:]  # bez "owner OR groups"
 
 
 @pytest.mark.parametrize(
