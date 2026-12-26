@@ -1,16 +1,16 @@
 # Faza I — kontrola golden i przebieg właściciela
 
-## QA-17 w CI
+## QA-17 (lokalnie)
 
-Z katalogu `bench/` CI uruchamia `uv run python -m ragger_bench.quality_gate --min-hit 0.75 --min-recall 0.75`. Fixture `fixtures/gate.json` zawiera ID pierwszych pięciu przypadków każdego z czterech rodzajów z dowodami w golden v1 i teksty ich 11 różnych stron z cache Docling (8 dokumentów). Przy odświeżaniu pobierz aktualne strony z ekstrakcji sprawdzonej względem SHA-256 manifestu, zachowaj kolejność ID i przejrzyj diff. Pytania i oczekiwane dowody zawsze pochodzą z bieżącego golden.
+Od D-149 CI nie uruchamia bramki ani raportu dowodów; po zmianach w `bench/` z tego katalogu uruchom `uv run python -m ragger_bench.quality_gate --min-hit 0.75 --min-recall 0.75`. Fixture `fixtures/gate.json` zawiera ID pierwszych pięciu przypadków każdego z czterech rodzajów z dowodami w golden v1 i teksty ich 11 różnych stron z cache Docling (8 dokumentów). Przy odświeżaniu pobierz aktualne strony z ekstrakcji sprawdzonej względem SHA-256 manifestu, zachowaj kolejność ID i przejrzyj diff. Pytania i oczekiwane dowody zawsze pochodzą z bieżącego golden.
 
-SQLite FTS5 sortuje strony według BM25, następnie ID dokumentu i numeru strony. Matcher QA-05 sprawdza dokument, stronę i znormalizowany cytat w pierwszych pięciu wynikach. Hit to odsetek pytań z przynajmniej jednym dowodem. Recall to średnia po pytaniach z udziału odnalezionych dowodów. CI wypisuje ID przypadków z niepełnym recall i kończy się błędem poniżej któregokolwiek progu. Bramka obejmuje lokalny ranking na małym korpusie. Pomiar produkcyjnych etapów kNN, RRF i rerank należy do QA-22.
+SQLite FTS5 sortuje strony według BM25, następnie ID dokumentu i numeru strony. Matcher QA-05 sprawdza dokument, stronę i znormalizowany cytat w pierwszych pięciu wynikach. Hit to odsetek pytań z przynajmniej jednym dowodem. Recall to średnia po pytaniach z udziału odnalezionych dowodów. Bramka wypisuje ID przypadków z niepełnym recall i kończy się błędem poniżej któregokolwiek progu. Bramka obejmuje lokalny ranking na małym korpusie. Pomiar produkcyjnych etapów kNN, RRF i rerank należy do QA-22.
 
 **Progi zatwierdzone przez właściciela (2026-12-09):** minima 0,75 dla hit@5 i 0,75 dla średniego recall@5. Równość przechodzi. Progi dotyczą wyłącznie powyższych 20 ID.
 
 ## QA-19 po zmianie dokumentu
 
-CI na PR porównuje manifest z merge-base, na push do main z poprzednim SHA. Artefakt `golden-evidence-review` zawiera JSON z ID przypadku, dokumentem, stroną i powodem. Usunięcie dokumentu oznacza wszystkie wskazujące dowody do przeglądu. Przy nowej wersji CI wskazuje strony do weryfikacji. Właściciel może sprawdzić cytaty po ponownej ekstrakcji **aktualnych** PDF-ów (`ragger-bench extract --force` z opcjonalną grupą extract). Poprzedni cache strony może zawierać stary cytat.
+Po zmianie manifestu uruchom raport z `--previous-manifest` (przykład niżej). JSON zawiera ID przypadku, dokument, stronę i powód. Usunięcie dokumentu oznacza wszystkie wskazujące dowody do przeglądu. Przy nowej wersji raport wskazuje strony do weryfikacji. Właściciel może sprawdzić cytaty po ponownej ekstrakcji **aktualnych** PDF-ów (`ragger-bench extract --force` z opcjonalną grupą extract). Poprzedni cache strony może zawierać stary cytat.
 
 Po operacji w katalogu uruchom odpowiedni raport z `bench/`. Podaj ID z manifestu lub UUID z mapy tego backendu. Polecenia czytają golden i wypisują JSON, co pozwala wywołać je również z procesu aktualizacji korpusu.
 

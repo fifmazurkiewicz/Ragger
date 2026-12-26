@@ -43,7 +43,7 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 | Utrata stanu przeglądu kandydatów | wysoki | niskie | behawioralne (zapis atomowy, blokada, świeży odczyt) — bez zmian | golden-set-v1 G4 |
 | Widok przeglądu dostępny spoza localhost (bind, Host, Origin) | wysoki | niskie | behawioralne | golden-set-v1 G6 |
 | Niedozwolony `pipeline` (model spoza allowlisty, bm25+knn off) przepuszcza zapytanie | średni | średnie | kontrakt 422 — `test_pipeline_settings.py` | D-123, #234 |
-| Bramka QA-17 zielona przy spadku hit@5/recall@5 poniżej 0,75 | wysoki | średnie | CI `quality_gate` na 20 ID; progi zatwierdzone | QA-17, #232 |
+| Bramka QA-17 zielona przy spadku hit@5/recall@5 poniżej 0,75 | wysoki | średnie | `quality_gate` na 20 ID uruchamiany lokalnie po zmianach w `bench/` (poza CI od D-149); progi zatwierdzone | QA-17, #232 |
 | Przełącznik katalogu miesza dokumenty prywatne z grupowymi albo pusta lista nie mówi, że nic nie ma | średni | średnie | behawioralne UI: `GET /v1/documents?target=my\|group`, widoczne tytuły i pusty stan | RG-ui-catalog-target-filter, `docs/ingest-api.md` |
 | Laboratorium pokazuje niezweryfikowaną różnicę (`reliable=false`) jako zwycięstwo konfiguracji — właściciel zmienia domyślne chunk/`top_k` na szumie | wysoki | średnie | behawioralne UI: porównanie z `reliable=false` jest oznaczone i nie ma etykiety „lepsze/gorsze” | RG-experiments-ui, `docs/eval/experiments-lab.md` §5 i §9 |
 | Laboratorium wczytuje nieznany schemat albo uszkodzony JSON i rysuje wykresy z niepełnych danych | średni | średnie | behawioralne UI: `experiment-run.v2` i zły JSON → czytelny błąd, brak tabeli wyników | RG-experiments-ui, `docs/eval/experiments-lab.md` §7 |
@@ -64,14 +64,15 @@ błędów — projekt startuje, więc prawdopodobieństwa są założeniami.
 
 ## 3. Obecny profil testów
 
-- `bench/`: pytest, ruff, mypy strict; bramka **QA-17** w CI
+- `bench/`: pytest, ruff, mypy strict; bramka **QA-17** lokalnie (D-149)
   (`ragger_bench.quality_gate --min-hit 0.75 --min-recall 0.75`, progi zatwierdzone
   2026-12-09); smoke offline fazy I; pełny golden QA-22 — właściciel.
 - `backend/`: pytest (700+), ruff, mypy strict; marker `integration` +
   `QDRANT_TEST_URL` (loopback) dla Qdrant, w tym OPS-02 restore/alias.
 - `frontend/`: vitest, eslint, prettier, `tsc`, `vite build`; panel ustawień lejka
   (pipeline D-123).
-- CI: gitleaks, backend (+ Qdrant service), backend-ingest, frontend, bench.
+- CI (D-149): tylko backend (+ Qdrant service) i frontend. Bench, testy Docling,
+  build MkDocs i skan sekretów są poza CI.
   Sieć poza loopbackiem zablokowana w testach (`conftest.block_network`).
 
 ## 4. Fazy QA
