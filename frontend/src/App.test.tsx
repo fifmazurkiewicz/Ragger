@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -1088,25 +1089,21 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
   expect(searchBodies[1]?.scope).toEqual({ doc_ids: ["doc-scope"] });
 });
 
-it("ignores stale chunk response after switching documents", async () => {
-  let resolveDoc1: ((value: Response) => void) | undefined;
-  const doc1Chunks = new Promise<Response>((resolve) => {
-    resolveDoc1 = resolve;
-  });
-  const slowChunksResponse = new Response(
+function chunksJson(docId: string, text: string): Response {
+  return new Response(
     JSON.stringify({
-      doc_id: "doc-slow",
+      doc_id: docId,
       items: [
         {
-          chunk_id: "slow",
-          doc_id: "doc-slow",
-          title: "Slow",
+          chunk_id: docId,
+          doc_id: docId,
+          title: docId,
           page: 1,
           page_end: null,
           section: null,
           path: "/",
           kind: "text",
-          text: "stale slow chunks",
+          text,
           content_hash: "h",
           owner_id: "o",
           group_ids: [],
@@ -1115,8 +1112,18 @@ it("ignores stale chunk response after switching documents", async () => {
       next_offset: null,
     }),
   );
+}
 
-  const completed = (docId: string, jobId: string, filename: string) => ({
+/** Two uploads that complete over SSE: "slow" first (auto-loaded), then "fast". */
+function stubSlowAndFastUploads({
+  slowChunks,
+  fastJobGate,
+}: {
+  slowChunks: Promise<Response>;
+  fastJobGate: Promise<void>;
+}) {
+  const requestedChunks: string[] = [];
+  const completed = (docId: string, jobId: string) => ({
     job_id: jobId,
     batch_id: "batch-race",
     doc_id: docId,
@@ -1125,11 +1132,8 @@ it("ignores stale chunk response after switching documents", async () => {
     error_code: null,
     created_at: "t",
     updated_at: "t",
-    filename,
+    filename: `${docId}.pdf`,
   });
-
-  jobStatuses.set("job-slow", completed("doc-slow", "job-slow", "slow.pdf"));
-  jobStatuses.set("job-fast", completed("doc-fast", "job-fast", "fast.pdf"));
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo, init?: RequestInit) => {
@@ -1141,12 +1145,12 @@ it("ignores stale chunk response after switching documents", async () => {
       if (catalog) return Promise.resolve(catalog);
       if (url === jobEventsUrl("job-slow")) {
         return Promise.resolve(
-          ingestEventsResponse(jobStatuses.get("job-slow")!),
+          ingestEventsResponse(completed("doc-slow", "job-slow")),
         );
       }
       if (url === jobEventsUrl("job-fast")) {
-        return Promise.resolve(
-          ingestEventsResponse(jobStatuses.get("job-fast")!),
+        return fastJobGate.then(() =>
+          ingestEventsResponse(completed("doc-fast", "job-fast")),
         );
       }
       if (url === "/v1/documents" && init?.method === "POST") {
@@ -1154,58 +1158,31 @@ it("ignores stale chunk response after switching documents", async () => {
           new Response(
             JSON.stringify({
               batch_id: "batch-race",
-              items: [
-                {
-                  filename: "slow.pdf",
-                  status: "queued",
-                  doc_id: "doc-slow",
-                  job_id: "job-slow",
-                },
-                {
-                  filename: "fast.pdf",
-                  status: "queued",
-                  doc_id: "doc-fast",
-                  job_id: "job-fast",
-                },
-              ],
+              items: ["slow", "fast"].map((name) => ({
+                filename: `${name}.pdf`,
+                status: "queued",
+                doc_id: `doc-${name}`,
+                job_id: `job-${name}`,
+              })),
             }),
             { status: 202 },
           ),
         );
       }
-      if (url.startsWith("/v1/documents/doc-slow/chunks")) {
-        return doc1Chunks;
-      }
-      if (url.startsWith("/v1/documents/doc-fast/chunks")) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              doc_id: "doc-fast",
-              items: [
-                {
-                  chunk_id: "fast",
-                  doc_id: "doc-fast",
-                  title: "Fast",
-                  page: 1,
-                  page_end: null,
-                  section: null,
-                  path: "/",
-                  kind: "text",
-                  text: "fresh fast chunks",
-                  content_hash: "h2",
-                  owner_id: "o",
-                  group_ids: [],
-                },
-              ],
-              next_offset: null,
-            }),
-          ),
-        );
+      const chunks = url.match(/^\/v1\/documents\/([^/]+)\/chunks/);
+      if (chunks) {
+        requestedChunks.push(chunks[1]!);
+        return chunks[1] === "doc-slow"
+          ? slowChunks
+          : Promise.resolve(chunksJson("doc-fast", "fresh fast chunks"));
       }
       return Promise.reject(new Error(`unexpected ${url}`));
     }),
   );
+  return requestedChunks;
+}
 
+async function uploadSlowAndFast() {
   render(<App />);
   await screen.findByText(/tryb lokalny/);
   await goToDocuments();
@@ -1220,25 +1197,74 @@ it("ignores stale chunk response after switching documents", async () => {
       ],
     },
   });
-  const showButtons = await screen.findAllByRole("button", {
-    name: /Pokaż chunki/i,
+}
+
+const showChunksButtons = () =>
+  screen.queryAllByRole("button", { name: /Pokaż chunki/i });
+
+it("ignores stale chunk response after switching documents", async () => {
+  let resolveSlowChunks!: (value: Response) => void;
+  const slowChunks = new Promise<Response>((resolve) => {
+    resolveSlowChunks = resolve;
   });
-  fireEvent.click(showButtons[1]!);
-  await screen.findByRole("list", { name: "Lista chunków" });
-  await waitFor(
-    () => {
-      expect(screen.getByText("fresh fast chunks")).toBeTruthy();
-    },
-    { timeout: 5000 },
-  );
-  resolveDoc1?.(slowChunksResponse);
-  await waitFor(
-    () => {
-      expect(screen.queryByText("stale slow chunks")).toBeNull();
-      expect(screen.getByText("fresh fast chunks")).toBeTruthy();
-    },
-    { timeout: 5000 },
-  );
+  let completeFastJob!: () => void;
+  const fastJobGate = new Promise<void>((resolve) => {
+    completeFastJob = resolve;
+  });
+  const requestedChunks = stubSlowAndFastUploads({ slowChunks, fastJobGate });
+
+  await uploadSlowAndFast();
+  // The slow document's request must be in flight before switching away.
+  await waitFor(() => expect(requestedChunks).toEqual(["doc-slow"]));
+  completeFastJob();
+  await waitFor(() => expect(showChunksButtons()).toHaveLength(2));
+  fireEvent.click(showChunksButtons()[1]!);
+  expect(await screen.findByText("fresh fast chunks")).toBeTruthy();
+
+  const slowResponse = chunksJson("doc-slow", "stale slow chunks");
+  const readJson = slowResponse.json.bind(slowResponse);
+  const slowBodyRead = new Promise<void>((done) => {
+    slowResponse.json = async () => {
+      const body: unknown = await readJson();
+      done();
+      return body;
+    };
+  });
+  // Assert only after the app has consumed the late response.
+  await act(async () => {
+    resolveSlowChunks(slowResponse);
+    await slowBodyRead;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+  expect(screen.queryByText("stale slow chunks")).toBeNull();
+  expect(screen.getByRole("list", { name: "Lista chunków" })).toBeTruthy();
+  expect(screen.getByText("fresh fast chunks")).toBeTruthy();
+});
+
+it("keeps the clicked document when auto-load is still pending", async () => {
+  const requestedChunks = stubSlowAndFastUploads({
+    slowChunks: new Promise<Response>(() => {}),
+    fastJobGate: Promise.resolve(),
+  });
+  // Click as soon as the DOM shows the buttons, before React runs the
+  // passive effect that auto-loads the first completed document.
+  const clicked = new Promise<void>((done) => {
+    const observer = new MutationObserver(() => {
+      const buttons = showChunksButtons();
+      if (buttons.length < 2) return;
+      observer.disconnect();
+      fireEvent.click(buttons[1]!);
+      done();
+    });
+    observer.observe(document.body, { subtree: true, childList: true });
+  });
+
+  await uploadSlowAndFast();
+  await clicked;
+
+  expect(await screen.findByText("fresh fast chunks")).toBeTruthy();
+  expect(requestedChunks).toEqual(["doc-fast"]);
 });
 
 it("shows per-row stream error on contract SSE error", async () => {
