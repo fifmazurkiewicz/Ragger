@@ -70,6 +70,7 @@ CLASSIFICATION: dict[tuple[str, str], str] = {
     ("PUT", "/v1/documents/{doc_id}"): WRITE,
     ("DELETE", "/v1/documents/{doc_id}"): WRITE,
     ("POST", "/v1/documents/{doc_id}/restore"): WRITE,
+    ("DELETE", "/v1/documents/{doc_id}/groups/{group_id}"): WRITE,
     ("POST", "/v1/jobs/{job_id}/cancel"): WRITE,
     ("POST", "/v1/records"): WRITE,
     ("GET", "/v1/groups"): GROUPS,

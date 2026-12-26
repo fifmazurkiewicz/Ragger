@@ -146,6 +146,37 @@ class IngestWorker:
             await self._hub.publish(status)
         return True
 
+    async def _abort_if_trashed(
+        self,
+        job_id: UUID,
+        doc_id: UUID,
+        trace: IngestJobTrace,
+        *,
+        cleanup: bool = False,
+    ) -> bool:
+        """A document moved to the trash must never become searchable via indexing."""
+        if not self._store.document_in_trash(doc_id):
+            return False
+        if cleanup and hasattr(self._indexer, "delete_document_chunks"):
+            try:
+                await self._indexer.delete_document_chunks(doc_id)
+            except IndexingError:
+                # fall back to hiding; purge removes the points later
+                if hasattr(self._indexer, "set_document_searchable"):
+                    await self._indexer.set_document_searchable(
+                        doc_id, searchable=False
+                    )
+        status = self._store.update_job(
+            job_id,
+            status="failed",
+            error_code="cancelled",
+            trace=trace,
+            touch_trace=bool(trace.steps),
+        )
+        if status is not None:
+            await self._hub.publish(status)
+        return True
+
     async def _process(self, job_id: UUID, *, force_ocr: bool = False) -> None:
         trace = IngestJobTrace()
         path = self._store.job_doc_path(job_id, self._settings.ragger_data_dir)
@@ -250,11 +281,18 @@ class IngestWorker:
         if await self._finish_if_cancelled(job_id, trace):
             return
 
+        if await self._abort_if_trashed(job_id, job.doc_id, trace):
+            return
+
         index_started = time.perf_counter()
         try:
             if hasattr(self._indexer, "delete_document_chunks"):
                 await self._indexer.delete_document_chunks(job.doc_id)
             await self._indexer.index_chunks(chunks)
+            # Trashed while we were writing: the trash call may have hidden nothing
+            # yet, so remove what we just wrote instead of leaving it searchable.
+            if await self._abort_if_trashed(job_id, job.doc_id, trace, cleanup=True):
+                return
             metadata = self._store.document_metadata(job.doc_id)
             if metadata and hasattr(self._indexer, "set_document_metadata"):
                 await self._indexer.set_document_metadata(job.doc_id, metadata)

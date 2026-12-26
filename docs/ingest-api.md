@@ -66,6 +66,7 @@ OpenAPI generowanym przez FastAPI.
 | `GET /v1/documents/{doc_id}/ingest` | Ślad kroków ostatniego ingestu (D-53) | R5 |
 | `DELETE /v1/documents/{doc_id}` | Przeniesienie do **kosza** (natychmiast znika z wyszukiwania) | R5 |
 | `POST /v1/documents/{doc_id}/restore` | Przywrócenie z kosza bez ponownego ingestu | R5 |
+| `DELETE /v1/documents/{doc_id}/groups/{group_id}` | Odpięcie dokumentu od jednej grupy (rejestr + indeks); ostatniej grupy nie wolno: `409 last_group` (wtedy `DELETE` dokumentu) | R5 |
 | `DELETE /v1/documents/{doc_id}?purge=true` | Trwałe usunięcie: plik, metadane, chunki (właściciel lub admin) | R5 |
 | `GET /v1/jobs/{job_id}` · `GET /v1/jobs/{job_id}/events` (SSE) | Status i postęp ingestu (per plik w paczce) | R0 (wycinek) / R5 |
 | `POST /v1/records` | Indeksowanie danych bez pliku: lista rekordów `{external_id, title, text, metadata}` (np. FAQ z aplikacji) | R5 |
@@ -111,6 +112,14 @@ widoki. Każdy z nich można zawęzić przez `status` i `q`, a przez
 
 - `DELETE` ustawia `deleted_at` i oznacza chunki w Qdrant. Filtr wyszukiwania je
   pomija, więc dokument natychmiast przestaje pojawiać się w odpowiedziach.
+- Błąd indeksu przy usuwaniu, przywracaniu lub purge to `503 index_unavailable`:
+  stan w rejestrze wraca do poprzedniego (kosz) albo wiersz zostaje (purge), więc
+  ponowienie jest bezpieczne i dokument nie jest „usunięty”, a nadal wyszukiwalny.
+- Dokument przeniesiony do kosza w trakcie indeksowania nie staje się wyszukiwalny:
+  zadanie sprawdza kosz przed zapisem i po nim, sprząta zapisane punkty i kończy się
+  jako `failed/cancelled`.
+- Usunięcie anuluje aktywne sesje „Analizuj i reindeksuj” tego dokumentu (zakres
+  dokumentu); `purge` usuwa też punkty warstwy analizy (ukryte i opublikowane).
 - W katalogu dokument widać w zakładce „Kosz” (`include_deleted=true`) z datą
   trwałego usunięcia.
 - Codzienne sprzątanie trwale usuwa dokumenty starsze niż 30 dni z kosza: plik,

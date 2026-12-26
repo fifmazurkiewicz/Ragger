@@ -77,6 +77,15 @@ class AnalyzeStore:
         return rows[0]["content_hash"] if rows else None
 
     # --- sesje -----------------------------------------------------------
+    def active_doc_sessions(self, doc_id: str) -> list[str]:
+        """Aktywne sesje o zakresie jednego dokumentu (do anulowania przy jego usunięciu)."""
+        marks = ",".join("?" * len(ACTIVE_STATES))
+        rows = self._all(
+            f"SELECT session_id FROM ar_sessions WHERE doc_id=? AND state IN ({marks})",
+            (doc_id, *ACTIVE_STATES),
+        )
+        return [r["session_id"] for r in rows]
+
     def create_session(
         self,
         *,
