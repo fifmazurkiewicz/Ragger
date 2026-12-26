@@ -522,6 +522,8 @@ export function useRaggerWorkspace() {
 
   const selectDocument = useCallback(
     (docId: string) => {
+      // Explicit choice wins over an auto-load whose effect has not run yet.
+      pendingAutoLoadDocIdRef.current = null;
       setActiveDocId(docId);
       const row = uploadRows.find(
         (r): r is Extract<UploadRow, { kind: "job" }> =>
