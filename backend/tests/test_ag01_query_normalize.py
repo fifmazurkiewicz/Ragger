@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from ragger.contracts.search import SearchRequest
@@ -248,3 +249,36 @@ def test_product_name_survives_deterministic_and_llm_normalisation(
         "Ile kosztuje Konto za Zero?"
     )
     assert "za 0" not in (body.get("rewritten_query") or "")
+
+
+def test_timings_of_every_pass_add_up_to_total_after_weak_result_fallback(
+    tmp_path, monkeypatch
+):
+    """Lejek w Laboratorium: etapy obu przebiegów + rewrite == "Razem"."""
+
+    class Slow(_Empty):
+        async def retrieve(self, query, principal, scope=None, **kwargs):  # noqa: ANN001
+            await asyncio.sleep(0.05)
+            return await super().retrieve(query, principal, scope, **kwargs)
+
+    class Rewriter:
+        async def normalize(self, query):  # noqa: ANN001
+            await asyncio.sleep(0.1)
+            return "przepisane zapytanie"
+
+    monkeypatch.setenv("RAGGER_DATA_DIR", str(tmp_path))
+    with TestClient(create_app()) as client:
+        from conftest import open_ingest_without_bearer
+
+        open_ingest_without_bearer(client)
+        client.app.state.search = Slow()
+        client.app.state.query_rewriter = Rewriter()
+        body = client.post("/v1/search", json={"query": "oryginał"}).json()
+
+    t = body["timings_ms"]
+    assert t["rewrite"] >= 100
+    assert t["bm25_knn"] >= 100  # oba przebiegi, nie tylko ostatni
+    stages = ("rewrite", "bm25_knn", "rrf", "gemini_decisions", "rerank", "agent")
+    assert sum(t.get(k, 0.0) for k in stages) + t["other"] == pytest.approx(
+        t["total"], abs=0.5
+    )

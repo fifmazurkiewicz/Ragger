@@ -17,6 +17,8 @@ export type FunnelRow = {
   skipLabel?: string;
   /** Soft-budget flag / retry info; shown also when the stage succeeded. */
   note?: string;
+  /** Biegnie równolegle w bloku BM25 ‖ kNN; nie dodaje się do sumy. */
+  parallel?: boolean;
 };
 
 export const STAGE_LABELS: Record<string, string> = {
@@ -25,6 +27,10 @@ export const STAGE_LABELS: Record<string, string> = {
   rrf: "RRF",
   gemini_decisions: "Gemini decisions",
   rerank: "Cohere",
+  rewrite: "Rewrite / klasyfikacja zapytania",
+  embedding: "Embedding zapytania",
+  agent: "Pętla agenta",
+  other: "Inne / narzut",
   router: "Router",
 };
 
@@ -137,11 +143,27 @@ export function buildFunnelRows(
     });
   }
 
+  if (timingsMs.rewrite != null) {
+    push({
+      key: "rewrite",
+      label: STAGE_LABELS.rewrite,
+      candidatesIn: null,
+      candidatesOut: null,
+      elapsedMs: timingsMs.rewrite,
+      skipped: false,
+    });
+  }
+
   // `candidates` = unia BM25∪kNN; osobne liczby list (D-129) gdy backend je wyśle.
   const pool = bm25Knn?.candidates ?? rrf?.candidates ?? null;
   const bm25Out = bm25Knn?.bm25_candidates ?? null;
   const knnOut = bm25Knn?.knn_candidates ?? null;
-  const bm25Ms = timingsMs.bm25_knn ?? bm25Knn?.elapsed_ms ?? null;
+  const blockMs = timingsMs.bm25_knn ?? bm25Knn?.elapsed_ms ?? null;
+  // Rozbicie bloku (tylko debug): BM25 ‖ (embedding → kNN). Bez niego oba
+  // wiersze pokazują czas całego bloku, jak dotąd.
+  const split = timingsMs.bm25 != null && timingsMs.knn != null;
+  const bm25Ms = split ? timingsMs.bm25 : blockMs;
+  const knnMs = split ? timingsMs.knn : blockMs;
 
   push({
     key: "bm25",
@@ -150,7 +172,20 @@ export function buildFunnelRows(
     candidatesOut: bm25Out ?? pool,
     elapsedMs: bm25Ms,
     skipped: false,
+    parallel: split,
   });
+
+  if (split && timingsMs.embedding != null) {
+    push({
+      key: "embedding",
+      label: STAGE_LABELS.embedding,
+      candidatesIn: null,
+      candidatesOut: null,
+      elapsedMs: timingsMs.embedding,
+      skipped: false,
+      parallel: true,
+    });
+  }
 
   push({
     key: "knn",
@@ -158,7 +193,8 @@ export function buildFunnelRows(
     candidatesIn: null,
     candidatesOut:
       knnOut ?? (degraded.includes("embedding_unavailable") ? 0 : pool),
-    elapsedMs: degraded.includes("embedding_unavailable") ? null : bm25Ms,
+    elapsedMs: degraded.includes("embedding_unavailable") ? null : knnMs,
+    parallel: split,
     skipped: degraded.includes("embedding_unavailable"),
     skipLabel: degraded.includes("embedding_unavailable")
       ? "pominięto (embedding_unavailable)"
@@ -229,7 +265,42 @@ export function buildFunnelRows(
     });
   }
 
+  if (timingsMs.agent != null) {
+    push({
+      key: "agent",
+      label: STAGE_LABELS.agent,
+      candidatesIn: null,
+      candidatesOut: null,
+      elapsedMs: timingsMs.agent,
+      skipped: false,
+    });
+  }
+  if (timingsMs.other != null && timingsMs.other >= 1) {
+    push({
+      key: "other",
+      label: STAGE_LABELS.other,
+      candidatesIn: null,
+      candidatesOut: null,
+      elapsedMs: timingsMs.other,
+      skipped: false,
+    });
+  }
+
   return rows;
+}
+
+/**
+ * Suma wierszy bez równoległych (BM25/embedding/kNN) plus blok BM25 ‖ kNN
+ * (`bm25_knn`); ma się równać `timings.total` (±zaokrąglenie).
+ */
+export function funnelRowsSumMs(
+  rows: FunnelRow[],
+  timingsMs: Record<string, number>,
+): number {
+  const sequential = rows
+    .filter((r) => !r.parallel && r.key !== "bm25" && r.key !== "knn")
+    .reduce((acc, r) => acc + (r.elapsedMs ?? 0), 0);
+  return sequential + (timingsMs.bm25_knn ?? 0);
 }
 
 /** Distinct stage outs for header, e.g. `82→30→18→5`. */
