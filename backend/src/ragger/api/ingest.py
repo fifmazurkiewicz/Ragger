@@ -823,28 +823,89 @@ async def job_events(
 )
 async def delete_document(
     principal: IngestWritePrincipal,
+    request: Request,
     doc_id: UUID,
     state: Annotated[AppState, Depends(app_state)],
     purge: Annotated[bool, Query()] = False,
 ) -> TrashDocumentResponse | Response:
     _get_visible_document(state, principal, doc_id)
+    analysis = getattr(request.app.state, "analyze_reindex", None)
     if purge:
         try:
-            await purge_document(state, doc_id)
+            await purge_document(state, doc_id, analysis)
         except LookupError:
             raise api_error(404, "not_found", "document not found") from None
+        except IndexingError:
+            raise api_error(503, "index_unavailable", "index unavailable") from None
         return Response(status_code=204)
     try:
-        await soft_delete_document(state, doc_id)
+        await soft_delete_document(state, doc_id, analysis)
     except LookupError:
         raise api_error(404, "not_found", "document not found") from None
     except ValueError:
         raise api_error(409, "document_in_trash", "document already in trash") from None
+    except IndexingError:
+        raise api_error(503, "index_unavailable", "index unavailable") from None
     deleted = state.store.document_deleted_at(doc_id, LOCAL_OWNER)
     if deleted is None:
         raise api_error(500, "error", "trash state inconsistent")
     deleted_at = deleted.isoformat().replace("+00:00", "Z")
     return TrashDocumentResponse(doc_id=doc_id, deleted_at=deleted_at)
+
+
+class DocumentGroupsResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    doc_id: UUID
+    group_ids: list[str]
+
+
+@router.delete(
+    "/documents/{doc_id}/groups/{group_id}",
+    response_model=DocumentGroupsResponse,
+    responses={
+        403: {"description": "caller may not write to the group (target_forbidden)"},
+        404: {"description": "document not visible, or not in that group"},
+        409: {"description": "last_group: delete the document instead"},
+        503: {"description": "index_unavailable; nothing was changed"},
+    },
+)
+async def detach_document_group(
+    principal: IngestWritePrincipal,
+    doc_id: UUID,
+    group_id: str,
+    state: Annotated[AppState, Depends(app_state)],
+) -> DocumentGroupsResponse:
+    """Detach a document from one group (registry and index payload).
+
+    Permission is the one for writing to the group: local/admin, or a caller that
+    holds the group. The last group cannot be detached (every document needs one)."""
+    doc = _get_visible_document(state, principal, doc_id)
+    if principal.kind not in ("local", "admin"):
+        held = (
+            g for g in principal.group_ids if not g.startswith(PERSONAL_GROUP_PREFIX)
+        )
+        if foreign_groups(held, [group_id]):
+            log_forbidden_group(principal.kind, principal.id, group_id, uuid4().hex)
+            raise api_error(
+                403, "target_forbidden", "caller is not a member of the group"
+            )
+    current = list(doc.group_ids)
+    if group_id not in current:
+        raise api_error(404, "not_found", "document is not in that group")
+    remaining = [g for g in current if g != group_id]
+    if not remaining:
+        raise api_error(
+            409,
+            "last_group",
+            "last group of the document; delete the document instead",
+        )
+    # Index first: on failure the registry is untouched and the call can be retried.
+    try:
+        await state.indexer.set_document_groups(doc_id, remaining)  # type: ignore[attr-defined]
+    except IndexingError:
+        raise api_error(503, "index_unavailable", "index unavailable") from None
+    state.store.set_document_groups(doc_id, remaining)
+    return DocumentGroupsResponse(doc_id=doc_id, group_ids=sorted(remaining))
 
 
 @router.post("/documents/{doc_id}/restore")
@@ -868,6 +929,8 @@ async def restore_trashed_document(
         raise api_error(
             409, "document_not_in_trash", "document is not in trash"
         ) from None
+    except IndexingError:
+        raise api_error(503, "index_unavailable", "index unavailable") from None
     return JSONResponse(
         status_code=200, content={"doc_id": str(doc_id), "restored": True}
     )

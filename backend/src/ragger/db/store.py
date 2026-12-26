@@ -286,6 +286,13 @@ class IngestStore:
             return None
         return _parse_iso(str(raw))
 
+    def document_in_trash(self, doc_id: UUID) -> bool:
+        """True when the document row exists and is in the trash (any owner)."""
+        row = self._conn.execute(
+            "SELECT deleted_at FROM documents WHERE doc_id = ?", (str(doc_id),)
+        ).fetchone()
+        return row is not None and row["deleted_at"] is not None
+
     def soft_delete_document(
         self, doc_id: UUID, owner_id: str, *, deleted_at: datetime
     ) -> bool:

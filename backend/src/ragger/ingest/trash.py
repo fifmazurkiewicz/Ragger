@@ -2,20 +2,26 @@
 
 from __future__ import annotations
 
+import logging
+from typing import Protocol
 from uuid import UUID
 
 from ragger.app_state import AppState
 from ragger.contracts.index import IndexingError
 from ragger.db.store import LOCAL_OWNER, utc_now
 
+LOGGER = logging.getLogger(__name__)
+
+
+class AnalysisCanceller(Protocol):
+    async def cancel_document_sessions(self, doc_id: str) -> int: ...
+
 
 async def _set_searchable(state: AppState, doc_id: UUID, searchable: bool) -> None:
+    """Strict: an index failure propagates (IndexingError), never reports success."""
     indexer = state.indexer
     if hasattr(indexer, "set_document_searchable"):
-        try:
-            await indexer.set_document_searchable(doc_id, searchable=searchable)
-        except IndexingError:
-            pass
+        await indexer.set_document_searchable(doc_id, searchable=searchable)
 
 
 async def _delete_index_chunks(
@@ -34,13 +40,26 @@ async def _delete_index_chunks(
             store.pop(chunk_id, None)
 
 
-async def soft_delete_document(state: AppState, doc_id: UUID) -> None:
+async def soft_delete_document(
+    state: AppState, doc_id: UUID, analysis: AnalysisCanceller | None = None
+) -> None:
+    """Trash a document; SQLite and the index stay consistent.
+
+    The row is marked first (an indexing job finishing now sees the trash), then
+    the chunks are hidden. If hiding fails the mark is reverted and IndexingError
+    is raised: the caller gets a 5xx and may retry, nothing is half-deleted."""
     deleted_at = utc_now()
     if not state.store.soft_delete_document(doc_id, LOCAL_OWNER, deleted_at=deleted_at):
         if not state.store.document_owned_by(doc_id, LOCAL_OWNER):
             raise LookupError("not_found")
         raise ValueError("already_in_trash")
-    await _set_searchable(state, doc_id, False)
+    try:
+        if analysis is not None:
+            await analysis.cancel_document_sessions(str(doc_id))
+        await _set_searchable(state, doc_id, False)
+    except Exception:
+        state.store.restore_document(doc_id, LOCAL_OWNER)
+        raise
 
 
 async def restore_document(state: AppState, doc_id: UUID) -> None:
@@ -48,13 +67,24 @@ async def restore_document(state: AppState, doc_id: UUID) -> None:
         if not state.store.document_owned_by(doc_id, LOCAL_OWNER):
             raise LookupError("not_found")
         raise ValueError("not_in_trash")
-    await _set_searchable(state, doc_id, True)
+    try:
+        await _set_searchable(state, doc_id, True)
+    except Exception:
+        # still hidden in the index: keep the row in the trash too
+        state.store.soft_delete_document(doc_id, LOCAL_OWNER, deleted_at=utc_now())
+        raise
 
 
-async def purge_document(state: AppState, doc_id: UUID) -> None:
+async def purge_document(
+    state: AppState, doc_id: UUID, analysis: AnalysisCanceller | None = None
+) -> None:
     if not state.store.document_owned_by(doc_id, LOCAL_OWNER):
         raise LookupError("not_found")
-    await _delete_index_chunks(state, doc_id)
+    if analysis is not None:
+        await analysis.cancel_document_sessions(str(doc_id))
+    # strict + index first: the row survives an index failure, so a retry is possible.
+    # Deleting by doc_id also removes the analysis layer (hidden and published).
+    await _delete_index_chunks(state, doc_id, strict=True)
     from ragger.storage import remove_pdf
 
     remove_pdf(state.settings, doc_id)
@@ -76,6 +106,12 @@ async def purge_group_documents(state: AppState, group_id: str) -> int:
 
 async def purge_expired_trash(state: AppState) -> int:
     doc_ids = state.store.expired_trash_doc_ids()
+    purged = 0
     for doc_id in doc_ids:
-        await purge_document(state, doc_id)
-    return len(doc_ids)
+        try:
+            await purge_document(state, doc_id)
+        except IndexingError:
+            LOGGER.warning("trash purge deferred, index unavailable doc_id=%s", doc_id)
+            continue
+        purged += 1
+    return purged
