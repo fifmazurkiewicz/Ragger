@@ -10,14 +10,17 @@ Qdrant `qdrant.acl_filter`). Inne dokumenty odsyłają tutaj zamiast powtarzać 
 | Wywołujący | Jak rozpoznany | Widzi |
 |---|---|---|
 | Sesja użytkownika | cookie `ragger_session`, **bez** nagłówka `Authorization` | swój katalog prywatny (zakres `user:<user_id>`) **+** grupy swoich członkostw |
+| Sesja konta z rolą `admin` | jak wyżej, `users.role = admin` | **odczyt** wszystkich grup + swój katalog prywatny (D-150); zapis i usuwanie według członkostw |
 | Klucz API | `Authorization: Bearer <klucz>` | **tylko** grupy klucza; brak katalogu prywatnego, brak `owner_id` |
 | Sesja administratora developerskiego | cookie `ragger_session` równe skonfigurowanemu `admin_session_secret` z `/v1/admin/login` | pełny dostęp bez filtra właściciela i grup |
 | Lokalne R0 | brak `api_keys` (bez pieprzu) — tryb jednego właściciela | dokumenty właściciela `local` |
 
 - Nagłówek Bearer zawsze decyduje: zły klucz → 401, bez powrotu do cookie.
-- Rola `admin` na zwykłym koncie użytkownika nie daje dodatkowych grup — taki
-  admin widzi to, co jego członkostwa. Osobna sesja developerska z
-  `/v1/admin/login` ma jawnie oznaczony pełny dostęp.
+- Rola `admin` na zwykłym koncie (D-150) daje przy odczycie (`/v1/search`,
+  `/v1/answer`, MCP, katalog, chunki, joby) wszystkie istniejące grupy, bez
+  członkostwa. Cudze katalogi prywatne (`user:<id>`) i dokumenty bez grup zostają
+  niewidoczne, a upload, odpinanie, kosz i usuwanie nadal wymagają członkostwa.
+  Sesja developerska z `/v1/admin/login` ma pełny dostęp jak dotąd.
 - Grupy sesji liczone są przy każdym żądaniu (zmiana członkostwa działa od razu).
 - Dokument jest widoczny, gdy jego `group_ids` przecinają grupy wywołującego
   (albo `owner_id` = `local` w trybie lokalnym). Dokument z zakresem `user:<id>`
@@ -76,7 +79,7 @@ DELETE/purge/restore → 404) — sprzątanie przez CLI/bazę.
   search, answer i uploadzie; katalog prywatny tylko dla swojej sesji; macierz
   widoczności katalogu.
 - `tests/test_auth07_acl_isolation.py`, `tests/test_session_acl.py` — izolacja
-  kluczy i sesji w search/answer.
+  kluczy i sesji w search/answer; odczyt konta z rolą `admin` (D-150).
 - `tests/test_auth07_catalog_acl.py`, `tests/test_session_catalog_acl.py` — katalog
   i upload (404 dla cudzych dokumentów i ich jobów, także kosz/restore/purge;
   `target_forbidden`); job rekordu nadal czytelny dla wywołującego.

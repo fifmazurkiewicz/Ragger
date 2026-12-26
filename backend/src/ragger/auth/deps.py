@@ -31,12 +31,16 @@ _STATUS = {
 }
 
 
-def session_principal(request: Request) -> Principal | None:
+def session_principal(request: Request, scope: Scope = "read") -> Principal | None:
     """AUTH-05: ACL principal of a logged-in user, groups from their memberships.
 
     Only for a real user session (cookie `ragger_session`); the dev admin secret is not
     an account and has no memberships. Without api_keys the app is in open local mode,
-    where there is no per-user ACL to apply."""
+    where there is no per-user ACL to apply.
+
+    D-150: an account with role `admin` reads with every group. Only for `read`: writes
+    keep the memberships. `kind` stays `user` (conversations are keyed by it, and other
+    users' private catalogs are not groups)."""
     if getattr(request.app.state, "api_keys", None) is None:
         return None
     token = request.cookies.get(SESSION_COOKIE)
@@ -52,11 +56,15 @@ def session_principal(request: Request) -> Principal | None:
     user = store.user_for_session(token) if store is not None and token else None
     if store is None or user is None:
         return None
+    if scope == "read" and user.role == "admin":
+        memberships = [g for g, _, _ in request.app.state.api_keys.list_group_rows()]
+    else:
+        memberships = store.user_group_ids(user.id)
     return Principal(
         kind="user",
         id=user.id,
         owner_id=None,
-        group_ids=session_groups(user.id, store.user_group_ids(user.id)),
+        group_ids=session_groups(user.id, memberships),
         scopes=frozenset({"read", "write"}),
     )
 
@@ -121,7 +129,7 @@ def require_api_key_if_configured(scope: Scope) -> Callable[..., Principal]:
                 group_ids=frozenset(),
             )
         session_token = request.cookies.get(SESSION_COOKIE)
-        session = session_principal(request)
+        session = session_principal(request, scope)
         if credentials is None:
             if session is not None:
                 if scope not in session.scopes:

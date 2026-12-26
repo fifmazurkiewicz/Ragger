@@ -96,14 +96,35 @@ def test_user_without_memberships_sees_no_groups(env) -> None:
     assert search(client, token, scope={"group_ids": ["simplybot"]}).status_code == 403
 
 
-def test_admin_role_gets_no_extra_groups(env) -> None:
-    client, store, recorder, _, simplybot, _ = env
+def test_admin_role_searches_a_group_without_membership(env) -> None:
+    client, store, recorder, *_ = env
     admin_id, token = session_for(store, "root", role="admin")
-    assert search(client, token).status_code == 200
-    assert recorder.principals[-1].group_ids == (f"user:{admin_id}",)
-    store.add_member(simplybot, admin_id)
-    assert search(client, token).status_code == 200
-    assert recorder.principals[-1].group_ids == ("simplybot", f"user:{admin_id}")
+    response = search(client, token, scope={"group_ids": ["other"]})
+    assert response.status_code == 200
+    principal = recorder.principals[-1]
+    # every group + own private catalog; still a user, not the unfiltered admin
+    assert principal.kind == "user" and principal.id == admin_id
+    assert principal.group_ids == ("other", "simplybot", f"user:{admin_id}")
+
+
+def test_admin_role_cannot_search_another_private_catalog(env) -> None:
+    client, store, recorder, *_ = env
+    alice_id, _ = session_for(store, "alice")
+    _, token = session_for(store, "root", role="admin")
+    denied = search(client, token, scope={"group_ids": [f"user:{alice_id}"]})
+    assert denied.status_code == 403 and denied.json()["error"] == "forbidden_group"
+    assert recorder.principals == []
+
+
+def test_api_key_without_the_group_stays_forbidden(env) -> None:
+    client, _, recorder, key, *_ = env
+    denied = client.post(
+        "/v1/search",
+        json={"query": "q", "scope": {"group_ids": ["other"]}},
+        headers={"Authorization": f"Bearer {key.key}"},
+    )
+    assert denied.status_code == 403 and denied.json()["error"] == "forbidden_group"
+    assert recorder.principals == []
 
 
 def test_membership_changes_apply_on_the_next_request(env) -> None:
