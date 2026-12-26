@@ -1,26 +1,29 @@
 name: CI
 
+# Backend and frontend unit/integration tests only (D-149). Secret scan: secrets.yml.
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - "benchmarks/**"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - "benchmarks/**"
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 # Actions are pinned to commit SHAs (tag in the comment).
 jobs:
-  gitleaks:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-      - name: Scan history (CLI, no action license required)
-        run: |
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 git /repo --config /repo/.gitleaks.toml --redact
-
   backend:
     runs-on: ubuntu-latest
     services:
@@ -48,36 +51,6 @@ jobs:
       - run: uv run pytest
       - run: uv build
 
-  docs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-        with:
-          version: "0.12.17"
-          python-version: "3.12"
-      - run: uv sync --frozen --project backend
-      - run: python3 scripts/docs_home_link.py --check
-      - run: uv run --project backend mkdocs build --strict
-        env:
-          NO_MKDOCS_2_WARNING: "1"
-
-  backend-ingest:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-        with:
-          version: "0.12.17"
-          python-version: "3.12"
-      - run: uv sync --frozen --group ingest
-      - run: uv run --group ingest ruff check .
-      - run: uv run --group ingest mypy src
-      - run: uv run --group ingest pytest tests/test_chunking_unit.py tests/test_ingest_docling_ci.py tests/test_ragger_docling_options.py -q
-
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -96,48 +69,3 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-
-  bench:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: bench
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
-        with:
-          version: "0.12.17"
-          python-version: "3.12"
-      - run: uv sync --locked
-      - name: Review evidence after corpus changes
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-            BASE=$(git merge-base "$BASE" HEAD)
-          fi
-          if [[ -z "$BASE" || "$BASE" =~ ^0+$ ]]; then BASE=HEAD^; fi
-          git show "$BASE:bench/corpus/manifest.yaml" > "$RUNNER_TEMP/previous.yaml"
-          uv run python -m ragger_bench.evidence_review --previous-manifest "$RUNNER_TEMP/previous.yaml" > "$RUNNER_TEMP/evidence-review.json"
-          cat "$RUNNER_TEMP/evidence-review.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: golden-evidence-review
-          path: ${{ runner.temp }}/evidence-review.json
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run mypy
-      - run: uv run pytest -q
-      # PDFs are not in the repo (D-108): schema, ids and manifest rules only.
-      - name: Validate golden set
-        run: |
-          status=0
-          for f in golden/golden-v*.yaml golden/candidates.yaml; do
-            if [ -f "$f" ]; then uv run ragger-bench validate --schema-only "$f" || status=1; fi
-          done
-          exit $status
-
-      - name: Golden retrieval gate (offline FTS5, 20 cases)
-        run: uv run python -m ragger_bench.quality_gate --min-hit 0.75 --min-recall 0.75

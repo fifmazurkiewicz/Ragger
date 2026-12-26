@@ -53,13 +53,13 @@ Z roota repozytorium:
 
 ```bash
 uv run --project backend mkdocs serve -a 127.0.0.1:8091
-uv run --project backend mkdocs build --strict   # jak w CI; wynik w site/ (git-ignored)
+uv run --project backend mkdocs build --strict   # poza CI (D-149); wynik w site/ (git-ignored)
 ```
 
 Diagramy HTML z `docs/architecture/` są kopiowane do `site/` jako pliki statyczne i podlinkowane w nawigacji.
 Statyczne strony nie mają nawigacji MkDocs, więc każdy `docs/**/*.html` ma link „← Dokumentacja”.
 Po dodaniu lub przegenerowaniu strony (np. `archify finalize`, który go usuwa) uruchom
-`python3 scripts/docs_home_link.py`; CI sprawdza to przez `--check`. Generator Kanbana dodaje link sam.
+`python3 scripts/docs_home_link.py`; sprawdź lokalnie przez `--check` (CI tego nie robi, D-149). Generator Kanbana dodaje link sam.
 `docs/coordination-handoff.md` (lokalny) jest wykluczony ze strony (`exclude_docs`).
 
 ## Configuration
@@ -95,7 +95,7 @@ In `backend/`: `uv sync --frozen --group ingest` installs shared `packages/ragge
 (Docling 2.154.0, same as `ragger-bench extract`). Module `ragger.ingest.ingest_pdf` converts a
 local PDF path to full Markdown, per-page Markdown and table Markdown (no OCR, D-24).
 Integration tests on the PKO corpus need `dane/PKOBP/` next to the repo root: `uv run --group ingest pytest tests/test_ingest_docling.py`.
-CI job `backend-ingest` installs the `ingest` group and runs `tests/test_ingest_docling_ci.py` on a checked-in PDF fixture (default `uv sync` in job `backend` does not install Docling).
+CI does not run the Docling tests (D-149; default `uv sync` in job `backend` does not install Docling). After ingest changes run `tests/test_ingest_docling_ci.py` (checked-in PDF fixture) locally.
 
 ## Kontrakt `/v1` i błędy (stan 2026-12-20)
 
@@ -136,7 +136,7 @@ Ingest tests locally: `uv sync --frozen --group ingest` then `uv run --group ing
 Bench: `uv run pytest`; `uv run ruff check .`; `uv run ruff format --check .`; `uv run mypy`.
 Frontend: `npm run lint`; `npm run format:check`; `npm run typecheck`; `npm test`; `npm run build`.
 Compose: `docker compose config --no-env-resolution` (or plain `docker compose config` with no credentials set; plain output may include local secrets).
-CI uses frozen uv/npm locks, Python 3.12 and Node 24. Gitleaks scans history without a paid action license. Workflow runs on pushes to main, PRs and manual dispatch (jobs: gitleaks, backend, frontend, bench; actions pinned to commit SHAs). Manual dispatch is operational (run 46236315002 succeeded on 2026-11-29); feature branches without a PR use workflow_dispatch.
+CI (D-149) runs the `gitleaks` history scan (`secrets.yml`, on every push to main and PR) and, in `ci.yml`, the `backend` (ruff, mypy, pytest with a real Qdrant, `uv build`) and `frontend` (lint, format, typecheck, tests, build) jobs, with frozen uv/npm locks, Python 3.12, Node 24 and actions pinned to commit SHAs. `ci.yml` runs on pushes to main, PRs and manual dispatch; a new push cancels the previous run of the same branch/PR. Changes only under `docs/**`, `benchmarks/**` or root `*.md` are skipped, although some backend contract tests read `docs/api/`: after such a change run `uv run pytest` locally or dispatch the workflow. Bench checks and the docs build are not in CI. Before every commit run `scripts/check-secrets.sh` on the staged changes (`AGENTS.md`).
 
 ## Qdrant adapter (IDX-01 / AUTH-04)
 

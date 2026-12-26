@@ -28,6 +28,7 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 | Liczba, której nie ma w źródle (halucynacja opłaty/oprocentowania), trafia do indeksu nieoznaczona (ocena **do potwierdzenia**) | wysoki | średnie | behawioralne: liczba spoza źródła → flaga `number_not_in_source` z wartością, edycja ręczna przelicza kontrolę, odrzucona pozycja przywraca oryginał — `test_analyze_reindex.py` | D-148, `docs/proposals/analizuj-i-indeksuj.md` |
 | Rollback grupy/dokumentu nie wraca do wersji ze starego trybu albo sesja przekracza twardy limit kosztu (ocena **do potwierdzenia**) | wysoki | niskie | behawioralne: publikacja → rollback przywraca widoczność wersji domyślnej na warstwie Qdrant; limit zatrzymuje job bez śladu w indeksie — `test_analyze_reindex.py` | D-148 |
 | Klucz bez scope `analyze_reindex`, cudza grupa lub cudzy dokument uruchamia/odczytuje sesję (abuse; ocena **do potwierdzenia**) | wysoki | średnie | behawioralne API: 403 / 404 bez ujawnienia, 401 bez klucza — `test_analyze_reindex.py`, `test_route_auth_audit.py` | D-148, `docs/acl.md` |
+| Sekret trafia do commita i publicznej historii repo (abuse; ocena **do potwierdzenia**) | wysoki | średnie | behawioralne: staged klucz lub plik `.env` blokuje i nie jest wypisywany — `test_check_secrets.py`; job `gitleaks` w `secrets.yml`, bez `paths-ignore` | D-149, AGENTS.md |
 | Zwykły klucz aplikacji czyta logi wszystkich aplikacji albo klucz pojawia się w logu | wysoki | średnie | integracyjne: 401/403, redakcja (`test_admin_logs`, `test_route_auth_audit`) | D-139, AGENTS.md |
 | Langfuse niedostępny lub bez kluczy psuje Search/Answer | średni | średnie | test błędu i odrzuconych spanów; brak tracera = zero żądań | D-138 |
 | Fragmenty podają różne opłaty/warunki, a model wybiera jeden wariant albo pokazuje kwoty z gołymi `[n]` bez źródeł — użytkownik dostaje błędną lub niepotwierdzoną kwotę | średni | średnie | kontrakt serwera: abstain z pytaniem zachowuje treść, `sources == []` — `test_answer_llm.py::test_conflicting_fragments_clarification_abstain_preserves_question`; zachowanie LLM (prompt `answer`) — ręczny smoke / bench, nie w CI | F4, #185 |
@@ -43,7 +44,7 @@ Prawdopodobieństwo wysokie = obszar zmienia się co tydzień albo już zawiód�
 | Utrata stanu przeglądu kandydatów | wysoki | niskie | behawioralne (zapis atomowy, blokada, świeży odczyt) — bez zmian | golden-set-v1 G4 |
 | Widok przeglądu dostępny spoza localhost (bind, Host, Origin) | wysoki | niskie | behawioralne | golden-set-v1 G6 |
 | Niedozwolony `pipeline` (model spoza allowlisty, bm25+knn off) przepuszcza zapytanie | średni | średnie | kontrakt 422 — `test_pipeline_settings.py` | D-123, #234 |
-| Bramka QA-17 zielona przy spadku hit@5/recall@5 poniżej 0,75 | wysoki | średnie | CI `quality_gate` na 20 ID; progi zatwierdzone | QA-17, #232 |
+| Bramka QA-17 zielona przy spadku hit@5/recall@5 poniżej 0,75 | wysoki | średnie | `quality_gate` na 20 ID uruchamiany lokalnie po zmianach w `bench/` (poza CI od D-149); progi zatwierdzone | QA-17, #232 |
 | Przełącznik katalogu miesza dokumenty prywatne z grupowymi albo pusta lista nie mówi, że nic nie ma | średni | średnie | behawioralne UI: `GET /v1/documents?target=my\|group`, widoczne tytuły i pusty stan | RG-ui-catalog-target-filter, `docs/ingest-api.md` |
 | Laboratorium pokazuje niezweryfikowaną różnicę (`reliable=false`) jako zwycięstwo konfiguracji — właściciel zmienia domyślne chunk/`top_k` na szumie | wysoki | średnie | behawioralne UI: porównanie z `reliable=false` jest oznaczone i nie ma etykiety „lepsze/gorsze” | RG-experiments-ui, `docs/eval/experiments-lab.md` §5 i §9 |
 | Laboratorium wczytuje nieznany schemat albo uszkodzony JSON i rysuje wykresy z niepełnych danych | średni | średnie | behawioralne UI: `experiment-run.v2` i zły JSON → czytelny błąd, brak tabeli wyników | RG-experiments-ui, `docs/eval/experiments-lab.md` §7 |
@@ -64,14 +65,15 @@ błędów — projekt startuje, więc prawdopodobieństwa są założeniami.
 
 ## 3. Obecny profil testów
 
-- `bench/`: pytest, ruff, mypy strict; bramka **QA-17** w CI
+- `bench/`: pytest, ruff, mypy strict; bramka **QA-17** lokalnie (D-149)
   (`ragger_bench.quality_gate --min-hit 0.75 --min-recall 0.75`, progi zatwierdzone
   2026-12-09); smoke offline fazy I; pełny golden QA-22 — właściciel.
 - `backend/`: pytest (700+), ruff, mypy strict; marker `integration` +
   `QDRANT_TEST_URL` (loopback) dla Qdrant, w tym OPS-02 restore/alias.
 - `frontend/`: vitest, eslint, prettier, `tsc`, `vite build`; panel ustawień lejka
   (pipeline D-123).
-- CI: gitleaks, backend (+ Qdrant service), backend-ingest, frontend, bench.
+- CI (D-149): gitleaks, backend (+ Qdrant service) i frontend. Bench, testy Docling
+  i build MkDocs są poza CI.
   Sieć poza loopbackiem zablokowana w testach (`conftest.block_network`).
 
 ## 4. Fazy QA

@@ -216,29 +216,6 @@
       ]
     },
     {
-      "id": "ci",
-      "type": "external",
-      "label": "GitHub Actions CI",
-      "sublabel": "QA-17 gate hit/recall ≥0,75",
-      "pos": [
-        740,
-        460
-      ],
-      "size": [
-        230,
-        70
-      ],
-      "tag": "#232",
-      "sources": [
-        {
-          "path": ".github/workflows/ci.yml",
-          "line": 129,
-          "end_line": 129,
-          "label": "quality_gate"
-        }
-      ]
-    },
-    {
       "id": "dane",
       "type": "database",
       "label": "dane/PKOBP/",
@@ -372,12 +349,11 @@
     },
     {
       "kind": "region",
-      "label": "uv lokalnie / CI",
+      "label": "uv lokalnie",
       "wraps": [
         "dane",
         "bench",
-        "golden",
-        "ci"
+        "golden"
       ]
     }
   ],
@@ -452,13 +428,6 @@
       "toSide": "top"
     },
     {
-      "id": "bench-ci",
-      "from": "bench",
-      "to": "ci",
-      "label": "quality_gate",
-      "variant": "emphasis"
-    },
-    {
       "id": "bench-or",
       "from": "bench",
       "to": "openrouter",
@@ -517,7 +486,7 @@
       "items": [
         "Langfuse live: ślady z pełną treścią (D-138), brak kluczy = no-op",
         "Qdrant: kolekcja lub QDRANT_COLLECTION_ALIAS; ingest PDF i DOCX (D-134)",
-        "QA-17 w CI: hit/recall ≥ 0,75"
+        "QA-17 lokalnie: hit/recall ≥ 0,75"
       ]
     }
   ]
