@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import type { StageEvent } from "../../api/types";
 import { SearchFunnel } from "./SearchFunnel";
+import { buildFunnelRows, funnelRowsSumMs } from "./funnelUtils";
 
 const degradedLabels = {
   gemini_decisions_skipped: "Decyzje pominięte",
@@ -356,4 +358,52 @@ it("shows the threshold used by the decision stage in debug (D-141)", () => {
   expect(screen.getAllByText(/próg P\(tak\) ≥ 0\.9/).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByText(/Odrzuceni na etapie decyzji/));
   expect(screen.getByText(/P\(tak\) 0\.80 < 0\.9/)).toBeTruthy();
+});
+
+it("lists rewrite, embedding and overhead so rows add up to Razem", () => {
+  const timingsMs = {
+    rewrite: 1400,
+    bm25_knn: 700,
+    bm25: 20,
+    embedding: 680,
+    knn: 15,
+    rrf: 7,
+    gemini_decisions: 302,
+    rerank: 0,
+    other: 555,
+    total: 2964,
+  };
+  const stageEvents: StageEvent[] = [
+    { stage: "bm25_knn", elapsed_ms: 356, candidates: 30 },
+    { stage: "rrf", elapsed_ms: 7, candidates: 30 },
+    { stage: "gemini_decisions", elapsed_ms: 302, candidates: 0, status: "ok" },
+    { stage: "rerank", elapsed_ms: 0, candidates: 0 },
+  ];
+  const rows = buildFunnelRows(stageEvents, timingsMs, []);
+  expect(rows.map((r) => r.key)).toEqual([
+    "rewrite",
+    "bm25",
+    "embedding",
+    "knn",
+    "rrf",
+    "gemini_decisions",
+    "rerank",
+    "other",
+  ]);
+  expect(funnelRowsSumMs(rows, timingsMs)).toBeCloseTo(timingsMs.total, 0);
+
+  render(
+    <SearchFunnel
+      stageEvents={stageEvents}
+      timingsMs={timingsMs}
+      degraded={[]}
+      degradedLabels={degradedLabels}
+      decisionRejected={[]}
+      diagnosticMode={false}
+    />,
+  );
+  fireEvent.click(screen.getByText(/Jak to znaleziono/));
+  expect(screen.getByText("Rewrite / klasyfikacja zapytania")).toBeTruthy();
+  expect(screen.getByText("Embedding zapytania")).toBeTruthy();
+  expect(screen.getByText("Inne / narzut")).toBeTruthy();
 });

@@ -254,6 +254,17 @@ def validate_scope(
 
 # Soft UI budget (flag only). Keep in sync with frontend funnelUtils.SEARCH_BUDGET_MS.
 SEARCH_BUDGET_MS = 2000
+# `timings_ms` (suma == total): sekwencyjne etapy + `other`; bm25/embedding/knn
+# leżą wewnątrz równoległego bloku `bm25_knn` (tylko debug).
+SEQUENTIAL_TIMING_KEYS = (
+    "rewrite",
+    "bm25_knn",
+    "rrf",
+    "gemini_decisions",
+    "rerank",
+    "agent",
+)
+DEBUG_TIMING_KEYS = ("bm25", "embedding", "knn")
 
 
 def _source_url(payload: Mapping[str, object] | None) -> str | None:
@@ -411,6 +422,13 @@ async def search_events(
         agent_steps: list[AgentStepTrace] = []
         agent_snaps: list[tuple[Any, ...]] = []
         agent_ms = 0.0
+        # Czas wszystkich przebiegów (fallback po słabym wyniku, pętla agenta):
+        # lejek ma się sumować do `total`, nie tylko ostatni przebieg.
+        passes_ms: dict[str, float] = {}
+
+        def add_pass_ms(key: str, value: float) -> None:
+            passes_ms[key] = passes_ms.get(key, 0.0) + value
+
         for attempt in range(MAX_STEPS if agent_loop else 2):
             pass_start = perf_counter()
             retrieval = await pipeline.retrieve(
@@ -593,6 +611,12 @@ async def search_events(
                     )
                     for c in rerank.ranked
                 )
+            add_pass_ms("bm25_knn", retrieval_ms)
+            add_pass_ms("rrf", fusion_ms)
+            add_pass_ms("gemini_decisions", decision_ms)
+            add_pass_ms("rerank", rerank.elapsed_ms)
+            for key, value in retrieval.timings_ms.items():
+                add_pass_ms(key, value)
             yield (
                 "stage",
                 StageEvent(
@@ -710,7 +734,6 @@ async def search_events(
                 effective_query,
                 rewritten_query,
             ) = agent_snaps[best]
-            decision_ms = decision.elapsed_ms
         rrf_rank = {c.chunk_id: i for i, c in enumerate(fused, 1)}
         fragments = []
         for rank, candidate in enumerate(ranked[: body.top_k], 1):
@@ -796,16 +819,24 @@ async def search_events(
                 trace_payload.gemini_decisions = decision_trace(fused, decision.scores)
         total_ms = (perf_counter() - start) * 1000
         timings: dict[str, float] = {
-            "bm25_knn": retrieval_ms,
-            "rrf": fusion_ms,
-            "rerank": rerank.elapsed_ms,
-            **(retrieval.timings_ms if debug else {}),
+            "bm25_knn": passes_ms["bm25_knn"],
+            "rrf": passes_ms["rrf"],
+            "rerank": passes_ms["rerank"],
+            **(
+                {k: v for k, v in passes_ms.items() if k in DEBUG_TIMING_KEYS}
+                if debug
+                else {}
+            ),
             **({"rewrite": rewrite_ms} if rewrite_ms is not None else {}),
             **({"agent": agent_ms} if agent_steps else {}),
-            "total": total_ms,
         }
         if decision_enabled:
-            timings["gemini_decisions"] = decision_ms
+            timings["gemini_decisions"] = passes_ms["gemini_decisions"]
+        # Reszta `total` poza etapami (serializacja, budowa fragmentów, narzut);
+        # bm25_knn to blok równoległy, więc embedding/bm25/knn się nie dodają.
+        accounted = sum(timings[k] for k in SEQUENTIAL_TIMING_KEYS if k in timings)
+        timings["other"] = max(0.0, total_ms - accounted)
+        timings["total"] = total_ms
         # Soft budget (UI flag only); export for QA-15 Langfuse dashboards.
         with observation("search_outcome") as span:
             span["metadata"] = {
@@ -814,6 +845,7 @@ async def search_events(
                 "budget_ms": SEARCH_BUDGET_MS,
                 "budget_exceeded": total_ms > SEARCH_BUDGET_MS,
                 "total_ms": total_ms,
+                "stages_ms": {k: round(v, 1) for k, v in timings.items()},
                 "gemini_decisions_skipped": decision.skipped,
                 "rerank_skipped": rerank.skipped,
                 "decision_cost": getattr(decider_client, "last_cost", None),
