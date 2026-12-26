@@ -81,7 +81,7 @@ export function RetrievalAclContext({
 
   const adminHint =
     model.role === "admin"
-      ? " Rola admin nie rozszerza automatycznie retrieval — obowiązuje członkostwo jak przy zwykłym użytkowniku."
+      ? " Rola admin: odczyt wszystkich grup; upload i usuwanie jak dotąd, według członkostwa."
       : "";
 
   const oneLine = (

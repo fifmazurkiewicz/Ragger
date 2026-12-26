@@ -255,3 +255,29 @@ def test_upload_target_group_requires_membership(two_bank_sessions) -> None:
     assert denied.status_code == 403
     assert denied.json()["error"] == "target_forbidden"
     assert _upload_to(client, token_a, "g.pdf", target="nowhere").status_code == 422
+
+
+def test_admin_role_reads_foreign_group_but_cannot_write_to_it(
+    two_bank_sessions,
+) -> None:
+    client, store, _, (_, foreign_doc, bank_b) = two_bank_sessions
+    users = client.app.state.user_store
+    root = users.create_user("root", PASSWORD, "admin")
+    headers = _cookie(users.create_session(root.id))
+    url = f"/v1/documents/{foreign_doc}"
+
+    assert client.get(url, headers=headers).status_code == 200
+    assert client.get(f"{url}/chunks", headers=headers).json()["items"]
+    listed = client.get("/v1/documents", headers=headers).json()["items"]
+    assert foreign_doc in {i["document"]["doc_id"] for i in listed}
+
+    upload = client.post(
+        "/v1/documents",
+        files=[("files[]", ("x.pdf", MINIMAL_PDF, "application/pdf"))],
+        data={"group_id": bank_b},
+        headers=headers,
+    )
+    assert upload.status_code == 403 and upload.json()["error"] == "target_forbidden"
+    assert client.delete(url, headers=headers).status_code == 404
+    doc = store.get_document(UUID(foreign_doc), "local")
+    assert doc is not None and doc.deleted_at is None
