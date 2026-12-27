@@ -617,9 +617,15 @@ components:
           type: object
           additionalProperties:
             type: number
-          description: 'Czas per etap, np. {"bm25_knn": 41, "gemini_decisions": 388, "rerank":
-            210, "total": 790}. `gemini_decisions` to czas etapu decyzji
-            (brak przy decider=none).'
+          description: 'Czas per etap, np. {"rewrite": 310, "bm25_knn": 41, "gemini_decisions":
+            388, "rerank": 210, "other": 12, "total": 961}. Etapy sekwencyjne (`rewrite`,
+            `bm25_knn`, `rrf`, `gemini_decisions`, `rerank`, `agent`) i `other` (reszta:
+            serializacja, budowa fragmentów) sumują się do `total`; wartości sumowane po
+            wszystkich przebiegach. `gemini_decisions` to czas etapu decyzji (brak przy
+            decider=none). `rewrite_ttft` (D-151) to podmetryka `rewrite` (czas do pierwszego
+            tokenu), poza sumą; brak, gdy nie było przepisania LLM albo bez streamu.
+            `embedding`, `knn`, `bm25` (tylko debug=true) leżą wewnątrz `bm25_knn` i nie
+            wchodzą do sumy.'
         trace:
           $ref: '#/components/schemas/SearchTrace'
         gemini_decisions_rejected:

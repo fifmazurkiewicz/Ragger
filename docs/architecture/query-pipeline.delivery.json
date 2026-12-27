@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "8000d52e-9bd1-49de-97b9-964e31012160",
+  "receiptId": "9b83d56e-3588-41c9-a766-0e17419e33ff",
   "status": "current",
   "command": "deliver",
   "type": "dataflow",
-  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/query-pipeline.dataflow.json",
-  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-diagrams-refresh/docs/architecture/query-pipeline.html",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/docs-diagrams-p2/docs/architecture/query-pipeline.dataflow.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/docs-diagrams-p2/docs/architecture/query-pipeline.html",
   "specification": {
-    "sha256": "1ca6d548a24dc1352d96a4bb9a387cd1a45a40d575229c0d69c2f0d09f9885f1",
-    "bytes": 7133
+    "sha256": "4bcacb5c44d62caf2de451181f3b6db6e862f108b6e5e9c0c749e4fcdd63026b",
+    "bytes": 7635
   },
   "artifact": {
-    "sha256": "0b89246c2d5753079431f2a279972c898971f40bb85e19a84644cdcaa60dda90",
-    "bytes": 761357
+    "sha256": "7dfea7649e62aa8947efacd3007f3a6db3d16d7646553d562568e158d2e51fb3",
+    "bytes": 762109
   }
 }
