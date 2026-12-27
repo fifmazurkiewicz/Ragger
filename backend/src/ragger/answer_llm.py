@@ -81,7 +81,7 @@ def _message_content(message: dict[str, object]) -> str:
     return ""
 
 
-def _delta_content(choice: dict[str, object]) -> str:
+def delta_content(choice: dict[str, object]) -> str:
     delta = choice.get("delta")
     if isinstance(delta, dict):
         piece = delta.get("content")
@@ -371,7 +371,7 @@ def _request_body(
     }
 
 
-async def _iter_sse_data(response: httpx.Response) -> AsyncIterator[dict[str, object]]:
+async def iter_sse_data(response: httpx.Response) -> AsyncIterator[dict[str, object]]:
     async for line in response.aiter_lines():
         if not line.startswith("data:"):
             continue
@@ -436,6 +436,8 @@ class OpenRouterAnswer:
         content_buf = ""
         finish_reason: str | None = None
         first_provider_byte: float | None = None
+        # D-151: model send -> first content token (streamed responses only).
+        first_token: dict[str, float] = {}
         text_emitted_len = 0
         try:
             with observation("llm", generation=True) as fields:
@@ -453,6 +455,7 @@ class OpenRouterAnswer:
                     fields.update(promptName=prompt_name, promptVersion=prompt.version)
                 request_body = _request_body(prompt.text, query, selected)
                 fields["input"] = request_body["messages"]
+                sent = perf_counter()
                 async with self._client.stream(
                     "POST",
                     ENDPOINT,
@@ -464,7 +467,7 @@ class OpenRouterAnswer:
                     response.raise_for_status()
                     media = (response.headers.get("content-type") or "").lower()
                     if "text/event-stream" in media:
-                        async for packet in _iter_sse_data(response):
+                        async for packet in iter_sse_data(response):
                             fields.update(provider_fields(packet))
                             if first_provider_byte is None:
                                 first_provider_byte = (perf_counter() - started) * 1000
@@ -478,9 +481,15 @@ class OpenRouterAnswer:
                                 reason = choice.get("finish_reason")
                                 if isinstance(reason, str):
                                     finish_reason = reason
-                                piece = _delta_content(choice)
+                                piece = delta_content(choice)
                                 if not piece:
                                     continue
+                                if not first_token:
+                                    ttft = (perf_counter() - sent) * 1000
+                                    first_token["generation_ttft"] = ttft
+                                    fields["metadata"]["generation_ttft"] = round(
+                                        ttft, 1
+                                    )
                                 content_buf += piece
                                 fields["output"] = content_buf
                                 delta, text_emitted_len = (
@@ -514,7 +523,11 @@ class OpenRouterAnswer:
             yield AnswerComplete(
                 AnswerPayload(
                     degraded=["answer_unavailable"],
-                    timings_ms={"ttft_ms": elapsed, "ttlt_ms": elapsed},
+                    timings_ms={
+                        "ttft_ms": elapsed,
+                        "ttlt_ms": elapsed,
+                        **first_token,
+                    },
                 )
             )
             return
@@ -523,13 +536,17 @@ class OpenRouterAnswer:
             yield AnswerComplete(
                 AnswerPayload(
                     degraded=["answer_invalid"],
-                    timings_ms={"ttft_ms": elapsed, "ttlt_ms": elapsed},
+                    timings_ms={
+                        "ttft_ms": elapsed,
+                        "ttlt_ms": elapsed,
+                        **first_token,
+                    },
                 )
             )
             return
         ttlt_ms = (perf_counter() - started) * 1000
         ttft_ms = first_provider_byte if first_provider_byte is not None else ttlt_ms
-        timings = {"ttlt_ms": ttlt_ms, "ttft_ms": ttft_ms}
+        timings = {"ttlt_ms": ttlt_ms, "ttft_ms": ttft_ms, **first_token}
         yield AnswerComplete(
             _payload_from_content(content_buf, finish_reason, selected, timings)
         )

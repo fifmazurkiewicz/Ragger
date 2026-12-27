@@ -287,7 +287,20 @@ function Result({
         .filter(Boolean)
         .join(", ")
     : null;
+  // Tylko /v1/search: endpoint SimplyBota nie przepisuje pytania (D-145).
+  const rewrite: Array<[string, string]> =
+    t.rewrite === undefined
+      ? []
+      : [
+          [
+            "Rewrite",
+            t.rewrite_ttft === undefined
+              ? ms(t.rewrite)
+              : `${ms(t.rewrite)} (pierwszy token: ${ms(t.rewrite_ttft)})`,
+          ],
+        ];
   const stages: Array<[string, string]> = [
+    ...rewrite,
     ["Embedding", ms(t.embedding)],
     ["kNN", ms(t.knn)],
     ["BM25", ms(t.bm25)],

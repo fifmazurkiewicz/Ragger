@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+from contextvars import ContextVar
+from time import perf_counter
+from typing import Any
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from ragger.answer_llm import delta_content, iter_sse_data
 from ragger.contracts.search import HistoryTurn
 from ragger.langfuse_trace import observation, usage_fields
 from ragger.prompt_loader import PromptLoader
@@ -23,6 +28,9 @@ REFINE_PROMPT_NAME = "query_refine"
 # mandatory, ~1.6 s minimal / ~4 s default). Soft: on timeout the original is used.
 NORMALIZE_MODEL = "anthropic/claude-haiku-5-5"
 NORMALIZE_TIMEOUT_S = 1.5
+# Ms from sending the last rewrite call to its first content token; None when the
+# provider did not stream. A ContextVar: the rewriter is shared between requests.
+FIRST_TOKEN_MS: ContextVar[float | None] = ContextVar("rewrite_ttft", default=None)
 
 
 class _RewriteJson(BaseModel):
@@ -98,30 +106,32 @@ class OpenRouterQueryRewriter:
                 ),
             }
         )
+        FIRST_TOKEN_MS.set(None)
         try:
             with observation("query_rewrite_llm", generation=True) as generation:
                 generation["model"] = model
                 generation["input"] = messages
-                response = await self._client.post(
-                    ENDPOINT,
-                    headers={"Authorization": f"Bearer {self._api_key}"},
-                    json={
-                        "model": model,
-                        **(extra or {}),
-                        "messages": messages,
-                        "response_format": {"type": "json_object"},
-                    },
-                    timeout=timeout,
-                )
-                response.raise_for_status()
-                payload = response.json()
-                content = payload["choices"][0]["message"]["content"]
-                generation.update(usage_fields(payload))
+                # Streamed only to measure the first token. The total deadline
+                # keeps `timeout` a limit of the whole call, not of each chunk.
+                async with asyncio.timeout(timeout):
+                    content = await self._stream(
+                        {
+                            "model": model,
+                            **(extra or {}),
+                            "messages": messages,
+                            "response_format": {"type": "json_object"},
+                            "stream": True,
+                            "stream_options": {"include_usage": True},
+                        },
+                        timeout,
+                        generation,
+                    )
                 generation["output"] = content
             parsed = _RewriteJson.model_validate_json(content)
             text = restore_protected(query, parsed.standalone_query.strip())
             return text or None
         except (
+            TimeoutError,
             httpx.HTTPError,
             KeyError,
             IndexError,
@@ -131,3 +141,35 @@ class OpenRouterQueryRewriter:
         ):
             _LOG.warning("query_rewrite_unavailable")
             return None
+
+    async def _stream(
+        self, body: dict[str, object], timeout: float, generation: dict[str, Any]
+    ) -> str:
+        sent = perf_counter()
+        async with self._client.stream(
+            "POST",
+            ENDPOINT,
+            headers={"Authorization": f"Bearer {self._api_key}"},
+            json=body,
+            timeout=timeout,
+        ) as response:
+            response.raise_for_status()
+            media = (response.headers.get("content-type") or "").lower()
+            if "text/event-stream" not in media:
+                payload = json.loads(await response.aread())
+                generation.update(usage_fields(payload))
+                return str(payload["choices"][0]["message"]["content"])
+            content = ""
+            async for packet in iter_sse_data(response):
+                generation.update(usage_fields(packet))
+                choices = packet.get("choices")
+                for choice in choices if isinstance(choices, list) else []:
+                    piece = delta_content(choice) if isinstance(choice, dict) else ""
+                    if not piece:
+                        continue
+                    if not content:
+                        ttft = (perf_counter() - sent) * 1000
+                        FIRST_TOKEN_MS.set(ttft)
+                        generation["metadata"] = {"rewrite_ttft": round(ttft, 1)}
+                    content += piece
+            return content

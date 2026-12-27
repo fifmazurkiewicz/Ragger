@@ -315,6 +315,7 @@ async def _answer(
                 "abstain": result.abstain,
                 "degraded": list(result.degraded),
                 "total_ms": result.timings_ms.get("total_ms"),
+                "stages_ms": {k: round(v, 1) for k, v in result.timings_ms.items()},
             }
         if body.conversation_id is not None:
             try:

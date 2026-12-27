@@ -58,7 +58,7 @@ from ragger.langfuse_trace import (
     traced_stream,
 )
 from ragger.qdrant import Principal, Scope
-from ragger.query_rewrite import OpenRouterQueryRewriter
+from ragger.query_rewrite import FIRST_TOKEN_MS, OpenRouterQueryRewriter
 from ragger.query_text import normalize_query
 from ragger.rerank import RerankResult, rerank_candidates
 from ragger.search import (
@@ -255,7 +255,8 @@ def validate_scope(
 # Soft UI budget (flag only). Keep in sync with frontend funnelUtils.SEARCH_BUDGET_MS.
 SEARCH_BUDGET_MS = 2000
 # `timings_ms` (suma == total): sekwencyjne etapy + `other`; bm25/embedding/knn
-# leżą wewnątrz równoległego bloku `bm25_knn` (tylko debug).
+# leżą wewnątrz równoległego bloku `bm25_knn` (tylko debug). `rewrite_ttft` to
+# podmetryka `rewrite` (D-151): poza sumą.
 SEQUENTIAL_TIMING_KEYS = (
     "rewrite",
     "bm25_knn",
@@ -362,10 +363,11 @@ async def search_events(
     rerank_on = settings.stages.rerank if settings is not None else True
     llm_reason: Literal["voice", "weak_result", "history"] | None = None
     rewrite_ms: float | None = None
+    rewrite_ttft: float | None = None  # sub-metric of `rewrite`, never summed
     log = logging.getLogger(__name__)
 
     async def llm_rewrite(coro: Awaitable[str | None], query: str) -> str | None:
-        nonlocal rewrite_ms
+        nonlocal rewrite_ms, rewrite_ttft
         t0 = perf_counter()
         # Luka w śladzie: przepisanie zapytania (LLM) było niewidoczne w Langfuse.
         with observation("query_rewrite") as span:
@@ -373,13 +375,17 @@ async def search_events(
                 "query": query,
                 "history": [turn.model_dump() for turn in body.history],
             }
+            FIRST_TOKEN_MS.set(None)
             result = await coro
+            rewrite_ttft = FIRST_TOKEN_MS.get()
             span["output"] = result
             span["metadata"] = {
                 "reason": llm_reason,
                 "rewritten": bool(result),
                 "budget_s": rewrite_budget_s,
             }
+            if rewrite_ttft is not None:
+                span["metadata"]["rewrite_ttft"] = round(rewrite_ttft, 1)
         rewrite_ms = (rewrite_ms or 0.0) + (perf_counter() - t0) * 1000
         if rewrite_ms > rewrite_budget_s * 1000:
             # Soft budget: flag only, the finished rewrite is still used.
@@ -828,6 +834,7 @@ async def search_events(
                 else {}
             ),
             **({"rewrite": rewrite_ms} if rewrite_ms is not None else {}),
+            **({"rewrite_ttft": rewrite_ttft} if rewrite_ttft is not None else {}),
             **({"agent": agent_ms} if agent_steps else {}),
         }
         if decision_enabled:

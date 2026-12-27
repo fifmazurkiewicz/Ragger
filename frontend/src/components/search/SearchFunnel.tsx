@@ -166,6 +166,11 @@ function FunnelTableRow({
               {row.skipLabel}
             </span>
           ) : null}
+          {row.detail ? (
+            <span className="mt-0.5 block text-xs font-normal text-slate-600">
+              {row.detail}
+            </span>
+          ) : null}
           {row.note ? (
             <span className="mt-0.5 block text-xs font-normal text-amber-800 no-underline">
               {row.note}
