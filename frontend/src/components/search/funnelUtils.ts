@@ -17,6 +17,8 @@ export type FunnelRow = {
   skipLabel?: string;
   /** Soft-budget flag / retry info; shown also when the stage succeeded. */
   note?: string;
+  /** Podmetryka etapu (np. pierwszy token); nie wchodzi do sumy. */
+  detail?: string;
   /** Biegnie równolegle w bloku BM25 ‖ kNN; nie dodaje się do sumy. */
   parallel?: boolean;
 };
@@ -78,6 +80,7 @@ export function rowNarration(row: FunnelRow): string {
   if (flow !== "—") parts.push(flow + " kandydatów");
   const time = formatElapsed(row.elapsedMs);
   if (time !== "—") parts.push(time);
+  if (row.detail) parts.push(row.detail);
   if (row.note) parts.push(row.note);
   return parts.join(", ");
 }
@@ -151,6 +154,10 @@ export function buildFunnelRows(
       candidatesOut: null,
       elapsedMs: timingsMs.rewrite,
       skipped: false,
+      detail:
+        timingsMs.rewrite_ttft != null
+          ? `pierwszy token: ${formatElapsed(timingsMs.rewrite_ttft)}`
+          : undefined,
     });
   }
 

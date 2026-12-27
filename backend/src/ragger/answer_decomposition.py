@@ -167,6 +167,12 @@ async def decomposed_response(
             "gemini_decisions": combined.timings_ms["gemini_decisions"],
             "total_ms": (perf_counter() - started) * 1000,
         }
+        # D-151: first section that reached the model (sections run in order).
+        first = next(
+            (s.timings_ms for s in sections if "generation_ttft" in s.timings_ms), {}
+        )
+        if first:
+            timings["generation_ttft"] = first["generation_ttft"]
         if body.stream_tokens and ttft is not None:
             timings.update(ttft_ms=ttft, ttlt_ms=(perf_counter() - started) * 1000)
         answer = DecomposedAnswer(
