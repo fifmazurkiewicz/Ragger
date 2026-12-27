@@ -17,7 +17,7 @@
       "id": "principal",
       "type": "security",
       "label": "Principal serwerowy",
-      "sublabel": "owner + grupy; scope zawęża",
+      "sublabel": "owner+grupy; admin: bez owner/grup (D-150)",
       "pos": [
         40,
         240
@@ -153,7 +153,8 @@
       "title": "Odczyt",
       "items": [
         "(owner LUB grupy) ORAZ scope; brak principala odrzucony przed siecią",
-        "Oba pola ACL wymagane; zapytania dense i sparse używają jednego filtra"
+        "Oba pola ACL wymagane; zapytania dense i sparse używają jednego filtra",
+        "Admin (sekret i konto z rolą admin): odczyt bez filtra owner/grup; kosz, ukryte warstwy i scope.metadata działają jak dla innych"
       ]
     },
     {

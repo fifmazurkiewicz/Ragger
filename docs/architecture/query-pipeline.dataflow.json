@@ -55,8 +55,8 @@
     {
       "id": "ag01",
       "type": "backend",
-      "label": "AG-01 normalize",
-      "sublabel": "µs · Haiku voice/0 hit",
+      "label": "AG-01 · rewrite",
+      "sublabel": "rewrite · rewrite_ttft",
       "stage": 0,
       "row": 1,
       "tag": "D-124",
@@ -80,7 +80,7 @@
       "id": "knn",
       "type": "database",
       "label": "kNN (dense)",
-      "sublabel": "bge-m3 · top 30",
+      "sublabel": "embedding → kNN ∥ BM25",
       "stage": 1,
       "row": 0,
       "tag": "R0",
@@ -98,7 +98,7 @@
       "id": "bm25",
       "type": "database",
       "label": "BM25 (sparse)",
-      "sublabel": "spaCy · top 30",
+      "sublabel": "spaCy · top 30 · bm25_knn",
       "stage": 1,
       "row": 2,
       "tag": "R0",
@@ -116,7 +116,7 @@
       "id": "rrf",
       "type": "backend",
       "label": "RRF w kodzie",
-      "sublabel": "k=60 → top 30",
+      "sublabel": "k=60 → top 30 · rrf",
       "stage": 2,
       "row": 1,
       "tag": "R0",
@@ -134,7 +134,7 @@
       "id": "cohere",
       "type": "cloud",
       "label": "Cohere rerank",
-      "sublabel": "rerank-5-pro · top 5",
+      "sublabel": "rerank · top 5",
       "stage": 4,
       "row": 1,
       "tag": "IDX-06",
@@ -152,7 +152,7 @@
       "id": "decider",
       "type": "security",
       "label": "Decider",
-      "sublabel": "Gemini · max 30",
+      "sublabel": "gemini_decisions · max 30",
       "stage": 3,
       "row": 1,
       "tag": "D-140 · D-141",
@@ -182,7 +182,7 @@
       "id": "answer",
       "type": "cloud",
       "label": "/v1/answer",
-      "sublabel": "Gemini Flash · cytaty",
+      "sublabel": "generation_ttft ⊂ ttlt_ms",
       "stage": 4,
       "row": 0,
       "tag": "API-02",
@@ -200,7 +200,7 @@
       "id": "search_out",
       "type": "backend",
       "label": "/v1/search",
-      "sublabel": "fragmenty · SSE · trace",
+      "sublabel": "total = Σ etapów + other",
       "stage": 4,
       "row": 2,
       "tag": "SimplyBot",
@@ -308,9 +308,19 @@
       "dot": "violet",
       "title": "Fallbacki",
       "items": [
+        "Rewrite LLM: limit czasu → zostaje zapytanie oryginalne",
         "Decider fail → gemini_decisions_skipped (jedyny filtr, D-140)",
         "Cohere fail → rerank_skipped",
         "Miękki budżet search 2 s; ślad w Langfuse live (D-138)"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Pomiar czasu (#314, D-151)",
+      "items": [
+        "timings_ms: etapy sekwencyjne + other sumują się do total (lejek sumuje wszystkie przebiegi)",
+        "bm25_knn to blok równoległy; embedding/bm25/knn tylko debug, wewnątrz bloku",
+        "rewrite_ttft i generation_ttft: podmetryki poza sumą (część rewrite / ttlt_ms)"
       ]
     }
   ]
