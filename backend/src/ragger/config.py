@@ -91,8 +91,8 @@ class Settings(BaseSettings):
     # D-148: „Analizuj i reindeksuj” — sesja dialogowa na grupie.
     # Zawsze dostępna; dostęp = scope klucza + rola.
     # Generator tani, weryfikator z INNEJ rodziny; ten sam model w obu rolach = 422.
-    analyze_reindex_model: str = "anthropic/claude-haiku-5-5"
-    analyze_reindex_verifier_model: str = "google/gemini-3.8-flash"
+    analyze_reindex_model: str = "google/gemini-3.8-flash"
+    analyze_reindex_verifier_model: str = "anthropic/claude-haiku-5-5"
     # Sufit twardego limitu kosztu sesji (USD); `max_cost_usd` go nie przekroczy.
     analyze_reindex_max_cost_usd: float = Field(default=5.0, gt=0)
 
