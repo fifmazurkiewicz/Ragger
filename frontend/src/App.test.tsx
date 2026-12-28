@@ -202,7 +202,7 @@ it("shows pending while health is loading", () => {
 it("reports a healthy backend", async () => {
   stubHealth();
   render(<App />);
-  expect(await screen.findByText(/tryb lokalny/)).toBeTruthy();
+  expect(await screen.findByText(/Backend: ok/)).toBeTruthy();
 });
 
 it.each([
@@ -268,7 +268,7 @@ it("runs search against /v1/search (SSE) and shows stage ranks", async () => {
   vi.stubGlobal("fetch", fetchMock);
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
@@ -350,7 +350,7 @@ it("shows IDX-07 trace tables when diagnostic mode requests debug=true", async (
   vi.stubGlobal("fetch", fetchMock);
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
@@ -394,7 +394,7 @@ it("stores search thumbs feedback in localStorage (UI-05)", async () => {
   );
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
@@ -441,7 +441,7 @@ it("shows Langfuse trace link on Search when configured (UI-05)", async () => {
   );
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToSearch();
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
@@ -499,7 +499,7 @@ it("shows Langfuse trace link on Answer when configured (UI-05)", async () => {
   );
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToAnswer();
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", {
@@ -547,7 +547,7 @@ it("saves golden playground draft after search (UI-05)", async () => {
   );
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
@@ -561,7 +561,7 @@ it("saves golden playground draft after search (UI-05)", async () => {
 it("shows smoke hit@k on Quality tab when report is bundled", async () => {
   stubHealth();
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToQuality();
   if (screen.queryByText(/Brak raportu smoke/)) {
     expect(screen.getByText(/Brak raportu smoke/)).toBeTruthy();
@@ -629,7 +629,7 @@ it("runs answer stub via /v1/answer (SSE) on Answer tab", async () => {
   vi.stubGlobal("fetch", fetchMock);
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToAnswer();
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", {
@@ -707,7 +707,7 @@ it("links answer citations [n] to source fragments", async () => {
   );
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToAnswer();
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", {
@@ -747,7 +747,7 @@ it("shows answer error panel on 503", async () => {
   );
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToAnswer();
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", {
@@ -784,7 +784,7 @@ it("shows abstain message and degraded flags", async () => {
     }),
   );
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
@@ -813,7 +813,7 @@ it("shows API-11 unavailable on search 404", async () => {
     }),
   );
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
@@ -849,7 +849,7 @@ it("shows mock banner when X-Mock header is present", async () => {
     }),
   );
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
@@ -882,7 +882,7 @@ it("renders XSS in fragments as plain text", async () => {
     }),
   );
   const { container } = render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   fireEvent.click(
     within(screen.getByRole("main")).getByRole("button", { name: /Szukaj/i }),
   );
@@ -964,7 +964,7 @@ it("uploads PDF and completes ingest via SSE without 409 alert", async () => {
   );
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToDocuments();
   const input = document.getElementById(
     "ingest-upload-files",
@@ -1060,7 +1060,7 @@ it("omits scope in search by default and sends doc_ids when scoped", async () =>
   );
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToDocuments();
   const uploadInput = document.getElementById(
     "ingest-upload-files",
@@ -1184,7 +1184,7 @@ function stubSlowAndFastUploads({
 
 async function uploadSlowAndFast() {
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToDocuments();
   const uploadInput = document.getElementById(
     "ingest-upload-files",
@@ -1310,7 +1310,7 @@ it("shows per-row stream error on contract SSE error", async () => {
     }),
   );
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToDocuments();
   const input = document.getElementById(
     "ingest-upload-files",
@@ -1368,7 +1368,7 @@ it("shows index_unavailable on failed ingest job", async () => {
     }),
   );
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToDocuments();
   const input = document.getElementById(
     "ingest-upload-files",
@@ -1440,7 +1440,7 @@ it("filters catalog by my and group and shows the empty state", async () => {
   );
 
   render(<App />);
-  await screen.findByText(/tryb lokalny/);
+  await screen.findByText(/Backend: ok/);
   await goToDocuments();
   expect(await screen.findByText("Prywatny regulamin")).toBeTruthy();
   expect(screen.getByText("Regulamin HR")).toBeTruthy();

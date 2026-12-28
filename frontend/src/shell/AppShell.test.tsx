@@ -4,7 +4,7 @@ import { AppShell } from "./AppShell";
 
 afterEach(cleanup);
 
-it("navigation sets aria-current and announces local mode", () => {
+it("navigation sets aria-current and has no local-mode banner", () => {
   const onNavigate = vi.fn();
   render(
     <AppShell
@@ -19,7 +19,8 @@ it("navigation sets aria-current and announces local mode", () => {
       <p>Treść</p>
     </AppShell>,
   );
-  expect(screen.getByText(/tryb lokalny/i)).toBeTruthy();
+  expect(screen.queryByText(/tryb lokalny/i)).toBeNull();
+  expect(screen.queryByText(/UI-14/)).toBeNull();
   expect(screen.getByText(/Sprawdzanie|Backend:/)).toBeTruthy();
   const docs = screen.getByRole("button", { name: "Sekcja Dokumenty" });
   fireEvent.click(docs);
@@ -51,4 +52,18 @@ it("renders Konto nav item and optional user bar slot", () => {
   expect(screen.getByText("Zalogowano jako ala")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Sekcja Konto" }));
   expect(onNavigate).toHaveBeenCalledWith("account");
+});
+
+it("keeps the search group together in the nav order", async () => {
+  const { NAV_ITEMS } = await import("./nav");
+  expect(NAV_ITEMS.map((i) => i.label)).toEqual([
+    "Search",
+    "Answer",
+    "Search Simply",
+    "Dokumenty",
+    "Jakość",
+    "Laboratorium",
+    "Admin",
+    "Konto",
+  ]);
 });

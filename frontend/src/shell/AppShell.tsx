@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { NAV_ITEMS, type AppNavId } from "./nav";
-import { LocalModeBanner } from "./LocalModeBanner";
+import { BackendDownBanner } from "./BackendDownBanner";
 import { ServiceStatusBar } from "./ServiceStatusBar";
 
 export function AppShell({
@@ -36,7 +36,7 @@ export function AppShell({
           Dane przykładowe (mock) — wyniki wyszukiwania nie pochodzą z backendu.
         </div>
       ) : null}
-      <LocalModeBanner backendOk={backendOk} />
+      <BackendDownBanner backendOk={backendOk} />
       <ServiceStatusBar
         backendHealth={backendHealth}
         qdrantHealth={qdrantHealth}
@@ -52,7 +52,6 @@ export function AppShell({
             <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
               Ragger
             </p>
-            <p className="mt-1 text-sm text-slate-600">UI-14 · UI-16 · R1</p>
             <ul className="mt-4 flex gap-1 overflow-x-auto lg:flex-col lg:gap-1">
               {NAV_ITEMS.map((item) => {
                 const active = item.id === activeNav;
