@@ -278,9 +278,9 @@ wymagają jawnej akceptacji albo odrzucenia.
   odrzucane. Zatwierdzenie planu sprawdza, że górny szacunek mieści się w pozostałym limicie. Koszt zapisuje `spend.py` na koncie klucza
   (nowa ścieżka „analiza grupy”). 1 retry na wywołanie LLM; brak automatycznych ponowień całego joba. Cache wyniku po
   `content_hash` + wersja promptu/modelu.
-- **Modele (OpenRouter, wybór w ustawieniach):** generator — `anthropic/claude-haiku-5.5` (0,10/0,50 USD za 1 mln tokenów; tani, dobrze
-  wykonuje polecenia strukturalne, ok. 1 USD na cały korpus PKO); weryfikator — `google/gemini-3.8-flash` (**inna rodzina** niż generator, już używany
-  w Raggerze); serwer **odrzuca** ten sam model w obu rolach. Wybór do potwierdzenia pilotażem (§4) i aktualną listą modeli OpenRouter przed wdrożeniem.
+- **Modele (OpenRouter, wybór w ustawieniach; D-152):** generator — `google/gemini-3.8-flash` (0,825/4,125 USD za 1 mln tokenów, już
+  używany w Raggerze); weryfikator — `anthropic/claude-haiku-5.5` (0,10/0,50; **inna rodzina** niż generator); serwer **odrzuca** ten sam
+  model w obu rolach. Wcześniej role były odwrotne; zmiana po powtarzających się `llm_unavailable` na Haiku w 3 sesjach 26–28.12.2026.
 - **Langfuse** (`docs/ops/langfuse-guide.md`): jeden ślad na sesję, span na każdy krok (analiza, tura dialogu, plan, dokument w jobie, weryfikacja,
   regeneracja) z modelem, tokenami, kosztem i wynikiem weryfikacji. Treść dokumentów w śladach podlega D-138.
 
@@ -412,8 +412,8 @@ sequenceDiagram
 
 1. Czy dopuszczasz wysyłanie treści dokumentów do zewnętrznego dostawcy LLM także dla danych prawdziwych klientów (dziś D-138:
    środowisko nieprodukcyjne)? Od tego zależy wybór modelu/dostawcy i retencja.
-2. Który model jako domyślny: Gemini 3.8 Flash (już używany, ≈8–10 USD na korpus) czy Haiku 5.5 (≈1 USD) — decyduje pilotaż,
-   ale potrzebny jest ewentualny budżet i limit dobowy.
+2. ~~Który model jako domyślny~~ — rozstrzygnięte (D-152): generator Gemini 3.8 Flash, weryfikator Haiku 5.5. Otwarte pozostają
+   ewentualny budżet i limit dobowy.
 3. Czy skala problemu znaczników anonimizacji ma być sprawdzona po stronie SimplyBota (zespół SB) — w Raggerze nie ma ich w indeksie?
 4. Kto dokładnie może kliknąć przycisk: tylko właściciel grupy, czy też administrator Raggera; czy potrzebny jest drugi człowiek do publikacji
    (zasada czterech oczu) dla treści finansowej?
