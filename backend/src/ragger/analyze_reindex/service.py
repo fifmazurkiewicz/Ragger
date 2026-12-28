@@ -92,6 +92,7 @@ class AnalyzeReindexService:
             tracer,
             settings,
         )
+        self._last_llm_exc: LLMError | None = None
         self._tasks: set[asyncio.Task[None]] = set()
         self._by_sid: dict[str, set[asyncio.Task[None]]] = {}
 
@@ -143,9 +144,17 @@ class AnalyzeReindexService:
             await self._fail(
                 sid, "cost_limit_reached", "Wyczerpano limit kosztu sesji."
             )
-        except LLMError:
+        except LLMError as exc:
+            _LOG.warning(
+                "analyze_reindex_llm_failed_session stage=%s model=%s %s",
+                getattr(exc, "stage", "?"),
+                getattr(exc, "model", "?"),
+                exc.summary(),
+            )
             await self._fail(
-                sid, "llm_unavailable", "Dostawca modelu jest niedostępny."
+                sid,
+                "llm_unavailable",
+                f"Dostawca modelu jest niedostępny. ({_llm_detail(exc)})",
             )
         except IndexingError:
             await self._fail(sid, "index_unavailable", "Indeks jest niedostępny.")
@@ -177,6 +186,18 @@ class AnalyzeReindexService:
     async def recover(self) -> None:
         """Po restarcie: sesje w stanach przejściowych nie mają już zadania — kończymy je jako `failed`."""
         for s in self.store.sessions_in_states(("analyzing", "planning", "running")):
+            sid = s["session_id"]
+            if s["state"] == "running" and self.store.item_counts(sid)["total"]:
+                # Zrobiona (i opłacona) praca nie przepada: właściciel decyduje o tym, co jest.
+                prog = dict(s["progress"] or {})
+                prog.setdefault("warnings", []).append(
+                    "Sesja przerwana restartem serwera — część dokumentów mogła nie "
+                    "zostać przetworzona."
+                )
+                if self.store.set_state(
+                    sid, "review", expect=("running",), progress=prog
+                ):
+                    continue
             await self._fail(
                 s["session_id"], "interrupted", "Sesja przerwana restartem serwera."
             )
@@ -201,9 +222,13 @@ class AnalyzeReindexService:
             raise CostLimitReached
         started = time.time_ns()
         user = json.dumps(payload, ensure_ascii=False)
-        result = await self.llm.complete_json(
-            model=model, system=system, user=user, max_tokens=max_tokens
-        )
+        try:
+            result = await self.llm.complete_json(
+                model=model, system=system, user=user, max_tokens=max_tokens
+            )
+        except LLMError as exc:
+            exc.stage, exc.model = step.split(":")[0], model  # type: ignore[attr-defined]
+            raise
         self.store.add_cost(sid, result.cost_usd)
         await self.tracer.step(
             sid,
@@ -690,6 +715,10 @@ class AnalyzeReindexService:
             self.store.update_session(sid, progress=progress)
         progress["current_doc_id"] = None
         progress["items_total"] = seq
+        if seq == 0 and progress.get("llm_failed_batches"):
+            raise self._last_llm_exc or LLMError(
+                "llm_unavailable", kind="all_batches_failed"
+            )
         if progress["warnings"]:  # pominięcia widać też w raporcie sesji
             self.store.update_session(
                 sid,
@@ -699,6 +728,23 @@ class AnalyzeReindexService:
             sid, "review", expect=("running",), progress=progress
         ):
             await self._drop_points(sid)
+
+    def _batch_failed(
+        self, progress: dict[str, Any], d: dict[str, str], n: int, exc: LLMError
+    ) -> None:
+        """Błąd jednej partii nie zabija sesji: partia idzie do ostrzeżeń, reszta leci dalej.
+
+        Błąd trwały (klucz/limit/model) albo 3 porażki z rzędu przerywają sesję.
+        """
+        self._last_llm_exc = exc
+        progress["llm_failed_batches"] = progress.get("llm_failed_batches", 0) + 1
+        progress["llm_streak"] = progress.get("llm_streak", 0) + 1
+        progress["warnings"].append(
+            f"Dokument {d['title']}: partia {n} fragm. nie została wygenerowana "
+            f"({exc.summary()})."
+        )
+        if exc.status in FATAL_LLM_STATUS or progress["llm_streak"] >= 3:
+            raise exc
 
     async def _process_doc(
         self,
@@ -762,32 +808,37 @@ class AnalyzeReindexService:
                     size += len(c.text)
                     continue
                 if batch:
-                    data = await self._call(
-                        sid,
-                        f"generate:{d['doc_id']}",
-                        model=sess["model"],
-                        system=prompts.GENERATE,
-                        max_tokens=8000,
-                        payload={
-                            "plan": {
-                                "summary": plan["summary"],
-                                "operations": plan["operations"],
+                    try:
+                        data = await self._call(
+                            sid,
+                            f"generate:{d['doc_id']}",
+                            model=sess["model"],
+                            system=prompts.GENERATE,
+                            max_tokens=8000,
+                            payload={
+                                "plan": {
+                                    "summary": plan["summary"],
+                                    "operations": plan["operations"],
+                                },
+                                "decisions": history,
+                                "chunks_untrusted": [
+                                    {
+                                        "chunk_id": str(x.chunk_id),
+                                        "page": x.page,
+                                        "kind": x.kind,
+                                        "text": _clean_text(x.text),
+                                    }
+                                    for x in batch
+                                ],
                             },
-                            "decisions": history,
-                            "chunks_untrusted": [
-                                {
-                                    "chunk_id": str(x.chunk_id),
-                                    "page": x.page,
-                                    "kind": x.kind,
-                                    "text": _clean_text(x.text),
-                                }
-                                for x in batch
-                            ],
-                        },
-                    )
-                    await flush(
-                        [i for i in data.get("items") or [] if isinstance(i, dict)]
-                    )
+                        )
+                    except LLMError as exc:
+                        self._batch_failed(progress, d, len(batch), exc)
+                    else:
+                        progress["llm_streak"] = 0
+                        await flush(
+                            [i for i in data.get("items") or [] if isinstance(i, dict)]
+                        )
                 batch, size = ([c], len(c.text)) if c is not None else ([], 0)
         else:
             await flush(
@@ -915,23 +966,30 @@ class AnalyzeReindexService:
         verdicts: dict[str, str] = {}
         for start in range(0, len(need), 12):
             part = need[start : start + 12]
-            data = await self._call(
-                sess["session_id"],
-                "verify",
-                model=sess["verifier_model"],
-                system=prompts.JUDGE,
-                max_tokens=2000,
-                payload={
-                    "items": [
-                        {
-                            "item_id": b["item_id"],
-                            "text_untrusted": b["text"],
-                            "source_untrusted": b["source_text"][:6000],
-                        }
-                        for b in part
-                    ]
-                },
-            )
+            try:
+                data = await self._call(
+                    sess["session_id"],
+                    "verify",
+                    model=sess["verifier_model"],
+                    system=prompts.JUDGE,
+                    max_tokens=6000,  # modele „myślące” zjadają budżet na rozumowanie
+                    payload={
+                        "items": [
+                            {
+                                "item_id": b["item_id"],
+                                "text_untrusted": b["text"],
+                                "source_untrusted": b["source_text"][:6000],
+                            }
+                            for b in part
+                        ]
+                    },
+                )
+            except LLMError as exc:
+                if exc.status in FATAL_LLM_STATUS:
+                    raise
+                # Brak werdyktu = „partial” (nie ufamy) — praca generatora nie przepada.
+                _LOG.warning("analyze_reindex_verify_skipped %s", exc.summary())
+                continue
             for v in data.get("verdicts") or []:
                 if isinstance(v, dict) and v.get("verdict") in (
                     "supported",
@@ -1517,6 +1575,22 @@ class AnalyzeReindexService:
             except SessionError:  # sesja zmieniła stan równolegle
                 continue
         return n
+
+
+def _llm_detail(exc: LLMError) -> str:
+    """Przyczyna do `failure_message`: etap, model, rodzaj błędu — bez kluczy i nagłówków."""
+    return (
+        f"etap={getattr(exc, 'stage', '?')}, model={getattr(exc, 'model', '?')}, "
+        f"{exc.summary().replace(' ', ', ')}"
+    )
+
+
+FATAL_LLM_STATUS = (
+    401,
+    402,
+    403,
+    404,
+)  # klucz/limit/nazwa modelu: dalsze próby nie mają sensu
 
 
 def _now() -> str:

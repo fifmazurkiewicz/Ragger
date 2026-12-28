@@ -1211,3 +1211,186 @@ def test_qdrant_document_delete_removes_hidden_and_published_analysis_points() -
         assert {p.payload["doc_id"] for p in points} == {str(kept)}
 
     asyncio.run(run())
+
+
+# --- awarie dostawcy LLM (D-numer: odporność analizy) -----------------------
+class FlakyGenerateLLM(FakeLLM):
+    """Generator pada na wskazanych wywołaniach (kolejność od 0)."""
+
+    def __init__(self, fail_on: set[int] | None = None, always: bool = False) -> None:
+        super().__init__()
+        self.fail_on, self.always, self.gen_calls = fail_on or set(), always, 0
+
+    async def complete_json(self, *, model, system, user, max_tokens=4000):  # type: ignore[no-untyped-def]
+        if system == prompts.GENERATE:
+            n = self.gen_calls
+            self.gen_calls += 1
+            if self.always or n in self.fail_on:
+                from ragger.analyze_reindex.llm import LLMError
+
+                raise LLMError("llm_unavailable", kind="http_429", status=429)
+        return await super().complete_json(
+            model=model, system=system, user=user, max_tokens=max_tokens
+        )
+
+
+def _run_to_end(client, base, h, key_doc_count_docs=None):  # type: ignore[no-untyped-def]
+    s = client.post(base, headers=h, json={"max_cost_usd": 1.0}).json()
+    url = f"{base}/{s['session_id']}"
+    _wait(client, url, h, {"awaiting_answers"})
+    client.post(
+        f"{url}/messages", headers=h, json={"content": "plan", "request_plan": True}
+    )
+    plan = _wait(client, url, h, {"awaiting_plan_approval"})["plan"]
+    client.post(
+        f"{url}/plan/approve",
+        headers=h,
+        json={
+            "plan_id": plan["plan_id"],
+            "confirm_cost_usd": plan["estimate"]["cost_usd_max"],
+        },
+    )
+    return url, _wait(client, url, h, {"failed", "review"})
+
+
+def test_one_failed_batch_does_not_kill_session_and_items_can_be_decided(setup) -> None:
+    client, _k, state, index, _llm, svc, group, key, doc_id, _c, base = setup
+    flaky = FlakyGenerateLLM(fail_on={0})  # pierwszy dokument pada, drugi przechodzi
+    svc.llm = flaky
+    _seed(state, index, group, ["Opłata 4 zł."], title="Drugi")
+    h = _bearer(key.key)
+    url, body = _run_to_end(client, base, h)
+    assert body["state"] == "review"  # nie `failed`
+    assert body["progress"]["warnings"]  # porażka partii jest widoczna
+    items = client.get(f"{url}/items", headers=h).json()["items"]
+    assert items, "pozycje z udanej partii zostają do decyzji"
+    r = client.patch(
+        f"{url}/items/{items[0]['item_id']}", headers=h, json={"status": "accepted"}
+    )
+    assert r.status_code == 200
+
+
+def test_all_batches_failing_fails_session_with_cause_in_message(setup) -> None:
+    client, _k, _s, _i, _llm, svc, _g, key, _d, _c, base = setup
+    svc.llm = FlakyGenerateLLM(always=True)
+    _url, body = _run_to_end(client, base, _bearer(key.key))
+    assert body["state"] == "failed"
+    assert body["failure"]["code"] == "llm_unavailable"
+    msg = body["failure"]["message"]
+    assert "etap=generate" in msg and "http=429" in msg and "model=" in msg
+
+
+def test_restart_during_run_keeps_generated_items_for_decision(setup) -> None:
+    client, _k, state, _i, _llm, svc, _g, key, _d, _c, base = setup
+    h = _bearer(key.key)
+    url, body = _run_to_end(client, base, h)
+    assert body["state"] == "review"
+    sid = url.rsplit("/", 1)[1]
+    svc.store.set_state(sid, "running")  # symulacja: restart w trakcie przebiegu
+    asyncio.run(svc.recover())
+    after = client.get(url, headers=h).json()
+    assert after["state"] == "review"  # są pozycje → nie ginie opłacona praca
+    assert any("restart" in w for w in after["progress"]["warnings"])
+
+
+# --- klient OpenRouter: ponawianie błędów przejściowych -----------------------
+def _openrouter(statuses: list[int], monkeypatch):  # type: ignore[no-untyped-def]
+    import httpx
+
+    from ragger.analyze_reindex import llm as llm_mod
+
+    monkeypatch.setattr(llm_mod, "BACKOFF_S", (0.0, 0.0))
+    calls: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        code = statuses[min(len(calls), len(statuses) - 1)]
+        calls.append(code)
+        if code == 200:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [{"message": {"content": '{"ok": true}'}}],
+                    "usage": {"cost": 0.002},
+                },
+            )
+        return httpx.Response(code, json={"error": {"code": code, "message": "x"}})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    return llm_mod.OpenRouterJson(client, "test-key"), calls
+
+
+def test_transient_429_is_retried_and_succeeds(monkeypatch) -> None:
+    api, calls = _openrouter([429, 503, 200], monkeypatch)
+    res = asyncio.run(api.complete_json(model="m", system="s", user="{}"))
+    assert res.data == {"ok": True} and calls == [429, 503, 200]
+
+
+def test_auth_error_is_not_retried_and_reports_status(monkeypatch) -> None:
+    from ragger.analyze_reindex.llm import LLMError
+
+    api, calls = _openrouter([401], monkeypatch)
+    with pytest.raises(LLMError) as ei:
+        asyncio.run(api.complete_json(model="m", system="s", user="{}"))
+    assert calls == [401] and ei.value.status == 401
+    assert "test-key" not in ei.value.summary()
+
+
+def test_truncated_response_is_retried_with_larger_token_budget(monkeypatch) -> None:
+    import httpx
+
+    from ragger.analyze_reindex import llm as llm_mod
+
+    monkeypatch.setattr(llm_mod, "BACKOFF_S", (0.0, 0.0))
+    budgets: list[int] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        import json
+
+        budgets.append(json.loads(request.content)["max_tokens"])
+        if len(budgets) == 1:  # model „myślący” zjadł budżet: ucięty JSON
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {"finish_reason": "length", "message": {"content": '{"verd'}}
+                    ]
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": '{"ok": 1}'}}],
+                "usage": {"cost": 0},
+            },
+        )
+
+    api = llm_mod.OpenRouterJson(
+        httpx.AsyncClient(transport=httpx.MockTransport(handler)), "k"
+    )
+    res = asyncio.run(
+        api.complete_json(model="m", system="s", user="{}", max_tokens=2000)
+    )
+    assert res.data == {"ok": 1} and budgets == [2000, 4000]
+
+
+def test_verifier_failure_does_not_discard_generated_items(setup) -> None:
+    client, _k, _s, _i, _llm, svc, _g, key, _d, _c, base = setup
+
+    class JudgeDown(FakeLLM):
+        async def complete_json(self, *, model, system, user, max_tokens=4000):  # type: ignore[no-untyped-def]
+            if system == prompts.JUDGE:
+                from ragger.analyze_reindex.llm import LLMError
+
+                raise LLMError("llm_unavailable", kind="truncated")
+            return await super().complete_json(
+                model=model, system=system, user=user, max_tokens=max_tokens
+            )
+
+    down = JudgeDown()
+    down.invent_number = True  # treść różna od źródła → wymaga sędziego
+    svc.llm = down
+    h = _bearer(key.key)
+    url, body = _run_to_end(client, base, h)
+    assert body["state"] == "review"
+    items = client.get(f"{url}/items", headers=h).json()["items"]
+    assert items and all(i["verification"]["status"] != "verified" for i in items)
