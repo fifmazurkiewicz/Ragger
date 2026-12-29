@@ -27,7 +27,7 @@ When using the existing OrbStack project from a worktree, run
 instead of creating another project competing for port 6333.
 SH-12 verified the full stack on 2026-11-29: backend and Vite `/health`, frontend `/`,
 and Qdrant `/` and `/readyz` all returned HTTP 200; backend was healthy.
-Ports 6333, 8000, 5173 bind only to loopback. Qdrant dashboard: http://127.0.0.1:6333/dashboard.
+Ports 6333, 8000, 5173 bind only to loopback. `docker-compose.yml` maps the UI to 5173. `ragger-bench` lab treats 8000/5175/6333 as the owner's shared stack (project `ragger-local`, UI on 5175) and refuses to touch those ports (`bench/src/ragger_bench/lab_stack.py`). Qdrant dashboard: http://127.0.0.1:6333/dashboard.
 Qdrant v1.16.3 persists in the `qdrant_data` named volume; `docker compose down` preserves it.
 Backend state (uploaded PDFs and SQLite, SH-11) lives in the `ragger_data` volume mounted at
 `/data` inside the backend container: `pdfs/` for files, `sqlite/ragger.db` for metadata and
