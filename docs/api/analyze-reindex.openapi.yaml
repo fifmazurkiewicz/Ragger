@@ -431,6 +431,10 @@ paths:
         weryfikacją, które nie są `accepted` ani `rejected` (`flagged_items_unresolved`). Przed przełączeniem serwer robi snapshot
         kolekcji. Dokumenty, których `content_hash` zmienił się po starcie sesji, zostają w wersji domyślnej.
         Publikacja nie wywołuje LLM.
+
+        Ukrywane są tylko fragmenty domyślne będące źródłem publikowanej pozycji (`accepted` lub `pending`), ich dokładne
+        duplikaty w tym samym dokumencie oraz dokumenty wykluczone w zaakceptowanym planie. Fragmenty bez pozycji
+        (np. nieudana partia, restart, pominięcie przez generator) i źródła pozycji odrzuconych zostają widoczne bez zmian.
       requestBody:
         required: true
         content:
@@ -862,6 +866,10 @@ paths:
         weryfikacją, które nie są `accepted` ani `rejected` (`flagged_items_unresolved`). Przed przełączeniem serwer robi snapshot
         kolekcji. Dokumenty, których `content_hash` zmienił się po starcie sesji, zostają w wersji domyślnej.
         Publikacja nie wywołuje LLM.
+
+        Ukrywane są tylko fragmenty domyślne będące źródłem publikowanej pozycji (`accepted` lub `pending`), ich dokładne
+        duplikaty w tym samym dokumencie oraz dokumenty wykluczone w zaakceptowanym planie. Fragmenty bez pozycji
+        (np. nieudana partia, restart, pominięcie przez generator) i źródła pozycji odrzuconych zostają widoczne bez zmian.
       requestBody:
         required: true
         content:

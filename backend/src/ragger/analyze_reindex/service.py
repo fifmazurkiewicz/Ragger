@@ -1481,13 +1481,26 @@ class AnalyzeReindexService:
         for previous in self.store.published_sessions(sess["group_id"], sess["doc_id"]):
             if previous["session_id"] != sid:
                 await self._revert(previous)
+        # D-154: zastępujemy tylko fragmenty będące źródłem publikowanej pozycji (i ich
+        # dokładne duplikaty); fragmenty bez pozycji zostają widoczne bez zmian.
         hide: list[UUID] = []
-        for doc_id in [*covered, *excluded]:
+        for doc_id in covered:
+            chunks = await self._default_chunks(doc_id)
+            used = {
+                c
+                for i in live
+                if i["doc_id"] == doc_id
+                for c in i["source"]["original_chunk_ids"]
+            }
+            texts = {verify.collapse(c.text) for c in chunks if str(c.chunk_id) in used}
             hide += [
                 c.chunk_id
-                for c in await self._default_chunks(doc_id)
-                if str(c.chunk_id) not in keep_visible or doc_id in excluded
+                for c in chunks
+                if str(c.chunk_id) not in keep_visible
+                and verify.collapse(c.text) in texts
             ]
+        for doc_id in excluded:  # wykluczenie z planu: cały dokument
+            hide += [c.chunk_id for c in await self._default_chunks(doc_id)]
         shown = [UUID(i["chunk_id"]) for i in live]
         try:
             await self._index.set_chunks_hidden(shown, hidden=False)

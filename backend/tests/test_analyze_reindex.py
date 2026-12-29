@@ -1394,3 +1394,66 @@ def test_verifier_failure_does_not_discard_generated_items(setup) -> None:
     assert body["state"] == "review"
     items = client.get(f"{url}/items", headers=h).json()["items"]
     assert items and all(i["verification"]["status"] != "verified" for i in items)
+
+
+# --- publikacja zastępuje tylko fragmenty objęte pozycjami (D-154) -------------
+
+
+def _publish(client, url, h) -> None:  # type: ignore[no-untyped-def]
+    r = client.post(f"{url}/publish", headers=h, json={"confirm": True})
+    assert r.status_code == 200, r.text
+
+
+class FailOnTextLLM(FakeLLM):
+    """Generator pada na partii zawierającej podany tekst."""
+
+    def __init__(self, marker: str) -> None:
+        super().__init__()
+        self.marker = marker
+
+    async def complete_json(self, *, model, system, user, max_tokens=4000):  # type: ignore[no-untyped-def]
+        if system == prompts.GENERATE and self.marker in user:
+            from ragger.analyze_reindex.llm import LLMError
+
+            raise LLMError("llm_unavailable", kind="http_429", status=429)
+        return await super().complete_json(
+            model=model, system=system, user=user, max_tokens=max_tokens
+        )
+
+
+def test_publish_keeps_chunks_of_a_failed_batch_visible_and_rollback_restores(
+    setup,
+) -> None:
+    client, _k, state, index, _llm, svc, group, key, _d, _c, base = setup
+    # dwa fragmenty po 6000 znaków = dwie partie generatora; druga pada
+    doc_id, chunks = _seed(
+        state, index, group, ["Opłata A. " * 600, "Opłata B. " * 600], title="Długi"
+    )
+    svc.llm = FailOnTextLLM("Opłata B.")
+    h = _bearer(key.key)
+    url, body = _run_to_end(client, base, h)
+    assert body["state"] == "review"
+    assert body["progress"]["uncovered_chunk_ids"] == {
+        str(doc_id): [str(chunks[1].chunk_id)]
+    }
+
+    _publish(client, url, h)
+
+    active = _active_ids(index, doc_id)
+    assert chunks[1].chunk_id in active  # nieprzeanalizowany: widoczny bez zmian
+    assert chunks[0].chunk_id not in active  # objęty pozycją: zastąpiony
+    assert len(active) == 2  # plus notatka z analizy
+
+    assert client.post(f"{url}/rollback", headers=h).status_code == 200
+    assert _active_ids(index, doc_id) == {c.chunk_id for c in chunks}
+
+
+def test_publish_hides_exact_duplicates_of_a_covered_chunk(setup) -> None:
+    client, _k, state, index, _llm, _svc, group, key, _d, _c, base = setup
+    doc_id, chunks = _seed(state, index, group, ["Opłata 7 zł."] * 2, title="Dubel")
+    h = _bearer(key.key)
+    url, body = _run_to_end(client, base, h)
+
+    _publish(client, url, h)
+
+    assert not (_active_ids(index, doc_id) & {c.chunk_id for c in chunks})
