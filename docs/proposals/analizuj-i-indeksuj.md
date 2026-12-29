@@ -255,7 +255,8 @@ Pozycja przeglądu (`item`) to jednostka nowej wersji indeksu — notatka albo u
 `number_not_in_source` z wartością, `quote_not_verbatim`, `page_missing`, werdykt sędziego `supported/partial/unsupported`),
 statusem przeglądu i historią komentarzy. **Odrzucona pozycja nie znika z indeksu bez śladu:** w wersji opublikowanej jej miejsce zajmują
 oryginalne fragmenty źródłowe z wersji `default` (nic nie ginie z wyników). Pozycje oflagowane **nigdy** nie są publikowane „po cichu” —
-wymagają jawnej akceptacji albo odrzucenia.
+wymagają jawnej akceptacji albo odrzucenia. **Fragment bez pozycji** (nieudana partia, restart, pominięcie przez generator) zostaje
+widoczny bez zmian: publikacja zastępuje tylko fragmenty będące źródłem publikowanych pozycji i ich dokładne duplikaty (D-154).
 
 ### 3.4 Publikacja, wersje i nowe dokumenty
 
