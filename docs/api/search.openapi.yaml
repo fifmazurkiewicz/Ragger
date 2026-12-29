@@ -674,6 +674,7 @@ components:
           type:
           - string
           - 'null'
+          description: Ścieżka nagłówków fragmentu w dokumencie (poziomy rozdzielone ` › `); null, gdy dokument nie ma nagłówków. Pole strukturalne cytatu (nie parsować `source.label`).
         content_hash:
           type: string
           pattern: '^[0-9a-f]{64}$'

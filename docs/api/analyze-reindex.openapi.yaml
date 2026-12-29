@@ -39,6 +39,10 @@ info:
     Operacje, które zmieniają stan asynchronicznie, zwracają 202 z bieżącą sesją; zmiany śledzi się przez GET
     sesji albo SSE `/events`.
 
+    Odporność (D-153): błąd jednej partii generatora nie kończy sesji (ostrzeżenie w `progress.warnings`, fragmenty
+    bez pozycji zostają widoczne); restart serwera w trakcie `running` przenosi sesję z już wygenerowanymi pozycjami
+    do `review` z ostrzeżeniem, a bez pozycji kończy ją jako `failed` z kodem `interrupted`.
+
     Zasady egzekwowane po stronie serwera: brak publikacji bez zatwierdzonego planu i bez przeglądu; twardy limit
     kosztu sesji; model weryfikatora musi różnić się od generatora.
 servers:
@@ -1000,7 +1004,7 @@ components:
       type: object
       required: [code, message]
       properties:
-        code: {type: string, description: 'np. `cost_limit_reached`, `llm_unavailable`, `verification_rejected_too_many`'}
+        code: {type: string, description: 'np. `cost_limit_reached`, `llm_unavailable` (błąd trwały dostawcy 401/402/403/404, 3 nieudane partie z rzędu albo brak jakiejkolwiek pozycji; D-153), `interrupted` (restart serwera, gdy sesja nie miała jeszcze pozycji), `index_unavailable`, `internal_error`, `verification_rejected_too_many`'}
         message: {type: string}
     AnalysisReport:
       type: object

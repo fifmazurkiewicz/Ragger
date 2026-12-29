@@ -105,6 +105,7 @@ wszystkie modele idą przez OpenRouter.
 **Pipeline na `main`:** AG-01 → BM25 (spaCy) ‖ kNN (`baai/bge-m3`) → RRF (k=60) → top 30
 → decider `noul` (Gemini Decisions, D-140; `none` w `pipeline`) →
 Cohere `rerank-5-pro` → top 5 → `google/gemini-3.8-flash` z cytatami.
+`POST /v1/simplybot/search` nie przepisuje pytania (D-145), zwraca do `top_k` trafień (D-146) i pomija rerank, gdy po decyderze jest mniej kandydatów niż `top_k` (D-147); `/v1/search` bez zmian.
 
 Statusy: `Planned` · `Ready` · `In progress` · `Blocked` · `Done`. W kolumnie
 zależności `MVP` / `P1` oznacza zakres (D-19).
@@ -112,7 +113,7 @@ zależności `MVP` / `P1` oznacza zakres (D-19).
 `API` API · `UI` frontend · `QA` jakość i ewaluacja · `RT` router (P1) ·
 `AG` agentic (P1) · `OPS` utrzymanie.
 
-## Fazy F1–F3 (decyzje właściciela 2026-12-19, stan 2026-12-21)
+## Fazy F1–F3 (decyzje właściciela 2026-12-19, stan 2026-12-29)
 
 Opis kart (title/technical/business/depends_on): [`docs/roadmap-phases.json`](roadmap-phases.json), tablica
 [`roadmap-phases.html`](roadmap-phases.html). Kontrakt współdzielony z SimplyBotem — zmiany wstecznie niezgodne tylko z nową
@@ -140,7 +141,7 @@ wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna 
 | F2 | RG-agent-measure — Czy dokładniejsze szukanie się opłaca | P1 | Planned | RG-bench-full-golden |
 | F2 | RG-abstain-calibration — Rzadziej zmyślać, rzadziej odmawiać | P1 | Planned | RG-bench-full-golden |
 | F2 | RG-chunk-page-provenance — Cytat wskazuje właściwą stronę | P1 | Done (#256) | — |
-| F2 | RG-qa10-langfuse-live — Wyniki pomiarów porównywane automatycznie | P1 | Draft (#244) | — |
+| F2 | RG-qa10-langfuse-live — Wyniki pomiarów porównywane automatycznie | P1 | Done (#244) | — |
 | F2 | RG-EVIDENCE-RANKING — Wyżej fragmenty z potrzebną wartością | P1 | Done (#264) | RG-METADATA-FILTERS |
 | F2 | RG-eval-ragas-judges — Automatyczna ocena jakości odpowiedzi | P2 | Planned | RG-bench-full-golden |
 | F2 | RG-chunk-profiles — Wybrać najlepszy sposób dzielenia dokumentów | P2 | Planned | RG-bench-full-golden, RG-experiments-runner |
@@ -161,10 +162,21 @@ wersją (`docs/api/versioning.md`, historia w `docs/api/CHANGELOG.md`). Kolumna 
 | F3 | RG-groups-service-api — Aplikacja zarządza własnymi grupami (scope `groups`, D-135) | P1 | Done (#274) | RG-CLIENT-IDENTITY |
 | F3 | RG-drop-drex-fields — Usunięcie pól `drex*` z `/v1` (kontrakt 2.0.0, D-136) | P1 | Done (#276) | RG-rename-drex-fields |
 | F3 | RG-env-key-scopes — Zakres klucza z `.env` (`RAGGER_API_KEY_SCOPES`) | P2 | Done (#277) | RG-groups-service-api |
-| F3 | RG-doc-dates-titles — Daty i czytelny tytuł dokumentu (kontrakt 2.1.0) | P2 | In review (#278) | RG-drop-drex-fields |
-| F3 | RG-admin-log-stream — Konsola logów dla operatora (kontrakt 2.2.0, D-139) | P1 | In review | RG-qa10-langfuse-live |
-| F3 | RG-remove-drex — Drex Max usunięty, zostaje Gemini Decisions (kontrakt 3.0.0, D-140) | P1 | In review | RG-drop-drex-fields |
+| F3 | RG-doc-dates-titles — Daty i czytelny tytuł dokumentu (kontrakt 2.1.0) | P2 | Done (#278) | RG-drop-drex-fields |
+| F3 | RG-admin-log-stream — Konsola logów dla operatora (kontrakt 2.2.0, D-139) | P1 | Done (#286) | RG-qa10-langfuse-live |
+| F3 | RG-remove-drex — Drex Max usunięty, zostaje Gemini Decisions (kontrakt 3.0.0, D-140) | P1 | Done (#287) | RG-drop-drex-fields |
 | F3 | RG-flaky-tests-cleanup — Naprawić losowo padające testy | P2 | Done (#253) | — |
+| F3 | RG-decision-threshold-setting — Próg Gemini Decisions jako ustawienie lejka | P1 | Done (#288) | RG-remove-drex |
+| F3 | RG-doc-requires-group — Dokument ma co najmniej jedną grupę (D-142) | P1 | Done (#291) | — |
+| F3 | RG-chunk-clean — Czyszczenie fragmentów przed indeksem (D-143) | P1 | Done (#292) | — |
+| F3 | RG-ocr-fallback — OCR uszkodzonej warstwy tekstu PDF, `--doc-id`, `--force-ocr` (D-144) | P2 | Done (#294, #295) | — |
+| F3 | RG-simplybot-search — `POST /v1/simplybot/search` bez drugiego przepisywania pytania (D-145), `top_k` trafień (D-146), pominięcie rerankingu przy mniejszej liczbie kandydatów (D-147) | P0 | Done (#296, #299, #300) | RG-remove-drex |
+| F3 | RG-embedding-span — Span `embedding` w Langfuse | P2 | Done (#297) | — |
+| F3 | RG-analyze-reindex — „Analizuj i reindeksuj”: sesja dialogowa z przeglądem człowieka, zawsze włączona (D-148); generator Gemini i weryfikator Haiku (D-152); odporność na błędy LLM (D-153); publikacja bez ukrywania fragmentów bez pozycji (D-154) | P1 | Done (#304–#308, #322–#324) | RG-simplybot-search |
+| F3 | RG-search-simply-ui — Zakładka Search Simply w Laboratorium | P2 | Done (#309) | RG-simplybot-search |
+| F3 | RG-ci-slim — Odchudzone CI i sprawdzanie sekretów przed commitem (D-149) | P2 | Done (#311) | — |
+| F3 | RG-admin-role-read — Konto z rolą admin czyta wszystkie grupy (D-150) i nie widzi kosza ani ukrytych warstw (#315) | P1 | Done (#313, #315) | — |
+| F3 | RG-ttft-metric — Czas do pierwszego tokenu jako podmetryka (D-151) | P2 | Done (#318) | — |
 
 Odrzucone (Won't do, decyzja właściciela): RG-acl-integration-flaky; RG-slo-alerts; RG-state-postgres; RG-restore-runbook; RG-docker-image-slim; RG-ci-docker-build-gate — lista z uzasadnieniem w `roadmap-phases.json`.
 
