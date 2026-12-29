@@ -66,7 +66,8 @@ nav:
       - Autoryzacja (IDX-01): architecture/idx-01-auth-04.html
       - Ingest (IDX-02): architecture/idx-02-ing-04.html
       - Golden set: architecture/golden-set.html
-      - Analizuj i reindeksuj: architecture/analyze-reindex.md
+      - Analizuj i reindeksuj (diagram): architecture/analyze-reindex.html
+      - Analizuj i reindeksuj (opis): architecture/analyze-reindex.md
       - ADR 0001 – stos i granice usług: adr/0001-stack-and-service-boundaries.md
       - Kontrakty R0: r0-contracts.md
   - API:

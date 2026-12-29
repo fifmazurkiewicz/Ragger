@@ -2,20 +2,20 @@
   "schema_version": 1,
   "diagram_type": "dataflow",
   "meta": {
-    "title": "Ragger — lejek wyszukiwania (main, kontrakt 3.1.0)",
+    "title": "Ragger — lejek wyszukiwania (main, kontrakt 3.2.1)",
     "output": "docs/architecture/query-pipeline.html",
     "quality_profile": "showcase",
     "repository": {
       "url": "https://github.com/fifmazurkiewicz/Ragger.git",
       "provider": "github",
       "link_mode": "local-only",
-      "revision": "d234b6dc7b0c07a66a7b662d60bbda325bbe4fba"
+      "revision": "e12c4533e4411ff76cc0ef4dc4b9837239dd2280"
     },
     "viewBox": [
       1080,
-      640
+      680
     ],
-    "subtitle": "kolejność kodu: RRF → Gemini Decisions (próg per request, D-141) → Cohere → answer"
+    "subtitle": "kod: RRF → Gemini Decisions (D-141) → Cohere; /v1/simplybot/search bez rewrite (D-145) i bez reranku przy < top_k (D-147)"
   },
   "stages": [
     {
@@ -144,6 +144,12 @@
           "line": 19,
           "end_line": 45,
           "label": "MODEL"
+        },
+        {
+          "path": "backend/src/ragger/search_api.py",
+          "line": 564,
+          "end_line": 572,
+          "label": "D-147 bypass"
         }
       ],
       "width": 130
@@ -210,6 +216,30 @@
           "line": 16,
           "end_line": 60,
           "label": "kontrakt OpenAPI"
+        }
+      ],
+      "width": 130
+    },
+    {
+      "id": "sb",
+      "type": "external",
+      "label": "SimplyBot",
+      "sublabel": "/v1/simplybot/search",
+      "stage": 0,
+      "row": 3,
+      "tag": "D-145",
+      "sources": [
+        {
+          "path": "backend/src/ragger/search_api.py",
+          "line": 964,
+          "end_line": 972,
+          "label": "simplybot_search"
+        },
+        {
+          "path": "backend/src/ragger/search_api.py",
+          "line": 91,
+          "end_line": 92,
+          "label": "skipped_client_rewritten"
         }
       ],
       "width": 130
@@ -283,6 +313,21 @@
       "label": "ranking",
       "variant": "emphasis",
       "labelDy": 28
+    },
+    {
+      "id": "sb-bm25",
+      "from": "sb",
+      "to": "bm25",
+      "label": "bez rewrite",
+      "variant": "default"
+    },
+    {
+      "id": "decider-search",
+      "from": "decider",
+      "to": "search_out",
+      "label": "< top_k: bez Cohere",
+      "variant": "default",
+      "labelDy": 28
     }
   ],
   "cards": [
@@ -302,6 +347,15 @@
         "pipeline.decision_threshold 0–1 per request; pominięty = 0,75",
         "Suwak w Laboratorium: domyślnie 0,75; SimplyBot wysyła 0,55",
         "Retrieval top 30 → Decisions max 30 → Cohere top 5; top_k ≤ 30"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "/v1/simplybot/search (D-145–D-147)",
+      "items": [
+        "Nie przepisuje pytania (query_normalize = skipped_client_rewritten), reszta etapów jak /v1/search",
+        "Rerank zostawia top_k zamiast rerank_top_n (D-146)",
+        "Po decyderze < top_k kandydatów → Cohere pominięty, kolejność wg p_yes (D-147); /v1/search bez zmian"
       ]
     },
     {

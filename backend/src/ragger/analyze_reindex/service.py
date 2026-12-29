@@ -184,7 +184,11 @@ class AnalyzeReindexService:
             _LOG.warning("analyze_reindex_cleanup_failed")
 
     async def recover(self) -> None:
-        """Po restarcie: sesje w stanach przejściowych nie mają już zadania — kończymy je jako `failed`."""
+        """Po restarcie: sesje w stanach przejściowych nie mają już zadania (D-153).
+
+        `running` z wygenerowanymi pozycjami trafia do `review` z ostrzeżeniem; pozostałe
+        (także `running` bez pozycji) kończą jako `failed` z kodem `interrupted`.
+        """
         for s in self.store.sessions_in_states(("analyzing", "planning", "running")):
             sid = s["session_id"]
             if s["state"] == "running" and self.store.item_counts(sid)["total"]:

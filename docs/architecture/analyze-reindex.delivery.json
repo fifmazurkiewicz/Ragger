@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9998be9e-4a7e-4846-8c7a-ab52d3a43289",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-arch/docs/architecture/analyze-reindex.lifecycle.json",
+  "output": "/Users/Filip/dev/Ragger/.worktrees/rg-docs-arch/docs/architecture/analyze-reindex.html",
+  "specification": {
+    "sha256": "e1f43593f3767c19d97a75ce684294b45cfcb784edd0f690f2b22c2790757d29",
+    "bytes": 5427
+  },
+  "artifact": {
+    "sha256": "4ba28cb1ac3b8b8077ec2f037f15cf12e5c0a34036776828a1f6313123a8e21c",
+    "bytes": 764134
+  }
+}

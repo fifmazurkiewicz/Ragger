@@ -7,6 +7,8 @@ D-154 (publikacja) w [vision.md](../vision.md). Kontrakt HTTP: [analyze-reindex.
 Kod: `backend/src/ragger/analyze_reindex/` (`service.py` sesje i zadania, `store.py` SQLite, `llm.py` klient OpenRouter,
 `verify.py` weryfikacja, `estimate.py` koszt).
 
+Diagram stanów: [analyze-reindex.html](analyze-reindex.html) (źródło: `analyze-reindex.lifecycle.json`).
+
 ## Przepływ
 
 Sesja dotyczy całej grupy (albo jednego dokumentu) i przechodzi przez stany:

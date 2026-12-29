@@ -1,0 +1,236 @@
+{
+  "schema_version": 2,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "Ragger — sesja „Analizuj i reindeksuj” (D-148, D-152–D-154)",
+    "output": "docs/architecture/analyze-reindex.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/fifmazurkiewicz/Ragger.git",
+      "provider": "github",
+      "link_mode": "local-only",
+      "revision": "e12c4533e4411ff76cc0ef4dc4b9837239dd2280"
+    }
+  },
+  "lanes": [
+    {
+      "id": "main",
+      "label": "Analiza, plan, zadanie"
+    },
+    {
+      "id": "review",
+      "label": "Przegląd i publikacja"
+    },
+    {
+      "id": "terminal",
+      "label": "Wyjścia"
+    }
+  ],
+  "states": [
+    {
+      "id": "analyzing",
+      "type": "start",
+      "label": "analyzing",
+      "sublabel": "generator Gemini (D-152)",
+      "lane": "main",
+      "col": 0,
+      "sources": [
+        {
+          "path": "backend/src/ragger/analyze_reindex/store.py",
+          "line": 17,
+          "end_line": 26,
+          "label": "ACTIVE_STATES"
+        }
+      ]
+    },
+    {
+      "id": "answers",
+      "type": "waiting",
+      "label": "awaiting_answers",
+      "sublabel": "dialog z człowiekiem",
+      "lane": "main",
+      "col": 1
+    },
+    {
+      "id": "planning",
+      "type": "active",
+      "label": "planning",
+      "sublabel": "plan i szacunek kosztu",
+      "lane": "main",
+      "col": 2
+    },
+    {
+      "id": "approval",
+      "type": "decision",
+      "label": "awaiting_plan_approval",
+      "sublabel": "zgoda na koszt",
+      "lane": "main",
+      "col": 3
+    },
+    {
+      "id": "running",
+      "type": "active",
+      "label": "running",
+      "sublabel": "partie + weryfikator Haiku",
+      "lane": "main",
+      "col": 4,
+      "sources": [
+        {
+          "path": "backend/src/ragger/analyze_reindex/service.py",
+          "line": 682,
+          "end_line": 700,
+          "label": "_run"
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "type": "waiting",
+      "label": "review",
+      "sublabel": "akceptuj · odrzuć · regeneruj",
+      "lane": "review",
+      "col": 3
+    },
+    {
+      "id": "published",
+      "type": "success",
+      "label": "published",
+      "sublabel": "fragmenty z pozycjami (D-154)",
+      "lane": "review",
+      "col": 2,
+      "sources": [
+        {
+          "path": "backend/src/ragger/analyze_reindex/service.py",
+          "line": 1440,
+          "end_line": 1470,
+          "label": "publish"
+        }
+      ]
+    },
+    {
+      "id": "failed",
+      "type": "failure",
+      "label": "failed",
+      "sublabel": "llm_unavailable · interrupted",
+      "lane": "terminal",
+      "col": 4,
+      "sources": [
+        {
+          "path": "backend/src/ragger/analyze_reindex/service.py",
+          "line": 138,
+          "end_line": 165,
+          "label": "_guard"
+        }
+      ]
+    },
+    {
+      "id": "rolled_back",
+      "type": "neutral",
+      "label": "rolled_back",
+      "sublabel": "wersja domyślna",
+      "lane": "terminal",
+      "col": 2,
+      "sources": [
+        {
+          "path": "backend/src/ragger/analyze_reindex/service.py",
+          "line": 1557,
+          "end_line": 1566,
+          "label": "rollback"
+        }
+      ]
+    },
+    {
+      "id": "cancelled",
+      "type": "failure",
+      "label": "cancelled",
+      "sublabel": "DELETE sesji",
+      "lane": "terminal",
+      "col": 1,
+      "sources": [
+        {
+          "path": "backend/src/ragger/analyze_reindex/service.py",
+          "line": 1567,
+          "end_line": 1580,
+          "label": "cancel"
+        }
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "from": "analyzing",
+      "to": "answers"
+    },
+    {
+      "from": "answers",
+      "to": "planning",
+      "label": "plan"
+    },
+    {
+      "from": "planning",
+      "to": "approval"
+    },
+    {
+      "from": "approval",
+      "to": "running",
+      "label": "zgoda"
+    },
+    {
+      "from": "running",
+      "to": "review",
+      "variant": "emphasis",
+      "label": "gotowe / restart"
+    },
+    {
+      "from": "review",
+      "to": "published",
+      "variant": "emphasis",
+      "label": "publish"
+    },
+    {
+      "from": "published",
+      "to": "rolled_back",
+      "variant": "dashed",
+      "label": "rollback"
+    },
+    {
+      "from": "running",
+      "to": "failed",
+      "variant": "security",
+      "label": "błąd trwały"
+    },
+    {
+      "from": "answers",
+      "to": "cancelled",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Modele (D-152)",
+      "items": [
+        "Generator google/gemini-3.8-flash, weryfikator anthropic/claude-haiku-5-5",
+        "Ten sam model w obu rolach → 422"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Odporność (D-153)",
+      "items": [
+        "Do 3 prób, odstępy 2 s i 6 s; ucięty JSON: 2x max_tokens (sufit 16000)",
+        "Błąd partii → ostrzeżenie, sesja trwa; 401/402/403/404 lub 3 porażki z rzędu → failed",
+        "Restart w running: z pozycjami → review z ostrzeżeniem, bez → failed/interrupted"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Publikacja (D-154)",
+      "items": [
+        "Ukrywa tylko źródła publikowanych pozycji i ich dokładne duplikaty",
+        "Fragmenty bez pozycji i źródła odrzuconych zostają widoczne",
+        "Sesje sprzed zmiany naprawia rollback"
+      ]
+    }
+  ]
+}
