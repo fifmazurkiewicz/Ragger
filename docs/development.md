@@ -67,7 +67,7 @@ Po dodaniu lub przegenerowaniu strony (np. `archify finalize`, który go usuwa) 
 `.env.example` documents names only; `.env.required` lists the minimal local set
 (`RAGGER_API_KEY_PEPPER`, `RAGGER_API_KEY`, `OPENROUTER_API_KEY`, `ADMIN_*`).
 Optional: create a local `.env` yourself for Compose; never commit it.
-Native backend reads exported environment variables (not implicit dotenv files).
+Native backend reads exported environment variables (not implicit dotenv files). To load the root file, start it with `uv run --env-file ../.env uvicorn ragger.main:app --host 127.0.0.1 --port 8000` in `backend/`. Keep unused variables commented out: an empty `QDRANT_COLLECTION=` fails validation.
 `OPENROUTER_API_KEY`, `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL`, `SENTRY_DSN`, `QDRANT_URL`, `RAGGER_DATA_DIR`, optional `BM25_DICTIONARY_PATH`, optional `RAGGER_MANIFEST_PATH` are backend-only.
 `BACKEND_URL` configures the Vite server proxy, default http://127.0.0.1:8000.
 Compose overrides QDRANT_URL/BACKEND_URL with service DNS names. No VITE credential variables.
@@ -318,7 +318,7 @@ po `POST /v1/admin/login` (albo równe `RAGGER_DEV_ADMIN_SESSION`).
 
 ### Zmienne admina i smoke (Faza D)
 
-- `ADMIN_LOGIN`, `ADMIN_PASSWORD` (w `.env.example`; przykład lokalny `admin`/`admin`) — logowanie admina: `POST /v1/admin/login` ustawia cookie `ragger_session`, `POST /v1/admin/logout`;
+- `ADMIN_LOGIN`, `ADMIN_PASSWORD` (w `.env.example`; hasło jest tam puste, ustaw własne) — logowanie admina: `POST /v1/admin/login` ustawia cookie `ragger_session`, `POST /v1/admin/logout`;
   ustaw własne wartości lokalnie, nie commituj i nie wklejaj do czatu.
 - Śledzenie: Langfuse Cloud (`LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` — `.env.example`). Sentry poza zakresem.
 - Kolejność: `ragger-admin seed simplybot` → `corpus grant --group simplybot` → smoke SimplyBota (sekcja wyżej).
